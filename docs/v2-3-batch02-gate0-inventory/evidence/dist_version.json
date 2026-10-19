@@ -2,12 +2,12 @@
   "project": "qingyu-island-v2-assetlab",
   "repository": "megakii789-ux/A-LAND",
   "metadataKind": "RUNTIME_DEPLOYMENT_METADATA",
-  "branch": "ui/visual-v2-batch02-gate0-inventory",
+  "branch": "ui/visual-v2-batch02-b0rb-decoder-fix",
   "productionHoldBranch": "public-hold",
-  "commitSha": "25a09c7a23bda842cf8327d12f4e3df4df4b1597",
-  "shortCommitSha": "25a09c7a23bd",
+  "commitSha": "0494c60dfad723cb70a9e2402fb50aaa91724823",
+  "shortCommitSha": "0494c60dfad7",
   "commitIdentitySource": "GIT_HEAD",
-  "deploymentTimestamp": "2026-10-17T07:36:47.202Z",
+  "deploymentTimestamp": "2026-10-19T06:19:37.887Z",
   "buildStatus": "VERIFIED_QUALITY_GATE_PASSED",
   "releaseGateStatus": "ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED",
   "releaseApprovalStatus": "ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED",
@@ -67,5 +67,5 @@
     "vitest": "5.0.4",
     "esbuild": "0.28.2"
   },
-  "updatedAt": "2026-10-17T07:36:47.202Z"
+  "updatedAt": "2026-10-19T06:19:37.887Z"
 }

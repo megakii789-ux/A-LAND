@@ -1,0 +1,36 @@
+{
+  "reproScript": "04_INDEPENDENT_REPRO/independent_decoder_counterexample.mjs",
+  "case": "truncated_structurally_plausible_webp",
+  "file": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/structurally_plausible_but_unrenderable.webp",
+  "bytes": 26,
+  "sha256": "49c6686277a4ce7099f733814e8b876798a85f4dd8335e0a8b403b767bb55f11",
+  "canonicalAssetId": "prod_detective_master_plate_desktop_16x9",
+  "claimedDecoded": {
+    "width": 2560,
+    "height": 1440
+  },
+  "decoderResult": {
+    "valid": false,
+    "format": "webp",
+    "width": 0,
+    "height": 0,
+    "hasAlpha": false,
+    "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame",
+    "colorMode": null,
+    "rawPixelByteLength": 0,
+    "rawPixelSha256": null,
+    "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11"
+  },
+  "eligibilitySingleEntry": {
+    "canAuthorizeBatch02UiReplacement": false,
+    "metadataReadyDiscreteStateCount": 1,
+    "physicallyVerifiedDiscreteStateCount": 0,
+    "physicallyVerifiedOnDisk": false,
+    "authenticatedApprovalVerified": false,
+    "approvedDiscreteStateCount": 0,
+    "physicallyVerifiedIdsExposedByCount": 0,
+    "blockingReasonsForThisAsset": [
+      "CORRUPT_IMAGE_BINARY: prod_detective_master_plate_desktop_16x9 (set=prod_detective_master_plate_desktop_16x9, variant=default) physical file \"public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame)."
+    ]
+  }
+}

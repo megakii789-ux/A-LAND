@@ -1,6 +1,6 @@
-# A-LAND V2.3 Batch02 · Gate 0 / Gate B0R / Gate B0R-B — Executive Summary & Stop-Gate Decision
+# A-LAND V2.3 Batch02 · Gate 0 / Gate B0R / Gate B0R-B / Gate B0RB-R — Executive Summary & Stop-Gate Decision
 
-- **Gate ID**: `A-LAND_V2.3_BATCH02_GATE_B0R_B`
+- **Gate ID**: `A-LAND_V2.3_BATCH02_GATE_B0RB_R`
 - **Target Modules**:
   1. `src/components/ChildIsland/ThoughtDetectiveLab/ThoughtDetectiveLabModal.tsx` («想法侦探社»)
   2. `src/components/ChildIsland/DifficultyBreaker/DifficultyBreakerModal.tsx` («困难拆解台»)
@@ -8,9 +8,10 @@
   - **Batch01R U3R Frozen Branch**: `ui/visual-v2-batch01r-u3r-final` (`d0b497acade40bd4bbd2cc9f16e9550df2b19504` / code SHA `6a5ae8d186850ac6ddb30823bf9c87134c10c320`)
   - **Gate 0 Inventory Baseline Branch**: `ui/visual-v2-batch02-gate0-inventory` (`a6a1f843fd9955539912bfd1b30cc46a399a9ed8` / code SHA `25a09c7a23bda842cf8327d12f4e3df4df4b1597`)
   - **Gate B0R Baseline Branch**: `ui/visual-v2-batch02-gate0r-contract` (`dafe3a96c97278d947abbb78da9972aa468ed625` / code SHA `56936d624dc491de4c5f4085115892eb4609edfa`)
-- **Active Gate B0R-B Closeout Branch**: `ui/visual-v2-batch02-b0rb-closeout`
-  - **`CANONICAL_CODE_SHA`**: `5c54964cbf2b3b1e6a1eb9aa7cd6e95f335235e5`
-- **Final Gate B0R-B Decision**: **`B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED`**
+  - **Gate B0R-B Closeout Baseline Branch**: `ui/visual-v2-batch02-b0rb-closeout` (`6e3fa3a91a1580d35173266a52f9619d3ccfb650` / code SHA `5c54964cbf2b3b1e6a1eb9aa7cd6e95f335235e5`)
+- **Active Gate B0RB-R Targeted Fix Branch**: `ui/visual-v2-batch02-b0rb-decoder-fix`
+- **Canonical Code Commit (`CANONICAL_CODE_SHA`)**: `0494c60dfad723cb70a9e2402fb50aaa91724823`
+- **Final Gate B0RB-R Decision**: **`B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED`**
 - **Retained Global & Dynamic Hold Flags**:
   - `ART_DIRECTOR_QA_HOLD = true`
   - `ASSET_ARTWORK_BLOCKED = true`
@@ -34,25 +35,27 @@ All live state variables, props, user actions, evidence events, voice/companion 
 
 ---
 
-## 3. Gate B0R-B Closeout — 5-Layer Physical Eligibility, Real Image Decoding & Read-Only Readiness Hold Lock (`B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP`)
+## 3. Gate B0RB-R Targeted Fix — Full-Frame Native Pixel Decompression & 68/68 Fake WebP Rejection (`B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP`)
 
-To close the single remaining P1 finding from `01_INDEPENDENT_B0R_AUDIT_CN.md` (where 68/68 fabricated metadata entries with nonexistent files and self-attested future approvals could return `BATCH02_UI_REPLACEMENT_AUTHORIZED`), `evaluateBatch02ProductionArtEligibility()` in `src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts` now enforces:
+To close the single remaining P1 finding from `01_CHATGPT_INDEPENDENT_AUDIT.md` (where `decodeAndVerifyWebpBuffer()` previously inspected only `RIFF`/`WEBP`/`VP8L`/`VP8 ` headers and a non-zero bitstream byte without decompressing the image frame into a raw pixel buffer, allowing 68 unrenderable 28-byte WebP files to be counted as `physicallyVerifiedDiscreteStateCount = 68`), `src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts` now enforces:
 
-1. **5-Layer Permission Separation (`permissionLayers`)**:
-   - **Layer 1 (`behaviorAndRequirementContractValid`)**: B0R-A & B0R-C contract validity.
-   - **Layer 2 (`metadataReadiness` / `metadataComplete`)**: Validates 22 sets / 68 discrete states, 4-companion coverage, strict canonical path binding (`entry.filePath === spec.targetFilePath`), metadata format/dimensions/SHA-256, duplicate hash rejection, and ISO-8601 past-timestamp verification (`FUTURE_APPROVAL_TIMESTAMP_REJECTED` for future dates such as `2100-01-01T00:00:00Z`).
-   - **Layer 3 (`physicalArtVerification` / `physicallyVerifiedOnDisk`)**: Performs real `fs.statSync` + `fs.readFileSync` on the canonical path on disk (`PHYSICAL_FILE_MISSING_ON_DISK`), verifies byte length (`PHYSICAL_BYTESIZE_MISMATCH`) and byte-computed SHA-256 (`PHYSICAL_SHA256_MISMATCH`), and runs real binary image decoders (`decodeAndVerifyPngBuffer` with IEEE 802.3 CRC32 + `zlib.inflateSync` scanline verification, and `decodeAndVerifyWebpBuffer` with RIFF container + `VP8L`/`VP8 `/`VP8X`/`ALPH` bitstream verification) to check decoded pixel dimensions (`PHYSICAL_DIMENSIONS_BELOW_MIN`) and RGBA alpha channels (`PHYSICAL_MISSING_REQUIRED_ALPHA`).
-   - **Layer 4 (`independentArtApproval` / `authenticatedApprovalVerified`)**: Candidate manifest self-declarations (`entry.artDirectorApproval`) are **never** trusted to grant approval (`CANDIDATE_SELF_ATTESTATION_NOT_TRUSTED`). Approval is verified solely against the frozen external `BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY` (currently `0` entries because `0/68` production assets exist).
-   - **Layer 5 (`uiReplacementAuthorization` / `BATCH02_READ_ONLY_READINESS_HOLD_LOCK`)**: Evaluates in `READ_ONLY_READINESS_STATISTICS_HOLD_LOCKED` mode; `canAuthorizeBatch02UiReplacement` is strictly locked to `false` (`B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED`).
-2. **Counterexample & Negative/Readiness Regression (`17/17 PASS`)**:
-   - Both full 68/68 fabricated manifests from the independent audit (`all_68_nonexistent_canonical` and `all_68_nonexistent_wrong_paths` in `evidence/b0rb_full_fabricated_manifest_repro_after_fix.json` and `evidence/b0r_counterexample_regression.json`) now return `canAuthorizeBatch02UiReplacement = false`, `verifiedDiscreteStateCount = 0`, `ARTWORK_GAP = true`, `metadataComplete = false`, and `physicallyVerifiedOnDisk = false`.
-   - `READINESS-POS-01` and `READINESS-POS-02` (formerly `POS-01`/`POS-02`) prove **only** `metadataComplete = true` (`metadataReadyDiscreteStateCount = 68`) while strictly maintaining `physicallyVerifiedOnDisk = false`, `authenticatedApprovalVerified = false`, `canAuthorizeBatch02UiReplacement = false`, and `ARTWORK_GAP = true`.
-   - `B0R-08` in `src/tests/v2_3Batch02Gate0Inventory.test.ts` tests real on-disk PNG/WebP binary decoding, corrupt bitstreams, wrong SHA-256, undersized decoded dimensions, missing decoded RGBA alpha, and independent approval HOLD locking.
+1. **Gate D1 — Two-Stage Binary + Full-Frame Native Pixel Decompression (`Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11`)**:
+   - **Stage A (Container & Header Structural Verification)**: Verifies RIFF/PNG signatures, chunk boundaries, IEEE 802.3 CRC32 + `zlib.inflateSync` scanlines (PNG), and `VP8L`/`VP8 `/`VP8X`/`ALPH` headers (WebP).
+   - **Stage B (Full-Frame Native Pixel Decompression)**: Runs `Image.open(io.BytesIO(raw))` followed by `im.load()` and `im.tobytes()` via the proven native `Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11` codec, verifying:
+     - Full-frame pixel decompression succeeds (`pixel_bytes.length > 0`, matching `w * h * 4` for `RGBA` and `w * h * 3` for `RGB`).
+     - Decoded pixel buffer dimensions match both the bitstream header and `spec.minWidth × spec.minHeight`.
+     - Native alpha channel presence (`hasAlpha`) is determined strictly from the original decoded file mode (`RGBA`/`LA`/`PA` or `transparency` info) without ever calling `.ensureAlpha()` or synthesizing/padding an alpha channel on opaque RGB images.
+     - Computes and records `rawPixelByteLength`, `rawPixelSha256`, `colorMode`, and `decoderBackend`.
+2. **Gate D2 — Auditor 68-Fake-WebP, 26-Byte Counterexample & 512×512 Positive Baseline Verification (`19/19 Counterexamples + 9/9 Vitest Suites PASS`)**:
+   - **All 68 On-Disk 28-Byte Fake WebPs (`evidence/b0rbr_independent_all_68_repro_after_fix.json`)**: All 68 files (`1,904` bytes total) from `04_INDEPENDENT_REPRO/full_fake_68_repo/` are rejected with `WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame`. `physicallyVerifiedDiscreteStateCount === 0`, `physicallyVerifiedSetCount === 0`, `physicallyVerifiedOnDisk === false`, `corruptImageBinaryCount === 68`, and `canAuthorizeBatch02UiReplacement === false`.
+   - **Single 26-Byte Unrenderable WebP (`evidence/b0rbr_decoder_counterexample_after_fix.json`)**: `structurally_plausible_but_unrenderable.webp` (`26` bytes, SHA-256 `49c6686277a4ce7099f733814e8b876798a85f4dd8335e0a8b403b767bb55f11`) returns `valid: false` with `WEBP_FULL_PIXEL_DECODE_FAILED` and `physicallyVerifiedDiscreteStateCount === 0`.
+   - **Positive Baseline Fixtures (`evidence/b0rbr_positive_baseline_after_fix.json`)**: `valid_transparent_512.png` (`3,480` bytes, SHA-256 `0242585930e6f32b64eb08b08909a9fdaf08d080f8e88d0f0b95b8714f6628f6`) and `valid_transparent_512.webp` (`718` bytes, SHA-256 `8f76f343e76ccf7d9f3a4630090625abbb93875efecf465234fce0d99d267d3a`) both pass full-frame pixel decompression with `width: 512`, `height: 512`, `hasAlpha: true`, `colorMode: "RGBA"`, `rawPixelByteLength: 1048576`, and identical `rawPixelSha256: "68cb2c19d77d63cc65c5f485448e77cc6125f7a0fcf2c7f5741656dc2a6f9aa9"`.
 
 ---
 
-## 4. Gate B0R-D Summary — Zero Frozen File Modifications & Stop Condition
+## 4. Gate D3 Summary — Zero Frozen File Modifications & Stop Condition
 
-- Verified `0` modifications to any existing business component or Batch01R module (`git diff` against `d0b497acade40bd4bbd2cc9f16e9550df2b19504` and `a6a1f843fd9955539912bfd1b30cc46a399a9ed8` touches only `src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts`, `src/tests/v2_3Batch02Gate0Inventory.test.ts`, `scripts/verify_v2_3_batch02_gate0_inventory.mjs`, and `docs/v2-3-batch02-gate0-inventory/`).
-- Execution stops at **`B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED`**, awaiting ChatGPT independent re-audit.
+- Verified `0` modifications to any existing business component or Batch01R module (`git diff` against `d0b497acade40bd4bbd2cc9f16e9550df2b19504` and `6e3fa3a91a1580d35173266a52f9619d3ccfb650` touches only `src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts`, `src/tests/v2_3Batch02Gate0Inventory.test.ts`, `scripts/verify_v2_3_batch02_gate0_inventory.mjs`, and `docs/v2-3-batch02-gate0-inventory/`).
+- Execution stops at **`B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED`**, awaiting ChatGPT independent re-audit.
+
 

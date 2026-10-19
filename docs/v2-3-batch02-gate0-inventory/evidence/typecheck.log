@@ -1,3 +1,2 @@
-Command: ./node_modules/.bin/tsc --noEmit
 Compiler: Version 7.0.2
-Exit Code: 0 (Zero TypeScript errors)
+EXIT_CODE=0

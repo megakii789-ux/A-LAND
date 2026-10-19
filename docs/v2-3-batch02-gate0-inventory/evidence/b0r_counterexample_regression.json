@@ -1,11 +1,84 @@
 {
-  "schemaVersion": "1.2.0-B0R-B",
-  "gateId": "A-LAND_V2.3_BATCH02_GATE_B0RB_COUNTEREXAMPLE_REGRESSION",
-  "verifiedAt": "2026-10-17T09:41:30.329Z",
+  "schemaVersion": "1.3.0-B0RB-R",
+  "gateId": "A-LAND_V2.3_BATCH02_GATE_B0RBR_COUNTEREXAMPLE_REGRESSION",
+  "verifiedAt": "2026-10-19T06:23:56.901Z",
   "nodeVersion": "v20.20.2",
-  "totalCases": 17,
+  "nativeImageDecoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11",
+  "totalCases": 19,
   "allAssertionsPassed": true,
   "cases": [
+    {
+      "caseId": "CE-AUDITOR-B0RBR-01_all_68_on_disk_28_byte_fake_webps",
+      "description": "Independent Auditor B0RB-R Full 68/68 On-Disk 28-Byte Fake WebP Repo (full_fake_68_repo): 68 real on-disk 28-byte WebP files with valid RIFF/VP8L headers but truncated/unrenderable VP8L bitstreams -> metadataComplete=true, physicallyVerifiedOnDisk=false (0/68), canAuthorizeBatch02UiReplacement=false",
+      "expectedAuthorized": false,
+      "actualAuthorized": false,
+      "expectedMetadataComplete": true,
+      "actualMetadataComplete": true,
+      "expectedPhysicallyVerified": false,
+      "actualPhysicallyVerified": false,
+      "authenticatedApprovalVerified": false,
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "holdFlags": {
+        "ART_DIRECTOR_QA_HOLD": true,
+        "CONTENT_QA_REVIEW": true,
+        "PRODUCTION_RELEASE_HOLD": true,
+        "ASSET_ARTWORK_BLOCKED": true,
+        "ARTWORK_GAP": true,
+        "BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED": true
+      },
+      "metadataReadyDiscreteStateCount": 68,
+      "physicallyVerifiedDiscreteStateCount": 0,
+      "approvedDiscreteStateCount": 0,
+      "verifiedDiscreteStateCount": 0,
+      "verifiedSetCount": 0,
+      "missingSetCount": 22,
+      "missingDiscreteStateCount": 68,
+      "blockingReasonsCount": 73,
+      "blockingReasonsSample": [
+        "CORRUPT_IMAGE_BINARY: prod_detective_master_plate_desktop_16x9 (set=prod_detective_master_plate_desktop_16x9, variant=default) physical file \"public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+        "CORRUPT_IMAGE_BINARY: prod_detective_master_plate_mobile_3x4 (set=prod_detective_master_plate_mobile_3x4, variant=default) physical file \"public/visual-v2/batch02-art/scenes/detective_workshop_mobile.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+        "CORRUPT_IMAGE_BINARY: prod_detective_layer_distant_window_sky (set=prod_detective_layer_distant_window_sky, variant=default) physical file \"public/visual-v2/batch02-art/layers/detective_l1_distant_sky_rgba.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+        "CORRUPT_IMAGE_BINARY: prod_detective_layer_mid_workbench_bookshelves (set=prod_detective_layer_mid_workbench_bookshelves, variant=default) physical file \"public/visual-v2/batch02-art/layers/detective_l2_mid_workbench_rgba.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+        "CORRUPT_IMAGE_BINARY: prod_detective_layer_fore_arch_lanterns (set=prod_detective_layer_fore_arch_lanterns, variant=default) physical file \"public/visual-v2/batch02-art/layers/detective_l3_fore_arch_rgba.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+        "CORRUPT_IMAGE_BINARY: prod_detective_prop_tool_flag_states__flag_attached (set=prod_detective_prop_tool_flag_states, variant=flag_attached) physical file \"public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_attached.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame)."
+      ]
+    },
+    {
+      "caseId": "CE-AUDITOR-B0RBR-02_single_26_byte_unrenderable_webp",
+      "description": "Independent Auditor B0RB-R 26-Byte Unrenderable WebP (structurally_plausible_but_unrenderable.webp): 26-byte WebP claiming 2560x1440 with 1-byte VP8L bitstream -> physicallyVerifiedDiscreteStateCount=0, canAuthorizeBatch02UiReplacement=false",
+      "expectedAuthorized": false,
+      "actualAuthorized": false,
+      "expectedMetadataComplete": false,
+      "actualMetadataComplete": false,
+      "expectedPhysicallyVerified": false,
+      "actualPhysicallyVerified": false,
+      "authenticatedApprovalVerified": false,
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "holdFlags": {
+        "ART_DIRECTOR_QA_HOLD": true,
+        "CONTENT_QA_REVIEW": true,
+        "PRODUCTION_RELEASE_HOLD": true,
+        "ASSET_ARTWORK_BLOCKED": true,
+        "ARTWORK_GAP": true,
+        "BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED": true
+      },
+      "metadataReadyDiscreteStateCount": 1,
+      "physicallyVerifiedDiscreteStateCount": 0,
+      "approvedDiscreteStateCount": 0,
+      "verifiedDiscreteStateCount": 0,
+      "verifiedSetCount": 0,
+      "missingSetCount": 22,
+      "missingDiscreteStateCount": 68,
+      "blockingReasonsCount": 9,
+      "blockingReasonsSample": [
+        "MISSING_CANONICAL_ASSET_SETS: 21/22 required production asset sets have incomplete or invalid metadata.",
+        "MISSING_CANONICAL_DISCRETE_STATES: 67/68 required discrete state variants have incomplete or invalid metadata.",
+        "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
+        "CORRUPT_IMAGE_BINARY: prod_detective_master_plate_desktop_16x9 (set=prod_detective_master_plate_desktop_16x9, variant=default) physical file \"public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding.",
+        "INDEPENDENT_ART_APPROVAL_REGISTRY_EMPTY_HOLD: Candidate manifest self-declarations (artDirectorApproval) are untrusted; 0/68 assets exist in BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY."
+      ]
+    },
     {
       "caseId": "CE-AUDITOR-FULL-01_all_68_nonexistent_canonical",
       "description": "Independent Auditor Full 68/68 Fabricated Manifest #1 (all_68_nonexistent_canonical): 68 nonexistent canonical files with existsInRepo=true, fake SHA-256, and self-attested future approval (2100-01-01)",
@@ -16,7 +89,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -52,7 +125,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -88,7 +161,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -109,7 +182,7 @@
         "MISSING_CANONICAL_ASSET_SETS: 22/22 required production asset sets have incomplete or invalid metadata.",
         "MISSING_CANONICAL_DISCRETE_STATES: 68/68 required discrete state variants have incomplete or invalid metadata.",
         "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
-        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding.",
+        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding.",
         "INDEPENDENT_ART_APPROVAL_REGISTRY_EMPTY_HOLD: Candidate manifest self-declarations (artDirectorApproval) are untrusted; 0/68 assets exist in BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY.",
         "UNAPPROVED_DISCRETE_STATES: 68/68 discrete states lack independent Art Director registry sign-off."
       ]
@@ -124,7 +197,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -146,7 +219,7 @@
         "MISSING_CANONICAL_ASSET_SETS: 22/22 required production asset sets have incomplete or invalid metadata.",
         "MISSING_CANONICAL_DISCRETE_STATES: 68/68 required discrete state variants have incomplete or invalid metadata.",
         "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
-        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding.",
+        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding.",
         "INDEPENDENT_ART_APPROVAL_REGISTRY_EMPTY_HOLD: Candidate manifest self-declarations (artDirectorApproval) are untrusted; 0/68 assets exist in BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY."
       ]
     },
@@ -160,7 +233,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -182,7 +255,7 @@
         "MISSING_CANONICAL_ASSET_SETS: 22/22 required production asset sets have incomplete or invalid metadata.",
         "MISSING_CANONICAL_DISCRETE_STATES: 68/68 required discrete state variants have incomplete or invalid metadata.",
         "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
-        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding.",
+        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding.",
         "INDEPENDENT_ART_APPROVAL_REGISTRY_EMPTY_HOLD: Candidate manifest self-declarations (artDirectorApproval) are untrusted; 0/68 assets exist in BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY."
       ]
     },
@@ -196,7 +269,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -219,7 +292,7 @@
         "MISSING_CANONICAL_ASSET_SETS: 22/22 required production asset sets have incomplete or invalid metadata.",
         "MISSING_CANONICAL_DISCRETE_STATES: 68/68 required discrete state variants have incomplete or invalid metadata.",
         "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
-        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding."
+        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding."
       ]
     },
     {
@@ -232,7 +305,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -255,7 +328,7 @@
         "MISSING_CANONICAL_ASSET_SETS: 22/22 required production asset sets have incomplete or invalid metadata.",
         "MISSING_CANONICAL_DISCRETE_STATES: 68/68 required discrete state variants have incomplete or invalid metadata.",
         "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
-        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding."
+        "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding."
       ]
     },
     {
@@ -268,7 +341,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -304,7 +377,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -340,7 +413,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -376,7 +449,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -412,7 +485,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -448,7 +521,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -484,7 +557,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -520,7 +593,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -556,7 +629,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -592,7 +665,7 @@
       "expectedPhysicallyVerified": false,
       "actualPhysicallyVerified": false,
       "authenticatedApprovalVerified": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holdFlags": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,

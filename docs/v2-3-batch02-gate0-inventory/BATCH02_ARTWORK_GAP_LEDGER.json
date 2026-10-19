@@ -1,9 +1,12 @@
 {
-  "schemaVersion": "1.1.0-B0R",
-  "gateId": "A-LAND_V2.3_BATCH02_GATE_B0R_B",
-  "generatedAt": "2026-10-17T16:30:00+08:00",
-  "overallDecision": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+  "schemaVersion": "1.3.0-B0RB-R",
+  "gateId": "A-LAND_V2.3_BATCH02_GATE_B0RB_R",
+  "generatedAt": "2026-10-19T14:00:00+08:00",
+  "overallDecision": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
   "gateB0RDecision": "BATCH02_GATE0R_CONTRACT_PASS / ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+  "gateB0RBDecision": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+  "gateB0RBRDecision": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+  "nativeImageDecoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11",
   "waitingProductionOwner": "Art Production / Art Director",
   "holdFlags": {
     "ART_DIRECTOR_QA_HOLD": true,
@@ -34,7 +37,7 @@
   },
   "eligibilityReport": {
     "canAuthorizeBatch02UiReplacement": false,
-    "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+    "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
     "holdFlags": {
       "ART_DIRECTOR_QA_HOLD": true,
       "CONTENT_QA_REVIEW": true,
@@ -166,7 +169,7 @@
       "MISSING_CANONICAL_ASSET_SETS: 22/22 required production asset sets have incomplete or invalid metadata.",
       "MISSING_CANONICAL_DISCRETE_STATES: 68/68 required discrete state variants have incomplete or invalid metadata.",
       "MISSING_COMPANION_RIG_COVERAGE: 4/4 required companions (guoguo_squirrel, beibei_otter, tiantian_raccoon, qiqi_deer) lack complete 3-state metadata coverage.",
-      "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding.",
+      "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding.",
       "INDEPENDENT_ART_APPROVAL_REGISTRY_EMPTY_HOLD: Candidate manifest self-declarations (artDirectorApproval) are untrusted; 0/68 assets exist in BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY.",
       "UNAPPROVED_DISCRETE_STATES: 68/68 discrete states lack independent Art Director registry sign-off.",
       "READ_ONLY_READINESS_HOLD_LOCK_ACTIVE: Gate B0R-B locks evaluator to read-only readiness statistics; UI replacement authorization is prohibited until real production assets are delivered and independently signed off.",
@@ -391,7 +394,7 @@
           "qiqi_deer"
         ],
         "physicalBlockingReasons": [
-          "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding."
+          "PHYSICAL_ART_VERIFICATION_INCOMPLETE: 0/68 canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding."
         ]
       },
       "independentArtApproval": {

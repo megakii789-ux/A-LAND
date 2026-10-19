@@ -1,6 +1,6 @@
 {
   "source": "src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts",
-  "source_sha256": "1af269207d8555627ddb6ebb1d72c5b65d7b85f29c2d2e9459bf9fc067c2d7ac",
+  "source_sha256": "6467df7d7c3f05965587b47625a5caeb324c35ffd184f554a72faecde4c2a1ac",
   "fileCount": 68,
   "allCanonicalPathsAbsent": true,
   "cases": [
@@ -36,7 +36,7 @@
         }
       },
       "canAuthorizeBatch02UiReplacement": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holds": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,
@@ -104,7 +104,7 @@
         }
       },
       "canAuthorizeBatch02UiReplacement": false,
-      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+      "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
       "holds": {
         "ART_DIRECTOR_QA_HOLD": true,
         "CONTENT_QA_REVIEW": true,

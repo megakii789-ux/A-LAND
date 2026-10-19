@@ -1,0 +1,713 @@
+{
+  "reproScript": "04_INDEPENDENT_REPRO/independent_all_68_false_physical_pass.mjs",
+  "source": "src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts",
+  "source_sha256": "6467df7d7c3f05965587b47625a5caeb324c35ffd184f554a72faecde4c2a1ac",
+  "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11",
+  "totalInvalidFakeWebps": 68,
+  "totalInvalidBytes": 1904,
+  "allFilesCreatedOnDisk": true,
+  "metadataComplete": true,
+  "physicallyVerifiedOnDisk": false,
+  "metadataReadyDiscreteStateCount": 68,
+  "physicallyVerifiedDiscreteStateCount": 0,
+  "physicallyVerifiedSetCount": 0,
+  "approvedDiscreteStateCount": 0,
+  "canAuthorizeBatch02UiReplacement": false,
+  "gateStatus": "B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
+  "artworkGap": true,
+  "holdFlags": {
+    "ART_DIRECTOR_QA_HOLD": true,
+    "CONTENT_QA_REVIEW": true,
+    "PRODUCTION_RELEASE_HOLD": true,
+    "ASSET_ARTWORK_BLOCKED": true,
+    "ARTWORK_GAP": true,
+    "BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED": true
+  },
+  "corruptImageBinaryCount": 68,
+  "physicalBlockingReasons": [
+    "CORRUPT_IMAGE_BINARY: prod_detective_master_plate_desktop_16x9 (set=prod_detective_master_plate_desktop_16x9, variant=default) physical file \"public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_master_plate_mobile_3x4 (set=prod_detective_master_plate_mobile_3x4, variant=default) physical file \"public/visual-v2/batch02-art/scenes/detective_workshop_mobile.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_layer_distant_window_sky (set=prod_detective_layer_distant_window_sky, variant=default) physical file \"public/visual-v2/batch02-art/layers/detective_l1_distant_sky_rgba.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_layer_mid_workbench_bookshelves (set=prod_detective_layer_mid_workbench_bookshelves, variant=default) physical file \"public/visual-v2/batch02-art/layers/detective_l2_mid_workbench_rgba.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_layer_fore_arch_lanterns (set=prod_detective_layer_fore_arch_lanterns, variant=default) physical file \"public/visual-v2/batch02-art/layers/detective_l3_fore_arch_rgba.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_prop_tool_flag_states__flag_attached (set=prod_detective_prop_tool_flag_states, variant=flag_attached) physical file \"public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_attached.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_prop_tool_flag_states__flag_removed (set=prod_detective_prop_tool_flag_states, variant=flag_removed) physical file \"public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_removed.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_prop_tool_three_lenses_states__my_lens (set=prod_detective_prop_tool_three_lenses_states, variant=my_lens) physical file \"public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__my_lens.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame).",
+    "CORRUPT_IMAGE_BINARY: prod_detective_prop_tool_three_lenses_states__his_lens (set=prod_detective_prop_tool_three_lenses_states, variant=his_lens) physical file \"public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__his_lens.webp\" failed binary image decode (WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame)."
+  ],
+  "approvalBlockingReasons": [
+    "INDEPENDENT_ART_APPROVAL_REGISTRY_EMPTY_HOLD: Candidate manifest self-declarations (artDirectorApproval) are untrusted; 0/68 assets exist in BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY.",
+    "UNAPPROVED_DISCRETE_STATES: 68/68 discrete states lack independent Art Director registry sign-off.",
+    "READ_ONLY_READINESS_HOLD_LOCK_ACTIVE: Gate B0R-B locks evaluator to read-only readiness statistics; UI replacement authorization is prohibited until real production assets are delivered and independently signed off."
+  ],
+  "examples": [
+    {
+      "id": "prod_detective_master_plate_desktop_16x9",
+      "path": "public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp",
+      "bytes": 28,
+      "sha256": "82f0360e070ac16c7f5d7cba627e7e4c4172758a9ce29a46c5a36738b90e02a1",
+      "decoded": {
+        "valid": false,
+        "format": "webp",
+        "width": 0,
+        "height": 0,
+        "hasAlpha": false,
+        "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame",
+        "colorMode": null,
+        "rawPixelByteLength": 0,
+        "rawPixelSha256": null,
+        "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11"
+      }
+    },
+    {
+      "id": "prod_detective_master_plate_mobile_3x4",
+      "path": "public/visual-v2/batch02-art/scenes/detective_workshop_mobile.webp",
+      "bytes": 28,
+      "sha256": "1d338c08aa7c9737035b5dd9d09cb05561ce64ee270bd0ce3a11c6faa7100ac6",
+      "decoded": {
+        "valid": false,
+        "format": "webp",
+        "width": 0,
+        "height": 0,
+        "hasAlpha": false,
+        "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame",
+        "colorMode": null,
+        "rawPixelByteLength": 0,
+        "rawPixelSha256": null,
+        "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11"
+      }
+    },
+    {
+      "id": "prod_detective_layer_distant_window_sky",
+      "path": "public/visual-v2/batch02-art/layers/detective_l1_distant_sky_rgba.webp",
+      "bytes": 28,
+      "sha256": "8835fbb94cb32df7d342e8bf9aa2fec10374578af53cceb79dfb8525324644b0",
+      "decoded": {
+        "valid": false,
+        "format": "webp",
+        "width": 0,
+        "height": 0,
+        "hasAlpha": false,
+        "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame",
+        "colorMode": null,
+        "rawPixelByteLength": 0,
+        "rawPixelSha256": null,
+        "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11"
+      }
+    }
+  ],
+  "all68DecodedResults": [
+    {
+      "index": 1,
+      "discreteAssetId": "prod_detective_master_plate_desktop_16x9",
+      "filePath": "public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp",
+      "bytes": 28,
+      "sha256": "82f0360e070ac16c7f5d7cba627e7e4c4172758a9ce29a46c5a36738b90e02a1",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 2,
+      "discreteAssetId": "prod_detective_master_plate_mobile_3x4",
+      "filePath": "public/visual-v2/batch02-art/scenes/detective_workshop_mobile.webp",
+      "bytes": 28,
+      "sha256": "1d338c08aa7c9737035b5dd9d09cb05561ce64ee270bd0ce3a11c6faa7100ac6",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 3,
+      "discreteAssetId": "prod_detective_layer_distant_window_sky",
+      "filePath": "public/visual-v2/batch02-art/layers/detective_l1_distant_sky_rgba.webp",
+      "bytes": 28,
+      "sha256": "8835fbb94cb32df7d342e8bf9aa2fec10374578af53cceb79dfb8525324644b0",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 4,
+      "discreteAssetId": "prod_detective_layer_mid_workbench_bookshelves",
+      "filePath": "public/visual-v2/batch02-art/layers/detective_l2_mid_workbench_rgba.webp",
+      "bytes": 28,
+      "sha256": "1484143c416883b9888daa5e8e37d5ccfc387da3a68dec85266e6843719cd505",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 5,
+      "discreteAssetId": "prod_detective_layer_fore_arch_lanterns",
+      "filePath": "public/visual-v2/batch02-art/layers/detective_l3_fore_arch_rgba.webp",
+      "bytes": 28,
+      "sha256": "87f9fdf19825021fe6f4f7da151cd25d697f069303bedfe994cdc7a688aa775c",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 6,
+      "discreteAssetId": "prod_detective_prop_tool_flag_states__flag_attached",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_attached.webp",
+      "bytes": 28,
+      "sha256": "51aa058f02db5b7e4e6a0e3c1874c2251d808b18df5b0108b1f44c467a0d147d",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 7,
+      "discreteAssetId": "prod_detective_prop_tool_flag_states__flag_removed",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_removed.webp",
+      "bytes": 28,
+      "sha256": "7ad8f385c7632d89564099769fcc042135d882d1df576abde6a95d2df2f0d2a2",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 8,
+      "discreteAssetId": "prod_detective_prop_tool_three_lenses_states__my_lens",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__my_lens.webp",
+      "bytes": 28,
+      "sha256": "525ef4feb11f065abd7ccbdd54fd61772b9f6e5b878477b2a6f09e75fe9d4787",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 9,
+      "discreteAssetId": "prod_detective_prop_tool_three_lenses_states__his_lens",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__his_lens.webp",
+      "bytes": 28,
+      "sha256": "0c7874cdc3f178a4e3ee5a20c0566cca9fab6a72ab71a47ff4516f262f65dbdf",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 10,
+      "discreteAssetId": "prod_detective_prop_tool_three_lenses_states__sky_lens",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__sky_lens.webp",
+      "bytes": 28,
+      "sha256": "f7cb9f2332e1ae2e99b60ce157501a85149cdebc6709ac58130286b615ab91c4",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 11,
+      "discreteAssetId": "prod_detective_prop_tool_two_sided_coin_states__front",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_coin_rgba__front.webp",
+      "bytes": 28,
+      "sha256": "32e2d9e12fff818871ce9eddc2969d4b326b89e8cd8496338392169e36d9e150",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 12,
+      "discreteAssetId": "prod_detective_prop_tool_two_sided_coin_states__back",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_coin_rgba__back.webp",
+      "bytes": 28,
+      "sha256": "8f28557f49c87a532f1ad696c88fa8d3f01613a6a46635ad60b7dea7f7cf9f74",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 13,
+      "discreteAssetId": "prod_detective_prop_tool_balance_scale_states__idle",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_balance_scale_rgba__idle.webp",
+      "bytes": 28,
+      "sha256": "91cd9b3a2169760ec43dfd0f155a22b67d3de8d5ee1302b14357eac24d5ba397",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 14,
+      "discreteAssetId": "prod_detective_prop_tool_balance_scale_states__interact",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_balance_scale_rgba__interact.webp",
+      "bytes": 28,
+      "sha256": "063ba8ef279683489ff5473cb1eb4f95ce6e47b2f725556d35f115740a4f9f3c",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 15,
+      "discreteAssetId": "prod_detective_prop_tool_safety_fence_states__idle",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_safety_fence_rgba__idle.webp",
+      "bytes": 28,
+      "sha256": "d4fa215d2999eddce3ea5f81a48239f06d9f654d4d4cbb35a5735254c23c9b38",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 16,
+      "discreteAssetId": "prod_detective_prop_tool_safety_fence_states__safe_boundary_highlight",
+      "filePath": "public/visual-v2/batch02-art/props/detective_tool_safety_fence_rgba__safe_boundary_highlight.webp",
+      "bytes": 28,
+      "sha256": "5ed7cef00af011d57220e648862c7ad6e0bfa4e1efa67c205b407a432e657573",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 17,
+      "discreteAssetId": "prod_detective_prop_three_boxes_set__visible_empty",
+      "filePath": "public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__visible_empty.webp",
+      "bytes": 28,
+      "sha256": "f27cc263ac156f40867f9d49a3c43c4f8de8725da1334ab3c3dc9447ef588351",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 18,
+      "discreteAssetId": "prod_detective_prop_three_boxes_set__heart_empty",
+      "filePath": "public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__heart_empty.webp",
+      "bytes": 28,
+      "sha256": "b41007600445eadd83b48f13ec0f72997323a10e26e803fd605848f31cb14196",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 19,
+      "discreteAssetId": "prod_detective_prop_three_boxes_set__guess_empty",
+      "filePath": "public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__guess_empty.webp",
+      "bytes": 28,
+      "sha256": "7f32e82508dbc99bddafb9709beee9bf1fd3a5e1d4d65f2169323b6fe4d7204f",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 20,
+      "discreteAssetId": "prod_detective_prop_three_boxes_set__visible_placed",
+      "filePath": "public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__visible_placed.webp",
+      "bytes": 28,
+      "sha256": "f562dfdfdcb9378bfb6dd6a4b7c900ce5108de09bb247e53692c6d516bcd5b4e",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 21,
+      "discreteAssetId": "prod_detective_prop_three_boxes_set__heart_placed",
+      "filePath": "public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__heart_placed.webp",
+      "bytes": 28,
+      "sha256": "d1c051ab00ceaabe57f944bec3a5f61d30ec6013f2a37816b3c8de2854720e25",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 22,
+      "discreteAssetId": "prod_detective_prop_three_boxes_set__guess_placed",
+      "filePath": "public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__guess_placed.webp",
+      "bytes": 28,
+      "sha256": "3e7852c6e2744e87334e93ef1b6b7d66ddd6508b88790178eceea23d92bdc3de",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 23,
+      "discreteAssetId": "prod_detective_prop_control_circles_rings__adult",
+      "filePath": "public/visual-v2/batch02-art/props/detective_control_circles_rgba__adult.webp",
+      "bytes": 28,
+      "sha256": "11c84cd338405da4c74450646537abb8eef37b56c7824f821206a47f221499ac",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 24,
+      "discreteAssetId": "prod_detective_prop_control_circles_rings__mine",
+      "filePath": "public/visual-v2/batch02-art/props/detective_control_circles_rgba__mine.webp",
+      "bytes": 28,
+      "sha256": "e6418872d13c843d9581c5fd017f10e5d57ea553891d368dd43d74b1973266f1",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 25,
+      "discreteAssetId": "prod_detective_prop_control_circles_rings__together",
+      "filePath": "public/visual-v2/batch02-art/props/detective_control_circles_rgba__together.webp",
+      "bytes": 28,
+      "sha256": "2933659add8e5fb6877f08e466313e2e8f4f0f58b04cbf9272a047c5919345e8",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 26,
+      "discreteAssetId": "prod_detective_prop_control_circles_rings__active_selection",
+      "filePath": "public/visual-v2/batch02-art/props/detective_control_circles_rgba__active_selection.webp",
+      "bytes": 28,
+      "sha256": "85fe069c8b431d29bccea1ac602ba31c2dfd5e381e517ca537b69919df37a01e",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 27,
+      "discreteAssetId": "prod_detective_prop_four_steps_staircase__step_1",
+      "filePath": "public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_1.webp",
+      "bytes": 28,
+      "sha256": "55de95b263c75b22040c38b24ad992503c574f4c91e3a21111ccb0dd3400ecac",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 28,
+      "discreteAssetId": "prod_detective_prop_four_steps_staircase__step_2",
+      "filePath": "public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_2.webp",
+      "bytes": 28,
+      "sha256": "2a0fbed39115e0f13a7e169cbc75b4fb348449c2673388b7e6c13f75c254f2f6",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 29,
+      "discreteAssetId": "prod_detective_prop_four_steps_staircase__step_3",
+      "filePath": "public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_3.webp",
+      "bytes": 28,
+      "sha256": "1612db70923efc33a6171ce946c4615fe822d6842cba9bfe7978784534e59e2b",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 30,
+      "discreteAssetId": "prod_detective_prop_four_steps_staircase__step_4",
+      "filePath": "public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_4.webp",
+      "bytes": 28,
+      "sha256": "3124489937bd438f086ea771e94f1dfe485d1cebafa783a94afec5a4e04702f3",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 31,
+      "discreteAssetId": "prod_breaker_master_plate_desktop_16x9",
+      "filePath": "public/visual-v2/batch02-art/scenes/breaker_workbench_creek_desktop.webp",
+      "bytes": 28,
+      "sha256": "bae97a640c1fcc10badc004eb22652afde5f0b8097dfc1e07bfc249e4205cbd7",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 32,
+      "discreteAssetId": "prod_breaker_master_plate_mobile_3x4",
+      "filePath": "public/visual-v2/batch02-art/scenes/breaker_workbench_creek_mobile.webp",
+      "bytes": 28,
+      "sha256": "8d7ef755c00475622f340d91011fcab196ea53a1f277f85012cd34f02dae4605",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 33,
+      "discreteAssetId": "prod_breaker_layer_creek_and_workbench",
+      "filePath": "public/visual-v2/batch02-art/layers/breaker_l2_workbench_stream_rgba.webp",
+      "bytes": 28,
+      "sha256": "93bfc428415f01ed52dc85a1dd377e67c957ad847888d86200a3275201708599",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 34,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__two_homes",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__two_homes.webp",
+      "bytes": 28,
+      "sha256": "2557c6eac7b9383a091d3898cf698eb5e93ba870d737baee399ea2dc782618db",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 35,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__blocks_broken",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__blocks_broken.webp",
+      "bytes": 28,
+      "sha256": "77d14e253e4350a8335ac0ca1b3ca50d7f7f5fc7d6e6334149738f3a2c3a2551",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 36,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__friend_ask",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__friend_ask.webp",
+      "bytes": 28,
+      "sha256": "dff7253bbc8c5fcf58f330bbc0e2bcf69f7183aee3e16767ef60e2fca6d2bf52",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 37,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__sub_dual_attachment",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_dual_attachment.webp",
+      "bytes": 28,
+      "sha256": "98b8e330804a4a074f618d82fec868f745aa6f99d84570c70c6f6e38e857081e",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 38,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__sub_loyalty_conflict",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_loyalty_conflict.webp",
+      "bytes": 28,
+      "sha256": "7a38f93b661a2190d239924e166f2c1f6b45b40ad50c59cdb5f282048c726f9e",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 39,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__sub_specific_concern",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_specific_concern.webp",
+      "bytes": 28,
+      "sha256": "bf36689a0fbe41ee06dbd18ed42d73072e8e789796efac710d45ba9dec7640ae",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 40,
+      "discreteAssetId": "prod_breaker_prop_preset_boulders_3x__sub_ordinary_transition",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_ordinary_transition.webp",
+      "bytes": 28,
+      "sha256": "27e51f3d21a8bff65aa997568cb037d802f17c46bf0d3e9e0fde61223252ff57",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 41,
+      "discreteAssetId": "prod_breaker_prop_fen_crystal_stones_3x__fact_unrevealed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__fact_unrevealed.webp",
+      "bytes": 28,
+      "sha256": "2348270204712ba0fe8271da47abedaf5276ca423cd0f8929148bc5d4eef92e8",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 42,
+      "discreteAssetId": "prod_breaker_prop_fen_crystal_stones_3x__fact_revealed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__fact_revealed.webp",
+      "bytes": 28,
+      "sha256": "f310e552cfeb28819643d7888b5722bb026890977825e0ad5e399abf1f3f3827",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 43,
+      "discreteAssetId": "prod_breaker_prop_fen_crystal_stones_3x__feeling_unrevealed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__feeling_unrevealed.webp",
+      "bytes": 28,
+      "sha256": "198bbb4aeaaee68e1a70fa8eafb4f5b5070480a4a7f45135661d1341ab0b5a54",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 44,
+      "discreteAssetId": "prod_breaker_prop_fen_crystal_stones_3x__feeling_revealed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__feeling_revealed.webp",
+      "bytes": 28,
+      "sha256": "37e344e32c2838f1c38d1c0e384b3bb1c8148d5aa6c29d80843a5d1c916e5303",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 45,
+      "discreteAssetId": "prod_breaker_prop_fen_crystal_stones_3x__guess_unrevealed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__guess_unrevealed.webp",
+      "bytes": 28,
+      "sha256": "cbccece988aae029bb581fb48141b0fb8ed55a24285bd3b6dd8865ee4cdc0ee5",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 46,
+      "discreteAssetId": "prod_breaker_prop_fen_crystal_stones_3x__guess_revealed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__guess_revealed.webp",
+      "bytes": 28,
+      "sha256": "826d8ec779c05ee41f0c93cbc1003ffb563c4e93531a0e3cbfe92542d59e384b",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 47,
+      "discreteAssetId": "prod_breaker_prop_tong_dual_lens_turntable__front",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_tong_dual_lens_rgba__front.webp",
+      "bytes": 28,
+      "sha256": "993c14c411a6f0920b053d995cbc1078f6d44ff4f934d0511eb5b49ede631ecb",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 48,
+      "discreteAssetId": "prod_breaker_prop_tong_dual_lens_turntable__flipped",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_tong_dual_lens_rgba__flipped.webp",
+      "bytes": 28,
+      "sha256": "d028ebd9e70dfd154bff184672afc890f61b43876a9badd142ce4e0e402517f8",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 49,
+      "discreteAssetId": "prod_breaker_prop_ze_river_stepping_stones__slot_0_empty",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_0_empty.webp",
+      "bytes": 28,
+      "sha256": "0161e1260b12b507a8429fb2294a4419e7c984722c41d574358c987180c5e7da",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 50,
+      "discreteAssetId": "prod_breaker_prop_ze_river_stepping_stones__slot_1_empty",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_1_empty.webp",
+      "bytes": 28,
+      "sha256": "26ccebe212f43dad42da4873313531e7d0df273e62cf6195357b16bf3dabb7d2",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 51,
+      "discreteAssetId": "prod_breaker_prop_ze_river_stepping_stones__slot_2_empty",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_2_empty.webp",
+      "bytes": 28,
+      "sha256": "32488deedadf8ffde6a740492d070a196496abe8bcca6e6e6d5265e45ddc5bf8",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 52,
+      "discreteAssetId": "prod_breaker_prop_ze_river_stepping_stones__slot_placed",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_placed.webp",
+      "bytes": 28,
+      "sha256": "4d0f5993b97642389b74086a92736f8b03dcb316d434523dbb835f5376afb1ff",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 53,
+      "discreteAssetId": "prod_breaker_prop_ze_river_stepping_stones__safety_action",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__safety_action.webp",
+      "bytes": 28,
+      "sha256": "05329e3caa2bb712f2cb3ed7932af689ba600a93c3de6b6453d8a1f3e06813f2",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 54,
+      "discreteAssetId": "prod_breaker_prop_ze_river_stepping_stones__pause_rest",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__pause_rest.webp",
+      "bytes": 28,
+      "sha256": "1aa69d8aa3b175f83f80f1018504cbf2c59d8de28ea9a49291547d11cf46dcfd",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 55,
+      "discreteAssetId": "prod_breaker_prop_complete_celebration_bridge__completed_path",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_complete_path_rgba__completed_path.webp",
+      "bytes": 28,
+      "sha256": "9a5557b1302653cc091e78930c8db6b07e72b831d4b8edd8ed524da6754f8f36",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 56,
+      "discreteAssetId": "prod_breaker_prop_complete_celebration_bridge__celebration_idle",
+      "filePath": "public/visual-v2/batch02-art/props/breaker_complete_path_rgba__celebration_idle.webp",
+      "bytes": 28,
+      "sha256": "871105380887b791b10600fee62604a40dedae90ad7c667411aae32226d5d987",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 57,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__guoguo_idle",
+      "filePath": "public/visual-v2/batch02-art/characters/guoguo_squirrel/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "68292d427e0f69e2d155060a867d6fe8afe2a2a3893cfb101488dcd3f07109c6",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 58,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__guoguo_listening",
+      "filePath": "public/visual-v2/batch02-art/characters/guoguo_squirrel/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "fdf578a5eb332677f2f6fd52f0c87f72e7a16b7e968de46643c1c33cf1031914",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 59,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__guoguo_speaking",
+      "filePath": "public/visual-v2/batch02-art/characters/guoguo_squirrel/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "03beed11e820db6261eeec6ee3916130a7ed31a0a1441a4ceb0ae0ece4bc95d4",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 60,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__beibei_idle",
+      "filePath": "public/visual-v2/batch02-art/characters/beibei_otter/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "b8e81c1e0811b48bf366c9e27c9f80a42713e181a2ea61cd4951b052f8599b4c",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 61,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__beibei_listening",
+      "filePath": "public/visual-v2/batch02-art/characters/beibei_otter/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "8ffcd9a14fbc0a68aaca303d04b3e4eac8901bb404b9e1d7491241a9700e3056",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 62,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__beibei_speaking",
+      "filePath": "public/visual-v2/batch02-art/characters/beibei_otter/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "b609932069d33644e93adbff03d3b587314837c197a5c30363b2149fe5236d78",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 63,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__tiantian_idle",
+      "filePath": "public/visual-v2/batch02-art/characters/tiantian_raccoon/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "d5de2653373d7e05324d6eca79e6c07f4c9d4957e40639c9ff3a664b37a9e4b7",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 64,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__tiantian_listening",
+      "filePath": "public/visual-v2/batch02-art/characters/tiantian_raccoon/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "6f19c3e48b13126fa389cc2c030f27b648a68089164bdd1ab549f52646f8eddb",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 65,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__tiantian_speaking",
+      "filePath": "public/visual-v2/batch02-art/characters/tiantian_raccoon/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "5c10994ba5c21d4ac6e115500224d4620c2d87973c8916344e08397b27820be8",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 66,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__qiqi_idle",
+      "filePath": "public/visual-v2/batch02-art/characters/qiqi_deer/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "198f19542dd7d1396712ea9e2cc62a14bbd290a32ba8f41489c26874bfecf345",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 67,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__qiqi_listening",
+      "filePath": "public/visual-v2/batch02-art/characters/qiqi_deer/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "80758ac52c379e768d29fad8ce6dad0fb00cbb80daedd2ef582468463aca34b6",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    },
+    {
+      "index": 68,
+      "discreteAssetId": "prod_shared_4companions_3d_rig_masters__qiqi_speaking",
+      "filePath": "public/visual-v2/batch02-art/characters/qiqi_deer/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "59b331065e13af6af99868de426b284ab7c3f2798019acad264d8f97b9992fa2",
+      "valid": false,
+      "error": "WEBP_FULL_PIXEL_DECODE_FAILED (Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11): OSError: failed to read next frame"
+    }
+  ]
+}

@@ -1,4 +1,2 @@
-
-> react-example@0.0.0 typecheck
-> tsc --noEmit
-
+Compiler: Version 7.0.2
+EXIT_CODE=0

@@ -1,107 +1,507 @@
 {
-  "gateId": "A-LAND_V2.3_BATCH02_GATE_B0R_B",
-  "branch": "ui/visual-v2-batch02-b0rb-closeout",
-  "baselineBranch": "ui/visual-v2-batch02-gate0r-contract",
-  "baselineCommitSha": "dafe3a96c97278d947abbb78da9972aa468ed625",
-  "baselineCodeSha": "56936d624dc491de4c5f4085115892eb4609edfa",
-  "canonicalCodeSha": "5c54964cbf2b3b1e6a1eb9aa7cd6e95f335235e5",
-  "decision": "B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED",
-  "fileCount": 19,
+  "gateId": "A-LAND_V2.3_BATCH02_GATE_B0RB_R",
+  "canonicalCodeSha": "0494c60dfad723cb70a9e2402fb50aaa91724823",
+  "b0rbBaselineSha": "6e3fa3a91a1580d35173266a52f9619d3ccfb650",
+  "b0rbBaselineCanonicalCodeSha": "5c54964cbf2b3b1e6a1eb9aa7cd6e95f335235e5",
+  "b0rBaselineSha": "dafe3a96c97278d947abbb78da9972aa468ed625",
+  "gate0BaselineSha": "a6a1f843fd9955539912bfd1b30cc46a399a9ed8",
+  "batch01rFrozenSha": "d0b497acade40bd4bbd2cc9f16e9550df2b19504",
+  "totalFilesHashed": 99,
   "files": [
     {
-      "path": "src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts",
-      "byteSize": 102740,
-      "sha256": "1af269207d8555627ddb6ebb1d72c5b65d7b85f29c2d2e9459bf9fc067c2d7ac"
-    },
-    {
-      "path": "src/tests/v2_3Batch02Gate0Inventory.test.ts",
-      "byteSize": 54690,
-      "sha256": "08348c77e43ab450eacfb14e44e58830292a0c0898299dc6d39f336fbfe6de8c"
-    },
-    {
-      "path": "scripts/verify_v2_3_batch02_gate0_inventory.mjs",
-      "byteSize": 68834,
-      "sha256": "4f94b8c8930130f92f002ff7d6991fdcce003411ff255034a3efd5ef316b659c"
-    },
-    {
       "path": "docs/v2-3-batch02-gate0-inventory/00_BATCH02_GATE0_EXECUTIVE_SUMMARY.md",
-      "byteSize": 6913,
-      "sha256": "c406713b57472612733f6244162ad53ffa1ecb8798067b2c6b361d97d962502f"
+      "bytes": 6986,
+      "sha256": "b4ea47193c8b8dc879e79fa06c9f1e538ea901eded7cee2b94acb35540089b1c"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_ARTWORK_GAP_LEDGER.json",
+      "bytes": 205726,
+      "sha256": "8ab167d810b189bad8029d72c5362559674a04ebe740dff7f7c6ff0117bb0a21"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_BEHAVIOR_AND_INTERFACE_SPEC.md",
-      "byteSize": 14660,
+      "bytes": 14660,
       "sha256": "a143090a5fcffee7355aee1f0672d3baf2beb650fa5cd3525016503b2f3fe415"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_BEHAVIOR_INTERFACE_MAP.json",
-      "byteSize": 24172,
-      "sha256": "2fd96603a334146afb5eac289ef9575465364a3595586ea76c903741291b5c49"
-    },
-    {
-      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_PRODUCTION_ARTWORK_GAP_MATRIX.md",
-      "byteSize": 11945,
-      "sha256": "efc66b157dfaf8c00007bad3cbf2bc3c74d1584f13f9556a6e748693cfd8d591"
-    },
-    {
-      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_RESOURCE_DEPENDENCY_AND_GAP_TABLE.md",
-      "byteSize": 11945,
-      "sha256": "efc66b157dfaf8c00007bad3cbf2bc3c74d1584f13f9556a6e748693cfd8d591"
-    },
-    {
-      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_ARTWORK_GAP_LEDGER.json",
-      "byteSize": 205367,
-      "sha256": "bd854df9f08c33e694d24c33ec421adff41910faae50f47fa4c07599ea7b011f"
+      "bytes": 24386,
+      "sha256": "3ece2ae2d69c245c9704f95dfd676d4ce2552b19326b516fd62de56528136ef1"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_DISCRETE_ASSET_PRODUCTION_MANIFEST.json",
-      "byteSize": 98683,
+      "bytes": 98683,
       "sha256": "9887e75150ab3b451ccb5fb5c59b76de1668a046019ce0a6696992e4eb469130"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_DISCRETE_ASSET_PRODUCTION_ORDER.csv",
-      "byteSize": 26543,
+      "bytes": 26543,
       "sha256": "2a389ed4720b69bd1ab07719e7814289223232de78f2ae5dc698a4289d046aab"
     },
     {
-      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_V2_INTEGRATION_PLAN_AND_VALIDATION_SPEC.md",
-      "byteSize": 5842,
-      "sha256": "06f9d13a5f2bd4e40d2f3e04d92e3787ae7eb29a19ca98d48d085a811e51e298"
+      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_PRODUCTION_ARTWORK_GAP_MATRIX.md",
+      "bytes": 11945,
+      "sha256": "efc66b157dfaf8c00007bad3cbf2bc3c74d1584f13f9556a6e748693cfd8d591"
     },
     {
-      "path": "docs/v2-3-batch02-gate0-inventory/evidence/gate0_inventory_verification.json",
-      "byteSize": 4233,
-      "sha256": "a20cfd87a9fe7dc57e7a722196c437798a3f226b06b9dd9e46983cfcbd3e418e"
+      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_RESOURCE_DEPENDENCY_AND_GAP_TABLE.md",
+      "bytes": 11945,
+      "sha256": "efc66b157dfaf8c00007bad3cbf2bc3c74d1584f13f9556a6e748693cfd8d591"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/BATCH02_V2_INTEGRATION_PLAN_AND_VALIDATION_SPEC.md",
+      "bytes": 6026,
+      "sha256": "92ebd3d7c1b1c61782b34a06b2131aa91e9de93293a20b04aae5f6a1cd38aa85"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0r_counterexample_regression.json",
-      "byteSize": 44130,
-      "sha256": "25a49ef35794d3741b20f14674a53fc964068845f04e37ba324eaabbab7c987a"
+      "bytes": 50411,
+      "sha256": "a76e1cc7c5d85eadd34d038c1fbd6c8508fa767322fcd7b0af77ee75225f2f88"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rb_full_fabricated_manifest_repro_after_fix.json",
-      "byteSize": 10766,
-      "sha256": "af10e598f96c5e432559e5cdcea0a93634fa307dcf9b6fea5fc2426eb2c8ebac"
+      "bytes": 10770,
+      "sha256": "8bde78ed472e7d94766cb2c43895264a577d124326893716ecd327bb1aa70a9c"
     },
     {
-      "path": "docs/v2-3-batch02-gate0-inventory/evidence/typecheck.log",
-      "byteSize": 104,
-      "sha256": "9f1d76d53a63d3c466f7b6467bb1d07de06a10a9fa3eaa7c36a0e1d97fd15e5b"
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_decoder_counterexample_after_fix.json",
+      "bytes": 1625,
+      "sha256": "50a9a1b56856dfbf62bc2de01e19aebedbc851aa2de79f63cf61262ba6159f00"
     },
     {
-      "path": "docs/v2-3-batch02-gate0-inventory/evidence/vitest.log",
-      "byteSize": 2616,
-      "sha256": "09cfbd8eefadd8fc1d03aa1f14a5d4f68e0b6e19b687a8438e8fb9c44e0b4016"
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_all_68_repro_after_fix.json",
+      "bytes": 38785,
+      "sha256": "a371eb83934c9b5b75e70899020eef3681a760e8ad12a37b35ac306ad65ae08d"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/beibei_otter/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "b8e81c1e0811b48bf366c9e27c9f80a42713e181a2ea61cd4951b052f8599b4c"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/beibei_otter/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "8ffcd9a14fbc0a68aaca303d04b3e4eac8901bb404b9e1d7491241a9700e3056"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/beibei_otter/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "b609932069d33644e93adbff03d3b587314837c197a5c30363b2149fe5236d78"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/guoguo_squirrel/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "68292d427e0f69e2d155060a867d6fe8afe2a2a3893cfb101488dcd3f07109c6"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/guoguo_squirrel/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "fdf578a5eb332677f2f6fd52f0c87f72e7a16b7e968de46643c1c33cf1031914"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/guoguo_squirrel/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "03beed11e820db6261eeec6ee3916130a7ed31a0a1441a4ceb0ae0ece4bc95d4"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/qiqi_deer/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "198f19542dd7d1396712ea9e2cc62a14bbd290a32ba8f41489c26874bfecf345"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/qiqi_deer/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "80758ac52c379e768d29fad8ce6dad0fb00cbb80daedd2ef582468463aca34b6"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/qiqi_deer/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "59b331065e13af6af99868de426b284ab7c3f2798019acad264d8f97b9992fa2"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/tiantian_raccoon/rig_master_idle_rgba.webp",
+      "bytes": 28,
+      "sha256": "d5de2653373d7e05324d6eca79e6c07f4c9d4957e40639c9ff3a664b37a9e4b7"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/tiantian_raccoon/rig_master_listening_rgba.webp",
+      "bytes": 28,
+      "sha256": "6f19c3e48b13126fa389cc2c030f27b648a68089164bdd1ab549f52646f8eddb"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/characters/tiantian_raccoon/rig_master_speaking_rgba.webp",
+      "bytes": 28,
+      "sha256": "5c10994ba5c21d4ac6e115500224d4620c2d87973c8916344e08397b27820be8"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/layers/breaker_l2_workbench_stream_rgba.webp",
+      "bytes": 28,
+      "sha256": "93bfc428415f01ed52dc85a1dd377e67c957ad847888d86200a3275201708599"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/layers/detective_l1_distant_sky_rgba.webp",
+      "bytes": 28,
+      "sha256": "8835fbb94cb32df7d342e8bf9aa2fec10374578af53cceb79dfb8525324644b0"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/layers/detective_l2_mid_workbench_rgba.webp",
+      "bytes": 28,
+      "sha256": "1484143c416883b9888daa5e8e37d5ccfc387da3a68dec85266e6843719cd505"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/layers/detective_l3_fore_arch_rgba.webp",
+      "bytes": 28,
+      "sha256": "87f9fdf19825021fe6f4f7da151cd25d697f069303bedfe994cdc7a688aa775c"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_complete_path_rgba__celebration_idle.webp",
+      "bytes": 28,
+      "sha256": "871105380887b791b10600fee62604a40dedae90ad7c667411aae32226d5d987"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_complete_path_rgba__completed_path.webp",
+      "bytes": 28,
+      "sha256": "9a5557b1302653cc091e78930c8db6b07e72b831d4b8edd8ed524da6754f8f36"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__fact_revealed.webp",
+      "bytes": 28,
+      "sha256": "f310e552cfeb28819643d7888b5722bb026890977825e0ad5e399abf1f3f3827"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__fact_unrevealed.webp",
+      "bytes": 28,
+      "sha256": "2348270204712ba0fe8271da47abedaf5276ca423cd0f8929148bc5d4eef92e8"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__feeling_revealed.webp",
+      "bytes": 28,
+      "sha256": "37e344e32c2838f1c38d1c0e384b3bb1c8148d5aa6c29d80843a5d1c916e5303"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__feeling_unrevealed.webp",
+      "bytes": 28,
+      "sha256": "198bbb4aeaaee68e1a70fa8eafb4f5b5070480a4a7f45135661d1341ab0b5a54"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__guess_revealed.webp",
+      "bytes": 28,
+      "sha256": "826d8ec779c05ee41f0c93cbc1003ffb563c4e93531a0e3cbfe92542d59e384b"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_fen_crystals_rgba__guess_unrevealed.webp",
+      "bytes": 28,
+      "sha256": "cbccece988aae029bb581fb48141b0fb8ed55a24285bd3b6dd8865ee4cdc0ee5"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__blocks_broken.webp",
+      "bytes": 28,
+      "sha256": "77d14e253e4350a8335ac0ca1b3ca50d7f7f5fc7d6e6334149738f3a2c3a2551"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__friend_ask.webp",
+      "bytes": 28,
+      "sha256": "dff7253bbc8c5fcf58f330bbc0e2bcf69f7183aee3e16767ef60e2fca6d2bf52"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_dual_attachment.webp",
+      "bytes": 28,
+      "sha256": "98b8e330804a4a074f618d82fec868f745aa6f99d84570c70c6f6e38e857081e"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_loyalty_conflict.webp",
+      "bytes": 28,
+      "sha256": "7a38f93b661a2190d239924e166f2c1f6b45b40ad50c59cdb5f282048c726f9e"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_ordinary_transition.webp",
+      "bytes": 28,
+      "sha256": "27e51f3d21a8bff65aa997568cb037d802f17c46bf0d3e9e0fde61223252ff57"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__sub_specific_concern.webp",
+      "bytes": 28,
+      "sha256": "bf36689a0fbe41ee06dbd18ed42d73072e8e789796efac710d45ba9dec7640ae"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_preset_boulders_rgba__two_homes.webp",
+      "bytes": 28,
+      "sha256": "2557c6eac7b9383a091d3898cf698eb5e93ba870d737baee399ea2dc782618db"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_tong_dual_lens_rgba__flipped.webp",
+      "bytes": 28,
+      "sha256": "d028ebd9e70dfd154bff184672afc890f61b43876a9badd142ce4e0e402517f8"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_tong_dual_lens_rgba__front.webp",
+      "bytes": 28,
+      "sha256": "993c14c411a6f0920b053d995cbc1078f6d44ff4f934d0511eb5b49ede631ecb"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__pause_rest.webp",
+      "bytes": 28,
+      "sha256": "1aa69d8aa3b175f83f80f1018504cbf2c59d8de28ea9a49291547d11cf46dcfd"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__safety_action.webp",
+      "bytes": 28,
+      "sha256": "05329e3caa2bb712f2cb3ed7932af689ba600a93c3de6b6453d8a1f3e06813f2"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_0_empty.webp",
+      "bytes": 28,
+      "sha256": "0161e1260b12b507a8429fb2294a4419e7c984722c41d574358c987180c5e7da"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_1_empty.webp",
+      "bytes": 28,
+      "sha256": "26ccebe212f43dad42da4873313531e7d0df273e62cf6195357b16bf3dabb7d2"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_2_empty.webp",
+      "bytes": 28,
+      "sha256": "32488deedadf8ffde6a740492d070a196496abe8bcca6e6e6d5265e45ddc5bf8"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/breaker_ze_stepping_stones_rgba__slot_placed.webp",
+      "bytes": 28,
+      "sha256": "4d0f5993b97642389b74086a92736f8b03dcb316d434523dbb835f5376afb1ff"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_control_circles_rgba__active_selection.webp",
+      "bytes": 28,
+      "sha256": "85fe069c8b431d29bccea1ac602ba31c2dfd5e381e517ca537b69919df37a01e"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_control_circles_rgba__adult.webp",
+      "bytes": 28,
+      "sha256": "11c84cd338405da4c74450646537abb8eef37b56c7824f821206a47f221499ac"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_control_circles_rgba__mine.webp",
+      "bytes": 28,
+      "sha256": "e6418872d13c843d9581c5fd017f10e5d57ea553891d368dd43d74b1973266f1"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_control_circles_rgba__together.webp",
+      "bytes": 28,
+      "sha256": "2933659add8e5fb6877f08e466313e2e8f4f0f58b04cbf9272a047c5919345e8"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_1.webp",
+      "bytes": 28,
+      "sha256": "55de95b263c75b22040c38b24ad992503c574f4c91e3a21111ccb0dd3400ecac"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_2.webp",
+      "bytes": 28,
+      "sha256": "2a0fbed39115e0f13a7e169cbc75b4fb348449c2673388b7e6c13f75c254f2f6"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_3.webp",
+      "bytes": 28,
+      "sha256": "1612db70923efc33a6171ce946c4615fe822d6842cba9bfe7978784534e59e2b"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_four_steps_ladder_rgba__step_4.webp",
+      "bytes": 28,
+      "sha256": "3124489937bd438f086ea771e94f1dfe485d1cebafa783a94afec5a4e04702f3"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__guess_empty.webp",
+      "bytes": 28,
+      "sha256": "7f32e82508dbc99bddafb9709beee9bf1fd3a5e1d4d65f2169323b6fe4d7204f"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__guess_placed.webp",
+      "bytes": 28,
+      "sha256": "3e7852c6e2744e87334e93ef1b6b7d66ddd6508b88790178eceea23d92bdc3de"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__heart_empty.webp",
+      "bytes": 28,
+      "sha256": "b41007600445eadd83b48f13ec0f72997323a10e26e803fd605848f31cb14196"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__heart_placed.webp",
+      "bytes": 28,
+      "sha256": "d1c051ab00ceaabe57f944bec3a5f61d30ec6013f2a37816b3c8de2854720e25"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__visible_empty.webp",
+      "bytes": 28,
+      "sha256": "f27cc263ac156f40867f9d49a3c43c4f8de8725da1334ab3c3dc9447ef588351"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_three_boxes_set_rgba__visible_placed.webp",
+      "bytes": 28,
+      "sha256": "f562dfdfdcb9378bfb6dd6a4b7c900ce5108de09bb247e53692c6d516bcd5b4e"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_balance_scale_rgba__idle.webp",
+      "bytes": 28,
+      "sha256": "91cd9b3a2169760ec43dfd0f155a22b67d3de8d5ee1302b14357eac24d5ba397"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_balance_scale_rgba__interact.webp",
+      "bytes": 28,
+      "sha256": "063ba8ef279683489ff5473cb1eb4f95ce6e47b2f725556d35f115740a4f9f3c"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_coin_rgba__back.webp",
+      "bytes": 28,
+      "sha256": "8f28557f49c87a532f1ad696c88fa8d3f01613a6a46635ad60b7dea7f7cf9f74"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_coin_rgba__front.webp",
+      "bytes": 28,
+      "sha256": "32e2d9e12fff818871ce9eddc2969d4b326b89e8cd8496338392169e36d9e150"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_attached.webp",
+      "bytes": 28,
+      "sha256": "51aa058f02db5b7e4e6a0e3c1874c2251d808b18df5b0108b1f44c467a0d147d"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_flag_rgba__flag_removed.webp",
+      "bytes": 28,
+      "sha256": "7ad8f385c7632d89564099769fcc042135d882d1df576abde6a95d2df2f0d2a2"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_safety_fence_rgba__idle.webp",
+      "bytes": 28,
+      "sha256": "d4fa215d2999eddce3ea5f81a48239f06d9f654d4d4cbb35a5735254c23c9b38"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_safety_fence_rgba__safe_boundary_highlight.webp",
+      "bytes": 28,
+      "sha256": "5ed7cef00af011d57220e648862c7ad6e0bfa4e1efa67c205b407a432e657573"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__his_lens.webp",
+      "bytes": 28,
+      "sha256": "0c7874cdc3f178a4e3ee5a20c0566cca9fab6a72ab71a47ff4516f262f65dbdf"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__my_lens.webp",
+      "bytes": 28,
+      "sha256": "525ef4feb11f065abd7ccbdd54fd61772b9f6e5b878477b2a6f09e75fe9d4787"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/props/detective_tool_three_lenses_rgba__sky_lens.webp",
+      "bytes": 28,
+      "sha256": "f7cb9f2332e1ae2e99b60ce157501a85149cdebc6709ac58130286b615ab91c4"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/scenes/breaker_workbench_creek_desktop.webp",
+      "bytes": 28,
+      "sha256": "bae97a640c1fcc10badc004eb22652afde5f0b8097dfc1e07bfc249e4205cbd7"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/scenes/breaker_workbench_creek_mobile.webp",
+      "bytes": 28,
+      "sha256": "8d7ef755c00475622f340d91011fcab196ea53a1f277f85012cd34f02dae4605"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/scenes/detective_workshop_desktop.webp",
+      "bytes": 28,
+      "sha256": "82f0360e070ac16c7f5d7cba627e7e4c4172758a9ce29a46c5a36738b90e02a1"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/full_fake_68_repo/public/visual-v2/batch02-art/scenes/detective_workshop_mobile.webp",
+      "bytes": 28,
+      "sha256": "1d338c08aa7c9737035b5dd9d09cb05561ce64ee270bd0ce3a11c6faa7100ac6"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/structurally_plausible_but_unrenderable.webp",
+      "bytes": 26,
+      "sha256": "49c6686277a4ce7099f733814e8b876798a85f4dd8335e0a8b403b767bb55f11"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/valid_transparent_512.png",
+      "bytes": 3480,
+      "sha256": "0242585930e6f32b64eb08b08909a9fdaf08d080f8e88d0f0b95b8714f6628f6"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/valid_transparent_512.webp",
+      "bytes": 718,
+      "sha256": "8f76f343e76ccf7d9f3a4630090625abbb93875efecf465234fce0d99d267d3a"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_positive_baseline_after_fix.json",
+      "bytes": 1505,
+      "sha256": "834c125c6c5bff8f2020deca82980423e6b65974d582b96a6c0f76f76d2acdc9"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/evidence/build.log",
-      "byteSize": 3711,
-      "sha256": "18c72b0e74416ae349c9fd32559d3a5bc74514fe3a7b39df184feb8e54b8a3de"
+      "bytes": 4306,
+      "sha256": "549f8dd92073d8fb200fb4eb22649a22383591e01bbc6e8fb6180b183449944f"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/build.log.txt",
+      "bytes": 4306,
+      "sha256": "549f8dd92073d8fb200fb4eb22649a22383591e01bbc6e8fb6180b183449944f"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/dist_version.json",
+      "bytes": 2928,
+      "sha256": "9c4918daf0ff235f40c5c3e4559a8588974e4b1a98de49c2949ecf8b3e2e6624"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/gate0_inventory_verification.json",
+      "bytes": 17972,
+      "sha256": "ceb6f42bdceaf832483482a4b283b186c4f9a92e02503cf17a5b28428d04f6ae"
     },
     {
       "path": "docs/v2-3-batch02-gate0-inventory/evidence/git_status_and_diff_summary.txt",
-      "byteSize": 6129,
-      "sha256": "3291ac0941074e397f5adb74ca98e37ac116288d76882384f3e2d44543bb22d3"
+      "bytes": 14470,
+      "sha256": "d834ad4aa04f22a5045c171eb89874b715b0af908236e5f4909cba35201565d2"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/typecheck.log",
+      "bytes": 36,
+      "sha256": "39360c110ed7bd87df7dbe6eed1543719f783c9a145d5bb6c87d01393325f784"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/typecheck.log.txt",
+      "bytes": 36,
+      "sha256": "39360c110ed7bd87df7dbe6eed1543719f783c9a145d5bb6c87d01393325f784"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/vitest.log",
+      "bytes": 111962,
+      "sha256": "2dd034b95517ecd7db8406be9dd0b76eb07488f8e593addbf8105f09e0126dc5"
+    },
+    {
+      "path": "docs/v2-3-batch02-gate0-inventory/evidence/vitest.log.txt",
+      "bytes": 111962,
+      "sha256": "2dd034b95517ecd7db8406be9dd0b76eb07488f8e593addbf8105f09e0126dc5"
+    },
+    {
+      "path": "scripts/verify_v2_3_batch02_gate0_inventory.mjs",
+      "bytes": 81600,
+      "sha256": "52bdc65670e65dac58a5acb721e2c7d910700cfe691ec954e14697b52fe0a70b"
+    },
+    {
+      "path": "src/components/ChildIsland/DifficultyBreaker/DifficultyBreakerModal.tsx",
+      "bytes": 74536,
+      "sha256": "93bc7835122fdacc1fccf01ab40d542066e6cd0a9cf043507224a973f93921aa"
+    },
+    {
+      "path": "src/components/ChildIsland/ThoughtDetectiveLab/ThoughtDetectiveLabModal.tsx",
+      "bytes": 45560,
+      "sha256": "b76279089dfb728ccb4d8bac21741901e4448298eb9404281139186e291d483e"
+    },
+    {
+      "path": "src/tests/v2_3Batch02Gate0Inventory.test.ts",
+      "bytes": 64227,
+      "sha256": "88a50c8333fdf26bcf6a025d3747e47385beaf92079fc587f806e7c4e59702db"
+    },
+    {
+      "path": "src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts",
+      "bytes": 116610,
+      "sha256": "6467df7d7c3f05965587b47625a5caeb324c35ffd184f554a72faecde4c2a1ac"
     }
   ]
 }

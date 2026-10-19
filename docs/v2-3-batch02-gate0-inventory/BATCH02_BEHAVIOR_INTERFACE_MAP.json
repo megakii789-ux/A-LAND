@@ -12,7 +12,10 @@
     "gateB0RBranch": "ui/visual-v2-batch02-gate0r-contract",
     "gateB0RArchiveHeadSha": "dafe3a96c97278d947abbb78da9972aa468ed625",
     "gateB0RCanonicalCodeSha": "56936d624dc491de4c5f4085115892eb4609edfa",
-    "gateB0RBBranch": "ui/visual-v2-batch02-b0rb-closeout"
+    "gateB0RBBranch": "ui/visual-v2-batch02-b0rb-closeout",
+    "gateB0RBArchiveHeadSha": "6e3fa3a91a1580d35173266a52f9619d3ccfb650",
+    "gateB0RBCanonicalCodeSha": "5c54964cbf2b3b1e6a1eb9aa7cd6e95f335235e5",
+    "gateB0RBRBranch": "ui/visual-v2-batch02-b0rb-decoder-fix"
   },
   "requiredViewports": [
     {

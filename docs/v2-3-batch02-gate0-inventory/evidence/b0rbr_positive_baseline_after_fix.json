@@ -1,0 +1,41 @@
+{
+  "reproScript": "04_INDEPENDENT_REPRO/independent_positive_baseline.mjs",
+  "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11",
+  "rawPixelSha256MatchBetweenPngAndWebp": true,
+  "fixtures": {
+    "png": {
+      "file": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/valid_transparent_512.png",
+      "bytes": 3480,
+      "fileSha256": "0242585930e6f32b64eb08b08909a9fdaf08d080f8e88d0f0b95b8714f6628f6",
+      "decoded": {
+        "valid": true,
+        "format": "png",
+        "width": 512,
+        "height": 512,
+        "hasAlpha": true,
+        "error": null,
+        "colorMode": "RGBA",
+        "rawPixelByteLength": 1048576,
+        "rawPixelSha256": "68cb2c19d77d63cc65c5f485448e77cc6125f7a0fcf2c7f5741656dc2a6f9aa9",
+        "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11"
+      }
+    },
+    "webp": {
+      "file": "docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/valid_transparent_512.webp",
+      "bytes": 718,
+      "fileSha256": "8f76f343e76ccf7d9f3a4630090625abbb93875efecf465234fce0d99d267d3a",
+      "decoded": {
+        "valid": true,
+        "format": "webp",
+        "width": 512,
+        "height": 512,
+        "hasAlpha": true,
+        "error": null,
+        "colorMode": "RGBA",
+        "rawPixelByteLength": 1048576,
+        "rawPixelSha256": "68cb2c19d77d63cc65c5f485448e77cc6125f7a0fcf2c7f5741656dc2a6f9aa9",
+        "decoderBackend": "Pillow-12.2.0/libwebp-1.6.0/zlib-1.2.11"
+      }
+    }
+  }
+}
