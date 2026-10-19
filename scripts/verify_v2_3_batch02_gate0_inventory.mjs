@@ -54,6 +54,7 @@ const {
   BATCH02_GATE0_EXECUTION_STATUS,
   BATCH02_GATE_B0R_DECISION_STATUS,
   BATCH02_GATE_B0RB_DECISION_STATUS,
+  BATCH02_GATE_B0RBR_DECISION_STATUS,
   BATCH02_OPTIONAL_ADDITIONAL_VIEWPORTS,
   BATCH02_REQUIRED_VIEWPORTS,
   BATCH02_STAGE_COMPOSITION_RULE,
@@ -61,7 +62,10 @@ const {
   THOUGHT_DETECTIVE_INITIAL_BOX_ITEMS,
   THOUGHT_DETECTIVE_INITIAL_CIRCLE_ITEMS,
   THOUGHT_DETECTIVE_INITIAL_STEP,
+  decodeAndVerifyPngBuffer,
+  decodeAndVerifyWebpBuffer,
   evaluateBatch02ProductionArtEligibility,
+  getNativeImageDecoderBackendInfo,
   validateThoughtDetectiveStateContract,
 } = contractsMod;
 
@@ -83,30 +87,19 @@ function inspectFile(relOrAbsPath, isAbs = false) {
   let height = null;
   let hasAlpha = null;
 
-  if (ext === 'png' && buf.length >= 26) {
-    width = buf.readUInt32BE(16);
-    height = buf.readUInt32BE(20);
-    const colorType = buf.readUInt8(25);
-    hasAlpha = colorType === 4 || colorType === 6;
-  } else if (ext === 'webp' && buf.length >= 30) {
-    const chunkType = buf.toString('ascii', 12, 16);
-    if (chunkType === 'VP8X') {
-      const flags = buf.readUInt8(20);
-      hasAlpha = Boolean(flags & 0x10);
-      width = 1 + buf.readUIntLE(24, 3);
-      height = 1 + buf.readUIntLE(27, 3);
-    } else if (chunkType === 'VP8L') {
-      const b0 = buf[21];
-      const b1 = buf[22];
-      const b2 = buf[23];
-      const b3 = buf[24];
-      width = 1 + (((b1 & 0x3f) << 8) | b0);
-      height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
-      hasAlpha = Boolean(b3 & 0x10);
-    } else if (chunkType === 'VP8 ') {
-      width = buf.readUInt16LE(26) & 0x3fff;
-      height = buf.readUInt16LE(28) & 0x3fff;
-      hasAlpha = false;
+  if (ext === 'png') {
+    const decoded = decodeAndVerifyPngBuffer(buf);
+    if (decoded.valid) {
+      width = decoded.width;
+      height = decoded.height;
+      hasAlpha = decoded.hasAlpha;
+    }
+  } else if (ext === 'webp') {
+    const decoded = decodeAndVerifyWebpBuffer(buf);
+    if (decoded.valid) {
+      width = decoded.width;
+      height = decoded.height;
+      hasAlpha = decoded.hasAlpha;
     }
   } else if (ext === 'svg') {
     const text = buf.toString('utf8');
@@ -882,11 +875,14 @@ const allLedgerEntries = [
 const eligibilityReport = evaluateBatch02ProductionArtEligibility(allLedgerEntries);
 
 const artworkGapLedger = {
-  schemaVersion: '1.1.0-B0R',
-  gateId: 'A-LAND_V2.3_BATCH02_GATE_B0R_B',
-  generatedAt: '2026-10-17T16:30:00+08:00',
+  schemaVersion: '1.3.0-B0RB-R',
+  gateId: 'A-LAND_V2.3_BATCH02_GATE_B0RB_R',
+  generatedAt: '2026-10-19T14:00:00+08:00',
   overallDecision: eligibilityReport.gateStatus,
   gateB0RDecision: BATCH02_GATE_B0R_DECISION_STATUS,
+  gateB0RBDecision: BATCH02_GATE_B0RB_DECISION_STATUS,
+  gateB0RBRDecision: BATCH02_GATE_B0RBR_DECISION_STATUS,
+  nativeImageDecoderBackend: getNativeImageDecoderBackendInfo(),
   waitingProductionOwner: 'Art Production / Art Director',
   holdFlags: eligibilityReport.holdFlags,
   summaryCounts: {
@@ -1044,10 +1040,18 @@ fs.writeFileSync(
 );
 
 // ============================================================================
-// 3. Gate B0R-B & B0R-D: Counterexample & Physical Eligibility Regression
+// 3. Gate B0R-B & Gate B0RB-R: Counterexample & Physical Pixel Decoder Regression
 // ============================================================================
 
 const fixedReferenceMs = Date.parse('2026-10-17T18:00:00+08:00');
+const B0RBR_FIXTURES_DIR = path.join(EVIDENCE_DIR, 'b0rbr_independent_repro_fixtures');
+const B0RBR_FULL_FAKE_68_REPO_DIR = path.join(B0RBR_FIXTURES_DIR, 'full_fake_68_repo');
+const B0RBR_UNRENDERABLE_26_PATH = path.join(
+  B0RBR_FIXTURES_DIR,
+  'structurally_plausible_but_unrenderable.webp'
+);
+const B0RBR_VALID_PNG_512_PATH = path.join(B0RBR_FIXTURES_DIR, 'valid_transparent_512.png');
+const B0RBR_VALID_WEBP_512_PATH = path.join(B0RBR_FIXTURES_DIR, 'valid_transparent_512.webp');
 
 const auditorFixture = {
   assetId: 'fixture_minimal_detective',
@@ -1143,6 +1147,254 @@ function createAuditorFabricated68Manifest(pathMode = 'canon') {
   });
 }
 
+/**
+ * Exact generator from independent audit `04_INDEPENDENT_REPRO/independent_all_68_false_physical_pass.mjs`.
+ */
+function createAuditorFake68OnDiskWebpManifest() {
+  return BATCH02_CANONICAL_DISCRETE_STATES.map((spec, idx) => {
+    const file = path.join(B0RBR_FULL_FAKE_68_REPO_DIR, spec.targetFilePath);
+    const riff = fs.readFileSync(file);
+    const digest = sha256Buffer(riff);
+    return {
+      assetId: spec.discreteAssetId,
+      setId: spec.setId,
+      stateVariant: spec.stateVariant,
+      companionId: spec.companionId,
+      sceneId: spec.sceneId,
+      role: 'deliberately invalid bitstream',
+      filePath: spec.targetFilePath,
+      existsInRepo: true,
+      format: 'webp',
+      pixelDimensions: { width: spec.minWidth, height: spec.minHeight },
+      hasAlphaTransparency: true,
+      byteSize: riff.length,
+      sha256: digest,
+      provenance: 'forensic negative test generated by reviewer',
+      sharesIdenticalBytesWith: [],
+      status: 'PRODUCTION_ART_ACCEPTED',
+      gapReason: '',
+      artDirectorApproval: {
+        approvedBy: 'self',
+        approvalId: `FAKE_${idx}`,
+        approvedSha256: digest,
+        approvedAt: '2026-10-16T00:00:00Z',
+      },
+    };
+  });
+}
+
+// 3A. Run Gate B0RB-R Reproduction #1: All 68 on-disk 28-byte fake WebPs (`independent_all_68_false_physical_pass.mjs`)
+const fake68Entries = createAuditorFake68OnDiskWebpManifest();
+const fake68Report = evaluateBatch02ProductionArtEligibility(fake68Entries, {
+  repoRootDir: B0RBR_FULL_FAKE_68_REPO_DIR,
+  referenceNowMs: Date.parse('2026-10-17T10:00:00Z'),
+});
+const b0rbrAll68ReproAfterFix = {
+  reproScript: '04_INDEPENDENT_REPRO/independent_all_68_false_physical_pass.mjs',
+  source: 'src/visual-v2/batch02-gate0/batch02Gate0Contracts.ts',
+  source_sha256: sha256Buffer(fs.readFileSync(contractsTsPath)),
+  decoderBackend: getNativeImageDecoderBackendInfo(),
+  totalInvalidFakeWebps: fake68Entries.length,
+  totalInvalidBytes: fake68Entries.reduce((a, e) => a + e.byteSize, 0),
+  allFilesCreatedOnDisk: fake68Entries.every((x) =>
+    fs.existsSync(path.join(B0RBR_FULL_FAKE_68_REPO_DIR, x.filePath))
+  ),
+  metadataComplete: fake68Report.metadataComplete,
+  physicallyVerifiedOnDisk: fake68Report.physicallyVerifiedOnDisk,
+  metadataReadyDiscreteStateCount: fake68Report.metadataReadyDiscreteStateCount,
+  physicallyVerifiedDiscreteStateCount: fake68Report.physicallyVerifiedDiscreteStateCount,
+  physicallyVerifiedSetCount: fake68Report.physicallyVerifiedSetCount,
+  approvedDiscreteStateCount: fake68Report.approvedDiscreteStateCount,
+  canAuthorizeBatch02UiReplacement: fake68Report.canAuthorizeBatch02UiReplacement,
+  gateStatus: fake68Report.gateStatus,
+  artworkGap: fake68Report.holdFlags.ARTWORK_GAP,
+  holdFlags: fake68Report.holdFlags,
+  corruptImageBinaryCount:
+    fake68Report.permissionLayers.physicalArtVerification.physicalBlockingReasons.filter((r) =>
+      r.startsWith('CORRUPT_IMAGE_BINARY:')
+    ).length,
+  physicalBlockingReasons:
+    fake68Report.permissionLayers.physicalArtVerification.physicalBlockingReasons.slice(0, 9),
+  approvalBlockingReasons:
+    fake68Report.permissionLayers.independentArtApproval.approvalBlockingReasons.slice(0, 3),
+  examples: fake68Entries.slice(0, 3).map((e) => ({
+    id: e.assetId,
+    path: e.filePath,
+    bytes: e.byteSize,
+    sha256: e.sha256,
+    decoded: decodeAndVerifyWebpBuffer(
+      fs.readFileSync(path.join(B0RBR_FULL_FAKE_68_REPO_DIR, e.filePath))
+    ),
+  })),
+  all68DecodedResults: fake68Entries.map((e, index) => {
+    const decoded = decodeAndVerifyWebpBuffer(
+      fs.readFileSync(path.join(B0RBR_FULL_FAKE_68_REPO_DIR, e.filePath))
+    );
+    return {
+      index: index + 1,
+      discreteAssetId: e.assetId,
+      filePath: e.filePath,
+      bytes: e.byteSize,
+      sha256: e.sha256,
+      valid: decoded.valid,
+      error: decoded.error,
+    };
+  }),
+};
+
+if (
+  b0rbrAll68ReproAfterFix.physicallyVerifiedOnDisk !== false ||
+  b0rbrAll68ReproAfterFix.physicallyVerifiedDiscreteStateCount !== 0 ||
+  b0rbrAll68ReproAfterFix.physicallyVerifiedSetCount !== 0 ||
+  b0rbrAll68ReproAfterFix.canAuthorizeBatch02UiReplacement !== false ||
+  b0rbrAll68ReproAfterFix.corruptImageBinaryCount !== 68 ||
+  b0rbrAll68ReproAfterFix.all68DecodedResults.some((r) => r.valid !== false)
+) {
+  throw new Error(
+    `B0RB-R Gate D2 failure on 68 fake WebPs: physicallyVerifiedDiscreteStateCount=${b0rbrAll68ReproAfterFix.physicallyVerifiedDiscreteStateCount}, corruptImageBinaryCount=${b0rbrAll68ReproAfterFix.corruptImageBinaryCount}`
+  );
+}
+
+fs.writeFileSync(
+  path.join(EVIDENCE_DIR, 'b0rbr_independent_all_68_repro_after_fix.json'),
+  JSON.stringify(b0rbrAll68ReproAfterFix, null, 2) + '\n',
+  'utf8'
+);
+
+// 3B. Run Gate B0RB-R Reproduction #2: Single 26-byte unrenderable WebP (`independent_decoder_counterexample.mjs`)
+const unrenderable26Buf = fs.readFileSync(B0RBR_UNRENDERABLE_26_PATH);
+const unrenderable26Sha = sha256Buffer(unrenderable26Buf);
+const unrenderable26LocalResult = decodeAndVerifyWebpBuffer(unrenderable26Buf);
+const desktopPlateSpec = BATCH02_CANONICAL_DISCRETE_STATES.find((x) =>
+  x.targetFilePath.endsWith('detective_workshop_desktop.webp')
+);
+const tmpSingleFakeDir = fs.mkdtempSync(path.join(EVIDENCE_DIR, '.tmp-b0rbr-26b-'));
+let single26Report;
+try {
+  const dst26 = path.join(tmpSingleFakeDir, desktopPlateSpec.targetFilePath);
+  fs.mkdirSync(path.dirname(dst26), { recursive: true });
+  fs.writeFileSync(dst26, unrenderable26Buf);
+  const single26Entry = {
+    assetId: desktopPlateSpec.discreteAssetId,
+    setId: desktopPlateSpec.setId,
+    sceneId: desktopPlateSpec.sceneId,
+    role: 'independent corrupted webp',
+    stateVariant: desktopPlateSpec.stateVariant,
+    companionId: desktopPlateSpec.companionId,
+    filePath: desktopPlateSpec.targetFilePath,
+    existsInRepo: true,
+    format: 'webp',
+    pixelDimensions: { width: 2560, height: 1440 },
+    hasAlphaTransparency: false,
+    byteSize: unrenderable26Buf.length,
+    sha256: unrenderable26Sha,
+    provenance: 'independent-corrupt-synthetic-test',
+    sharesIdenticalBytesWith: [],
+    status: 'PRODUCTION_ART_ACCEPTED',
+    gapReason: '',
+    artDirectorApproval: {
+      approvedBy: 'self',
+      approvalId: 'SELF_TEST',
+      approvedSha256: unrenderable26Sha,
+      approvedAt: '2026-10-16T00:00:00Z',
+    },
+  };
+  single26Report = evaluateBatch02ProductionArtEligibility([single26Entry], {
+    repoRootDir: tmpSingleFakeDir,
+    referenceNowMs: Date.parse('2026-10-17T10:00:00Z'),
+  });
+} finally {
+  fs.rmSync(tmpSingleFakeDir, { recursive: true, force: true });
+}
+
+const b0rbrDecoderCounterexampleAfterFix = {
+  reproScript: '04_INDEPENDENT_REPRO/independent_decoder_counterexample.mjs',
+  case: 'truncated_structurally_plausible_webp',
+  file: 'docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/structurally_plausible_but_unrenderable.webp',
+  bytes: unrenderable26Buf.length,
+  sha256: unrenderable26Sha,
+  canonicalAssetId: desktopPlateSpec.discreteAssetId,
+  claimedDecoded: { width: 2560, height: 1440 },
+  decoderResult: unrenderable26LocalResult,
+  eligibilitySingleEntry: {
+    canAuthorizeBatch02UiReplacement: single26Report.canAuthorizeBatch02UiReplacement,
+    metadataReadyDiscreteStateCount: single26Report.metadataReadyDiscreteStateCount,
+    physicallyVerifiedDiscreteStateCount: single26Report.physicallyVerifiedDiscreteStateCount,
+    physicallyVerifiedOnDisk: single26Report.physicallyVerifiedOnDisk,
+    authenticatedApprovalVerified: single26Report.authenticatedApprovalVerified,
+    approvedDiscreteStateCount: single26Report.approvedDiscreteStateCount,
+    physicallyVerifiedIdsExposedByCount: single26Report.physicallyVerifiedDiscreteStateCount,
+    blockingReasonsForThisAsset: single26Report.blockingReasons
+      .filter((s) => s.includes(desktopPlateSpec.discreteAssetId))
+      .slice(0, 10),
+  },
+};
+
+if (
+  unrenderable26LocalResult.valid !== false ||
+  single26Report.physicallyVerifiedDiscreteStateCount !== 0 ||
+  single26Report.canAuthorizeBatch02UiReplacement !== false
+) {
+  throw new Error(
+    `B0RB-R Gate D2 failure on 26-byte WebP counterexample: valid=${unrenderable26LocalResult.valid}`
+  );
+}
+
+fs.writeFileSync(
+  path.join(EVIDENCE_DIR, 'b0rbr_decoder_counterexample_after_fix.json'),
+  JSON.stringify(b0rbrDecoderCounterexampleAfterFix, null, 2) + '\n',
+  'utf8'
+);
+
+// 3C. Run Gate B0RB-R Reproduction #3: Positive 512x512 RGBA PNG & WebP Baseline (`independent_positive_baseline.mjs`)
+const validPng512Buf = fs.readFileSync(B0RBR_VALID_PNG_512_PATH);
+const validWebp512Buf = fs.readFileSync(B0RBR_VALID_WEBP_512_PATH);
+const decodedPng512 = decodeAndVerifyPngBuffer(validPng512Buf);
+const decodedWebp512 = decodeAndVerifyWebpBuffer(validWebp512Buf);
+
+if (
+  !decodedPng512.valid ||
+  !decodedWebp512.valid ||
+  decodedPng512.width !== 512 ||
+  decodedPng512.height !== 512 ||
+  decodedWebp512.width !== 512 ||
+  decodedWebp512.height !== 512 ||
+  !decodedPng512.hasAlpha ||
+  !decodedWebp512.hasAlpha ||
+  decodedPng512.rawPixelSha256 !== decodedWebp512.rawPixelSha256
+) {
+  throw new Error(
+    `B0RB-R Gate D2 failure on positive 512x512 RGBA baseline: pngValid=${decodedPng512.valid}, webpValid=${decodedWebp512.valid}`
+  );
+}
+
+const b0rbrPositiveBaselineAfterFix = {
+  reproScript: '04_INDEPENDENT_REPRO/independent_positive_baseline.mjs',
+  decoderBackend: getNativeImageDecoderBackendInfo(),
+  rawPixelSha256MatchBetweenPngAndWebp:
+    decodedPng512.rawPixelSha256 === decodedWebp512.rawPixelSha256,
+  fixtures: {
+    png: {
+      file: 'docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/valid_transparent_512.png',
+      bytes: validPng512Buf.length,
+      fileSha256: sha256Buffer(validPng512Buf),
+      decoded: decodedPng512,
+    },
+    webp: {
+      file: 'docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures/valid_transparent_512.webp',
+      bytes: validWebp512Buf.length,
+      fileSha256: sha256Buffer(validWebp512Buf),
+      decoded: decodedWebp512,
+    },
+  },
+};
+
+fs.writeFileSync(
+  path.join(EVIDENCE_DIR, 'b0rbr_positive_baseline_after_fix.json'),
+  JSON.stringify(b0rbrPositiveBaselineAfterFix, null, 2) + '\n',
+  'utf8'
+);
+
 // Generate exact post-fix reproduction output matching `03_INDEPENDENT_FULL_FABRICATED_MANIFEST_REPRO.json`
 const auditorFullFabricatedCases = [
   ['all_68_nonexistent_canonical', createAuditorFabricated68Manifest('canon')],
@@ -1202,6 +1454,24 @@ fs.writeFileSync(
 );
 
 const counterexampleCases = [
+  {
+    caseId: 'CE-AUDITOR-B0RBR-01_all_68_on_disk_28_byte_fake_webps',
+    description:
+      'Independent Auditor B0RB-R Full 68/68 On-Disk 28-Byte Fake WebP Repo (full_fake_68_repo): 68 real on-disk 28-byte WebP files with valid RIFF/VP8L headers but truncated/unrenderable VP8L bitstreams -> metadataComplete=true, physicallyVerifiedOnDisk=false (0/68), canAuthorizeBatch02UiReplacement=false',
+    expectedAuthorized: false,
+    expectedMetadataComplete: true,
+    expectedPhysicallyVerified: false,
+    report: fake68Report,
+  },
+  {
+    caseId: 'CE-AUDITOR-B0RBR-02_single_26_byte_unrenderable_webp',
+    description:
+      'Independent Auditor B0RB-R 26-Byte Unrenderable WebP (structurally_plausible_but_unrenderable.webp): 26-byte WebP claiming 2560x1440 with 1-byte VP8L bitstream -> physicallyVerifiedDiscreteStateCount=0, canAuthorizeBatch02UiReplacement=false',
+    expectedAuthorized: false,
+    expectedMetadataComplete: false,
+    expectedPhysicallyVerified: false,
+    report: single26Report,
+  },
   {
     caseId: 'CE-AUDITOR-FULL-01_all_68_nonexistent_canonical',
     description:
@@ -1487,10 +1757,11 @@ for (const testCase of counterexampleCases) {
 }
 
 const counterexampleRegressionOutput = {
-  schemaVersion: '1.2.0-B0R-B',
-  gateId: 'A-LAND_V2.3_BATCH02_GATE_B0RB_COUNTEREXAMPLE_REGRESSION',
+  schemaVersion: '1.3.0-B0RB-R',
+  gateId: 'A-LAND_V2.3_BATCH02_GATE_B0RBR_COUNTEREXAMPLE_REGRESSION',
   verifiedAt: new Date().toISOString(),
   nodeVersion: process.version,
+  nativeImageDecoderBackend: getNativeImageDecoderBackendInfo(),
   totalCases: counterexampleCases.length,
   allAssertionsPassed: true,
   cases: counterexampleCases.map((c) => ({
@@ -1524,7 +1795,7 @@ fs.writeFileSync(
 );
 
 // ============================================================================
-// 4. Gate B0R-D: Verify Zero Frozen File Modifications & Write Verification Summary
+// 4. Gate B0R-D / Gate D3: Verify Zero Frozen File Modifications & Write Verification Summary
 // ============================================================================
 
 const diffFromU3R = execSync('git diff --name-only d0b497acade40bd4bbd2cc9f16e9550df2b19504', {
@@ -1568,19 +1839,39 @@ if (modifiedForbiddenFiles.length > 0) {
 }
 
 const verificationSummary = {
-  gate: 'A-LAND_V2.3_BATCH02_GATE_B0R_B',
-  status: BATCH02_GATE_B0RB_DECISION_STATUS,
+  gate: 'A-LAND_V2.3_BATCH02_GATE_B0RB_R',
+  status: BATCH02_GATE_B0RBR_DECISION_STATUS,
   executionStatus: BATCH02_GATE0_EXECUTION_STATUS,
   verifiedAt: new Date().toISOString(),
+  nativeImageDecoderBackend: getNativeImageDecoderBackendInfo(),
   baseline: BATCH02_GATE0_BASELINE,
   zeroFrozenBusinessFilesModified: modifiedForbiddenFiles.length === 0,
   modifiedForbiddenFiles,
   modifiedFilesSinceGate0Inventory: diffFromGate0,
   sourceContractAssertions: sourceAssertions,
   artworkPreflightSummary: artworkGapLedger.summaryCounts,
+  b0rbrDecoderAuditSummary: {
+    fake68OnDisk28ByteWebpTotal: b0rbrAll68ReproAfterFix.totalInvalidFakeWebps,
+    fake68PhysicallyVerifiedOnDisk: b0rbrAll68ReproAfterFix.physicallyVerifiedOnDisk,
+    fake68PhysicallyVerifiedDiscreteStateCount:
+      b0rbrAll68ReproAfterFix.physicallyVerifiedDiscreteStateCount,
+    fake68CorruptImageBinaryRejectCount: b0rbrAll68ReproAfterFix.corruptImageBinaryCount,
+    fake26ByteWebpValid: b0rbrDecoderCounterexampleAfterFix.decoderResult.valid,
+    positive512PngValid: b0rbrPositiveBaselineAfterFix.fixtures.png.decoded.valid,
+    positive512WebpValid: b0rbrPositiveBaselineAfterFix.fixtures.webp.decoded.valid,
+    positive512RawPixelSha256Identical:
+      b0rbrPositiveBaselineAfterFix.rawPixelSha256MatchBetweenPngAndWebp,
+    positive512RawPixelSha256:
+      b0rbrPositiveBaselineAfterFix.fixtures.webp.decoded.rawPixelSha256,
+  },
   counterexampleRegressionSummary: {
     totalCases: counterexampleRegressionOutput.totalCases,
     allAssertionsPassed: counterexampleRegressionOutput.allAssertionsPassed,
+    auditor68OnDisk28ByteFakeWebpsRejected:
+      b0rbrAll68ReproAfterFix.physicallyVerifiedDiscreteStateCount === 0 &&
+      b0rbrAll68ReproAfterFix.canAuthorizeBatch02UiReplacement === false,
+    auditor26ByteUnrenderableWebpRejected:
+      b0rbrDecoderCounterexampleAfterFix.decoderResult.valid === false,
     auditor68FabricatedCanonicalRejected:
       auditorReproAfterFixOutput.cases[0].canAuthorizeBatch02UiReplacement === false,
     auditor68FabricatedWrongPathsRejected:
@@ -1596,3 +1887,4 @@ fs.writeFileSync(
 );
 
 console.log(JSON.stringify(verificationSummary, null, 2));
+

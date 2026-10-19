@@ -1,20 +1,21 @@
 /**
- * A-LAND V2.3 Batch02 · Gate 0 / Gate B0R / Gate B0R-B — Executable Behavior, Asset & Physical Eligibility Contracts
+ * A-LAND V2.3 Batch02 · Gate 0 / Gate B0R / Gate B0R-B / Gate B0RB-R — Executable Behavior, Asset & Physical Eligibility Contracts
  *
  * Scope:
  * - Target Modules: ThoughtDetectiveLabModal («想法侦探社») & DifficultyBreakerModal («困难拆解台»)
  * - Gate B0R-A (FROZEN PASS): Real component behavior, state schema, and voice/companion sync contracts.
  * - Gate B0R-C (FROZEN PASS): 22 canonical asset sets & 68 discrete state variants + 6 frozen viewports.
- * - Gate B0R-B (Closeout): 5-layer permission separation (Contract / Metadata Readiness / Physical File & Image Decode /
+ * - Gate B0R-B / B0RB-R (Closeout): 5-layer permission separation (Contract / Metadata Readiness / Physical File & Full-Frame Pixel Decode /
  *   Independent Art Approval Provenance / UI Replacement Authorization) + Read-Only Readiness Hold Lock.
  * - Self-contained module (zero relative runtime imports) so it can be executed directly under `node --experimental-strip-types`.
- * - Fail-Closed Stop Condition: B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED
+ * - Fail-Closed Stop Condition: B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export type CompanionVoiceId =
@@ -45,6 +46,9 @@ export const BATCH02_GATE_B0R_DECISION_STATUS =
 export const BATCH02_GATE_B0RB_DECISION_STATUS =
   'B0R_A_PASS / B0R_C_PASS / B0R_B_PHYSICAL_GATE_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED' as const;
 
+export const BATCH02_GATE_B0RBR_DECISION_STATUS =
+  'B0R_A_PASS / B0R_C_PASS / B0RB_PHYSICAL_DECODER_PASS_BUT_ARTWORK_GAP / BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED' as const;
+
 export const BATCH02_GATE0_BASELINE = {
   frozenBranch: 'ui/visual-v2-batch01r-u3r-final',
   frozenArchiveHeadSha: 'd0b497acade40bd4bbd2cc9f16e9550df2b19504',
@@ -56,6 +60,9 @@ export const BATCH02_GATE0_BASELINE = {
   gateB0RArchiveHeadSha: 'dafe3a96c97278d947abbb78da9972aa468ed625',
   gateB0RCanonicalCodeSha: '56936d624dc491de4c5f4085115892eb4609edfa',
   gateB0RBBranch: 'ui/visual-v2-batch02-b0rb-closeout',
+  gateB0RBArchiveHeadSha: '6e3fa3a91a1580d35173266a52f9619d3ccfb650',
+  gateB0RBCanonicalCodeSha: '5c54964cbf2b3b1e6a1eb9aa7cd6e95f335235e5',
+  gateB0RBRBranch: 'ui/visual-v2-batch02-b0rb-decoder-fix',
 } as const;
 
 export interface Batch02HoldFlags {
@@ -1125,6 +1132,10 @@ export interface Batch02DecodedImageInspection {
   readonly height: number;
   readonly hasAlpha: boolean;
   readonly error: string | null;
+  readonly colorMode?: string | null;
+  readonly rawPixelByteLength?: number;
+  readonly rawPixelSha256?: string | null;
+  readonly decoderBackend?: string | null;
 }
 
 export interface Batch02IndependentArtApprovalEntry {
@@ -1147,13 +1158,13 @@ export interface Batch02IndependentArtApprovalEntry {
  * physical on-disk SHA-256, `discreteAssetId`, `setId`, `stateVariant`, and `canonicalFilePath`
  * match a cryptographically anchored entry in this independent registry.
  *
- * At Gate B0R-B (0/68 production assets produced), this registry is empty and frozen.
+ * At Gate B0R-B / B0RB-R (0/68 production assets produced), this registry is empty and frozen.
  */
 export const BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY: readonly Batch02IndependentArtApprovalEntry[] =
   Object.freeze([]);
 
 /**
- * Gate B0R-B Read-Only Readiness Hold Lock.
+ * Gate B0R-B / B0RB-R Read-Only Readiness Hold Lock.
  * While `true`, `evaluateBatch02ProductionArtEligibility` acts strictly as a read-only readiness
  * and physical audit statistics evaluator and cannot issue `BATCH02_UI_REPLACEMENT_AUTHORIZED`.
  */
@@ -1209,6 +1220,7 @@ export interface Batch02ProductionArtEligibilityOptions {
 export interface Batch02ProductionArtEligibilityReport {
   canAuthorizeBatch02UiReplacement: boolean;
   gateStatus:
+    | typeof BATCH02_GATE_B0RBR_DECISION_STATUS
     | typeof BATCH02_GATE_B0RB_DECISION_STATUS
     | typeof BATCH02_GATE0_EXECUTION_STATUS;
   holdFlags: Batch02HoldFlags;
@@ -1513,25 +1525,324 @@ export function decodeAndVerifyPngBuffer(buf: Uint8Array): Batch02DecodedImageIn
     };
   }
 
-  const hasAlpha = colorType === 6 || colorType === 4 || hasTrns;
+  const headerHasAlpha = colorType === 6 || colorType === 4 || hasTrns;
+  const nativeDecoded = decodeBufferWithNativeFullPixelDecoder(buf, 'png');
+  if (!nativeDecoded.valid) {
+    return {
+      valid: false,
+      format: 'png',
+      width: 0,
+      height: 0,
+      hasAlpha: false,
+      error: nativeDecoded.error,
+      colorMode: null,
+      rawPixelByteLength: 0,
+      rawPixelSha256: null,
+      decoderBackend: nativeDecoded.decoderBackend,
+    };
+  }
+
+  if (nativeDecoded.width !== width || nativeDecoded.height !== height) {
+    return {
+      valid: false,
+      format: 'png',
+      width: 0,
+      height: 0,
+      hasAlpha: false,
+      error: `PNG_DECODED_DIMENSION_MISMATCH: IHDR (${width}x${height}) !== decoded pixel buffer (${nativeDecoded.width}x${nativeDecoded.height}).`,
+      colorMode: nativeDecoded.colorMode,
+      rawPixelByteLength: nativeDecoded.rawPixelByteLength,
+      rawPixelSha256: nativeDecoded.rawPixelSha256,
+      decoderBackend: nativeDecoded.decoderBackend,
+    };
+  }
+
   return {
     valid: true,
     format: 'png',
-    width,
-    height,
-    hasAlpha,
+    width: nativeDecoded.width,
+    height: nativeDecoded.height,
+    hasAlpha: headerHasAlpha && nativeDecoded.hasAlpha,
     error: null,
+    colorMode: nativeDecoded.colorMode,
+    rawPixelByteLength: nativeDecoded.rawPixelByteLength,
+    rawPixelSha256: nativeDecoded.rawPixelSha256,
+    decoderBackend: nativeDecoded.decoderBackend,
   };
 }
 
+interface NativeFullPixelDecodeItem {
+  readonly cacheKey: string;
+  readonly expectedFormat: 'png' | 'webp';
+  readonly buf: Uint8Array;
+}
+
+const FULL_PIXEL_DECODE_CACHE = new Map<string, Batch02DecodedImageInspection>();
+let CACHED_DECODER_BACKEND_INFO: string | null = null;
+
+const PYTHON_FULL_PIXEL_BATCH_DECODE_SCRIPT = `
+import sys, io, json, base64, hashlib, zlib
+import PIL
+from PIL import Image, features
+
+webp_ver = features.version_module('webp') or 'unknown'
+zlib_ver = getattr(zlib, 'ZLIB_VERSION', 'unknown')
+decoder_backend = f"Pillow-{PIL.__version__}/libwebp-{webp_ver}/zlib-{zlib_ver}"
+
+payload = json.loads(sys.stdin.read())
+out = {"decoderBackend": decoder_backend, "results": {}}
+
+for item in payload:
+    key = item["cacheKey"]
+    exp_fmt = item["expectedFormat"]
+    raw = base64.b64decode(item["b64"])
+    try:
+        im = Image.open(io.BytesIO(raw))
+        fmt = (im.format or "").lower()
+        if fmt != exp_fmt:
+            out["results"][key] = {
+                "valid": False,
+                "format": exp_fmt,
+                "width": 0,
+                "height": 0,
+                "hasAlpha": False,
+                "colorMode": None,
+                "rawPixelByteLength": 0,
+                "rawPixelSha256": None,
+                "decoderBackend": decoder_backend,
+                "error": f"DECODED_FORMAT_MISMATCH ({decoder_backend}): expected {exp_fmt}, got {fmt or 'unknown'}."
+            }
+            continue
+        orig_mode = im.mode
+        has_trns = "transparency" in im.info
+        # Force full-frame pixel decompression via libwebp / libpng into raw pixel buffer
+        im.load()
+        pixel_bytes = im.tobytes()
+        w, h = im.size
+        if w <= 0 or h <= 0 or len(pixel_bytes) == 0:
+            out["results"][key] = {
+                "valid": False,
+                "format": exp_fmt,
+                "width": 0,
+                "height": 0,
+                "hasAlpha": False,
+                "colorMode": orig_mode,
+                "rawPixelByteLength": 0,
+                "rawPixelSha256": None,
+                "decoderBackend": decoder_backend,
+                "error": f"EMPTY_DECODED_PIXEL_BUFFER ({decoder_backend}): decoded {w}x{h} with {len(pixel_bytes)} bytes."
+            }
+            continue
+        if orig_mode == "RGBA" and len(pixel_bytes) != w * h * 4:
+            out["results"][key] = {
+                "valid": False,
+                "format": exp_fmt,
+                "width": 0,
+                "height": 0,
+                "hasAlpha": False,
+                "colorMode": orig_mode,
+                "rawPixelByteLength": len(pixel_bytes),
+                "rawPixelSha256": None,
+                "decoderBackend": decoder_backend,
+                "error": f"RAW_PIXEL_BUFFER_LENGTH_MISMATCH ({decoder_backend}): RGBA buffer length {len(pixel_bytes)} != {w * h * 4}."
+            }
+            continue
+        if orig_mode == "RGB" and len(pixel_bytes) != w * h * 3:
+            out["results"][key] = {
+                "valid": False,
+                "format": exp_fmt,
+                "width": 0,
+                "height": 0,
+                "hasAlpha": False,
+                "colorMode": orig_mode,
+                "rawPixelByteLength": len(pixel_bytes),
+                "rawPixelSha256": None,
+                "decoderBackend": decoder_backend,
+                "error": f"RAW_PIXEL_BUFFER_LENGTH_MISMATCH ({decoder_backend}): RGB buffer length {len(pixel_bytes)} != {w * h * 3}."
+            }
+            continue
+        # Native alpha detection strictly from original file channels (never synthesized/padded)
+        has_alpha = (orig_mode in ("RGBA", "LA", "PA", "RGBa", "La")) or bool(has_trns)
+        out["results"][key] = {
+            "valid": True,
+            "format": exp_fmt,
+            "width": int(w),
+            "height": int(h),
+            "hasAlpha": bool(has_alpha),
+            "colorMode": orig_mode,
+            "rawPixelByteLength": len(pixel_bytes),
+            "rawPixelSha256": hashlib.sha256(pixel_bytes).hexdigest(),
+            "decoderBackend": decoder_backend,
+            "error": None
+        }
+    except Exception as e:
+        out["results"][key] = {
+            "valid": False,
+            "format": exp_fmt,
+            "width": 0,
+            "height": 0,
+            "hasAlpha": False,
+            "colorMode": None,
+            "rawPixelByteLength": 0,
+            "rawPixelSha256": None,
+            "decoderBackend": decoder_backend,
+            "error": f"{exp_fmt.upper()}_FULL_PIXEL_DECODE_FAILED ({decoder_backend}): {type(e).__name__}: {e}"
+        }
+
+sys.stdout.write(json.dumps(out))
+`;
+
+export function getNativeImageDecoderBackendInfo(): string {
+  if (CACHED_DECODER_BACKEND_INFO) {
+    return CACHED_DECODER_BACKEND_INFO;
+  }
+  const proc = spawnSync(
+    'python3',
+    [
+      '-c',
+      "import PIL, zlib; from PIL import features; print(f'Pillow-{PIL.__version__}/libwebp-{features.version_module(\"webp\")}/zlib-{getattr(zlib, \"ZLIB_VERSION\", \"unknown\")}')",
+    ],
+    { encoding: 'utf8', timeout: 10000 }
+  );
+  if (proc.status === 0 && proc.stdout && proc.stdout.trim().length > 0) {
+    CACHED_DECODER_BACKEND_INFO = proc.stdout.trim();
+    return CACHED_DECODER_BACKEND_INFO;
+  }
+  return 'NATIVE_DECODER_UNAVAILABLE_FAIL_CLOSED';
+}
+
+function prewarmNativeFullPixelDecodeBatch(items: readonly NativeFullPixelDecodeItem[]): void {
+  const uncached: NativeFullPixelDecodeItem[] = [];
+  const seenKeys = new Set<string>();
+  for (const item of items) {
+    if (!FULL_PIXEL_DECODE_CACHE.has(item.cacheKey) && !seenKeys.has(item.cacheKey)) {
+      seenKeys.add(item.cacheKey);
+      uncached.push(item);
+    }
+  }
+  if (uncached.length === 0) {
+    return;
+  }
+
+  const payloadJson = JSON.stringify(
+    uncached.map((item) => ({
+      cacheKey: item.cacheKey,
+      expectedFormat: item.expectedFormat,
+      b64: Buffer.from(item.buf.buffer, item.buf.byteOffset, item.buf.byteLength).toString('base64'),
+    }))
+  );
+
+  const res = spawnSync('python3', ['-c', PYTHON_FULL_PIXEL_BATCH_DECODE_SCRIPT], {
+    input: payloadJson,
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+    timeout: 60000,
+  });
+
+  if (res.status !== 0 || !res.stdout) {
+    const errReason =
+      res.error?.message || res.stderr?.trim() || `python3 exited with status ${String(res.status)}`;
+    for (const item of uncached) {
+      FULL_PIXEL_DECODE_CACHE.set(item.cacheKey, {
+        valid: false,
+        format: item.expectedFormat,
+        width: 0,
+        height: 0,
+        hasAlpha: false,
+        error: `NATIVE_FULL_PIXEL_DECODER_EXECUTION_FAILED: ${errReason}`,
+        colorMode: null,
+        rawPixelByteLength: 0,
+        rawPixelSha256: null,
+        decoderBackend: 'NATIVE_DECODER_ERROR_FAIL_CLOSED',
+      });
+    }
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(res.stdout) as {
+      decoderBackend?: string;
+      results?: Record<string, Batch02DecodedImageInspection>;
+    };
+    if (parsed.decoderBackend) {
+      CACHED_DECODER_BACKEND_INFO = parsed.decoderBackend;
+    }
+    const results = parsed.results ?? {};
+    for (const item of uncached) {
+      const r = results[item.cacheKey];
+      if (r) {
+        FULL_PIXEL_DECODE_CACHE.set(item.cacheKey, r);
+      } else {
+        FULL_PIXEL_DECODE_CACHE.set(item.cacheKey, {
+          valid: false,
+          format: item.expectedFormat,
+          width: 0,
+          height: 0,
+          hasAlpha: false,
+          error: 'NATIVE_FULL_PIXEL_DECODER_MISSING_RESULT_FAIL_CLOSED',
+          colorMode: null,
+          rawPixelByteLength: 0,
+          rawPixelSha256: null,
+          decoderBackend: parsed.decoderBackend ?? null,
+        });
+      }
+    }
+  } catch (err) {
+    for (const item of uncached) {
+      FULL_PIXEL_DECODE_CACHE.set(item.cacheKey, {
+        valid: false,
+        format: item.expectedFormat,
+        width: 0,
+        height: 0,
+        hasAlpha: false,
+        error: `NATIVE_FULL_PIXEL_DECODER_PARSE_ERROR: ${err instanceof Error ? err.message : String(err)}`,
+        colorMode: null,
+        rawPixelByteLength: 0,
+        rawPixelSha256: null,
+        decoderBackend: 'NATIVE_DECODER_PARSE_ERROR_FAIL_CLOSED',
+      });
+    }
+  }
+}
+
+function decodeBufferWithNativeFullPixelDecoder(
+  buf: Uint8Array,
+  expectedFormat: 'png' | 'webp'
+): Batch02DecodedImageInspection {
+  const sha = crypto.createHash('sha256').update(buf).digest('hex').toLowerCase();
+  const cacheKey = `${expectedFormat}:${sha}`;
+  if (!FULL_PIXEL_DECODE_CACHE.has(cacheKey)) {
+    prewarmNativeFullPixelDecodeBatch([{ cacheKey, expectedFormat, buf }]);
+  }
+  return (
+    FULL_PIXEL_DECODE_CACHE.get(cacheKey) ?? {
+      valid: false,
+      format: expectedFormat,
+      width: 0,
+      height: 0,
+      hasAlpha: false,
+      error: 'NATIVE_FULL_PIXEL_DECODER_CACHE_MISS_FAIL_CLOSED',
+      colorMode: null,
+      rawPixelByteLength: 0,
+      rawPixelSha256: null,
+      decoderBackend: null,
+    }
+  );
+}
+
 /**
- * Real WebP binary decoder and integrity verifier (Gate B0R-B Requirement 2).
- * Does NOT merely check the 12-byte RIFF/WEBP header:
- * - Verifies exact RIFF container length (`riffSize === buf.byteLength - 8`).
- * - Walks all RIFF chunks (`VP8X`, `VP8L`, `VP8 `, `ALPH`) with bounds checks.
- * - For `VP8L` (lossless): verifies magic byte `0x2f`, version `0`, 14-bit width/height, alpha bit, and non-empty bitstream.
- * - For `VP8 ` (lossy): verifies keyframe bit, showFrame bit, first partition size bounds, `0x9d 0x01 0x2a` start code, and dimensions.
- * - For `VP8X` (extended): verifies flags, 24-bit dimensions, `ALPH` chunk presence when lossy alpha is flagged, and cross-checks `VP8X` dimensions against the actual `VP8 `/`VP8L` bitstream dimensions.
+ * Real WebP binary & full-frame pixel decoder (Gate B0RB-R / Gate D1).
+ * Performs both:
+ * 1. Stage A (Container & Header Structural Verification):
+ *    - Exact RIFF container length (`riffSize === buf.byteLength - 8`).
+ *    - Chunk boundary walking (`VP8X`, `VP8L`, `VP8 `, `ALPH`).
+ *    - `VP8L` `0x2f` signature, version `0`, 14-bit dimensions, alpha bit, non-zero bitstream check.
+ *    - `VP8 ` keyframe tag, partition size bounds, `0x9d 0x01 0x2a` start code, dimensions.
+ *    - `VP8X` flags, `ALPH` chunk presence, and `VP8X` vs bitstream dimension cross-check.
+ * 2. Stage B (Full-Frame Native Pixel Decompression via `Pillow/libwebp`):
+ *    - Decompresses the full WebP frame into a raw pixel buffer (`im.load()` + `im.tobytes()`).
+ *    - Rejects truncated/malformed entropy bitstreams (such as 26B/28B header-only fake WebPs) with `WEBP_FULL_PIXEL_DECODE_FAILED`.
+ *    - Cross-checks decoded frame dimensions and native alpha channel without synthesizing or padding alpha.
  */
 export function decodeAndVerifyWebpBuffer(buf: Uint8Array): Batch02DecodedImageInspection {
   if (!buf || buf.byteLength < 20) {
@@ -1821,14 +2132,49 @@ export function decodeAndVerifyWebpBuffer(buf: Uint8Array): Batch02DecodedImageI
     };
   }
 
-  const hasAlpha = bitstreamAlpha || (vp8xAlphaFlag && hasAlphChunk);
+  const headerHasAlpha = bitstreamAlpha || (vp8xAlphaFlag && hasAlphChunk);
+  const nativeDecoded = decodeBufferWithNativeFullPixelDecoder(buf, 'webp');
+  if (!nativeDecoded.valid) {
+    return {
+      valid: false,
+      format: 'webp',
+      width: 0,
+      height: 0,
+      hasAlpha: false,
+      error: nativeDecoded.error,
+      colorMode: null,
+      rawPixelByteLength: 0,
+      rawPixelSha256: null,
+      decoderBackend: nativeDecoded.decoderBackend,
+    };
+  }
+
+  if (nativeDecoded.width !== bitstreamWidth || nativeDecoded.height !== bitstreamHeight) {
+    return {
+      valid: false,
+      format: 'webp',
+      width: 0,
+      height: 0,
+      hasAlpha: false,
+      error: `WEBP_DECODED_DIMENSION_MISMATCH: Bitstream header (${bitstreamWidth}x${bitstreamHeight}) !== decoded pixel buffer (${nativeDecoded.width}x${nativeDecoded.height}).`,
+      colorMode: nativeDecoded.colorMode,
+      rawPixelByteLength: nativeDecoded.rawPixelByteLength,
+      rawPixelSha256: nativeDecoded.rawPixelSha256,
+      decoderBackend: nativeDecoded.decoderBackend,
+    };
+  }
+
   return {
     valid: true,
     format: 'webp',
-    width: bitstreamWidth,
-    height: bitstreamHeight,
-    hasAlpha,
+    width: nativeDecoded.width,
+    height: nativeDecoded.height,
+    hasAlpha: headerHasAlpha && nativeDecoded.hasAlpha,
     error: null,
+    colorMode: nativeDecoded.colorMode,
+    rawPixelByteLength: nativeDecoded.rawPixelByteLength,
+    rawPixelSha256: nativeDecoded.rawPixelSha256,
+    decoderBackend: nativeDecoded.decoderBackend,
   };
 }
 
@@ -2112,6 +2458,44 @@ export function evaluateBatch02ProductionArtEligibility(
     (e) => e?.status === 'PRODUCTION_ART_ACCEPTED'
   );
 
+  // Pre-warm full-frame native pixel decode batch for all on-disk canonical files
+  if (candidateAcceptedEntries.length > 0) {
+    const batchPrewarmItems: NativeFullPixelDecodeItem[] = [];
+    for (const spec of BATCH02_CANONICAL_DISCRETE_STATES) {
+      const candidateRelPaths: readonly { relPath: string; fmt: 'webp' | 'png' }[] = [
+        { relPath: spec.targetFilePath, fmt: 'webp' },
+        { relPath: spec.targetFilePath.replace(/\.webp$/i, '.png'), fmt: 'png' },
+      ];
+      for (const { relPath, fmt } of candidateRelPaths) {
+        for (const rootDir of repoRoots) {
+          const candidateAbs = path.resolve(rootDir, relPath);
+          const relativeToRoot = path.relative(rootDir, candidateAbs);
+          if (relativeToRoot.startsWith('..') || path.isAbsolute(relativeToRoot)) {
+            continue;
+          }
+          try {
+            const st = fs.statSync(candidateAbs);
+            if (st.isFile()) {
+              const buf = fs.readFileSync(candidateAbs);
+              const sha = crypto.createHash('sha256').update(buf).digest('hex').toLowerCase();
+              batchPrewarmItems.push({
+                cacheKey: `${fmt}:${sha}`,
+                expectedFormat: fmt,
+                buf,
+              });
+              break;
+            }
+          } catch {
+            // Ignore missing candidate path during prewarm scan
+          }
+        }
+      }
+    }
+    if (batchPrewarmItems.length > 0) {
+      prewarmNativeFullPixelDecodeBatch(batchPrewarmItems);
+    }
+  }
+
   for (const entry of candidateAcceptedEntries) {
     const matchedDiscrete =
       canonicalDiscreteById.get(entry.assetId) ??
@@ -2382,7 +2766,7 @@ export function evaluateBatch02ProductionArtEligibility(
 
   if (physicallyVerifiedDiscreteStateCount < BATCH02_TOTAL_REQUIRED_DISCRETE_STATES) {
     physicalBlockingReasons.push(
-      `PHYSICAL_ART_VERIFICATION_INCOMPLETE: ${physicallyVerifiedDiscreteStateCount}/${BATCH02_TOTAL_REQUIRED_DISCRETE_STATES} canonical discrete state files passed on-disk existence, SHA-256 byte verification, and real PNG/WebP binary decoding.`
+      `PHYSICAL_ART_VERIFICATION_INCOMPLETE: ${physicallyVerifiedDiscreteStateCount}/${BATCH02_TOTAL_REQUIRED_DISCRETE_STATES} canonical discrete state files passed on-disk existence, SHA-256 byte verification, and full-frame PNG/WebP pixel decoding.`
     );
   }
 
@@ -2541,7 +2925,7 @@ export function evaluateBatch02ProductionArtEligibility(
 
   return {
     canAuthorizeBatch02UiReplacement,
-    gateStatus: BATCH02_GATE_B0RB_DECISION_STATUS,
+    gateStatus: BATCH02_GATE_B0RBR_DECISION_STATUS,
     holdFlags: dynamicHoldFlags,
     evaluatorMode: 'READ_ONLY_READINESS_STATISTICS_HOLD_LOCKED',
     metadataComplete,

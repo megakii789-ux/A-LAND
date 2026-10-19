@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import {
   BATCH02_CANONICAL_ASSET_SETS,
   BATCH02_CANONICAL_DISCRETE_STATES,
@@ -13,6 +14,7 @@ import {
   BATCH02_GATE0_HOLD_FLAGS,
   BATCH02_GATE_B0R_DECISION_STATUS,
   BATCH02_GATE_B0RB_DECISION_STATUS,
+  BATCH02_GATE_B0RBR_DECISION_STATUS,
   BATCH02_INDEPENDENT_ART_APPROVAL_REGISTRY,
   BATCH02_MIN_TOUCH_TARGET_PX,
   BATCH02_OPTIONAL_ADDITIONAL_VIEWPORTS,
@@ -39,6 +41,7 @@ import {
   decodeAndVerifyPngBuffer,
   decodeAndVerifyWebpBuffer,
   evaluateBatch02ProductionArtEligibility,
+  getNativeImageDecoderBackendInfo,
   isBreakerProgressionCleanlyResetToFen,
   isValidThoughtDetectiveBoxItemState,
   isValidThoughtDetectiveCircleItemState,
@@ -468,7 +471,46 @@ function buildValidWebpVp8lBuffer(opts: {
   seedByte?: number;
 }): Buffer {
   const { width, height, hasAlpha, seedByte = 0xa5 } = opts;
-  const vp8lPayload = Buffer.alloc(16, seedByte);
+  const pyScript = [
+    'import sys, io',
+    'from PIL import Image',
+    'w = int(sys.argv[1])',
+    'h = int(sys.argv[2])',
+    'has_alpha = sys.argv[3] == "1"',
+    'seed = int(sys.argv[4]) & 0xff',
+    'mode = "RGBA" if has_alpha else "RGB"',
+    'color = (seed, (seed + 47) & 0xff, (seed + 97) & 0xff, 180) if has_alpha else (seed, (seed + 47) & 0xff, (seed + 97) & 0xff)',
+    'im = Image.new(mode, (w, h), color)',
+    'bio = io.BytesIO()',
+    'im.save(bio, format="WEBP", lossless=True)',
+    'sys.stdout.buffer.write(bio.getvalue())',
+  ].join('\n');
+  const proc = spawnSync(
+    'python3',
+    ['-c', pyScript, String(width), String(height), hasAlpha ? '1' : '0', String(seedByte)],
+    {
+      encoding: 'buffer',
+      maxBuffer: 32 * 1024 * 1024,
+    }
+  );
+  if (proc.status !== 0 || !proc.stdout || proc.stdout.byteLength === 0) {
+    throw new Error(
+      `Failed to generate real lossless WebP fixture via Pillow/libwebp: ${
+        proc.stderr ? proc.stderr.toString('utf8') : 'unknown error'
+      }`
+    );
+  }
+  return Buffer.from(proc.stdout);
+}
+
+function buildFake28ByteHeaderOnlyWebpVp8lBuffer(opts: {
+  width: number;
+  height: number;
+  hasAlpha: boolean;
+  seedByte?: number;
+}): Buffer {
+  const { width, height, hasAlpha, seedByte = 0xa5 } = opts;
+  const vp8lPayload = Buffer.alloc(8, 0);
   vp8lPayload[0] = 0x2f; // VP8L signature byte
   const bits =
     ((width - 1) & 0x3fff) |
@@ -476,6 +518,9 @@ function buildValidWebpVp8lBuffer(opts: {
     ((hasAlpha ? 1 : 0) << 28) |
     (0 << 29); // version = 0
   vp8lPayload.writeUInt32LE(bits >>> 0, 1);
+  vp8lPayload[5] = seedByte & 0xff;
+  vp8lPayload[6] = 0x5a;
+  vp8lPayload[7] = 0xc3;
 
   const chunkHeader = Buffer.alloc(8);
   chunkHeader.write('VP8L', 0, 4, 'ascii');
@@ -875,7 +920,7 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
       referenceNowMs: fixedReferenceMs,
     });
     expect(auditorCanonReport.canAuthorizeBatch02UiReplacement).toBe(false);
-    expect(auditorCanonReport.gateStatus).toBe(BATCH02_GATE_B0RB_DECISION_STATUS);
+    expect(auditorCanonReport.gateStatus).toBe(BATCH02_GATE_B0RBR_DECISION_STATUS);
     expect(auditorCanonReport.verifiedDiscreteStateCount).toBe(0);
     expect(auditorCanonReport.verifiedSetCount).toBe(0);
     expect(auditorCanonReport.metadataComplete).toBe(false);
@@ -905,7 +950,7 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
       referenceNowMs: fixedReferenceMs,
     });
     expect(auditorWrongReport.canAuthorizeBatch02UiReplacement).toBe(false);
-    expect(auditorWrongReport.gateStatus).toBe(BATCH02_GATE_B0RB_DECISION_STATUS);
+    expect(auditorWrongReport.gateStatus).toBe(BATCH02_GATE_B0RBR_DECISION_STATUS);
     expect(auditorWrongReport.verifiedDiscreteStateCount).toBe(0);
     expect(auditorWrongReport.verifiedSetCount).toBe(0);
     expect(auditorWrongReport.metadataComplete).toBe(false);
@@ -934,7 +979,7 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
       { referenceNowMs: fixedReferenceMs }
     );
     expect(repoReport.canAuthorizeBatch02UiReplacement).toBe(false);
-    expect(repoReport.gateStatus).toBe(BATCH02_GATE_B0RB_DECISION_STATUS);
+    expect(repoReport.gateStatus).toBe(BATCH02_GATE_B0RBR_DECISION_STATUS);
     expect(repoReport.holdFlags.BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED).toBe(true);
     expect(repoReport.holdFlags.ARTWORK_GAP).toBe(true);
     expect(repoReport.missingRequiredSetIds).toHaveLength(22);
@@ -1145,7 +1190,7 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
     expect(pos01ReadinessReport.authenticatedApprovalVerified).toBe(false);
     expect(pos01ReadinessReport.physicallyVerifiedAndApproved).toBe(false);
     expect(pos01ReadinessReport.canAuthorizeBatch02UiReplacement).toBe(false);
-    expect(pos01ReadinessReport.gateStatus).toBe(BATCH02_GATE_B0RB_DECISION_STATUS);
+    expect(pos01ReadinessReport.gateStatus).toBe(BATCH02_GATE_B0RBR_DECISION_STATUS);
     expect(pos01ReadinessReport.verifiedDiscreteStateCount).toBe(0);
     expect(pos01ReadinessReport.verifiedSetCount).toBe(0);
     expect(pos01ReadinessReport.holdFlags.BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED).toBe(true);
@@ -1197,11 +1242,17 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
     expect(decodedPng.width).toBe(64);
     expect(decodedPng.height).toBe(48);
     expect(decodedPng.hasAlpha).toBe(true);
+    expect(decodedPng.colorMode).toBe('RGBA');
+    expect(decodedPng.rawPixelByteLength).toBe(64 * 48 * 4);
+    expect(decodedPng.rawPixelSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(decodedPng.decoderBackend).toContain('Pillow');
 
     const validRgbPng = buildValidPngBuffer({ width: 64, height: 48, colorType: 2 });
     const decodedRgbPng = decodeAndVerifyPngBuffer(validRgbPng);
     expect(decodedRgbPng.valid).toBe(true);
     expect(decodedRgbPng.hasAlpha).toBe(false);
+    expect(decodedRgbPng.colorMode).toBe('RGB');
+    expect(decodedRgbPng.rawPixelByteLength).toBe(64 * 48 * 3);
 
     // Corrupt PNG (corrupt IDAT deflate payload with valid header)
     const corruptPng = Buffer.from(validRgbaPng);
@@ -1209,7 +1260,7 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
     const decodedCorruptPng = decodeAndVerifyPngBuffer(corruptPng);
     expect(decodedCorruptPng.valid).toBe(false);
 
-    // Valid WebP (VP8L lossless with alpha)
+    // Valid WebP (VP8L lossless with alpha) encoded by real libwebp
     const validAlphaWebp = buildValidWebpVp8lBuffer({
       width: 1024,
       height: 1024,
@@ -1221,6 +1272,21 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
     expect(decodedWebp.width).toBe(1024);
     expect(decodedWebp.height).toBe(1024);
     expect(decodedWebp.hasAlpha).toBe(true);
+    expect(decodedWebp.colorMode).toBe('RGBA');
+    expect(decodedWebp.rawPixelByteLength).toBe(1024 * 1024 * 4);
+    expect(decodedWebp.rawPixelSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(decodedWebp.decoderBackend).toContain('libwebp');
+
+    // Fake 28-byte header-only VP8L WebP (passes RIFF/VP8L header check, fails full-pixel decode)
+    const fake28ByteWebp = buildFake28ByteHeaderOnlyWebpVp8lBuffer({
+      width: 1024,
+      height: 1024,
+      hasAlpha: true,
+    });
+    expect(fake28ByteWebp.byteLength).toBe(28);
+    const decodedFake28 = decodeAndVerifyWebpBuffer(fake28ByteWebp);
+    expect(decodedFake28.valid).toBe(false);
+    expect(decodedFake28.error).toContain('WEBP_FULL_PIXEL_DECODE_FAILED');
 
     // Corrupt WebP (header-only RIFF....WEBP without valid VP8/VP8L bitstream)
     const headerOnlyWebp = Buffer.from('RIFF\x04\x00\x00\x00WEBP', 'binary');
@@ -1369,4 +1435,149 @@ describe('A-LAND V2.3 Batch02 · Gate 0 / Gate B0R Contract & Fail-Closed Art Pr
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('B0RB-R-09 (Gate D1/D2/D3 Auditor Counterexample Regression): rejects all 68 on-disk 28-byte fake WebPs and 26-byte unrenderable WebP via full-pixel decompression while passing valid_transparent_512.png and valid_transparent_512.webp', () => {
+    const fixedReferenceMs = Date.parse('2026-10-17T18:00:00+08:00');
+    const reproFixturesDir = path.join(
+      ROOT_DIR,
+      'docs/v2-3-batch02-gate0-inventory/evidence/b0rbr_independent_repro_fixtures'
+    );
+    const fullFake68RepoDir = path.join(reproFixturesDir, 'full_fake_68_repo');
+    const unrenderable26WebpPath = path.join(
+      reproFixturesDir,
+      'structurally_plausible_but_unrenderable.webp'
+    );
+    const validPng512Path = path.join(reproFixturesDir, 'valid_transparent_512.png');
+    const validWebp512Path = path.join(reproFixturesDir, 'valid_transparent_512.webp');
+
+    // Verify decoder backend is real native Pillow/libwebp/zlib
+    const backendInfo = getNativeImageDecoderBackendInfo();
+    expect(backendInfo).toContain('Pillow');
+    expect(backendInfo).toContain('libwebp');
+
+    // 1. Auditor 26-byte structurally_plausible_but_unrenderable.webp counterexample -> MUST FAIL
+    expect(fs.existsSync(unrenderable26WebpPath)).toBe(true);
+    const unrenderable26Buf = fs.readFileSync(unrenderable26WebpPath);
+    expect(unrenderable26Buf.byteLength).toBe(26);
+    expect(crypto.createHash('sha256').update(unrenderable26Buf).digest('hex')).toBe(
+      '49c6686277a4ce7099f733814e8b876798a85f4dd8335e0a8b403b767bb55f11'
+    );
+    const decodedUnrenderable26 = decodeAndVerifyWebpBuffer(unrenderable26Buf);
+    expect(decodedUnrenderable26.valid).toBe(false);
+    expect(decodedUnrenderable26.error).toContain('WEBP_FULL_PIXEL_DECODE_FAILED');
+
+    // 2. Auditor Positive Baseline Fixtures: valid_transparent_512.png & valid_transparent_512.webp -> MUST PASS
+    expect(fs.existsSync(validPng512Path)).toBe(true);
+    const validPng512Buf = fs.readFileSync(validPng512Path);
+    expect(validPng512Buf.byteLength).toBe(3480);
+    expect(crypto.createHash('sha256').update(validPng512Buf).digest('hex')).toBe(
+      '0242585930e6f32b64eb08b08909a9fdaf08d080f8e88d0f0b95b8714f6628f6'
+    );
+    const decodedPng512 = decodeAndVerifyPngBuffer(validPng512Buf);
+    expect(decodedPng512.valid).toBe(true);
+    expect(decodedPng512.width).toBe(512);
+    expect(decodedPng512.height).toBe(512);
+    expect(decodedPng512.hasAlpha).toBe(true);
+    expect(decodedPng512.colorMode).toBe('RGBA');
+    expect(decodedPng512.rawPixelByteLength).toBe(512 * 512 * 4);
+    expect(decodedPng512.rawPixelSha256).toBe(
+      '68cb2c19d77d63cc65c5f485448e77cc6125f7a0fcf2c7f5741656dc2a6f9aa9'
+    );
+
+    expect(fs.existsSync(validWebp512Path)).toBe(true);
+    const validWebp512Buf = fs.readFileSync(validWebp512Path);
+    expect(validWebp512Buf.byteLength).toBe(718);
+    expect(crypto.createHash('sha256').update(validWebp512Buf).digest('hex')).toBe(
+      '8f76f343e76ccf7d9f3a4630090625abbb93875efecf465234fce0d99d267d3a'
+    );
+    const decodedWebp512 = decodeAndVerifyWebpBuffer(validWebp512Buf);
+    expect(decodedWebp512.valid).toBe(true);
+    expect(decodedWebp512.width).toBe(512);
+    expect(decodedWebp512.height).toBe(512);
+    expect(decodedWebp512.hasAlpha).toBe(true);
+    expect(decodedWebp512.colorMode).toBe('RGBA');
+    expect(decodedWebp512.rawPixelByteLength).toBe(512 * 512 * 4);
+    expect(decodedWebp512.rawPixelSha256).toBe(
+      '68cb2c19d77d63cc65c5f485448e77cc6125f7a0fcf2c7f5741656dc2a6f9aa9'
+    );
+
+    // 3. All 68 on-disk 28-byte fake WebPs from 04_INDEPENDENT_REPRO/full_fake_68_repo -> ALL 68 MUST FAIL
+    const fake68Ledger: Batch02AssetInventoryEntry[] = BATCH02_CANONICAL_DISCRETE_STATES.map(
+      (spec, idx) => {
+        const diskPath = path.join(fullFake68RepoDir, spec.targetFilePath);
+        expect(fs.existsSync(diskPath)).toBe(true);
+        const buf = fs.readFileSync(diskPath);
+        expect(buf.byteLength).toBe(28);
+        const sha = crypto.createHash('sha256').update(buf).digest('hex');
+
+        // Also verify direct decodeAndVerifyWebpBuffer rejects each 28-byte file
+        const directRes = decodeAndVerifyWebpBuffer(buf);
+        expect(directRes.valid).toBe(false);
+        expect(directRes.error).toContain('WEBP_FULL_PIXEL_DECODE_FAILED');
+
+        return {
+          assetId: spec.discreteAssetId,
+          setId: spec.setId,
+          stateVariant: spec.stateVariant,
+          companionId: spec.companionId,
+          sceneId: spec.sceneId,
+          role: `Auditor fake 28-byte WebP #${idx + 1} for ${spec.discreteAssetId}`,
+          filePath: spec.targetFilePath,
+          existsInRepo: true,
+          format: 'webp',
+          pixelDimensions: { width: spec.minWidth, height: spec.minHeight },
+          requiredMinDimensions: { width: spec.minWidth, height: spec.minHeight },
+          hasAlphaTransparency: spec.requireAlpha,
+          alphaZeroRatio: spec.requireAlpha ? 0.35 : 0,
+          byteSize: buf.byteLength,
+          sha256: sha,
+          provenance: 'auditor_28_byte_invalid_webp_counterexample',
+          sharesIdenticalBytesWith: [],
+          status: 'PRODUCTION_ART_ACCEPTED',
+          gapReason: '',
+          artDirectorApproval: {
+            approvedBy: 'Art Director QA',
+            approvalId: `AD-FAKE-${String(idx + 1).padStart(3, '0')}`,
+            approvedAt: '2026-10-16T12:00:00+08:00',
+            approvedSha256: sha,
+          },
+          sharedAssetRef: null,
+        };
+      }
+    );
+
+    const fake68Report = evaluateBatch02ProductionArtEligibility(fake68Ledger, {
+      repoRootDir: fullFake68RepoDir,
+      referenceNowMs: fixedReferenceMs,
+    });
+
+    // Metadata layer alone is true, but physical verification MUST reject all 68/68!
+    expect(fake68Report.metadataComplete).toBe(true);
+    expect(fake68Report.metadataReadyDiscreteStateCount).toBe(68);
+    expect(fake68Report.physicallyVerifiedDiscreteStateCount).toBe(0);
+    expect(fake68Report.physicallyVerifiedSetCount).toBe(0);
+    expect(fake68Report.physicallyVerifiedOnDisk).toBe(false);
+    expect(fake68Report.physicallyVerifiedAndApproved).toBe(false);
+    expect(fake68Report.verifiedDiscreteStateCount).toBe(0);
+    expect(fake68Report.verifiedSetCount).toBe(0);
+    expect(fake68Report.canAuthorizeBatch02UiReplacement).toBe(false);
+    expect(fake68Report.gateStatus).toBe(BATCH02_GATE_B0RBR_DECISION_STATUS);
+    expect(
+      fake68Report.permissionLayers.physicalArtVerification.missingPhysicalDiscreteStateIds
+    ).toHaveLength(68);
+    expect(
+      fake68Report.permissionLayers.physicalArtVerification.physicalBlockingReasons.filter((r) =>
+        r.startsWith('CORRUPT_IMAGE_BINARY:')
+      )
+    ).toHaveLength(68);
+    expect(fake68Report.holdFlags).toEqual({
+      ART_DIRECTOR_QA_HOLD: true,
+      ASSET_ARTWORK_BLOCKED: true,
+      CONTENT_QA_REVIEW: true,
+      PRODUCTION_RELEASE_HOLD: true,
+      ARTWORK_GAP: true,
+      BATCH02_UI_REPLACEMENT_NOT_AUTHORIZED: true,
+    });
+  });
 });
+
