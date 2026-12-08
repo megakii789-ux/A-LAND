@@ -32,7 +32,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
 
   return (
     <div
-      className="qy-glass-wood qy-landmark-calm px-3 py-2.5 sm:p-4 rounded-2xl sm:rounded-[26px] border-2 border-[#8EB296]/80 transition-all duration-200 motion-reduce:transition-none flex flex-col xl:flex-row xl:items-center justify-between gap-2 sm:gap-3 h-full"
+      className="qy-glass-wood qy-landmark-calm px-3 py-2 sm:p-3.5 rounded-2xl sm:rounded-[26px] border-2 border-[#8EB296]/80 transition-all duration-200 motion-reduce:transition-none flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 h-full"
       role="region"
       aria-label="绿草平静角与大困难拆解常驻入口"
     >
@@ -53,7 +53,8 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
             data-testid="always-calm-pinyin"
             className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-none mb-0.5"
           >
-            {LANDMARK_PINYIN_LEXICON.calm.pinyin} · gěi zì jǐ yí gè bào bao
+            {LANDMARK_PINYIN_LEXICON.calm.pinyin}
+            <span className="hidden xl:inline"> · gěi zì jǐ yí gè bào bao</span>
           </span>
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <h3 className="text-base sm:text-xl font-black text-[#254A33] whitespace-nowrap">
@@ -80,7 +81,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
       </div>
 
       {/* 手机端与全视口始终可见的核心操作按钮组 (>=56px) */}
-      <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 w-full xl:w-auto shrink-0">
+      <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0">
         {onOpenBreaker ? (
           <button
             type="button"
@@ -88,7 +89,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
               sounds.playClick();
               onOpenBreaker();
             }}
-            className="min-h-[56px] min-w-[56px] px-4 py-2.5 bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#3A280F] border-2 border-[#B9893C] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+            className="min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#3A280F] border-2 border-[#B9893C] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
             aria-label="打开大困难拆解台：把大问题拆成三小步"
           >
             <IslandUiIconSvg name="detective_hammer" className="w-5 h-5 shrink-0" />
@@ -102,7 +103,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
             sounds.playClick();
             onOpenCalm();
           }}
-          className="min-h-[56px] min-w-[56px] px-4 py-2.5 bg-[#3B6E4C] hover:bg-[#2E583C] text-[#FAF7F0] border-2 border-[#254A33] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#8EB296] focus-visible:outline-none"
+          className="min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#3B6E4C] hover:bg-[#2E583C] text-[#FAF7F0] border-2 border-[#254A33] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#8EB296] focus-visible:outline-none"
           aria-label="进入绿草平静角呼吸练习：跟随圆圈节律呼吸，调节情绪与放松身体"
         >
           <IslandUiIconSvg name="calm_leaf" className="w-5 h-5 shrink-0" />

@@ -136,7 +136,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
     <div
       data-testid="companion-banner"
       data-companion-id={companion.id}
-      className={`qy-storybook-parchment p-2 sm:p-5 rounded-2xl sm:rounded-3xl border-2 shadow-sm sm:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 ${companionTone.border}`}
+      className={`qy-storybook-parchment p-2 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border-2 shadow-sm sm:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 ${companionTone.border}`}
     >
       <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
         <button
@@ -144,7 +144,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
           data-testid="companion-banner-avatar-btn"
           data-companion-id={companion.id}
           onClick={handleSpeak}
-          className={`relative w-14 h-14 sm:w-18 sm:h-18 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center shadow-xs border-2 cursor-pointer hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:transition-none transition-transform shrink-0 p-1 ${companionAuraClass} ${companionTone.border}`}
+          className={`relative w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center shadow-xs border-2 cursor-pointer hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:transition-none transition-transform shrink-0 p-1 ${companionAuraClass} ${companionTone.border}`}
           title={`点我听${companion.name}说话`}
           aria-label={`${companion.name}伙伴：点击朗读问候语`}
         >
@@ -177,7 +177,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <h2
               data-testid="companion-banner-name"
-              className="text-base sm:text-2xl font-black text-[var(--qy-ink)] tracking-wide whitespace-nowrap"
+              className="text-base sm:text-xl lg:text-2xl font-black text-[var(--qy-ink)] tracking-wide whitespace-nowrap"
             >
               {companion.name}在身边
             </h2>
@@ -230,7 +230,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
           ) : (
             <p
               data-testid="companion-greeting-text"
-              className="text-xs sm:text-base text-[var(--qy-pebble-ink)] mt-0.5 sm:mt-1 leading-snug sm:leading-relaxed font-medium line-clamp-1 sm:line-clamp-none"
+              className="text-xs sm:text-base text-[var(--qy-pebble-ink)] mt-0.5 sm:mt-1 leading-snug sm:leading-relaxed font-medium line-clamp-1 md:line-clamp-none"
             >
               {greetingText}
             </p>
@@ -238,7 +238,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-[var(--qy-pebble-border)]/45">
+      <div className="grid grid-cols-2 sm:flex items-center sm:justify-end gap-2 w-full sm:w-auto shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[var(--qy-pebble-border)]/45">
         <button
           type="button"
           onClick={handleSpeak}

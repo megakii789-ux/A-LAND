@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ClipboardCheck,
   BookOpen,
@@ -100,6 +100,15 @@ export const ParentDashboard: React.FC = () => {
   };
   const [isDriveOpen, setIsDriveOpen] = useState<boolean>(false);
   const [isChangePasscodeOpen, setIsChangePasscodeOpen] = useState<boolean>(false);
+  const tabListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
+    const activeEl = tabListRef.current?.querySelector('button[aria-selected="true"]');
+    if (activeEl && typeof (activeEl as HTMLElement).scrollIntoView === 'function') {
+      (activeEl as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [activeTab]);
 
   // Weekly Report State
   const [weeklyReport, setWeeklyReport] = useState<WeeklyReportData>(() =>
@@ -216,8 +225,8 @@ export const ParentDashboard: React.FC = () => {
   const currentScript = INITIAL_PARENT_SCRIPTS.find(s => s.id === selectedScriptId) || INITIAL_PARENT_SCRIPTS[0];
 
   return (
-    <div className="min-h-screen bg-[#F6F3EC] text-[#2A2622] p-3 sm:p-6">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="qy-viewport-min-h qy-safe-bottom bg-[#F6F3EC] text-[#2A2622] p-3 sm:p-5 lg:p-6">
+      <div className="max-w-6xl mx-auto space-y-4 sm:space-y-5">
 
         {/* Top Hug Notice (if child clicked hug button) */}
         {activeHugNotice && (
@@ -327,13 +336,15 @@ export const ParentDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* Navigation Tabs */}
-        <div className="relative w-full max-w-full overflow-hidden">
-          <div
-            role="tablist"
-            aria-label="家长教练功能模块导航"
-            className="flex gap-2 overflow-x-auto scrollbar-none py-1.5 px-1 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
-          >
+        {/* Navigation Tabs: lg(1024px+) wraps cleanly so all 11 tabs stay visible; <1024px scrolls horizontally with active auto-center + edge fade */}
+        <div className="w-full max-w-full">
+          <div className="relative overflow-hidden rounded-2xl">
+            <div
+              ref={tabListRef}
+              role="tablist"
+              aria-label="家长教练功能模块导航"
+              className="flex lg:flex-wrap gap-1.5 sm:gap-2 overflow-x-auto lg:overflow-x-visible scrollbar-none py-1.5 px-1.5 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
+            >
             <button
               role="tab"
               aria-selected={activeTab === 'pocketTips'}
@@ -515,7 +526,15 @@ export const ParentDashboard: React.FC = () => {
               <ShieldCheck className="w-4 h-4 text-[#4A5580]" />
               <span>内容安全审核台</span>
             </button>
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none lg:hidden absolute right-0 top-0 bottom-0 w-8 bg-linear-to-l from-[#EAE3D5] to-transparent rounded-r-2xl"
+            />
           </div>
+          <p className="lg:hidden text-xs font-semibold text-[#6C6359] text-right mt-1 px-1">
+            ← 左右滑动切换全部 11 项功能 →
+          </p>
         </div>
 
         {/* ================= ACTIVE TAB PANEL ================= */}

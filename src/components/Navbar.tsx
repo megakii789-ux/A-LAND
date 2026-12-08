@@ -75,8 +75,8 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header role="banner" className="sticky top-0 z-40 qy-glass-wood border-x-0 border-t-0 rounded-none border-b border-[#CBBBA0]/75 px-2.5 sm:px-6 py-2">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+      <header role="banner" className="sticky top-0 z-40 qy-glass-wood qy-safe-header border-x-0 border-t-0 rounded-none border-b border-[#CBBBA0]/75 px-2 sm:px-6 py-2">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3">
           {/* Logo and Tagline */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
             <div role="img" aria-label="晴雨小岛 标志" className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-linear-to-tr from-[#E3ECD8] via-[#FAF7F0] to-[#DCE8EE] flex items-center justify-center shadow-xs shrink-0 border border-[#C6B296]/80">
@@ -99,7 +99,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Right Action Controls as navigation landmark */}
-          <nav role="navigation" aria-label="快捷工具栏及端切换" className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <nav role="navigation" aria-label="快捷工具栏及端切换" className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Active Hug Alert Pill */}
             {activeHugNotice && (
               <button
@@ -113,12 +113,12 @@ export const Navbar: React.FC = () => {
                   setCurrentView('parent');
                   acknowledgeHug();
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-bold shadow-md animate-pulse motion-reduce:animate-none min-h-[56px] min-w-[56px]"
+                className="flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-bold shadow-md animate-pulse motion-reduce:animate-none min-h-[56px] min-w-[56px]"
                 aria-label="孩子发出了求助抱抱提醒，点击立刻切换至家长端"
               >
-                <Heart className="w-4 h-4 fill-[#FAF7F0]" />
+                <Heart className="w-4 h-4 fill-[#FAF7F0] shrink-0" />
                 <span className="hidden sm:inline">孩子需要抱抱</span>
-                <span className="sm:hidden">抱抱</span>
+                <span className="hidden min-[390px]:inline sm:hidden">抱抱</span>
               </button>
             )}
 
@@ -126,7 +126,7 @@ export const Navbar: React.FC = () => {
             {currentView === 'child' && (
               <button
                 onClick={toggleMute}
-                className={`min-w-[56px] min-h-[56px] px-2.5 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                className={`min-w-[56px] min-h-[56px] px-2 sm:px-2.5 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                   isMuted
                     ? 'bg-[#EFECE5] text-[#8E8478] border-[#CBBBA0]/70'
                     : 'bg-[#FAF7F0] text-[#2A2622] border-[#CBBBA0]/80 hover:bg-[#F3EEE3]'
@@ -138,13 +138,13 @@ export const Navbar: React.FC = () => {
               </button>
             )}
 
-            {/* Privacy Declaration Info button: adaptively hidden on <390px to prevent horizontal overflow */}
+            {/* Privacy Declaration Info button: adaptively hidden on <390px to prevent active-hug overflow */}
             <button
               onClick={() => {
                 if (currentView === 'child') sounds.playClick();
                 setIsPrivacyOpen(true);
               }}
-              className="hidden min-[390px]:flex min-w-[56px] min-h-[56px] px-2.5 sm:px-3 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] hover:bg-[#F3EEE3] text-[#2A2622] text-xs font-bold transition-all items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+              className="hidden min-[390px]:flex min-w-[56px] min-h-[56px] px-2 sm:px-3 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] hover:bg-[#F3EEE3] text-[#2A2622] text-xs font-bold transition-all items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
               title="儿童与家庭隐私保护声明"
               aria-label="儿童与家庭隐私保护声明，打开隐私声明弹窗"
             >
@@ -168,7 +168,7 @@ export const Navbar: React.FC = () => {
             {/* Switch Mode: Child Island vs Parent Coach */}
             <button
               onClick={handleSwitchToParent}
-              className={`min-h-[56px] min-w-[56px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap ${
+              className={`min-h-[56px] min-w-[56px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap ${
                 currentView === 'parent'
                   ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#2E583C] shadow-sm'
                   : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F2E5C9]'

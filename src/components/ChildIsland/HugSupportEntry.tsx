@@ -212,20 +212,20 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
           sounds.playWarmHug();
           setIsOpen(true);
         }}
-        className="group relative flex items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3.5 min-h-[56px] min-w-[56px] w-full rounded-2xl bg-linear-to-r from-[#BA685A] via-[#B45E50] to-[#A65346] text-[#FAF7F0] shadow-sm hover:brightness-105 border border-[#8E4337]/60 transition-all duration-200 motion-reduce:transition-none transform active:scale-97 motion-reduce:active:scale-100 cursor-pointer"
+        className="group relative flex items-center justify-between gap-2 sm:gap-2.5 px-3 py-2.5 sm:px-3.5 lg:px-4 lg:py-3.5 min-h-[56px] min-w-[56px] w-full rounded-2xl bg-linear-to-r from-[#BA685A] via-[#B45E50] to-[#A65346] text-[#FAF7F0] shadow-sm hover:brightness-105 border border-[#8E4337]/60 transition-all duration-200 motion-reduce:transition-none transform active:scale-97 motion-reduce:active:scale-100 cursor-pointer"
         aria-label="找大人抱抱与想念入口：点击打开求助与想念窗口"
       >
-        <div className="relative flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="relative flex items-center gap-2 sm:gap-2.5 lg:gap-3 min-w-0 flex-1">
           <div className="relative flex items-center justify-center w-10 h-10 min-w-[40px] rounded-xl bg-[#FAF7F0]/18 border border-[#FAF7F0]/25 shrink-0 shadow-inner">
             <Heart className="w-5 h-5 text-[#FAF7F0] fill-[#FAF7F0]/90 group-hover:scale-110 transition-transform" />
           </div>
 
           <div className="text-left min-w-0">
-            <div className="text-base sm:text-lg font-black tracking-wide flex items-center gap-1.5 text-[#FAF7F0] whitespace-nowrap">
+            <div className="text-base lg:text-lg leading-snug font-black tracking-wide flex items-center gap-1.5 text-[#FAF7F0] whitespace-nowrap">
               <span>找大人抱抱</span>
               <Sparkles className="w-3.5 h-3.5 text-[#F5DFB0] shrink-0" />
             </div>
-            <div className="text-xs sm:text-sm text-[#FAF7F0]/90 font-medium truncate">
+            <div className="text-xs lg:text-sm text-[#FAF7F0]/90 font-medium truncate">
               {instantDomainState
                 ? currentInstantPresentation?.displayText || '正在支持中 · 点击查看'
                 : '身边有人在 · 随时找大人'}

@@ -82,7 +82,7 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
         className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-landscape-scroll-modal rounded-3xl max-w-4xl w-full min-w-0 max-h-[96vh] flex flex-col shadow-[var(--qy-shadow-lift-3)] border-2 border-[var(--qy-pebble-border)] overflow-hidden"
       >
         {/* 顶部主导航控制栏 */}
-        <div className="bg-[var(--qy-paper-cream-0)] px-3 sm:px-5 py-2 sm:py-3 border-b border-[var(--qy-pebble-border)] flex flex-col gap-1.5 sm:gap-2 min-w-0">
+        <div className="qy-landscape-hub-header bg-[var(--qy-paper-cream-0)] px-3 sm:px-5 py-2 sm:py-3 border-b border-[var(--qy-pebble-border)] flex flex-col gap-1.5 sm:gap-2 min-w-0">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <StorybookSymbol kind="book" className="w-8 h-8" />
@@ -128,7 +128,7 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
                 <StorybookSymbol kind="search" className="w-4 h-4" />
                 <span className="break-words">{MINI_GAME_PINYIN_LEXICON.game_crayon_detective.title}</span>
               </span>
-              <span className="text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_crayon_detective.pinyin}</span>
+              <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_crayon_detective.pinyin}</span>
               {!isDetectiveApproved && (
                 <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium">已隐藏</span>
               )}
@@ -148,7 +148,7 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
                 <StorybookSymbol kind="chat" className="w-4 h-4" />
                 <span className="break-words">{MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.title}</span>
               </span>
-              <span className="text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.pinyin}</span>
+              <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.pinyin}</span>
               {!isFriendAsksApproved && (
                 <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium">已隐藏</span>
               )}
@@ -168,7 +168,7 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
                 <StorybookSymbol kind="boat" className="w-4 h-4" />
                 <span className="break-words">{MINI_GAME_PINYIN_LEXICON.game_toy_boat.title}</span>
               </span>
-              <span className="text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_toy_boat.pinyin}</span>
+              <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_toy_boat.pinyin}</span>
               {!isBoatApproved && (
                 <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium">已隐藏</span>
               )}
@@ -184,7 +184,7 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
                 <StorybookSymbol kind="leaf" className="w-4 h-4" />
                 <span className="break-words">{MINI_GAME_PINYIN_LEXICON.game_transfer_lab.title}</span>
               </span>
-              <span className="text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_transfer_lab.pinyin}</span>
+              <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_transfer_lab.pinyin}</span>
             </button>
           </div>
         </div>

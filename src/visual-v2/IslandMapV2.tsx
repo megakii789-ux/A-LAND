@@ -418,7 +418,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             boxShadow:
               '0 20px 44px -14px rgba(56, 40, 24, 0.22), 0 0 0 2px rgba(154, 123, 92, 0.45), inset 0 0 36px rgba(250, 247, 240, 0.5)',
           }}
-          className="relative w-full min-h-[420px] lg:aspect-[16/9] lg:min-h-[580px] rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2.5 sm:p-4 lg:p-0"
+          className="relative w-full min-h-[420px] md:min-h-[540px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2.5 sm:p-4 lg:p-0"
         >
           {/* Layer 0: 晴雨小岛全景厚涂主地图 + 呼吸镜头与视差位移 */}
           <div
@@ -475,7 +475,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
           {/* Layer 2.5 (z-25): <1024px 2 列防重叠网格 / 1024px+ 16:9 原位悬浮通透木牌 */}
           <div
             data-testid="v2-map-landmarks-grid"
-            className="relative lg:absolute lg:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-3 lg:block lg:pointer-events-none"
+            className="relative lg:absolute lg:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-3 md:gap-3.5 md:my-auto lg:my-0 lg:block lg:pointer-events-none"
           >
             {V2_ISLAND_LANDMARKS.map((lm) => {
               const desktopStyle = isDesktopStage
@@ -498,7 +498,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     boxShadow:
                       '0 8px 18px -6px rgba(56, 40, 24, 0.22), 0 2px 0 rgba(138, 108, 78, 0.20), inset 0 1.5px 0 rgba(255, 255, 255, 0.88)',
                   }}
-                  className="pointer-events-auto lg:absolute lg:max-w-[236px] xl:max-w-[260px] group flex items-center justify-between gap-1 px-2 py-1.5 lg:px-2.5 lg:py-1.5 rounded-2xl lg:rounded-full backdrop-blur-md border-1.5 lg:hover:scale-104 transition-all duration-300 qy-spring-bounce min-w-0"
+                  className="pointer-events-auto lg:absolute lg:max-w-[264px] xl:max-w-[292px] group flex items-center justify-between gap-1 px-2 py-1.5 lg:px-2.5 lg:py-1.5 rounded-2xl lg:rounded-full backdrop-blur-md border-1.5 lg:hover:scale-104 transition-all duration-300 qy-spring-bounce min-w-0"
                 >
                   <button
                     type="button"
@@ -576,7 +576,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             data-testid="v2-stage-companion-display-only"
             data-companion-id={activeCompanionId}
             aria-hidden="true"
-            className="hidden lg:flex pointer-events-none select-none absolute z-20 bottom-14 left-4 items-end gap-2"
+            className="hidden lg:flex pointer-events-none select-none absolute z-20 bottom-16 left-4 items-end gap-2"
           >
             <CompanionActorV2
               companionId={activeCompanionId}
