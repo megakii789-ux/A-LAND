@@ -34,7 +34,7 @@
   "offlineCacheEnabled": true,
   "pwaOfflineCache": "ENABLED_OFFLINE_CAPABLE",
   "rollbackPolicy": "WHITELIST_ONLY_F8C74019_REVOKED",
-  "rollbackTargetSha": "dc71b227d5a55d43fc8743f84b44d7c459522988",
+  "rollbackTargetSha": "d2cce945f36724a7cac8ec1237fd781c334ac9c7",
   "previewDomainSuggested": "https://preview.qingyu-island-preview.pages.dev",
   "buildToolchain": {
     "node": "v20.20.2",

@@ -55,6 +55,13 @@
       "deploymentId": "wave4-wave6-engineering-preview",
       "verifiedAt": "2026-11-11T10:00:00+08:00",
       "description": "Gate D7 + Wave 1-6 生产首页归一 + 核心场景缺陷闭环 + 语音单例互斥 + 动态白名单持久化 + PWA离线安全契约 + 5大代表机型真实仿真全链路实测通过版本（42套件537项Vitest + 162项Playwright全绿，Claude Opus R-Wave4/R-Wave5/R-Wave6 终审签署放行）。"
+    },
+    {
+      "sha": "d2cce945f36724a7cac8ec1237fd781c334ac9c7",
+      "gate": "Wave19-MultiModelAudit",
+      "deploymentId": "wave19-preview-release",
+      "verifiedAt": "2026-12-08T15:43:19+08:00",
+      "description": "Wave 19 家长端温和本地数字密码墙 + 三方并行多模型自审缺陷清零 + 四伙伴 4,464 条语音与绘本 V5 全链路实测通过版本（57套件 650项 Vitest + 264项 6视口 Playwright 全绿）。"
     }
   ]
 }
