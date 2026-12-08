@@ -66,11 +66,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     done
 
     # 检查 functions/api/[[path]].ts 声明 local-first/local-only-verified 且 functions/api/health.ts 保留 local-only-verified (REL-05)
-    if ! git show "${local_sha}:functions/api/[[path]].ts" | grep -Eq "mode:[[:space:]]*'(local-first|local-only-verified)'"; then
+    api_catchall_blob="$(git show "${local_sha}:functions/api/[[path]].ts")"
+    if ! grep -Eq "mode:[[:space:]]*'(local-first|local-only-verified)'" <<<"$api_catchall_blob"; then
       echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 functions/api/[[path]].ts 缺少统一本地优先 mode 字段！" >&2
       exit 1
     fi
-    if ! git show "${local_sha}:functions/api/health.ts" | grep -q "local-only-verified"; then
+    health_blob="$(git show "${local_sha}:functions/api/health.ts")"
+    if ! grep -q "local-only-verified" <<<"$health_blob"; then
       echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 functions/api/health.ts 缺少 local-only-verified 字段！" >&2
       exit 1
     fi
@@ -83,7 +85,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
 
     # 检查 ContentAuditRegistry.ts 完整定义（按 Product ADR-015 全量开放可玩）
-    if ! git show "${local_sha}:src/domain/cognitive/ContentAuditRegistry.ts" | grep -q "ContentAuditRegistry"; then
+    audit_registry_blob="$(git show "${local_sha}:src/domain/cognitive/ContentAuditRegistry.ts")"
+    if ! grep -q "ContentAuditRegistry" <<<"$audit_registry_blob"; then
       echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 ContentAuditRegistry.ts 定义异常！" >&2
       exit 1
     fi
