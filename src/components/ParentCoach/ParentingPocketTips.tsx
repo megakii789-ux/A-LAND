@@ -40,7 +40,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-fen-mistake',
     posture: 'fen',
     postureLabel: '分 · 区分事实与猜测',
-    postureBadgeColor: 'bg-sky-100 text-sky-900 border-sky-300',
+    postureBadgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     title: '打翻水杯或弄坏物品时，孩子陷入恐慌自责',
     scenario: '果汁泼了一地、搭好的积木塌了，孩子大哭或吓得一动不动：“都怪我，我把所有事都搞砸了！”',
     developmentalRationale:
@@ -59,7 +59,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-fen-divorce',
     posture: 'fen',
     postureLabel: '分 · 区分事实与责任',
-    postureBadgeColor: 'bg-sky-100 text-sky-900 border-sky-300',
+    postureBadgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     title: '孩子暗暗怀疑：“爸爸妈妈分开是不是因为我不听话？”',
     scenario: '家庭结构变动、分两个家生活后，孩子变得格外小心翼翼或频繁试探大人底线。',
     developmentalRationale:
@@ -78,7 +78,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-fen-body-alarm',
     posture: 'fen',
     postureLabel: '分 · 区分身体信号与现实',
-    postureBadgeColor: 'bg-sky-100 text-sky-900 border-sky-300',
+    postureBadgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     title: '孩子发脾气握拳尖叫，身体处于高警报状态',
     scenario: '换家接送、遇到挫折或疲惫时，孩子突然尖叫发火、紧握拳头，甚至大口喘粗气。',
     developmentalRationale:
@@ -97,7 +97,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-fen-task-overwhelm',
     posture: 'fen',
     postureLabel: '分 · 区分大困难与小切片',
-    postureBadgeColor: 'bg-sky-100 text-sky-900 border-sky-300',
+    postureBadgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     title: '面对大任务或挫折大哭：“太难了，我做不好！”',
     scenario: '遇到折纸、系鞋带或拼大积木卡住，孩子直接扔在地上大哭大闹并放弃。',
     developmentalRationale:
@@ -116,7 +116,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-fen-peer-words',
     posture: 'fen',
     postureLabel: '分 · 区别人言与自我本质',
-    postureBadgeColor: 'bg-sky-100 text-sky-900 border-sky-300',
+    postureBadgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     title: '听到同伴说“我不跟你玩了/你好笨”就全盘崩溃',
     scenario: '放学回家眼泪汪汪，或者大发雷霆：“小明说我很笨，他再也不跟我玩了，我什么都做不好！”',
     developmentalRationale:
@@ -137,7 +137,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-tong-two-rules',
     posture: 'tong',
     postureLabel: '通 · 换位与双重视角',
-    postureBadgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    postureBadgeColor: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
     title: '两边住处规矩不一样，孩子感到困惑或不习惯',
     scenario: '“在那边可以9点睡，为什么这边8点半就要收玩具关灯？你们谁才是对的？！”',
     developmentalRationale:
@@ -156,7 +156,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-tong-peer-conflict',
     posture: 'tong',
     postureLabel: '通 · 双面币视角',
-    postureBadgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    postureBadgeColor: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
     title: '和小伙伴发生摩擦，孩子坚称对方“存心害我”',
     scenario: '小伙伴不小心碰倒了孩子的画，孩子大喊：“他讨厌我！他是大坏蛋！”',
     developmentalRationale:
@@ -175,7 +175,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-tong-unmet-promise',
     posture: 'tong',
     postureLabel: '通 · 非敌对性理解',
-    postureBadgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    postureBadgeColor: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
     title: '另一方家长迟到或临时失约，孩子极度失落',
     scenario: '原本约好周末去游乐场，另一位家长因紧急工作失约，孩子低头抹眼泪不肯说话。',
     developmentalRationale:
@@ -194,7 +194,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-tong-parent-tired',
     posture: 'tong',
     postureLabel: '通 · 情绪去个人化',
-    postureBadgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    postureBadgeColor: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
     title: '家长自身疲惫低落，孩子以为“爸爸/妈妈嫌弃我”',
     scenario: '家长下班很累不想说话、脸色沉重，孩子反复黏上来试探或者莫名哭闹发脾气。',
     developmentalRationale:
@@ -213,7 +213,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-tong-sibling-share',
     posture: 'tong',
     postureLabel: '通 · 换位轮流契约',
-    postureBadgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    postureBadgeColor: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
     title: '抢玩具争执不休：“凭什么我要给他玩！”',
     scenario: '家里或游乐场里，两个孩子为了同一件玩具互不相让，大声哭喊甚至拉扯。',
     developmentalRationale:
@@ -234,7 +234,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-ze-two-options',
     posture: 'ze',
     postureLabel: '择 · 有限二选一自主权',
-    postureBadgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+    postureBadgeColor: 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]',
     title: '孩子抵触抗拒，拒绝收拾或配合日常生活',
     scenario: '到了睡觉或换家出发时间，孩子赖在地板上不起来：“我不要收拾书包！我不要！”',
     developmentalRationale:
@@ -253,7 +253,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-ze-scale-balance',
     posture: 'ze',
     postureLabel: '择 · 小天平掂量得失',
-    postureBadgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+    postureBadgeColor: 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]',
     title: '孩子冲动想摔东西或大喊大叫时',
     scenario: '心爱的东西被弄乱，孩子举起小玩具想往地上砸，呼吸急促。',
     developmentalRationale:
@@ -272,7 +272,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-ze-safe-fence',
     posture: 'ze',
     postureLabel: '择 · 安全红线围栏守护',
-    postureBadgeColor: 'bg-rose-100 text-rose-900 border-rose-300',
+    postureBadgeColor: 'bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]',
     title: '涉及身体安全与底线时，明确不可妥协的围栏',
     scenario: '孩子因为愤怒打人、伤害自己的身体，或者答应了外人“保密不告诉大人的坏秘密”。',
     developmentalRationale:
@@ -291,7 +291,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-ze-ask-help',
     posture: 'ze',
     postureLabel: '择 · 呼叫盟友的小勇敢',
-    postureBadgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+    postureBadgeColor: 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]',
     title: '遇到难题自己憋闷气哭，拒绝开口沟通',
     scenario: '拉链拉不上、作业题不会做，孩子咬着嘴唇自己硬憋，眼泪啪嗒啪嗒掉，问什么都不回答。',
     developmentalRationale:
@@ -310,7 +310,7 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
     id: 'tip-ze-win-win',
     posture: 'ze',
     postureLabel: '择 · 创造第三种双赢小步',
-    postureBadgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+    postureBadgeColor: 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]',
     title: '两种想法冲突时的“既要又要”僵局',
     scenario: '“我想出去踢球，但又想把现在的乐高城堡搭完，我都要！现在就要！”孩子陷入焦躁。',
     developmentalRationale:
@@ -390,40 +390,40 @@ export const ParentingPocketTips: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 顶部概念引入横幅 */}
-      <div className="bg-linear-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-2 border-amber-300/80 p-5 sm:p-6 rounded-3xl shadow-xs">
+      <div className="bg-linear-to-r from-[var(--qy-ochre-bg)]/80 via-[#F6F3EC] to-[var(--qy-ochre-bg)]/60 border-2 border-[var(--qy-ochre-border)] p-5 sm:p-6 rounded-3xl shadow-xs">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-200/90 px-3 py-1 rounded-full">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] px-3 py-1 rounded-full">
                 💡 养育小锦囊 · 分通择话术库
               </span>
-              <span className="text-xs text-stone-600 font-medium">
+              <span className="text-xs text-[#5B5248] font-medium">
                 基于 6 岁儿童认知发展科学 · 简短可复制 · 即拿即用
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-stone-900">
+            <h2 className="text-xl sm:text-2xl font-black text-[#2A2622]">
               孩子的大脑在发展，话术是可迁移的脚手架
             </h2>
-            <p className="text-sm text-stone-700 font-medium leading-relaxed max-w-3xl">
+            <p className="text-sm text-[#4A433B] font-medium leading-relaxed max-w-3xl">
               6岁儿童正处于<strong>从自我中心向逻辑推理过渡</strong>的关键期。当大情绪来临时，孩子的前额叶容易瘫痪。
               这些话术模板不是要求孩子变乖的指令，而是帮孩子<strong>区分事实（分）、换位看世界（通）、权衡并迈出小步（择）</strong>的心理把手。
             </p>
           </div>
 
-          <div className="bg-white/90 p-3 rounded-2xl border border-amber-200 shadow-2xs shrink-0 text-xs space-y-1">
-            <div className="font-black text-stone-800 flex items-center gap-1">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <div className="bg-[#FFFCF7] p-3 rounded-2xl border border-[#DFD6C5] shadow-2xs shrink-0 text-xs space-y-1">
+            <div className="font-black text-[#2A2622] flex items-center gap-1">
+              <CheckCircle2 className="w-4 h-4 text-[var(--qy-moss-ink)]" />
               <span>话术黄金三法则：</span>
             </div>
-            <p className="text-stone-600">1. 先接纳大情绪，再说事实</p>
-            <p className="text-stone-600">2. 用具象观察代替抽象评价</p>
-            <p className="text-stone-600">3. 始终给孩子一个可控的小选择</p>
+            <p className="text-[#5B5248]">1. 先接纳大情绪，再说事实</p>
+            <p className="text-[#5B5248]">2. 用具象观察代替抽象评价</p>
+            <p className="text-[#5B5248]">3. 始终给孩子一个可控的小选择</p>
           </div>
         </div>
       </div>
 
       {/* 搜索与筛选标签栏 */}
-      <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs space-y-3">
+      <div className="bg-[#FFFCF7] p-3 rounded-2xl border border-[#DFD6C5] shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {/* 筛选姿态 Tab */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -433,8 +433,8 @@ export const ParentingPocketTips: React.FC = () => {
               }}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
                 filter === 'all'
-                  ? 'bg-stone-800 text-white shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                  ? 'bg-[#2A2622] text-[#FFFCF7] shadow-xs'
+                  : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#F6F3EC]'
               }`}
             >
               全部锦囊 ({PARENTING_POCKET_TIPS.length})
@@ -446,8 +446,8 @@ export const ParentingPocketTips: React.FC = () => {
               }}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
                 filter === 'fen'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                : 'text-sky-800 hover:bg-sky-50'
+                  ? 'bg-[var(--qy-twilight-ink)] text-[#FFFCF7] shadow-xs'
+                  : 'text-[var(--qy-twilight-ink)] hover:bg-[var(--qy-twilight-bg)]'
               }`}
             >
               <Boxes className="w-4 h-4" />
@@ -460,8 +460,8 @@ export const ParentingPocketTips: React.FC = () => {
               }}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
                 filter === 'tong'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-emerald-800 hover:bg-emerald-50'
+                  ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7] shadow-xs'
+                  : 'text-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-bg)]'
               }`}
             >
               <Compass className="w-4 h-4" />
@@ -474,8 +474,8 @@ export const ParentingPocketTips: React.FC = () => {
               }}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
                 filter === 'ze'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'text-amber-800 hover:bg-amber-50'
+                  ? 'bg-[var(--qy-ochre-ink)] text-[#FFFCF7] shadow-xs'
+                  : 'text-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-bg)]'
               }`}
             >
               <Scale className="w-4 h-4" />
@@ -485,18 +485,18 @@ export const ParentingPocketTips: React.FC = () => {
 
           {/* 关键词快速检索 */}
           <div className="relative min-w-[220px]">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#6C6359] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="搜场景：打翻、失约、收拾..."
-              className="w-full pl-9 pr-3 py-2 text-xs font-bold rounded-xl border border-stone-200 bg-stone-50 text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-400 focus:bg-white"
+              className="w-full pl-9 pr-3 py-2 text-xs font-bold rounded-xl border border-[#DFD6C5] bg-[#F6F3EC] text-[#2A2622] focus:outline-hidden focus:ring-2 focus:ring-[var(--qy-ochre-border)] focus:bg-[#FFFCF7]"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-stone-500 font-medium px-1">
+        <div className="flex items-center justify-between text-xs text-[#6C6359] font-medium px-1">
           <span>共找到 {filteredTips.length} 条高频话术</span>
           <span>支持一键复制到剪贴板</span>
         </div>
@@ -513,7 +513,7 @@ export const ParentingPocketTips: React.FC = () => {
               key={tip.id}
               maxTilt={4}
               perspective={1100}
-              className="bg-white rounded-3xl border-2 border-stone-200/90 shadow-sm hover:shadow-xl transition-all p-5 sm:p-6 space-y-4"
+              className="bg-[#FFFCF7] rounded-3xl border-2 border-[#DFD6C5] shadow-sm hover:shadow-xl transition-all p-5 sm:p-6 space-y-4"
             >
               {/* 卡片顶栏：分类标签 + 标题 + 快捷操作 */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -524,10 +524,10 @@ export const ParentingPocketTips: React.FC = () => {
                     >
                       {tip.postureLabel}
                     </span>
-                    <span className="text-xs text-stone-400">·</span>
-                    <span className="text-xs text-stone-500 font-medium">高频场景模板</span>
+                    <span className="text-xs text-[#8D8478]">·</span>
+                    <span className="text-xs text-[#6C6359] font-medium">高频场景模板</span>
                   </div>
-                  <h3 className="text-lg sm:text-xl font-black text-stone-900 leading-snug">
+                  <h3 className="text-lg sm:text-xl font-black text-[#2A2622] leading-snug">
                     {tip.title}
                   </h3>
                 </div>
@@ -538,8 +538,8 @@ export const ParentingPocketTips: React.FC = () => {
                     onClick={() => handleCopyText(tip.id, tip.coreScript)}
                     className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${
                       isCopied
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-amber-600 hover:bg-amber-700 text-white'
+                        ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7]'
+                        : 'bg-[var(--qy-ochre-ink)] hover:opacity-95 text-[#FFFCF7]'
                     }`}
                     aria-label={`复制${tip.title}的话术`}
                   >
@@ -550,26 +550,26 @@ export const ParentingPocketTips: React.FC = () => {
               </div>
 
               {/* 典型情境描述 */}
-              <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-xs sm:text-sm text-stone-600 font-medium flex items-start gap-2">
+              <div className="p-3 bg-[#F6F3EC] rounded-2xl border border-[#DFD6C5] text-xs sm:text-sm text-[#4A433B] font-medium flex items-start gap-2">
                 <span className="text-base shrink-0">📍</span>
                 <p><strong>孩子当下状态：</strong>{tip.scenario}</p>
               </div>
 
               {/* 核心话术高亮展示区 (可直接脱口而出) */}
-              <div className="p-4 sm:p-5 bg-linear-to-r from-amber-50/90 to-orange-50/90 border-2 border-amber-300 rounded-2xl shadow-2xs space-y-2">
+              <div className="p-4 sm:p-5 bg-[var(--qy-ochre-bg)]/75 border-2 border-[var(--qy-ochre-border)] rounded-2xl shadow-2xs space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-600" />
+                  <span className="text-xs font-black text-[var(--qy-ochre-ink)] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
                     <span>家长直接开口示范（请用温和、不催促、低平稳的语调）：</span>
                   </span>
                   <button
                     onClick={() => handleCopyText(tip.id, tip.coreScript)}
-                    className="text-xs text-amber-800 hover:text-amber-950 font-bold underline cursor-pointer"
+                    className="text-xs text-[var(--qy-ochre-ink)] hover:opacity-80 font-bold underline cursor-pointer"
                   >
                     点击单独复制
                   </button>
                 </div>
-                <blockquote className="text-base sm:text-lg font-bold text-stone-900 leading-relaxed border-l-4 border-amber-500 pl-3.5 my-1">
+                <blockquote className="text-base sm:text-lg font-bold text-[#2A2622] leading-relaxed border-l-4 border-[var(--qy-ochre-ink)] pl-3.5 my-1">
                   {tip.coreScript}
                 </blockquote>
               </div>
@@ -578,7 +578,7 @@ export const ParentingPocketTips: React.FC = () => {
               <div className="pt-1">
                 <button
                   onClick={() => setExpandedTipId(isExpanded ? null : tip.id)}
-                  className="text-xs sm:text-sm font-bold text-amber-900 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+                  className="text-xs sm:text-sm font-bold text-[var(--qy-ochre-ink)] hover:opacity-80 flex items-center gap-1 cursor-pointer"
                   aria-expanded={isExpanded}
                 >
                   <span>{isExpanded ? '收起认知规律与三步微流程' : '查看背后的儿童认知规律与三步细化引导'}</span>
@@ -586,33 +586,33 @@ export const ParentingPocketTips: React.FC = () => {
                 </button>
 
                 {isExpanded && (
-                  <div className="mt-4 pt-4 border-t border-stone-200 space-y-4 animate-in fade-in duration-200">
+                  <div className="mt-4 pt-4 border-t border-[#DFD6C5] space-y-4 animate-in fade-in duration-200">
                     {/* 发展心理学依据 */}
-                    <div className="p-3.5 bg-sky-50/80 rounded-2xl border border-sky-200 text-xs sm:text-sm text-sky-950 space-y-1">
-                      <span className="font-black text-sky-900 flex items-center gap-1.5">
-                        <Lightbulb className="w-4 h-4 text-sky-600" />
+                    <div className="p-3.5 bg-[var(--qy-twilight-bg)]/75 rounded-2xl border border-[var(--qy-twilight-border)] text-xs sm:text-sm text-[var(--qy-twilight-ink)] space-y-1">
+                      <span className="font-black text-[var(--qy-twilight-ink)] flex items-center gap-1.5">
+                        <Lightbulb className="w-4 h-4 text-[var(--qy-twilight-ink)]" />
                         <span>为什么这么说有效？（儿童认知发展依据）</span>
                       </span>
-                      <p className="leading-relaxed font-medium text-stone-700">
+                      <p className="leading-relaxed font-medium text-[#4A433B]">
                         {tip.developmentalRationale}
                       </p>
                     </div>
 
                     {/* 三步微流程 */}
                     <div className="space-y-2">
-                      <span className="text-xs font-black text-stone-700 uppercase tracking-wider block">
+                      <span className="text-xs font-black text-[#5B5248] uppercase tracking-wider block">
                         三步引导小梯子：
                       </span>
                       <div className="grid sm:grid-cols-3 gap-2.5">
                         {tip.stepGuide.map((stepItem, sIdx) => (
                           <div
                             key={sIdx}
-                            className="p-3 bg-white rounded-2xl border border-stone-200 shadow-2xs space-y-1"
+                            className="p-3 bg-[#FFFCF7] rounded-2xl border border-[#DFD6C5] shadow-2xs space-y-1"
                           >
-                            <span className="text-xs font-black text-amber-800 block">
+                            <span className="text-xs font-black text-[var(--qy-ochre-ink)] block">
                               {stepItem.step}
                             </span>
-                            <p className="text-xs text-stone-700 font-medium leading-relaxed">
+                            <p className="text-xs text-[#4A433B] font-medium leading-relaxed">
                               {stepItem.content}
                             </p>
                           </div>
@@ -622,20 +622,20 @@ export const ParentingPocketTips: React.FC = () => {
 
                     {/* 避坑雷区与离屏小动作 */}
                     <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 bg-rose-50/80 rounded-2xl border border-rose-200 text-rose-950 space-y-1">
-                        <span className="font-black text-rose-800 flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                      <div className="p-3 bg-[var(--qy-hibiscus-bg)]/80 rounded-2xl border border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] space-y-1">
+                        <span className="font-black text-[var(--qy-hibiscus-ink)] flex items-center gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 text-[var(--qy-hibiscus-ink)]" />
                           <span>常见避坑（千万别说）：</span>
                         </span>
-                        <p className="font-medium text-stone-700 leading-relaxed">{tip.avoidScript}</p>
+                        <p className="font-medium text-[#4A433B] leading-relaxed">{tip.avoidScript}</p>
                       </div>
 
-                      <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-emerald-950 space-y-1">
-                        <span className="font-black text-emerald-800 flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <div className="p-3 bg-[var(--qy-moss-bg)]/80 rounded-2xl border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] space-y-1">
+                        <span className="font-black text-[var(--qy-moss-ink)] flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--qy-moss-ink)]" />
                           <span>带走一个离屏肢体动作：</span>
                         </span>
-                        <p className="font-medium text-stone-700 leading-relaxed">{tip.offscreenActionTip}</p>
+                        <p className="font-medium text-[#4A433B] leading-relaxed">{tip.offscreenActionTip}</p>
                       </div>
                     </div>
                   </div>
@@ -647,18 +647,18 @@ export const ParentingPocketTips: React.FC = () => {
       </div>
 
       {/* 底部交互式“句式积木组合器” (Custom Script Builder) */}
-      <div className="bg-white p-5 sm:p-6 rounded-3xl border-2 border-amber-300 shadow-sm space-y-4">
+      <div className="bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border-2 border-[var(--qy-ochre-border)] shadow-sm space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black bg-amber-100 text-amber-900 px-3 py-0.5 rounded-full">
+              <span className="text-xs font-black bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] px-3 py-0.5 rounded-full">
                 🧩 互动工具
               </span>
-              <h3 className="text-lg sm:text-xl font-black text-stone-900">
+              <h3 className="text-lg sm:text-xl font-black text-[#2A2622]">
                 个性化分通择话术组合器
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-stone-600 font-medium">
+            <p className="text-xs sm:text-sm text-[#5B5248] font-medium">
               根据你家今天发生的具体小事，点选或修改四个积木，一键拼出符合分通择姿态的高情商回应：
             </p>
           </div>
@@ -667,8 +667,8 @@ export const ParentingPocketTips: React.FC = () => {
             onClick={handleCopyBuilderScript}
             className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${
               builderCopied
-                ? 'bg-emerald-600 text-white'
-                : 'bg-amber-600 hover:bg-amber-700 text-white'
+                ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7]'
+                : 'bg-[var(--qy-ochre-ink)] hover:opacity-95 text-[#FFFCF7]'
             }`}
             aria-label="复制定制话术"
           >
@@ -680,64 +680,64 @@ export const ParentingPocketTips: React.FC = () => {
         {/* 四块积木编辑区 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* 积木 1: 分·客观事实 */}
-          <div className="p-3.5 bg-sky-50/80 rounded-2xl border-2 border-sky-200 space-y-1.5">
-            <span className="text-xs font-black text-sky-900 block">
+          <div className="p-3.5 bg-[var(--qy-twilight-bg)]/75 rounded-2xl border-2 border-[var(--qy-twilight-border)] space-y-1.5">
+            <span className="text-xs font-black text-[var(--qy-twilight-ink)] block">
               1.【分】眼睛看到的事实：
             </span>
             <input
               type="text"
               value={builderFact}
               onChange={(e) => setBuilderFact(e.target.value)}
-              className="w-full p-2 bg-white rounded-xl border border-sky-300 text-xs font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-sky-400"
+              className="w-full p-2 bg-[#FFFCF7] rounded-xl border border-[var(--qy-twilight-border)] text-xs font-bold text-[#2A2622] focus:outline-hidden focus:ring-2 focus:ring-[var(--qy-twilight-ink)]"
               placeholder="例如：地上的水洒了"
             />
           </div>
 
           {/* 积木 2: 分·脑中猜测 */}
-          <div className="p-3.5 bg-rose-50/80 rounded-2xl border-2 border-rose-200 space-y-1.5">
-            <span className="text-xs font-black text-rose-900 block">
+          <div className="p-3.5 bg-[var(--qy-hibiscus-bg)]/75 rounded-2xl border-2 border-[var(--qy-hibiscus-border)] space-y-1.5">
+            <span className="text-xs font-black text-[var(--qy-hibiscus-ink)] block">
               2.【分】脑子里被吓唬的猜测：
             </span>
             <input
               type="text"
               value={builderGuess}
               onChange={(e) => setBuilderGuess(e.target.value)}
-              className="w-full p-2 bg-white rounded-xl border border-rose-300 text-xs font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-rose-400"
+              className="w-full p-2 bg-[#FFFCF7] rounded-xl border border-[var(--qy-hibiscus-border)] text-xs font-bold text-[#2A2622] focus:outline-hidden focus:ring-2 focus:ring-[var(--qy-hibiscus-ink)]"
               placeholder="例如：大人要发火怪我了"
             />
           </div>
 
           {/* 积木 3: 通·换位视角 */}
-          <div className="p-3.5 bg-emerald-50/80 rounded-2xl border-2 border-emerald-200 space-y-1.5">
-            <span className="text-xs font-black text-emerald-900 block">
+          <div className="p-3.5 bg-[var(--qy-moss-bg)]/75 rounded-2xl border-2 border-[var(--qy-moss-border)] space-y-1.5">
+            <span className="text-xs font-black text-[var(--qy-moss-ink)] block">
               3.【通】换位/大人的真正想法：
             </span>
             <input
               type="text"
               value={builderPerspective}
               onChange={(e) => setBuilderPerspective(e.target.value)}
-              className="w-full p-2 bg-white rounded-xl border border-emerald-300 text-xs font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
+              className="w-full p-2 bg-[#FFFCF7] rounded-xl border border-[var(--qy-moss-border)] text-xs font-bold text-[#2A2622] focus:outline-hidden focus:ring-2 focus:ring-[var(--qy-moss-ink)]"
               placeholder="例如：大人只是担心你滑倒"
             />
           </div>
 
           {/* 积木 4: 择·可以做的一小步 */}
-          <div className="p-3.5 bg-amber-50/80 rounded-2xl border-2 border-amber-200 space-y-1.5">
-            <span className="text-xs font-black text-amber-900 block">
+          <div className="p-3.5 bg-[var(--qy-ochre-bg)]/75 rounded-2xl border-2 border-[var(--qy-ochre-border)] space-y-1.5">
+            <span className="text-xs font-black text-[var(--qy-ochre-ink)] block">
               4.【择】迈出可以控制的一小步：
             </span>
             <input
               type="text"
               value={builderAction}
               onChange={(e) => setBuilderAction(e.target.value)}
-              className="w-full p-2 bg-white rounded-xl border border-amber-300 text-xs font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-400"
+              className="w-full p-2 bg-[#FFFCF7] rounded-xl border border-[var(--qy-ochre-border)] text-xs font-bold text-[#2A2622] focus:outline-hidden focus:ring-2 focus:ring-[var(--qy-ochre-ink)]"
               placeholder="例如：拿抹布一起吸干"
             />
           </div>
         </div>
 
         {/* 组合话术实时预览 */}
-        <div className="p-4 bg-stone-50 rounded-2xl border-2 border-dashed border-stone-300 text-sm sm:text-base font-bold text-stone-800 leading-relaxed">
+        <div className="p-4 bg-[#F6F3EC] rounded-2xl border-2 border-dashed border-[#DFD6C5] text-sm sm:text-base font-bold text-[#2A2622] leading-relaxed">
           <p>{assembledBuilderScript}</p>
         </div>
       </div>

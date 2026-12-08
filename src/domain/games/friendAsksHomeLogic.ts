@@ -39,49 +39,49 @@ export const EXPRESSION_MODE_META: Record<ExpressionMode, ExpressionModeMeta> = 
     mode: 'DIRECT_ANSWER',
     label: '直接回答',
     shortTag: '坦诚说明',
-    badgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    badgeColor: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
     description: '在自己觉得安全舒服时，简单清楚说出客观事实。',
   },
   PARTIAL_ANSWER: {
     mode: 'PARTIAL_ANSWER',
     label: '部分回答',
     shortTag: '只说一点点',
-    badgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+    badgeColor: 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]',
     description: '只分享自己愿意说的那一部分，保留其他家庭细节。',
   },
   ASK_PEER: {
     mode: 'ASK_PEER',
     label: '询问对方',
     shortTag: '反问互动',
-    badgeColor: 'bg-teal-100 text-teal-900 border-teal-300',
+    badgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     description: '反过来问问对方的想法或日常，把单向打听变成平等聊天。',
   },
   CHANGE_TOPIC: {
     mode: 'CHANGE_TOPIC',
     label: '改变话题',
     shortTag: '聊别的好玩事',
-    badgeColor: 'bg-sky-100 text-sky-900 border-sky-300',
+    badgeColor: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
     description: '不想继续聊家庭话题时，自然地把注意力引向眼前的游戏。',
   },
   STATE_BOUNDARY: {
     mode: 'STATE_BOUNDARY',
     label: '说明自己的边界',
     shortTag: '温和坚定划界',
-    badgeColor: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+    badgeColor: 'bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border-[var(--qy-moonlit-border)]',
     description: '清楚告诉对方：“这是我们家的私事，我不想再聊这个啦。”',
   },
   PAUSE_CONVERSATION: {
     mode: 'PAUSE_CONVERSATION',
     label: '暂停对话',
     shortTag: '随时停下离开',
-    badgeColor: 'bg-rose-100 text-rose-900 border-rose-300',
+    badgeColor: 'bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]',
     description: '觉得不舒服或不想继续时，直接停下对话、去别处玩耍。',
   },
   SEEK_ADULT_HELP: {
     mode: 'SEEK_ADULT_HELP',
     label: '寻找可靠成年人帮助',
     shortTag: '找老师/家长支持',
-    badgeColor: 'bg-purple-100 text-purple-900 border-purple-300',
+    badgeColor: 'bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border-[var(--qy-moonlit-border)]',
     description: '走向身边的老师或放学告诉家人，让可靠的大人一起支持你。',
   },
 };
@@ -121,6 +121,7 @@ export interface DialogueTurnNode {
   readonly cognitiveReflectionNoteOwn?: string;
   readonly isTerminal: boolean;
   readonly isSafetyProtectionActive?: boolean;
+  readonly nodeSpokenText?: string;
   readonly options?: ReadonlyArray<DialogueTurnOption>;
 }
 
@@ -129,7 +130,8 @@ export type SocialScenarioCategory =
   | 'REPEATED_PROBING'       // 2. 同学反复追问隐私
   | 'PEER_MISUNDERSTANDING'  // 3. 同伴误解家庭情况
   | 'CROWD_BULLYING'         // 4. 多名同学起哄或嘲笑
-  | 'SUPPORTIVE_LISTENING';  // 5. 朋友愿意倾听与理解
+  | 'SUPPORTIVE_LISTENING'   // 5. 朋友愿意倾听与理解
+  | 'WEEKEND_INVITE';        // 6. 周末生日会邀约怎么回
 
 export interface FriendHomeScenario {
   readonly id: string;
@@ -142,6 +144,7 @@ export interface FriendHomeScenario {
   readonly contextSummary: string;
   /** Sprint 3 A2: 结构化中性个人表达背景摘要 */
   readonly contextSummaryOwn: string;
+  readonly openingSpokenText?: string;
   readonly initialNodeId: string;
   readonly nodes: Readonly<Record<string, DialogueTurnNode>>;
 }
@@ -594,7 +597,7 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
       round3_paused_safely: {
         nodeId: 'round3_paused_safely',
         roundNumber: 3,
-        speakerName: '果果伙伴的温暖提醒',
+        speakerName: '好伙伴的温暖提醒',
         peerMood: 'RESPECTFUL',
         peerSpokenText: '你平静地停下了对话，走到妈妈身边。哪怕小明还没完全明白也没关系，你的舒服最重要！',
         peerSpokenTextOwn: '你平静地停下了对话，走到接你的家人身边。哪怕小明还没完全明白也没关系，你的舒服最重要！',
@@ -632,6 +635,8 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
     peerAvatarType: 'doudou',
     contextSummary: '自由画画时你画了两座漂亮的小房子，同桌豆豆凑过来不停追问你们家的隐私细节。',
     contextSummaryOwn: '自由画画时你正在专心画自己的作品，同桌豆豆凑过来不停追问你们家的隐私细节。',
+    openingSpokenText:
+      '美术课上的连环追问。同桌豆豆一直凑过来打听你家里的隐私细节，觉得不自在时，怎么回答既礼貌又保护自己呢？',
     initialNodeId: 'p_round1',
     nodes: {
       p_round1: {
@@ -836,6 +841,8 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
     peerAvatarType: 'lele',
     contextSummary: '课间玩滑梯时，同学乐乐听说你爸爸妈妈不住在一起，脱口说出了一句错误的猜测。',
     contextSummaryOwn: '课间玩滑梯时，同学乐乐不了解你们家的安排，脱口说出了一句错误的猜测。',
+    openingSpokenText:
+      '滑梯旁的小误会。同学乐乐因为不了解情况说出了错误的猜测，怎么用温和又坚定的话保护自己的心呢？',
     initialNodeId: 'm_round1',
     nodes: {
       m_round1: {
@@ -990,7 +997,9 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
     peerName: '两名起哄的调皮同学',
     peerAvatarType: 'crowd',
     contextSummary: '走廊上有两个调皮的同学故意凑在一起起哄笑话你的家。触发安全红线：重点保护自己与求助，不强求说服对方！',
-    contextSummaryOwn: '走廊上有两个调皮的同学故意凑在一起起哄笑话你。触发安全红线：重点保护自己与求助，不强求说服对方！',
+    contextSummaryOwn: '走廊上有两个调皮的同学故意在一起起哄笑话你。触发安全红线：重点保护自己与求助，不强求说服对方！',
+    openingSpokenText:
+      '走廊里的起哄声音。两个调皮的同学故意在起哄笑话你，记住不需要讨好他们，先保护好自己、离开或找可靠的大人帮忙！',
     initialNodeId: 'b_round1',
     nodes: {
       b_round1: {
@@ -1131,6 +1140,8 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
     peerAvatarType: 'duoduo',
     contextSummary: '知心好朋友朵朵坐在你身边，温和地表示愿意倾听你的感受，也完全尊重你不说的权利。',
     contextSummaryOwn: '知心好朋友朵朵坐在你身边，温和地表示愿意倾听你的感受，也完全尊重你不说的权利。',
+    openingSpokenText:
+      '树荫长椅上的贴心倾听。好朋友朵朵坐下来温柔地关心你的近况，你想分享多一点，还是保留小秘密呢？都可以自己决定！',
     initialNodeId: 'l_round1',
     nodes: {
       l_round1: {
@@ -1254,7 +1265,7 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
         roundNumber: 3,
         speakerName: '温暖的树荫友谊',
         peerMood: 'RESPECTFUL',
-        peerSpokenText: '朵朵笑着和拉了拉勾：“不管是开心的事还是小烦恼，我们都是最好的朋友！”',
+        peerSpokenText: '朵朵笑着和你拉了拉勾：“不管是开心的事还是小烦恼，我们都是最好的朋友！”',
         peerSpokenTextOwn: '朵朵笑着和你拉了拉勾：“不管是开心的事还是小烦恼，我们都是最好的朋友！”',
         sceneActionNote: '阳光透过树叶洒在长椅上，心里暖洋洋的。',
         cognitiveReflectionNote: '在安全、尊重你的好朋友面前，适度表达真实感受能收获温暖的友谊与支持！',
@@ -1275,9 +1286,211 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
   },
 ];
 
+const SCENARIO_6_WARM_REPLY_SPOKEN =
+  '暖暖笑眯眯地点点头：没关系呀，你回家问问大人再告诉我，或者我们周一在幼儿园一起看画册也很开心！';
+
+export const SCENARIO_WEEKEND_INVITE_TWO_HOMES: FriendHomeScenario = {
+  id: 'scenario_weekend_invite_two_homes',
+  category: 'WEEKEND_INVITE',
+  categoryBadge: '情境 6 · 周末生日会邀约',
+  title: '周末生日会邀约怎么回',
+  locationTag: '星期五下午绘本手工角',
+  peerName: '热情伙伴暖暖',
+  peerAvatarType: 'duoduo',
+  contextSummary:
+    '星期五放学前，热情的好朋友暖暖递给你一张草莓蛋糕邀请卡，想请你周六下午去参加生日会，可你还不太确定这个周六住在爸爸那边还是妈妈那边。',
+  contextSummaryOwn:
+    '星期五放学前，热情的好朋友暖暖递给你一张草莓蛋糕邀请卡，想请你周六下午去参加生日会，可你还不太确定家里大人周六有什么安排。',
+  openingSpokenText:
+    '周末生日会邀约怎么回。好朋友暖暖真诚邀请你周六去参加生日会，还不确定周末住哪边时，怎么回答最自在呢？',
+  initialNodeId: 'w_round1',
+  nodes: {
+    w_round1: {
+      nodeId: 'w_round1',
+      roundNumber: 1,
+      speakerName: '热情伙伴暖暖',
+      peerMood: 'CURIOUS',
+      peerSpokenText:
+        '“明天周六下午我家有草莓蛋糕生日小派对！你现在能答应来我家一起吹蜡烛吗？”',
+      peerSpokenTextOwn:
+        '“明天周六下午我家有草莓蛋糕生日小派对！你现在能答应来我家一起吹蜡烛吗？”',
+      sceneActionNote: '暖暖双手捧着自己画的生日邀请卡，眼睛亮晶晶地期待你的回答。',
+      cognitiveReflectionNote:
+        '好朋友热情邀请时，如果还不确定家里周末安排，不用勉强当场拍板，说“回家问问大人”非常得体又舒服！',
+      nodeSpokenText:
+        '暖暖双手捧着草莓蛋糕邀请卡，想请你周六去生日会。如果还不确定周末安排，不用勉强当场答应，说回家问问大人非常舒服又得体！',
+      isTerminal: false,
+      options: [
+        {
+          id: 'opt_w1_ask_adult',
+          mode: 'SEEK_ADULT_HELP',
+          childSpokenText: '“谢谢邀请，我回家问问大人周末的安排再告诉你哦！”',
+          childSpokenTextOwn: '“谢谢邀请，我回家问问大人周末的安排再告诉你哦！”',
+          innerThoughtHint: '礼貌收下心意，把周末日程交给家里大人确认最稳妥。',
+          nextNodeId: 'w_round2_ask_adult',
+        },
+        {
+          id: 'opt_w1_partial',
+          mode: 'PARTIAL_ANSWER',
+          childSpokenText: '“生日卡真好看！我还不确定周六住哪边，今晚问好家里人再回复你！”',
+          childSpokenTextOwn: '“生日卡真好看！我还不确定周六家里的行程，今晚问好家人再回复你！”',
+          innerThoughtHint: '只说一点点当前情况，给自己留出回家商量的空间。',
+          nextNodeId: 'w_round2_ask_adult',
+        },
+        {
+          id: 'opt_w1_boundary',
+          mode: 'STATE_BOUNDARY',
+          childSpokenText: '“谢谢暖暖！我们家周末住哪边是家里的安排，我现在先不答应你哈。”',
+          childSpokenTextOwn: '“谢谢暖暖！我们家周末的出行要家人一起定，我现在先不答应你哈。”',
+          innerThoughtHint: '温和清楚地守住自己的节奏，不急着当场承诺。',
+          nextNodeId: 'w_round2_boundary',
+        },
+        {
+          id: 'opt_w1_change_topic',
+          mode: 'CHANGE_TOPIC',
+          childSpokenText: '“祝你生日快乐呀！你看卡片上的小草莓真甜，我们先一起折纸星星送给你吧！”',
+          childSpokenTextOwn: '“祝你生日快乐呀！你看卡片上的小草莓真甜，我们先一起折纸星星送给你吧！”',
+          innerThoughtHint: '送上真诚祝福并自然转到眼前的手工游戏。',
+          nextNodeId: 'w_round2_topic',
+        },
+      ],
+    },
+    w_round2_ask_adult: {
+      nodeId: 'w_round2_ask_adult',
+      roundNumber: 2,
+      speakerName: '热情伙伴暖暖',
+      peerMood: 'RESPECTFUL',
+      peerSpokenText:
+        '“好呀好呀！那我把邀请卡放进你书包外袋里，不管周六能不能来，我们都是好朋友！”',
+      peerSpokenTextOwn:
+        '“好呀好呀！那我把邀请卡放进你书包外袋里，不管周六能不能来，我们都是好朋友！”',
+      sceneActionNote: '暖暖开心地把小卡片递给你，一点也没有催促你马上决定。',
+      cognitiveReflectionNote:
+        '你看，坦诚说“回家问问大人”既尊重了好朋友，也让自己心里很踏实。接下来想怎么约定呢？',
+      nodeSpokenText:
+        '暖暖开心地把邀请卡放进你的书包外袋里，说不管周六能不能来你们都是好朋友。坦诚说回家问问大人，既尊重朋友也让自己心里踏实。',
+      isTerminal: false,
+      options: [
+        {
+          id: 'opt_w2_card_thanks',
+          mode: 'DIRECT_ANSWER',
+          childSpokenText: '“太好啦，放学见到接我的大人我就一起看邀请卡，让大人给你家里发消息！”',
+          childSpokenTextOwn: '“太好啦，放学见到接我的家人我就一起看邀请卡，让大人给你家里发消息！”',
+          innerThoughtHint: '请双方大人帮忙对接周末时间和接送，小朋友不用自己扛压力。',
+          nextNodeId: 'w_round3_warm_agreed',
+        },
+        {
+          id: 'opt_w2_monday_plan',
+          mode: 'ASK_PEER',
+          childSpokenText: '“要是我周六去不了，周一你在幼儿园给我讲讲生日会上最好玩的游戏好不好？”',
+          childSpokenTextOwn: '“要是我周六去不了，周一你在幼儿园给我讲讲生日会上最好玩的游戏好不好？”',
+          innerThoughtHint: '提前约好周一分享快乐，不管周末去哪边都不留遗憾。',
+          nextNodeId: 'w_round3_warm_agreed',
+        },
+      ],
+    },
+    w_round2_boundary: {
+      nodeId: 'w_round2_boundary',
+      roundNumber: 2,
+      speakerName: '热情伙伴暖暖',
+      peerMood: 'CURIOUS',
+      peerSpokenText: '“哦，原来要先跟家里商量呀！我还以为小朋友自己说来就能来呢。”',
+      peerSpokenTextOwn: '“哦，原来要先跟家里商量呀！我还以为小朋友自己说来就能来呢。”',
+      sceneActionNote: '暖暖眨了眨眼睛，明白周末出门需要大人们安排。',
+      cognitiveReflectionNote:
+        '6岁小朋友的周末出行本来就由大人负责接送和安排，温和划清界限完全不用不好意思！',
+      nodeSpokenText:
+        '暖暖眨了眨眼睛，明白周末出门都要先跟家里商量。小朋友的周末出行本来就由大人负责接送和安排，温和划清界限完全不用不好意思！',
+      isTerminal: false,
+      options: [
+        {
+          id: 'opt_w2b_gift_star',
+          mode: 'CHANGE_TOPIC',
+          childSpokenText: '“嗯，周末出门都要大人安排哒。来，我折一颗金色幸运星先祝你生日快乐！”',
+          childSpokenTextOwn: '“嗯，周末出门都要大人安排哒。来，我折一颗金色幸运星先祝你生日快乐！”',
+          innerThoughtHint: '护住个人边界的同时，用手工小礼物传递友爱。',
+          nextNodeId: 'w_round3_boundary_respected',
+        },
+        {
+          id: 'opt_w2b_pause_pack',
+          mode: 'PAUSE_CONVERSATION',
+          childSpokenText: '“老师叫我们背小书包排队啦，我先去拿水壶，周一见哦！”',
+          childSpokenTextOwn: '“老师叫我们背小书包排队啦，我先去拿水壶，周一见哦！”',
+          innerThoughtHint: '自然平静地结束话题，准备放学回家。',
+          nextNodeId: 'w_round3_boundary_respected',
+        },
+      ],
+    },
+    w_round2_topic: {
+      nodeId: 'w_round2_topic',
+      roundNumber: 2,
+      speakerName: '热情伙伴暖暖',
+      peerMood: 'DISTRACTED_PLAY',
+      peerSpokenText: '“哇，你会折鼓鼓的纸星星呀！快教教我怎么把小角塞进去！”',
+      peerSpokenTextOwn: '“哇，你会折鼓鼓的纸星星呀！快教教我怎么把小角塞进去！”',
+      sceneActionNote: '暖暖立刻被漂亮的彩纸吸引，坐下来和你一起折星星。',
+      cognitiveReflectionNote:
+        '送上祝福再切换到一起做手工，既温暖又不用当场回答周末细节！',
+      nodeSpokenText:
+        '暖暖立刻被漂亮的彩纸吸引，坐下来和你一起折星星。送上生日祝福再切换到一起做手工，既温暖又不用当场回答周末细节！',
+      isTerminal: false,
+      options: [
+        {
+          id: 'opt_w2t_fold_together',
+          mode: 'CHANGE_TOPIC',
+          childSpokenText: '“先把彩纸条打一个小结，再一圈圈绕起来——送给你当生日小礼物！”',
+          childSpokenTextOwn: '“先把彩纸条打一个小结，再一圈圈绕起来——送给你当生日小礼物！”',
+          innerThoughtHint: '开心地完成折纸礼物。',
+          nextNodeId: 'w_round3_warm_agreed',
+        },
+      ],
+    },
+    w_round3_warm_agreed: {
+      nodeId: 'w_round3_warm_agreed',
+      roundNumber: 3,
+      speakerName: '轻松温暖的周末约定',
+      peerMood: 'RESPECTFUL',
+      peerSpokenText:
+        '暖暖笑眯眯地点点头：“没关系呀，你回家问问大人再告诉我，或者我们周一在幼儿园一起看画册也很开心！”',
+      peerSpokenTextOwn:
+        '暖暖笑眯眯地点点头：“没关系呀，你回家问问大人再告诉我，或者我们周一在幼儿园一起看画册也很开心！”',
+      sceneActionNote: '放学铃声轻轻响起，你心里轻轻松松，既收下了友谊，也不用为周末安排发愁。',
+      cognitiveReflectionNote:
+        '面对朋友的周末邀约，“谢谢邀请，我回家问问大人再告诉你”是一句超级好用的安心话！',
+      nodeSpokenText: SCENARIO_6_WARM_REPLY_SPOKEN,
+      isTerminal: true,
+    },
+    w_round3_boundary_respected: {
+      nodeId: 'w_round3_boundary_respected',
+      roundNumber: 3,
+      speakerName: '自在护住小边界',
+      peerMood: 'RESPECTFUL',
+      peerSpokenText:
+        '暖暖珍重地收好你折的金色纸星星：“谢谢你的生日祝福！那我们周一在幼儿园见咯！”',
+      peerSpokenTextOwn:
+        '暖暖珍重地收好你折的金色纸星星：“谢谢你的生日祝福！那我们周一在幼儿园见咯！”',
+      sceneActionNote: '暖暖挥挥手和你道别，你的小边界被稳稳尊重着。',
+      cognitiveReflectionNote:
+        '不勉强当场答应、把家庭日程留给家人确认，这就是温柔又坚定的自我照顾！',
+      nodeSpokenText:
+        '暖暖珍重地收好你折的金色纸星星，谢谢你的生日祝福，约好周一在幼儿园见。不勉强当场答应，把家庭日程留给家人确认，这就是温柔又坚定的自我照顾！',
+      isTerminal: true,
+    },
+  },
+};
+
+export const WAVE14_EXTRA_FRIEND_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
+  SCENARIO_WEEKEND_INVITE_TWO_HOMES,
+];
+
+export const ALL_FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
+  ...FRIEND_HOME_SCENARIOS,
+  ...WAVE14_EXTRA_FRIEND_SCENARIOS,
+];
+
 export function getFriendHomeScenarioById(scenarioId: string): FriendHomeScenario {
   return (
-    FRIEND_HOME_SCENARIOS.find((s) => s.id === scenarioId) || FRIEND_HOME_SCENARIOS[0]
+    ALL_FRIEND_HOME_SCENARIOS.find((s) => s.id === scenarioId) || FRIEND_HOME_SCENARIOS[0]
   );
 }
 

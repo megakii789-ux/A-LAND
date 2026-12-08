@@ -13,12 +13,7 @@ import {
 } from '../domain/cognitive/productExperienceMetrics';
 import {
   grantParentAccess,
-  lockParentAccess,
-  resetParentPinForTesting,
-  isInternalPlaytestEnabled,
-  enableInternalPlaytestMode,
-  disableInternalPlaytestMode,
-  issueAdultPreviewSession
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 import { CrayonDetectiveGame } from '../components/InteractiveGames/CrayonDetectiveGame/CrayonDetectiveGame';
@@ -331,13 +326,13 @@ describe('Sprint 1 Vertical Slice: 6-Layer Thinking Detective Loop, Internal Pla
       clear: () => storageMap.clear(),
     };
     (globalThis as any).localStorage = (globalThis as any).window.localStorage;
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
     ContentAuditRegistry.resetToDefault();
   });
 
   afterEach(() => {
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
@@ -361,7 +356,6 @@ describe('Sprint 1 Vertical Slice: 6-Layer Thinking Detective Loop, Internal Pla
 
   it('completes the 4-stage CrayonDetectiveGame loop with initial judgment, lead investigation, clue sorting, hypothesis revision, and case switching', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -432,43 +426,26 @@ describe('Sprint 1 Vertical Slice: 6-Layer Thinking Detective Loop, Internal Pla
     view.unmount();
   });
 
-  it('supports PIN-gated Internal Playtest Mode across games without falsifying ContentAuditRegistry PENDING status', () => {
-    expect(isInternalPlaytestEnabled()).toBe(false);
-    expect(ContentAuditRegistry.canRenderContent('SCENE_A_PEER_ASKING_RESIDENCE_V1')).toBe(false);
-
-    grantParentAccess();
-    const enabled = enableInternalPlaytestMode();
-    expect(enabled).toBe(true);
-    expect(isInternalPlaytestEnabled()).toBe(true);
-
-    // ContentAuditRegistry remains fail-closed (never falsified)
-    expect(ContentAuditRegistry.canRenderContent('SCENE_A_PEER_ASKING_RESIDENCE_V1')).toBe(false);
-    expect(ContentAuditRegistry.canRenderContent('cup-size')).toBe(false);
+  it('opens all 16 registered items in ContentAuditRegistry by default and respects hideContent/resetToDefault', () => {
+    expect(ContentAuditRegistry.canRenderContent('SCENE_A_PEER_ASKING_RESIDENCE_V1')).toBe(true);
+    expect(ContentAuditRegistry.canRenderContent('cup-size')).toBe(true);
 
     const view = createStatefulTestRenderer(
       <AppProvider>
         <InteractiveGamesHubModal isOpen={true} onClose={() => {}} initialGame="detective" />
       </AppProvider>
     );
-
-    expect(view.findByTestId('exit-internal-playtest-btn')).toBeTruthy();
-
-    // Exiting internal playtest mode immediately revokes continuous preview
-    disableInternalPlaytestMode();
-    expect(isInternalPlaytestEnabled()).toBe(false);
-
-    // Locking parent access also revokes playtest mode
-    enableInternalPlaytestMode();
-    issueAdultPreviewSession('game-crayon-detective');
-    lockParentAccess();
-    expect(isInternalPlaytestEnabled()).toBe(false);
-
+    expect(view.findByTestId('interactive-game-audit-gate-blocked')).toBeNull();
     view.unmount();
+
+    expect(ContentAuditRegistry.hideContent('cup-size')).toBe(true);
+    expect(ContentAuditRegistry.canRenderContent('cup-size')).toBe(false);
+    expect(ContentAuditRegistry.resetToDefault()).toBe(true);
+    expect(ContentAuditRegistry.canRenderContent('cup-size')).toBe(true);
   });
 
   it('resets adultPromptCount to 0 when resetting or switching scenarios in TransferScenariosModal', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>

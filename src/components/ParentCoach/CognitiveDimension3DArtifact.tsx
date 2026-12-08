@@ -38,13 +38,13 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
   };
 
   return (
-    <div className="bg-stone-50/90 rounded-2xl p-4 sm:p-5 border border-stone-200 mt-4 overflow-hidden select-none">
+    <div className="bg-[#F6F3EC] rounded-2xl p-4 sm:p-5 border border-[#DFD6C5] mt-4 overflow-hidden select-none">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-black text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full uppercase tracking-wider">
+          <span className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
             3D 物理认知教具
           </span>
-          <span className="text-xs font-bold text-stone-600">
+          <span className="text-xs font-bold text-[var(--qy-pebble-ink)]">
             {dimension === 'fen' && '事实与情绪的物理分离模拟'}
             {dimension === 'tong' && '独立岛屿间的双向共情桥梁'}
             {dimension === 'ze' && '安全围栏内的微选择罗盘'}
@@ -56,12 +56,12 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
       {dimension === 'fen' && (
         <div className="flex flex-col items-center">
           {/* 3D Isometric Stage */}
-          <div className="relative w-full h-48 sm:h-56 bg-gradient-to-b from-sky-50/60 to-stone-100/80 rounded-xl border border-sky-100 flex items-center justify-center overflow-hidden perspective-[1000px]">
+          <div className="relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-twilight-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden perspective-[1000px]">
             {/* Ground grid plane */}
             <div
               className="absolute inset-0 opacity-15 pointer-events-none"
               style={{
-                backgroundImage: 'radial-gradient(#0284c7 1px, transparent 1px)',
+                backgroundImage: 'radial-gradient(var(--qy-twilight-ink) 1px, transparent 1px)',
                 backgroundSize: '16px 16px'
               }}
             />
@@ -76,19 +76,19 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             >
               {/* Block A: 事实方块 (Fact Block) */}
               <div
-                className="w-24 sm:w-28 h-20 sm:h-24 bg-gradient-to-br from-sky-300 via-sky-400 to-sky-600 rounded-xl shadow-2xl border-2 border-sky-200 flex flex-col items-center justify-center text-white text-center p-2 transition-transform duration-500 will-change-transform"
+                className="w-24 sm:w-28 h-20 sm:h-24 bg-[var(--qy-twilight-ink)] rounded-xl shadow-2xl border-2 border-[var(--qy-twilight-border)] flex flex-col items-center justify-center text-[#FFFCF7] text-center p-2 transition-transform duration-500 will-change-transform"
                 style={{
                   transform: `translateX(-${separationDistance * 0.9}px) translateZ(${separationDistance * 0.2}px)`
                 }}
               >
                 <span className="text-xl sm:text-2xl mb-0.5">📦</span>
                 <span className="text-xs sm:text-sm font-black">客观事实</span>
-                <span className="text-[10px] opacity-90 font-medium">“积木倒了”</span>
+                <span className="text-xs opacity-90 font-medium">“积木倒了”</span>
               </div>
 
               {/* Connecting Tension String (visualizing cognitive fusion vs detachment) */}
               <div
-                className="h-1 bg-amber-400/80 transition-all duration-500 rounded-full"
+                className="h-1 bg-[var(--qy-ochre-ink)]/80 transition-all duration-500 rounded-full"
                 style={{
                   width: `${separationDistance * 1.5}px`,
                   opacity: separationDistance > 60 ? 0.2 : 0.85
@@ -97,23 +97,23 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
 
               {/* Block B: 情绪方块 (Emotion Block) */}
               <div
-                className="w-24 sm:w-28 h-20 sm:h-24 bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 rounded-xl shadow-2xl border-2 border-amber-200 flex flex-col items-center justify-center text-white text-center p-2 transition-transform duration-500 will-change-transform"
+                className="w-24 sm:w-28 h-20 sm:h-24 bg-[var(--qy-ochre-ink)] rounded-xl shadow-2xl border-2 border-[var(--qy-ochre-border)] flex flex-col items-center justify-center text-[#FFFCF7] text-center p-2 transition-transform duration-500 will-change-transform"
                 style={{
                   transform: `translateX(${separationDistance * 0.9}px) translateZ(${separationDistance * 0.2}px)`
                 }}
               >
                 <span className="text-xl sm:text-2xl mb-0.5">🔥</span>
                 <span className="text-xs sm:text-sm font-black">当下感受</span>
-                <span className="text-[10px] opacity-90 font-medium">“我很沮丧”</span>
+                <span className="text-xs opacity-90 font-medium">“我很沮丧”</span>
               </div>
             </div>
 
             {/* Real-time status banner inside viewport */}
-            <div className="absolute bottom-2.5 px-3 py-1 bg-white/90 backdrop-blur-xs rounded-full border border-stone-200 text-xs font-bold text-stone-700 shadow-2xs">
+            <div className="absolute bottom-2.5 px-3 py-1 bg-[#FFFCF7]/95 backdrop-blur-xs rounded-full border border-[#DFD6C5] text-xs font-bold text-[var(--qy-pebble-ink)] shadow-2xs">
               {separationDistance > 50 ? (
-                <span className="text-emerald-700">✅ 事实与情绪已分离：孩子看清客观事件，情绪被允许流动</span>
+                <span className="text-[var(--qy-moss-ink)]">✅ 事实与情绪已分离：孩子看清客观事件，情绪被允许流动</span>
               ) : (
-                <span className="text-amber-700">⚠️ 概念黏连：孩子容易觉得“我把积木弄倒是因为我很笨”</span>
+                <span className="text-[var(--qy-ochre-ink)]">⚠️ 概念黏连：孩子容易觉得“我把积木弄倒是因为我很笨”</span>
               )}
             </div>
           </div>
@@ -123,7 +123,7 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             <button
               type="button"
               onClick={handleSeparateToggle}
-              className="flex-1 py-2 px-4 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-[56px] min-w-[56px] py-2 px-4 bg-[var(--qy-twilight-ink)] hover:opacity-95 text-[#FFFCF7] rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-opacity flex items-center justify-center gap-2 cursor-pointer"
             >
               <MoveHorizontal className="w-4 h-4" />
               <span>{separationDistance > 50 ? '体验“黏连状态”' : '体验“退后一步·物理分离”'}</span>
@@ -135,9 +135,9 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
       {/* ARTIFACT 2: 通 (Connection) */}
       {dimension === 'tong' && (
         <div className="flex flex-col items-center">
-          <div className="relative w-full h-48 sm:h-56 bg-gradient-to-b from-emerald-50/70 to-teal-100/70 rounded-xl border border-emerald-100 flex items-center justify-center overflow-hidden perspective-[1000px]">
+          <div className="relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-moss-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden perspective-[1000px]">
             {/* Water waves background */}
-            <div className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(#0d9488_1px,transparent_1px)] [background-size:20px_20px]" />
+            <div className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(#426C54_1px,transparent_1px)] [background-size:20px_20px]" />
 
             {/* 3D Dual Islands & Empathy Bridge */}
             <div
@@ -148,10 +148,10 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
               }}
             >
               {/* Island A: Child's Boundary */}
-              <div className="w-22 sm:w-28 h-24 sm:h-28 shrink-0 rounded-3xl bg-gradient-to-b from-emerald-300 to-emerald-600 shadow-2xl border-4 border-emerald-200 flex flex-col items-center justify-center text-white text-center p-1.5 sm:p-2 z-10">
+              <div className="w-24 sm:w-28 h-24 sm:h-28 shrink-0 rounded-3xl bg-[var(--qy-moss-ink)] shadow-2xl border-4 border-[var(--qy-moss-border)] flex flex-col items-center justify-center text-[#FFFCF7] text-center p-1.5 sm:p-2 z-10">
                 <span className="text-2xl sm:text-3xl mb-0.5">🌱</span>
                 <span className="text-xs sm:text-sm font-black">孩子的小岛</span>
-                <span className="text-[10px] opacity-90">有独立的边界</span>
+                <span className="text-xs opacity-90">有独立的边界</span>
               </div>
 
               {/* Interactive 3D Resonating Bridge */}
@@ -160,14 +160,14 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
                 <div
                   className={`w-full h-3 rounded-full transition-all duration-700 ${
                     isResonating
-                      ? 'bg-gradient-to-r from-amber-300 via-rose-300 to-emerald-300 shadow-lg shadow-amber-300/50 scale-y-125'
-                      : 'bg-stone-300 border border-stone-400'
+                      ? 'bg-linear-to-r from-[var(--qy-ochre-border)] via-[var(--qy-hibiscus-border)] to-[var(--qy-moss-border)] shadow-lg scale-y-125'
+                      : 'bg-[#DFD6C5] border border-[#C6B9A3]'
                   }`}
                 />
                 {/* Wave resonance pulses */}
                 {isResonating && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="text-xs font-black text-amber-900 bg-white/95 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-md animate-pulse whitespace-nowrap">
+                    <span className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[#FFFCF7]/95 px-2.5 py-0.5 rounded-full border border-[var(--qy-ochre-border)] shadow-md animate-pulse whitespace-nowrap">
                       “我听懂你了，我陪着你” 🤝
                     </span>
                   </div>
@@ -175,14 +175,14 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
               </div>
 
               {/* Island B: Adult's Boundary */}
-              <div className="w-22 sm:w-28 h-24 sm:h-28 shrink-0 rounded-3xl bg-gradient-to-b from-sky-400 to-blue-700 shadow-2xl border-4 border-sky-200 flex flex-col items-center justify-center text-white text-center p-1.5 sm:p-2 z-10">
+              <div className="w-24 sm:w-28 h-24 sm:h-28 shrink-0 rounded-3xl bg-[var(--qy-twilight-ink)] shadow-2xl border-4 border-[var(--qy-twilight-border)] flex flex-col items-center justify-center text-[#FFFCF7] text-center p-1.5 sm:p-2 z-10">
                 <span className="text-2xl sm:text-3xl mb-0.5">🏡</span>
                 <span className="text-xs sm:text-sm font-black">大人的小岛</span>
-                <span className="text-[10px] opacity-90">稳定的避风港</span>
+                <span className="text-xs opacity-90">稳定的避风港</span>
               </div>
             </div>
 
-            <div className="absolute bottom-2.5 px-3 py-1 bg-white/90 backdrop-blur-xs rounded-full border border-stone-200 text-xs font-bold text-stone-700 shadow-2xs max-w-[94%] text-center">
+            <div className="absolute bottom-2.5 px-3 py-1 bg-[#FFFCF7]/95 backdrop-blur-xs rounded-full border border-[#DFD6C5] text-xs font-bold text-[var(--qy-pebble-ink)] shadow-2xs max-w-[94%] text-center">
               {isResonating ? '✨ 共情桥梁共振中：不吞并彼此，但温暖流动' : '点击下方按钮体验共情波'}
             </div>
           </div>
@@ -191,7 +191,7 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             <button
               type="button"
               onClick={handleResonate}
-              className="w-full py-2 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[56px] min-w-[56px] py-2 px-4 bg-[var(--qy-moss-ink)] hover:opacity-95 text-[#FFFCF7] rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-opacity flex items-center justify-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               <span>敲响“共情共振波”</span>
@@ -203,42 +203,42 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
       {/* ARTIFACT 3: 择 (Choice) */}
       {dimension === 'ze' && (
         <div className="flex flex-col items-center">
-          <div className="relative w-full h-48 sm:h-56 bg-gradient-to-b from-amber-50/70 to-orange-100/70 rounded-xl border border-amber-100 flex items-center justify-center overflow-hidden perspective-[1000px]">
+          <div className="relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-ochre-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden perspective-[1000px]">
             {/* 3D Dial Stage */}
             <div
-              className="relative w-40 sm:w-44 h-40 sm:h-44 rounded-full bg-gradient-to-br from-amber-100 via-white to-amber-200 border-4 border-amber-300 shadow-2xl flex items-center justify-center"
+              className="relative w-44 sm:w-48 h-44 sm:h-48 rounded-full bg-linear-to-br from-[var(--qy-ochre-bg)] via-[#FFFCF7] to-[var(--qy-ochre-bg)] border-4 border-[var(--qy-ochre-border)] shadow-2xl flex items-center justify-center"
               style={{
                 transformStyle: 'preserve-3d',
                 transform: 'rotateX(30deg)'
               }}
             >
               {/* Dial tick marks */}
-              <div className="absolute inset-2 rounded-full border border-dashed border-amber-300/70" />
+              <div className="absolute inset-2 rounded-full border border-dashed border-[var(--qy-ochre-border)]/70" />
 
               {/* Option A Sector */}
-              <div className="absolute top-2 left-3 text-center">
-                <span className="text-[10px] font-black text-amber-900 bg-amber-200/90 px-1.5 py-0.5 rounded-md">
+              <div className="absolute top-2.5 left-3 text-center">
+                <span className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] px-2 py-0.5 rounded-md border border-[var(--qy-ochre-border)]">
                   A: 先穿睡衣
                 </span>
               </div>
 
               {/* Option B Sector */}
-              <div className="absolute top-2 right-3 text-center">
-                <span className="text-[10px] font-black text-blue-900 bg-blue-200/90 px-1.5 py-0.5 rounded-md">
+              <div className="absolute top-2.5 right-3 text-center">
+                <span className="text-xs font-black text-[var(--qy-twilight-ink)] bg-[var(--qy-twilight-bg)] px-2 py-0.5 rounded-md border border-[var(--qy-twilight-border)]">
                   B: 先刷牙齿
                 </span>
               </div>
 
               {/* Non-negotiable boundary at bottom */}
               <div className="absolute bottom-2 text-center w-full">
-                <span className="text-[10px] font-bold text-stone-500 bg-stone-200/80 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-[var(--qy-pebble-ink)] bg-[#F6F3EC] border border-[#DFD6C5] px-2 py-0.5 rounded-full">
                   围栏：今晚必须准备入睡
                 </span>
               </div>
 
               {/* 3D Rotating Compass Needle */}
               <div
-                className="w-1.5 h-20 bg-gradient-to-t from-stone-400 via-amber-600 to-rose-500 rounded-full shadow-lg transition-transform duration-500 ease-out origin-center"
+                className="w-1.5 h-20 bg-linear-to-t from-[var(--qy-pebble-border)] via-[var(--qy-ochre-ink)] to-[var(--qy-hibiscus-ink)] rounded-full shadow-lg transition-transform duration-500 ease-out origin-center"
                 style={{
                   transform: `rotate(${compassAngle}deg)`,
                   transformOrigin: 'center center'
@@ -246,10 +246,10 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
               />
 
               {/* Center Pivot Bevel */}
-              <div className="absolute w-5 h-5 rounded-full bg-gradient-to-b from-white to-amber-400 border-2 border-amber-600 shadow-md" />
+              <div className="absolute w-5 h-5 rounded-full bg-[#FFFCF7] border-2 border-[var(--qy-ochre-ink)] shadow-md" />
             </div>
 
-            <div className="absolute bottom-2.5 px-3 py-1 bg-white/90 backdrop-blur-xs rounded-full border border-stone-200 text-xs font-bold text-stone-700 shadow-2xs">
+            <div className="absolute bottom-2.5 px-3 py-1 bg-[#FFFCF7]/95 backdrop-blur-xs rounded-full border border-[#DFD6C5] text-xs font-bold text-[var(--qy-pebble-ink)] shadow-2xs">
               {selectedChoice === 'a' && '孩子选择 A：掌控感获得满足，自主配合完成入睡'}
               {selectedChoice === 'b' && '孩子选择 B：尊重孩子的掌控感，无需对抗与威逼'}
             </div>
@@ -259,10 +259,10 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             <button
               type="button"
               onClick={() => handleSelectChoice('a', -45)}
-              className={`py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[56px] min-w-[56px] py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 selectedChoice === 'a'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+                  ? 'bg-[var(--qy-ochre-ink)] text-[#FFFCF7] shadow-xs'
+                  : 'bg-[#FFFCF7] text-[var(--qy-pebble-ink)] border border-[#DFD6C5] hover:bg-[#F6F3EC]'
               }`}
             >
               <span>转到选项 A</span>
@@ -270,10 +270,10 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             <button
               type="button"
               onClick={() => handleSelectChoice('b', 45)}
-              className={`py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[56px] min-w-[56px] py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 selectedChoice === 'b'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+                  ? 'bg-[var(--qy-twilight-ink)] text-[#FFFCF7] shadow-xs'
+                  : 'bg-[#FFFCF7] text-[var(--qy-pebble-ink)] border border-[#DFD6C5] hover:bg-[#F6F3EC]'
               }`}
             >
               <span>转到选项 B</span>

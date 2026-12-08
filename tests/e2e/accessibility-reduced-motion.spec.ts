@@ -81,11 +81,11 @@ test.describe('Accessibility & Reduced Motion Hardening', () => {
     // 3. 验证 JavaScript 核心交互（打开平静角呼吸引导并安全关闭返回）在降低动效模式下完整可用
     const goBreatheBtn = page.getByRole('button', { name: /进入绿草平静角呼吸练习/ });
     await goBreatheBtn.click();
-    const calmDialog = page.getByRole('dialog', { name: '冷静角落·减压空间' });
+    const calmDialog = page.getByRole('dialog', { name: '绿草平静角' });
     await expect(calmDialog).toBeVisible();
-    await expect(calmDialog.getByText('绿草冷静空间')).toBeVisible();
+    await expect(calmDialog.getByText('绿草平静角').first()).toBeVisible();
 
-    await calmDialog.getByRole('button', { name: /关闭冷静空间/ }).first().click();
+    await calmDialog.getByRole('button', { name: /关闭绿草平静角/ }).first().click();
     await expect(calmDialog).toHaveCount(0);
   });
 

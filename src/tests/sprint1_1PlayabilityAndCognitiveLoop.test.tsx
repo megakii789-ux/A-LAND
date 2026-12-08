@@ -24,9 +24,7 @@ import {
 import {
   grantParentAccess,
   lockParentAccess,
-  resetParentPinForTesting,
-  enableInternalPlaytestMode,
-  disableInternalPlaytestMode,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 
@@ -332,23 +330,20 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     (globalThis as any).localStorage = (globalThis as any).window.localStorage;
     (globalThis as any).sessionStorage = (globalThis as any).window.sessionStorage;
 
-    resetParentPinForTesting();
-    disableInternalPlaytestMode();
+    resetParentAccessForTesting();
     lockParentAccess();
     resetProductExperienceMetrics();
     ContentAuditRegistry.resetToDefault();
   });
 
   afterEach(() => {
-    disableInternalPlaytestMode();
     lockParentAccess();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
   it('Negative Test 1 (P0-01): Zero exploration -> viewing synthesis modal does NOT record case completion and marks ENDED_EARLY', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -375,7 +370,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Negative Test 2 (P0-04): Zero selection in Transfer Lab -> viewing reference summary does NOT record transfer completion', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -403,7 +397,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Negative Test 3 & 4 (P0-02, P0-05): Repeated clicks on "我还不知道" or same hypothesis revision do NOT inflate metrics', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -455,27 +448,31 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     expect(metrics.activeExplorationCount).toBe(2);
   });
 
-  it('Negative Test 6 (P0-05): PLAYTEST mode metrics are strictly isolated from CHILD_SESSION and ParentDashboard', () => {
-    grantParentAccess();
-    enableInternalPlaytestMode();
-
+  it('Negative Test 6 (P0-05): CHILD_SESSION gameplay and explicit PLAYTEST scope are strictly isolated', () => {
     const gameView = createStatefulTestRenderer(
       <AppProvider>
         <CrayonDetectiveGame onExit={() => {}} />
       </AppProvider>
     );
 
-    // Complete a case while in PLAYTEST mode
     viewClickFullCaseA(gameView);
     gameView.unmount();
 
-    const playtestMetrics = getPlaytestExperienceMetrics();
-    const childMetrics = getChildSessionExperienceMetrics();
+    expect(getChildSessionExperienceMetrics().completedDetectiveCaseIds).toContain('scenario_detective_drawing_v1');
+    expect(getPlaytestExperienceMetrics().completedDetectiveCaseIds).toEqual([]);
 
-    expect(playtestMetrics.completedDetectiveCaseIds).toContain('scenario_detective_drawing_v1');
-    expect(childMetrics.completedDetectiveCaseIds).toEqual([]);
+    resetProductExperienceMetrics('CHILD_SESSION');
+    window.localStorage.setItem(
+      'qingyu_experience_metrics_playtest_v1',
+      JSON.stringify({
+        ...getProductExperienceMetrics('PLAYTEST'),
+        completedDetectiveCaseIds: ['scenario_detective_drawing_v1'],
+      })
+    );
 
-    // Render ParentDashboard -> insights tab should show empty child metrics + playtest isolation note
+    expect(getPlaytestExperienceMetrics().completedDetectiveCaseIds).toContain('scenario_detective_drawing_v1');
+    expect(getChildSessionExperienceMetrics().completedDetectiveCaseIds).toEqual([]);
+
     const parentView = createStatefulTestRenderer(
       <AppProvider>
         <ParentDashboard />
@@ -485,13 +482,11 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     parentView.click(insightsTab);
 
     expect(parentView.findByTestId('parent-cognitive-process-empty')).toBeTruthy();
-    expect(parentView.findByTestId('parent-playtest-isolation-note')).toBeTruthy();
     parentView.unmount();
   });
 
   it('Positive Test 7 & 8 (P0-01, P0-02, P0-03): Evidence-driven hypothesis evaluation, curtain reveal, and action consequence loop', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -554,7 +549,7 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     view.click(view.findByTestId('open-detective-synthesis-btn'));
     expect(view.findByTestId('detective-case-status-badge')?.text).toContain('已完成破案闭环');
 
-    const metrics = getPlaytestExperienceMetrics();
+    const metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedDetectiveCaseIds).toContain('scenario_detective_drawing_v1');
 
     view.unmount();
@@ -611,7 +606,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Sprint 1.2 Negative Test 1: Tapping curtain or maple leaf pile once ONLY changes occlusion state and does NOT acquire hidden clue or allow sorting', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     // 1A. Case A (Drawing): Curtain
     const viewA = createStatefulTestRenderer(
@@ -674,7 +668,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Sprint 1.2 Negative Test 2: Clicking 2 non-key hotspots + initial hypothesis + arbitrary action does NOT complete the case', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -694,7 +687,7 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
     // Must NOT be completed!
     expect(view.findByTestId('detective-case-status-badge')?.props['data-status']).toBe('ACTION_SELECTED');
-    const metrics = getPlaytestExperienceMetrics();
+    const metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedDetectiveCaseIds).toEqual([]);
     expect(metrics.independentDetectiveCaseIds).toEqual([]);
 
@@ -719,7 +712,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Sprint 1.2 Negative Test 4: Transfer Lab -> selecting only a single ordinary FACT item and submitting does NOT complete the scenario', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -734,7 +726,7 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     expect(view.findByTestId('transfer-task-status-badge')?.props['data-status']).toBe('ATTEMPTED');
     expect(view.findByTestId('transfer-evaluation-note')).toBeTruthy();
 
-    const metrics = getPlaytestExperienceMetrics();
+    const metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedTransferScenarioIds).toEqual([]);
     expect(metrics.independentTransferCount).toBe(0);
     expect(metrics.promptedTransferCount).toBe(0);
@@ -744,7 +736,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Sprint 1.2 Negative Test 5: Transfer Lab -> viewing reference or triggering error explanation first, then redoing to pass, is NEVER recorded as COMPLETED_INDEPENDENT', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -766,7 +757,7 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     // Must be recorded as COMPLETED_WITH_PROMPT, never COMPLETED_INDEPENDENT!
     expect(view.findByTestId('transfer-task-status-badge')?.props['data-status']).toBe('COMPLETED_WITH_PROMPT');
 
-    const metrics = getPlaytestExperienceMetrics();
+    const metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedTransferScenarioIds).toContain('transfer_biscuit_mystery');
     expect(metrics.independentTransferCount).toBe(0);
     expect(metrics.promptedTransferCount).toBe(1);
@@ -776,7 +767,6 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
 
   it('Sprint 1.2 Negative Test 6: Peeking at detective reference ending early, then finishing remaining steps, records COMPLETED_AFTER_REFERENCE and never inflates independentDetectiveCaseIds', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -796,7 +786,7 @@ describe('Sprint 1.1 Playability & Cognitive Loop Deepening', () => {
     expect(view.findByTestId('detective-case-status-badge')?.props['data-status']).toBe('COMPLETED_AFTER_REFERENCE');
     expect(view.findByTestId('synthesis-assisted-completion-banner')).toBeTruthy();
 
-    const metrics = getPlaytestExperienceMetrics();
+    const metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedDetectiveCaseIds).toContain('scenario_detective_drawing_v1');
     expect(metrics.assistedDetectiveCaseIds).toContain('scenario_detective_drawing_v1');
     expect(metrics.independentDetectiveCaseIds).toEqual([]);

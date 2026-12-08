@@ -9,7 +9,6 @@ import {
   recordLandmarkVisit,
   subscribeProductExperienceMetrics,
 } from '../../domain/cognitive/productExperienceMetrics';
-import { subscribeParentAccess } from '../../domain/privacy/parentAccess';
 
 export interface FairytaleIslandMapProps {
   onSelectPlace?: (place: IslandPlace) => void;
@@ -85,12 +84,8 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
     const unsubMetrics = subscribeProductExperienceMetrics(() => {
       setMetricsTick((v) => v + 1);
     });
-    const unsubAccess = subscribeParentAccess(() => {
-      setMetricsTick((v) => v + 1);
-    });
     return () => {
       unsubMetrics();
-      unsubAccess();
     };
   }, []);
 
@@ -123,13 +118,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '去呼吸放松',
       ariaLabel: '进入绿草平静角（进入绿草呼吸平静角）：慢慢深呼吸，放松身体，平复情绪',
       colorScheme: {
-        bg: 'from-emerald-100 to-teal-50',
-        border: 'border-emerald-300',
-        text: 'text-emerald-950',
-        badgeBg: 'bg-emerald-100/95',
-        badgeBorder: 'border-emerald-400',
-        badgeText: 'text-emerald-900',
-        glow: '#10B981',
+        bg: 'from-[var(--qy-moss-bg)] to-[#FAF7F0]',
+        border: 'border-[var(--qy-moss-border)]',
+        text: 'text-[var(--qy-moss-ink)]',
+        badgeBg: 'bg-[var(--qy-moss-bg)]/95',
+        badgeBorder: 'border-[var(--qy-moss-border)]',
+        badgeText: 'text-[var(--qy-moss-ink)]',
+        glow: '#6E9C77',
       },
       speechText: '这里是绿草平静角。如果觉得有点累或者心里噗通噗通跳，就来这里跟着圆圈深呼吸，随时可以停下来休息。',
       coords: {
@@ -151,13 +146,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '去拆解大困难',
       ariaLabel: '进入大困难拆解台：把大问题拆成容易迈出的小踏脚石',
       colorScheme: {
-        bg: 'from-amber-100 to-orange-50',
-        border: 'border-amber-300',
-        text: 'text-amber-950',
-        badgeBg: 'bg-amber-100/95',
-        badgeBorder: 'border-amber-400',
-        badgeText: 'text-amber-950',
-        glow: '#F59E0B',
+        bg: 'from-[var(--qy-ochre-bg)] to-[#FAF7F0]',
+        border: 'border-[var(--qy-ochre-border)]',
+        text: 'text-[var(--qy-ochre-ink)]',
+        badgeBg: 'bg-[var(--qy-ochre-bg)]/95',
+        badgeBorder: 'border-[var(--qy-ochre-border)]',
+        badgeText: 'text-[var(--qy-ochre-ink)]',
+        glow: '#CFA66B',
       },
       speechText: '这里是大困难拆解台。遇到觉得很难的事情别着急，动动手用小木槌把它敲成三小块，一步一步迈过去。',
       coords: {
@@ -185,13 +180,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '拿起放大镜调查',
       ariaLabel: '进入思考侦探所（进入想法侦探社）：用放大镜寻找真实线索，区分看到的事实与脑子里的猜测',
       colorScheme: {
-        bg: 'from-amber-100 to-yellow-50',
-        border: 'border-amber-300',
-        text: 'text-amber-950',
-        badgeBg: 'bg-amber-200/95',
-        badgeBorder: 'border-amber-500',
-        badgeText: 'text-amber-950',
-        glow: '#D97706',
+        bg: 'from-[var(--qy-pebble-bg)] to-[#FAF7F0]',
+        border: 'border-[var(--qy-ochre-border)]',
+        text: 'text-[var(--qy-ochre-ink)]',
+        badgeBg: 'bg-[var(--qy-ochre-bg)]/95',
+        badgeBorder: 'border-[var(--qy-ochre-border)]',
+        badgeText: 'text-[var(--qy-ochre-ink)]',
+        glow: '#B9893C',
       },
       speechText: '这里是思考侦探所，也就是想法侦探社。在这里当个聪明的小侦探，用放大镜看清楚眼前发生的事情，不凭感觉瞎猜。',
       coords: {
@@ -219,13 +214,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '踏上双向小桥',
       ariaLabel: '进入双向桥小驿（进入照顾小桥）：探索换家时的不同感受、原因与过渡方式',
       colorScheme: {
-        bg: 'from-teal-100 to-cyan-50',
-        border: 'border-teal-300',
-        text: 'text-teal-950',
-        badgeBg: 'bg-teal-100/95',
-        badgeBorder: 'border-teal-400',
-        badgeText: 'text-teal-950',
-        glow: '#14B8A6',
+        bg: 'from-[var(--qy-twilight-bg)] to-[#FAF7F0]',
+        border: 'border-[var(--qy-twilight-border)]',
+        text: 'text-[var(--qy-twilight-ink)]',
+        badgeBg: 'bg-[var(--qy-twilight-bg)]/95',
+        badgeBorder: 'border-[var(--qy-twilight-border)]',
+        badgeText: 'text-[var(--qy-twilight-ink)]',
+        glow: '#5689A6',
       },
       speechText: '这里是双向桥小驿。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
       coords: {
@@ -262,13 +257,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '打开故事绘本',
       ariaLabel: '进入故事森林（进入故事林）：在绿树丛中漫步，打开生活故事绘本',
       colorScheme: {
-        bg: 'from-emerald-100 to-green-50',
-        border: 'border-emerald-300',
-        text: 'text-emerald-950',
-        badgeBg: 'bg-emerald-100/95',
-        badgeBorder: 'border-emerald-400',
-        badgeText: 'text-emerald-900',
-        glow: '#059669',
+        bg: 'from-[var(--qy-moss-bg)] to-[var(--qy-ochre-bg)]',
+        border: 'border-[var(--qy-moss-border)]',
+        text: 'text-[var(--qy-moss-ink)]',
+        badgeBg: 'bg-[var(--qy-moss-bg)]/95',
+        badgeBorder: 'border-[var(--qy-moss-border)]',
+        badgeText: 'text-[var(--qy-moss-ink)]',
+        glow: '#4B835E',
       },
       speechText: '这里是故事森林，也就是故事林。古老的大树下有一本本好看的绘本，跟小动物们一起看看他们是怎样想办法的。',
       coords: {
@@ -305,13 +300,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '进屋练习说话',
       ariaLabel: '进入勇气小屋（进入勇气说话屋）：练习把心里话说出来，有权说不，找可信任的大人',
       colorScheme: {
-        bg: 'from-rose-100 to-pink-50',
-        border: 'border-rose-300',
-        text: 'text-rose-950',
-        badgeBg: 'bg-rose-100/95',
-        badgeBorder: 'border-rose-400',
-        badgeText: 'text-rose-950',
-        glow: '#F43F5E',
+        bg: 'from-[var(--qy-hibiscus-bg)] to-[#FAF7F0]',
+        border: 'border-[var(--qy-hibiscus-border)]',
+        text: 'text-[var(--qy-hibiscus-ink)]',
+        badgeBg: 'bg-[var(--qy-hibiscus-bg)]/95',
+        badgeBorder: 'border-[var(--qy-hibiscus-border)]',
+        badgeText: 'text-[var(--qy-hibiscus-ink)]',
+        glow: '#C98E80',
       },
       speechText: '这里是勇气小屋，也是勇气说话屋。在这里练习大声说出不，学会把心里的困惑和委屈讲给信任的大人听。',
       coords: {
@@ -333,13 +328,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '点亮闪亮星光',
       ariaLabel: '进入星光树屋（进入星光小屋）：点亮你的爱好拼图，家庭只是其中一片，你本身无比丰富',
       colorScheme: {
-        bg: 'from-indigo-100 to-blue-50',
-        border: 'border-indigo-300',
-        text: 'text-indigo-950',
-        badgeBg: 'bg-indigo-100/95',
-        badgeBorder: 'border-indigo-400',
-        badgeText: 'text-indigo-950',
-        glow: '#6366F1',
+        bg: 'from-[var(--qy-moonlit-bg)] to-[#FAF7F0]',
+        border: 'border-[var(--qy-moonlit-border)]',
+        text: 'text-[var(--qy-moonlit-ink)]',
+        badgeBg: 'bg-[var(--qy-moonlit-bg)]/95',
+        badgeBorder: 'border-[var(--qy-moonlit-border)]',
+        badgeText: 'text-[var(--qy-moonlit-ink)]',
+        glow: '#7A88B8',
       },
       speechText: '这里是星光树屋，也是星光小屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。',
       coords: {
@@ -361,13 +356,13 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       actionText: '观测今天天气',
       ariaLabel: '进入情绪天气站：看看今天头顶的天气与身体里的感觉',
       colorScheme: {
-        bg: 'from-sky-100 to-cyan-50',
-        border: 'border-sky-300',
-        text: 'text-sky-950',
-        badgeBg: 'bg-sky-100/95',
-        badgeBorder: 'border-sky-400',
-        badgeText: 'text-sky-950',
-        glow: '#0284C7',
+        bg: 'from-[var(--qy-twilight-bg)] to-[#FFFCF7]',
+        border: 'border-[var(--qy-twilight-border)]',
+        text: 'text-[var(--qy-twilight-ink)]',
+        badgeBg: 'bg-[var(--qy-twilight-bg)]/95',
+        badgeBorder: 'border-[var(--qy-twilight-border)]',
+        badgeText: 'text-[var(--qy-twilight-ink)]',
+        glow: '#5689A6',
       },
       speechText: '这里是情绪天气站。站在山顶吹着微风，看看头顶的天空，也抱抱自己身体里正在流动的感觉。',
       coords: {
@@ -417,7 +412,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
     <div
       role="region"
       aria-label="可探索的童话小岛地图"
-      className="relative w-full rounded-3xl bg-linear-to-b from-sky-200/60 via-amber-100/40 to-emerald-100/70 p-2 sm:p-5 border-2 border-sky-300/80 shadow-lg select-none overflow-hidden"
+      className="relative w-full rounded-3xl bg-linear-to-b from-[var(--qy-twilight-bg)] via-[#FAF7F0] to-[var(--qy-moss-bg)] p-2 sm:p-5 border-2 border-[var(--qy-twilight-border)] shadow-lg select-none overflow-hidden"
     >
       {/* 注入内联动效样式，严格支持 prefers-reduced-motion */}
       <style>{`
@@ -461,55 +456,55 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       {/* 顶部标题栏与整岛语音指引 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 px-1">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-          <div className="w-12 h-12 rounded-2xl bg-amber-400 text-stone-900 flex items-center justify-center shadow-xs shrink-0" aria-hidden="true">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] flex items-center justify-center shadow-xs shrink-0" aria-hidden="true">
             <IslandUiIconSvg name="map_compass" className="w-7 h-7" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight whitespace-nowrap">
+              <h2 className="text-xl sm:text-2xl font-black text-[var(--qy-ink)] tracking-tight whitespace-nowrap">
                 童话小岛探索地图
               </h2>
-              <span className="text-xs bg-amber-200/90 text-amber-900 font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300 shrink-0">
+              <span className="text-xs bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] font-extrabold px-2.5 py-0.5 rounded-full border border-[var(--qy-ochre-border)] shrink-0">
                 2.5D 立体故事岛 · 八大探索空间
               </span>
             </div>
-            <p className="text-xs sm:text-base text-stone-600 font-medium mt-0.5">
+            <p className="text-xs sm:text-base text-[var(--qy-ink-muted)] font-medium mt-0.5">
               宁静海湾、双家小桥、思考侦探木屋与星光树屋，点一点先听线索或直接进入
             </p>
             <div
               data-testid="island-progress-summary"
               className="flex flex-wrap items-center gap-1.5 mt-1.5"
             >
-              <span className="text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-full border border-amber-300">
+              <span className="text-xs font-bold bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-ochre-border)]">
                 🔍 已破案 {solvedCasesCount} 起
               </span>
-              {completedFriendHomeCount > 0 && (
+              {completedFriendHomeCount > 0 ? (
                 <span
                   data-testid="island-friend-home-progress-badge"
-                  className="text-[11px] font-bold bg-rose-100 text-rose-950 px-2.5 py-0.5 rounded-full border border-rose-300"
+                  className="text-xs font-bold bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-hibiscus-border)]"
                 >
                   🛡️ 边界完成 {completedFriendHomeCount} 幕
                 </span>
-              )}
-              {pausedFriendHomeCount > 0 && (
+              ) : null}
+              {pausedFriendHomeCount > 0 ? (
                 <span
                   data-testid="island-friend-home-paused-badge"
-                  className="text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-full border border-amber-300"
+                  className="text-xs font-bold bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-ochre-border)]"
                 >
                   ⏸️ 安心暂停 {pausedFriendHomeCount} 幕
                 </span>
-              )}
-              {completedToyBoatCount > 0 && (
+              ) : null}
+              {completedToyBoatCount > 0 ? (
                 <span
                   data-testid="island-toy-boat-progress-badge"
-                  className="text-[11px] font-bold bg-teal-100 text-teal-950 px-2.5 py-0.5 rounded-full border border-teal-300"
+                  className="text-xs font-bold bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-twilight-border)]"
                 >
                   ⛵ 小船协商 {completedToyBoatCount} 项
                 </span>
-              )}
+              ) : null}
               <span
                 data-testid="island-story-grove-progress-badge"
-                className="text-[11px] font-bold bg-emerald-100 text-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-300"
+                className="text-xs font-bold bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moss-border)]"
               >
                 📖 已读故事 {completedInteractiveStoryCount} 篇
                 {completedCampTransferCount > 0
@@ -518,36 +513,36 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
                     ? ` · 露营进展 ${historicalCampGoalsCount}/3`
                     : ''}
               </span>
-              <span className="text-[11px] font-bold bg-sky-100 text-sky-950 px-2.5 py-0.5 rounded-full border border-sky-300">
+              <span className="text-xs font-bold bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-twilight-border)]">
                 ☀️ {sunCount}阳 · 🌧️ {rainCount}雨
               </span>
-              {expMetrics.visitedLandmarks.length > 0 && (
-                <span className="text-[11px] font-bold bg-purple-100 text-purple-950 px-2.5 py-0.5 rounded-full border border-purple-300">
+              {expMetrics.visitedLandmarks.length > 0 ? (
+                <span className="text-xs font-bold bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moonlit-border)]">
                   🧭 已探索 {expMetrics.visitedLandmarks.length}/8 处
                 </span>
-              )}
+              ) : null}
             </div>
-            {(solvedCasesCount > 0 ||
-              hasFriendHomeFlower ||
-              completedToyBoatCount > 0 ||
-              completedInteractiveStoryCount > 0 ||
-              completedCampTransferCount > 0) && (
+            {solvedCasesCount > 0 ||
+            hasFriendHomeFlower ||
+            completedToyBoatCount > 0 ||
+            completedInteractiveStoryCount > 0 ||
+            completedCampTransferCount > 0 ? (
               <div
                 data-testid="island-world-reaction-banner"
-                className="mt-1.5 px-3 py-1.5 rounded-xl bg-amber-100/90 border border-amber-300 text-xs font-bold text-amber-950 flex items-center gap-1.5"
+                className="mt-1.5 px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)]/95 border border-[var(--qy-ochre-border)] text-xs font-bold text-[var(--qy-ochre-ink)] flex items-center gap-1.5"
               >
                 <span>✨</span>
                 <span>
-                  {solvedCasesCount > 0 && `侦探木屋窗台点亮了 ${solvedCasesCount} 枚真实取证徽章！`}
-                  {completedFriendHomeCount > 0 && ` 勇气小屋盛开了 ${completedFriendHomeCount} 朵完整表达花！`}
-                  {pausedFriendHomeCount > 0 && ` 勇气小屋点亮了 ${pausedFriendHomeCount} 朵安心暂停花！`}
-                  {completedToyBoatCount > 0 && ` 双向桥溪流的小木船完成了 ${completedToyBoatCount} 次协商试航！`}
-                  {completedInteractiveStoryCount > 0 && ` 故事林树冠结出了 ${completedInteractiveStoryCount} 枚思考果！`}
-                  {completedCampTransferCount > 0 && ` 故事林树屋露营夜灯已温暖常亮！`}
+                  {solvedCasesCount > 0 ? `侦探木屋窗台点亮了 ${solvedCasesCount} 枚真实取证徽章！` : ''}
+                  {completedFriendHomeCount > 0 ? ` 勇气小屋盛开了 ${completedFriendHomeCount} 朵完整表达花！` : ''}
+                  {pausedFriendHomeCount > 0 ? ` 勇气小屋点亮了 ${pausedFriendHomeCount} 朵安心暂停花！` : ''}
+                  {completedToyBoatCount > 0 ? ` 双向桥溪流的小木船完成了 ${completedToyBoatCount} 次协商试航！` : ''}
+                  {completedInteractiveStoryCount > 0 ? ` 故事林树冠结出了 ${completedInteractiveStoryCount} 枚思考果！` : ''}
+                  {completedCampTransferCount > 0 ? ` 故事林树屋露营夜灯已温暖常亮！` : ''}
                   伙伴们正为你的每一次思考与尝试开心呢。
                 </span>
               </div>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -558,10 +553,10 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
             sounds.playClick();
             speechNarrator.speak('欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥两边是温暖的家，还有放大镜木屋与星光树屋。你想先去哪里探险呢？');
           }}
-          className="w-full sm:w-auto min-h-[56px] px-5 py-3 bg-white/95 hover:bg-white text-stone-900 border-2 border-stone-300 hover:border-amber-400 rounded-2xl font-black text-sm sm:text-base shadow-xs flex items-center justify-center gap-2.5 cursor-pointer transition-colors whitespace-nowrap focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none"
+          className="w-full sm:w-auto min-w-[56px] min-h-[56px] px-5 py-3 bg-[#FAF7F0] hover:bg-[#FFFCF7] text-[var(--qy-ink)] border-2 border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] rounded-2xl font-black text-sm sm:text-base shadow-xs flex items-center justify-center gap-2.5 cursor-pointer transition-colors motion-reduce:transition-none whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
           aria-label="听一听小岛地图语音介绍"
         >
-          <Volume2 className="w-6 h-6 text-amber-600 shrink-0" />
+          <Volume2 className="w-6 h-6 text-[var(--qy-ochre-ink)] shrink-0" />
           <span>听小岛介绍</span>
         </button>
       </div>
@@ -569,7 +564,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       {/* ========================================================================= */}
       {/* 2.5D 手绘等轴测立体童话小岛 SVG 核心画布 */}
       {/* ========================================================================= */}
-      <div className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-sky-300/80 bg-linear-to-b from-sky-200 via-sky-100 to-teal-100 shadow-inner">
+      <div className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-[var(--qy-twilight-border)] bg-linear-to-b from-[#DCE8EE] via-[#EAF1F5] to-[#EBF2EA] shadow-inner">
         <svg
           viewBox="0 0 1000 680"
           className="w-full h-auto max-h-[580px] block"
@@ -1241,7 +1236,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
                     width="140"
                     height="42"
                     rx="16"
-                    fill="#FFFFFF"
+                    fill="#FAF7F0"
                     stroke={lm.colorScheme.glow}
                     strokeWidth={isHovered ? 3 : 2}
                   />
@@ -1253,14 +1248,14 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
                     y="26"
                     fontSize="15"
                     fontWeight="900"
-                    fill="#1C1917"
+                    fill="#2A2622"
                     fontFamily="system-ui, -apple-system, sans-serif"
                   >
                     {lm.title}
                   </text>
                   {/* 进入箭头指示器 */}
                   <circle cx="124" cy="21" r="10" fill={lm.colorScheme.glow} />
-                  <path d="M 121 16 L 127 21 L 121 26" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <path d="M 121 16 L 127 21 L 121 26" stroke="#FAF7F0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </g>
               </g>
             );
@@ -1275,23 +1270,23 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
         return (
           <div
             data-testid="island-micro-clue-bar"
-            className="mt-3 bg-white/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 border-2 border-amber-300 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn"
+            className="mt-3 bg-[#FAF7F0]/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 border-2 border-[var(--qy-ochre-border)] shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn motion-reduce:animate-none"
             role="status"
             aria-live="polite"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-black bg-amber-400 text-stone-900 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-black bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] px-2.5 py-0.5 rounded-full">
                   {activeLandmark ? '📍 地标微探索预览' : '🔍 今日小岛探索线索'}
                 </span>
-                <span className="text-base sm:text-lg font-black text-stone-900">{current.title}</span>
-                <span className="text-xs bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-bold">
+                <span className="text-base sm:text-lg font-black text-[var(--qy-ink)]">{current.title}</span>
+                <span className="text-xs bg-[#F6F3EC] text-[var(--qy-ochre-ink)] border border-[var(--qy-pebble-border)] px-2.5 py-0.5 rounded-full font-bold">
                   {current.id === 'detective' && solvedCasesCount > 0
                     ? `已破案 ${solvedCasesCount} 起`
                     : current.tag}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-stone-600 font-medium mt-1">
+              <p className="text-xs sm:text-sm text-[var(--qy-ink-muted)] font-medium mt-1">
                 {current.desc}
               </p>
             </div>
@@ -1299,16 +1294,16 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
               <button
                 type="button"
                 onClick={(e) => handleReadLandmark(e, current.speechText)}
-                className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 flex items-center justify-center shrink-0 border border-amber-200 cursor-pointer shadow-2xs focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none"
+                className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] text-[var(--qy-ochre-ink)] flex items-center justify-center shrink-0 border border-[var(--qy-ochre-border)] cursor-pointer shadow-2xs transition-colors motion-reduce:transition-none focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                 aria-label={`朗读${current.title}线索介绍`}
                 title={`朗读${current.title}线索介绍`}
               >
-                <Volume2 className="w-5 h-5 text-amber-800" />
+                <Volume2 className="w-5 h-5 text-[var(--qy-ochre-ink)]" />
               </button>
               <button
                 type="button"
                 onClick={() => handleLandmarkClick(current)}
-                className="min-h-[56px] px-4 py-2.5 bg-stone-900 hover:bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-black shadow-xs transition-colors whitespace-nowrap cursor-pointer"
+                className="min-w-[56px] min-h-[56px] px-4 py-2.5 bg-[#2A2622] hover:bg-[#463E35] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-black shadow-xs transition-colors motion-reduce:transition-none whitespace-nowrap cursor-pointer"
               >
                 {current.actionText} →
               </button>
@@ -1320,17 +1315,17 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       {/* ========================================================================= */}
       {/* 8 大探索空间故事书画卷快捷导航条 (进入与朗读语义分离，触控全部 >= 56px) */}
       {/* ========================================================================= */}
-      <div className="mt-4 pt-3 border-t-2 border-stone-200/80">
+      <div className="mt-4 pt-3 border-t-2 border-[var(--qy-pebble-border)]/65">
         <div className="flex items-center justify-between mb-2 px-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm sm:text-base font-black text-stone-900">
+            <span className="text-sm sm:text-base font-black text-[var(--qy-ink)]">
               童话小岛八大探索空间直接进入
             </span>
-            <span className="text-xs bg-stone-100 text-stone-700 px-2 py-0.5 rounded-full font-bold">
+            <span className="text-xs bg-[#F6F3EC] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] px-2 py-0.5 rounded-full font-bold">
               触控目标 ≥ 56px
             </span>
           </div>
-          <span className="text-xs text-stone-500 font-medium hidden sm:inline">
+          <span className="text-xs text-[var(--qy-ink-muted)] font-medium hidden sm:inline">
             左侧直接进入地点，右侧独立听取语音介绍
           </span>
         </div>
@@ -1350,51 +1345,58 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
                 key={lm.id}
                 onMouseEnter={() => setActiveLandmark(lm.id)}
                 onMouseLeave={() => setActiveLandmark(null)}
-                className={`group flex items-stretch justify-between gap-2 p-2.5 rounded-2xl bg-linear-to-b ${lm.colorScheme.bg} border-2 ${lm.colorScheme.border} hover:border-amber-400 shadow-xs hover:shadow-md transition-all`}
+                className={`group flex items-stretch justify-between gap-2 p-2.5 rounded-2xl bg-linear-to-b ${lm.colorScheme.bg} border-2 ${lm.colorScheme.border} hover:border-[var(--qy-ochre-border)] shadow-xs hover:shadow-md transition-all motion-reduce:transition-none`}
               >
                 <button
                   type="button"
                   onClick={() => handleLandmarkClick(lm)}
                   onFocus={() => setActiveLandmark(lm.id)}
                   onBlur={() => setActiveLandmark(null)}
-                  className="flex-1 flex items-center justify-between gap-2 text-left min-h-[56px] min-w-0 px-1.5 py-1 rounded-xl cursor-pointer focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none"
+                  className="flex-1 flex items-center justify-between gap-2 text-left min-w-[56px] min-h-[56px] px-1.5 py-1 rounded-xl cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   aria-label={lm.ariaLabel}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className="w-11 h-11 rounded-xl bg-white/90 text-stone-900 flex items-center justify-center font-black text-base shadow-2xs border border-stone-200 shrink-0"
+                      className="w-11 h-11 rounded-xl bg-[#FAF7F0]/95 text-[var(--qy-ink)] flex items-center justify-center font-black text-base shadow-2xs border border-[var(--qy-pebble-border)] shrink-0"
                       aria-hidden="true"
                     >
-                      {lm.id === 'calm' && '🌿'}
-                      {lm.id === 'breaker' && '🔨'}
-                      {lm.id === 'detective' && '🔍'}
-                      {lm.id === 'bridge' && '🌉'}
-                      {lm.id === 'story' && '📖'}
-                      {lm.id === 'courage' && '🛡️'}
-                      {lm.id === 'starlight' && '⭐'}
-                      {lm.id === 'weather' && '⛅'}
+                      {lm.id === 'calm'
+                        ? '🌿'
+                        : lm.id === 'breaker'
+                        ? '🔨'
+                        : lm.id === 'detective'
+                        ? '🔍'
+                        : lm.id === 'bridge'
+                        ? '🌉'
+                        : lm.id === 'story'
+                        ? '📖'
+                        : lm.id === 'courage'
+                        ? '🛡️'
+                        : lm.id === 'starlight'
+                        ? '⭐'
+                        : '⛅'}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-base font-black text-stone-900 group-hover:text-amber-900 transition-colors whitespace-nowrap">
+                        <span className="text-base font-black text-[var(--qy-ink)] group-hover:text-[var(--qy-ochre-ink)] transition-colors motion-reduce:transition-none whitespace-nowrap">
                           {lm.title}
                         </span>
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${lm.colorScheme.badgeBg} ${lm.colorScheme.badgeText}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${lm.colorScheme.badgeBg} ${lm.colorScheme.badgeBorder} ${lm.colorScheme.badgeText}`}>
                           {dynamicBadge}
                         </span>
-                        {isVisited && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                        {isVisited ? (
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)]">
                             已探索
                           </span>
-                        )}
+                        ) : null}
                       </div>
-                      <p className="text-xs text-stone-600 font-medium truncate mt-0.5">
+                      <p className="text-xs text-[var(--qy-ink-muted)] font-medium truncate mt-0.5">
                         {lm.subTitle}
                       </p>
                     </div>
                   </div>
                   <span
-                    className="w-9 h-9 rounded-xl bg-stone-900 text-white flex items-center justify-center text-sm font-black shadow-xs group-hover:bg-amber-600 shrink-0 transition-colors"
+                    className="w-9 h-9 rounded-xl bg-[#2A2622] text-[#FAF7F0] flex items-center justify-center text-sm font-black shadow-xs group-hover:bg-[#5A3F1B] shrink-0 transition-colors motion-reduce:transition-none"
                     aria-hidden="true"
                   >
                     →
@@ -1404,11 +1406,11 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
                 <button
                   type="button"
                   onClick={(e) => handleReadLandmark(e, lm.speechText)}
-                  className="w-14 h-14 min-w-[56px] min-h-[56px] self-center rounded-xl bg-white/95 hover:bg-white text-stone-800 flex items-center justify-center transition-colors cursor-pointer border border-stone-200 shadow-2xs shrink-0 focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none"
+                  className="w-14 h-14 min-w-[56px] min-h-[56px] self-center rounded-xl bg-[#FAF7F0]/95 hover:bg-[#FFFCF7] text-[var(--qy-ink)] flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer border border-[var(--qy-pebble-border)] shadow-2xs shrink-0 focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   aria-label={`朗读${lm.title}介绍`}
                   title={`朗读${lm.title}介绍`}
                 >
-                  <Volume2 className="w-5 h-5 text-amber-700" />
+                  <Volume2 className="w-5 h-5 text-[var(--qy-ochre-ink)]" />
                 </button>
               </div>
             );

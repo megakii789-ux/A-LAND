@@ -1,6 +1,12 @@
 import { CampTransferGoalId } from '../cognitive/productExperienceMetrics';
 
-export type InteractiveStoryLeafId = 'cup-size' | 'toy-share';
+export type InteractiveStoryLeafId =
+  | 'cup-size'
+  | 'toy-share'
+  | 'rain-weather'
+  | 'rain-play'
+  | 'not-my-fault'
+  | 'two-homes-rules';
 
 export type CupTablePosition = 'CENTER_TABLE' | 'NEXT_TO_BLOCK' | 'NEXT_TO_BUCKET';
 
@@ -34,7 +40,19 @@ export interface StorySceneActionChoice {
     | 'ASK_NEED'
     | 'COOPERATE_ROLES'
     | 'HOURGLASS_TURNS'
-    | 'GRAB_FIRST';
+    | 'GRAB_FIRST'
+    | 'RAIN_BOTH_PERSPECTIVES'
+    | 'RAIN_INDOOR_PICNIC_INVITE'
+    | 'RAIN_ONLY_BLAME_SKY'
+    | 'RAIN_TENT_LANTERN_COZY'
+    | 'RAIN_WINDOW_CHIME_LISTEN'
+    | 'RAIN_SULK_ALL_RUINED'
+    | 'FAULT_SEPARATE_CIRCLES'
+    | 'FAULT_ASK_TRUSTED_ADULT'
+    | 'FAULT_SELF_BLAME_HEAVY'
+    | 'RULES_ROUTINE_DIAL_CARD'
+    | 'RULES_COZY_SHARED_BEDTIME'
+    | 'RULES_JUDGE_ONE_WRONG';
   consequenceSummary: string;
   characterResponses: {
     speaker: string;
@@ -94,7 +112,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
         yPercent: 58,
         inspectObservation: '蓝水杯杯身上画着两格水位线，不管移到左边还是右边，它自己的大小一点儿也没变。',
         inspectCharacterLine: '果果轻声问：“杯子自己没有变魔术，为什么跳跳和噗噗说的不一样呢？”',
-        speakerName: '小狐狸果果',
+        speakerName: '小松鼠果果',
         isKeyObservation: false,
       },
       {
@@ -116,7 +134,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
         yPercent: 82,
         inspectObservation: '小树枝上有三道刻痕：记录着不同物品的高度刻度。',
         inspectCharacterLine: '果果点点头：“试着把蓝水杯分别移到小积木和大水桶旁边比一比吧！”',
-        speakerName: '小狐狸果果',
+        speakerName: '小松鼠果果',
         isKeyObservation: false,
       },
     ],
@@ -244,7 +262,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
         yPercent: 66,
         inspectObservation: '沙漏流完一次正好可以让小火车绕轨道跑两圈，适合用来约定轮流时间。',
         inspectCharacterLine: '果果提醒道：“用沙漏看得见时间，等待的人心里就不慌啦。”',
-        speakerName: '小狐狸果果',
+        speakerName: '小松鼠果果',
         isKeyObservation: false,
       },
       {
@@ -341,6 +359,577 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
           '看看地上的积木车站、小绿旗和松果沙漏，试着换一种能让两个人一起开心的办法吧！',
         islandLinkNote: '随时可以回到地板场景重新观察，试试合作或轮流的新方法。',
         requiredHotspotIds: ['obj_red_train', 'obj_station_blocks', 'obj_whistle_flag'],
+      },
+    ],
+  },
+  'rain-weather': {
+    id: 'rain-weather',
+    title: '下雨了，对谁好、对谁不好？',
+    subtitle: '点点荷叶池塘和草地风筝，看看同一场雨的两张脸',
+    sceneSettingPrompt:
+      '哗啦啦下雨啦！点点池塘边的小青蛙呱呱和草地上的小兔提莫，看看同一场雨对谁好、对谁不好吧！',
+    characters: [
+      { id: 'guagua_frog', name: '小青蛙呱呱', roleNote: '在荷叶水洼里开心接雨水唱歌' },
+      { id: 'timo_rabbit', name: '小兔提莫', roleNote: '抱着收起的纸风筝站在木屋檐下叹气' },
+    ],
+    hotspots: [
+      {
+        id: 'obj_frog_pond',
+        label: '荷叶小池塘',
+        shortHint: '小青蛙呱呱的水洼',
+        xPercent: 24,
+        yPercent: 62,
+        inspectObservation:
+          '雨水滴进荷叶小池塘激起一圈圈清亮水纹，干渴的池塘一下子涨满了凉丝丝的雨水。',
+        inspectCharacterLine: '呱呱拍着肚皮欢呼：“呱呱！终于下雨啦，荷叶滑梯湿漉漉的真舒服！”',
+        speakerName: '小青蛙呱呱',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_rabbit_kite',
+        label: '收起的纸风筝',
+        shortHint: '小兔提莫手里的风筝',
+        xPercent: 76,
+        yPercent: 58,
+        inspectObservation:
+          '彩色纸风筝怕被雨水淋破，只好收拢在木廊下，草地也湿漉漉的没法奔跑。',
+        inspectCharacterLine: '提莫耷拉着长耳朵：“呜，我准备了一早上的草地放风筝计划泡汤啦……”',
+        speakerName: '小兔提莫',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_thirsty_sprouts',
+        label: '喝饱水的小麦苗',
+        shortHint: '田埂边绿油油的嫩苗',
+        xPercent: 48,
+        yPercent: 74,
+        inspectObservation: '原本蔫蔫的小麦苗和小野花喝足了雨水，叶片重新挺得直直的。',
+        inspectCharacterLine: '果果蹲下来看：“原来雨水不是故意跟谁作对，麦苗和池塘正等着喝水呢！”',
+        speakerName: '小松鼠果果',
+        isKeyObservation: false,
+      },
+      {
+        id: 'obj_wooden_porch',
+        label: '干爽的木屋廊檐',
+        shortHint: '能遮雨听蛙鸣的木廊',
+        xPercent: 62,
+        yPercent: 40,
+        inspectObservation: '宽宽的木屋廊檐挡住了雨点，铺上软垫子既淋不到雨，又能看荷塘水花。',
+        inspectCharacterLine: '贝贝指着廊檐说：“不能去草地跑，也可以在干爽木廊下听雨吃点心呀！”',
+        speakerName: '小海獭贝贝',
+        isKeyObservation: false,
+      },
+    ],
+    actions: [
+      {
+        id: 'act_rain_see_both_sides',
+        label: '两边都看看：明白呱呱和麦苗喜欢雨水，也安慰失落的提莫',
+        shortTag: '看见雨天两面感受',
+        childActionLine:
+          '同一场雨让呱呱和麦苗很开心，也让想放风筝的提莫很失落，两边的感受都很真实！',
+        sceneVisualEffect: 'RAIN_BOTH_PERSPECTIVES',
+        consequenceSummary:
+          '池塘边亮起清脆蛙鸣音符，提莫被温柔安慰后慢慢舒展耳朵，发现雨天不是老天爷故意针对自己。',
+        characterResponses: [
+          {
+            speaker: '小青蛙呱呱',
+            mood: 'HAPPY',
+            line: '呱呱！谢谢你看到池塘和麦苗需要雨水，我给你唱首雨滴歌吧！',
+          },
+          {
+            speaker: '小兔提莫',
+            mood: 'THOUGHTFUL',
+            line: '原来雨不是故意讨厌我呀！难过一会儿也没关系，等晴天再放风筝就好啦。',
+          },
+        ],
+        cognitiveTakeaway:
+          '同一场雨对池塘是好事、对放风筝不太方便。看见同一件事的不同面，心里就不容易钻牛角尖。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林荷叶池亮起了晶莹雨露，小岛伙伴记住了你会从两边看同一场雨。',
+        requiredHotspotIds: ['obj_frog_pond', 'obj_rabbit_kite'],
+      },
+      {
+        id: 'act_rain_porch_picnic',
+        label: '先陪提莫收好纸风筝，再约呱呱在木屋廊檐下办听雨小野餐',
+        shortTag: '接纳失落换廊下玩法',
+        childActionLine:
+          '提莫先抱抱风筝难过一下没关系，我们把野餐垫铺在干爽木廊下，一边听呱呱唱歌一边吃草莓饼干吧！',
+        sceneVisualEffect: 'RAIN_INDOOR_PICNIC_INVITE',
+        consequenceSummary:
+          '木屋廊檐下铺开了暖暖的格子垫，纸风筝安稳靠在木柱旁，提莫和池塘边的呱呱隔着雨帘开心招手！',
+        characterResponses: [
+          {
+            speaker: '小兔提莫',
+            mood: 'HAPPY',
+            line: '风筝收好不会湿，还能在木廊下听雨声吃点心，这样也很暖和耶！',
+          },
+          {
+            speaker: '小青蛙呱呱',
+            mood: 'HAPPY',
+            line: '我在池塘边给你们伴奏，雨天野餐真热闹！',
+          },
+        ],
+        cognitiveTakeaway:
+          '计划赶不上天气变化时，允许自己先失落一会儿，再看看身边有什么新玩法，一样能度过舒服时光。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林木廊挂起了暖光小风铃，伙伴们喜欢你温柔又灵活的好主意。',
+        requiredHotspotIds: ['obj_frog_pond', 'obj_rabbit_kite'],
+      },
+      {
+        id: 'act_rain_blame_sky_only',
+        label: '只盯着淋湿的风筝跺脚生气，认定老天爷是故意捣乱',
+        shortTag: '只看一边怪天气',
+        childActionLine: '讨厌的雨肯定是故意跟提莫作对！谁也不许喜欢下雨天！',
+        sceneVisualEffect: 'RAIN_ONLY_BLAME_SKY',
+        consequenceSummary:
+          '乌云阴影遮住了半边画面，提莫越想越委屈，池塘边的小青蛙呱呱也愣在荷叶上不敢出声。',
+        characterResponses: [
+          {
+            speaker: '小兔提莫',
+            mood: 'UPSET',
+            line: '一直盯着去不了的草地生气，肚子紧邦邦的更难受了……',
+          },
+          {
+            speaker: '小青蛙呱呱',
+            mood: 'SURPRISED',
+            line: '咦，可是不下雨的话，小池塘和麦苗都会干渴呀……要不要也看看我们这边？',
+          },
+        ],
+        cognitiveTakeaway:
+          '如果只盯着受阻的一面怪天气故意作对，会让自己更难受。去点点荷叶池塘和麦苗，换个角度看看吧！',
+        encouragesRevision: true,
+        revisionPrompt: '点点左边的荷叶小池塘和木屋廊檐，试试同时照顾两边感受的做法吧！',
+        islandLinkNote: '你可以随时回到雨中草地继续观察，换个办法看看提莫和呱呱的变化。',
+        requiredHotspotIds: ['obj_frog_pond', 'obj_rabbit_kite'],
+      },
+    ],
+  },
+  'rain-play': {
+    id: 'rain-play',
+    title: '下雨天出不了门，是好事还是坏事？',
+    subtitle: '点点窗边雨滴风铃和屋里暖光小帐篷，换个角度安排今天',
+    sceneSettingPrompt:
+      '下雨天出不了门踢球，点点窗玻璃上的雨滴和屋里的暖光小帐篷，试试今天怎么安排吧！',
+    characters: [
+      { id: 'beibei_otter', name: '小海獭贝贝', roleNote: '原本想去草地踢球，正趴在木窗台看雨' },
+      { id: 'tiantian_raccoon', name: '小浣熊天天', roleNote: '抱来软毛毯和小夜灯准备搭室内帐篷' },
+    ],
+    hotspots: [
+      {
+        id: 'obj_window_raindrops',
+        label: '窗玻璃雨滴',
+        shortHint: '叮咚滑落的小水珠',
+        xPercent: 25,
+        yPercent: 42,
+        inspectObservation:
+          '一颗颗晶莹雨滴顺着木窗玻璃滑下来，像比赛跑步一样汇成细细的水线，敲出轻柔的滴答声。',
+        inspectCharacterLine: '贝贝贴近窗边听：“嘘——原来安静听雨滴敲窗户，声音像小木琴一样好听！”',
+        speakerName: '小海獭贝贝',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_cozy_indoor_tent',
+        label: '暖光毛毯小帐篷',
+        shortHint: '地毯上的秘密小窝',
+        xPercent: 74,
+        yPercent: 60,
+        inspectObservation:
+          '两张木椅披上亚麻软毛毯，挂上一盏暖黄小串灯，客厅里就多了一座晴天不常搭的秘密小帐篷！',
+        inspectCharacterLine: '天天钻进帐篷招手：“外面下雨出不去，屋里却能搭暖烘烘的绘本城堡哟！”',
+        speakerName: '小浣熊天天',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_waiting_soccer_ball',
+        label: '玄关的小皮球',
+        shortHint: '今天暂休的小足球',
+        xPercent: 36,
+        yPercent: 76,
+        inspectObservation: '小皮球安安静静躺在竹篮里休息，等草地晒干了随时可以再带它出门奔跑。',
+        inspectCharacterLine: '贝贝摸摸小皮球：“今天去不了球场确实有点可惜，我们可以先承认这份失落。”',
+        speakerName: '小海獭贝贝',
+        isKeyObservation: false,
+      },
+      {
+        id: 'obj_rain_chime_storybook',
+        label: '窗台风铃与绘本',
+        shortHint: '听雨读画册的角落',
+        xPercent: 58,
+        yPercent: 46,
+        inspectObservation: '窗沿挂着贝壳小风铃，微风带进湿润泥土香，翻开立体画册刚好能演手影戏。',
+        inspectCharacterLine: '果果笑着说：“雨天关上了一扇出门的门，也打开了一扇屋里慢下来玩的窗呢。”',
+        speakerName: '小松鼠果果',
+        isKeyObservation: false,
+      },
+    ],
+    actions: [
+      {
+        id: 'act_rainplay_light_tent',
+        label: '允许自己为踢不成球叹口气，再一起点亮毛毯小帐篷读绘本',
+        shortTag: '接纳可惜并搭暖光帐篷',
+        childActionLine:
+          '今天不能去踢球确实有点可惜，不过我们把客厅毛毯小帐篷的暖灯点亮，在里面伴着雨声看绘本吧！',
+        sceneVisualEffect: 'RAIN_TENT_LANTERN_COZY',
+        consequenceSummary:
+          '毛毯小帐篷里的星光串灯暖洋洋亮起，窗外雨声变成温柔背景音，贝贝和天天靠在软垫上看画册笑了起来。',
+        characterResponses: [
+          {
+            speaker: '小海獭贝贝',
+            mood: 'HAPPY',
+            line: '先叹一口气不憋在心里，再钻进暖灯小帐篷，雨天也变得好温馨呀！',
+          },
+          {
+            speaker: '小浣熊天天',
+            mood: 'HAPPY',
+            line: '帐篷小灯亮起来啦！晴天忙着在外面跑，只有雨天才能享受这种秘密小窝呢！',
+          },
+        ],
+        cognitiveTakeaway:
+          '下雨出不了门既不是绝对坏事也不用强装高兴：先接纳失望，再动手创造室内的温暖玩法。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林树洞亮起了帐篷暖黄灯，小岛伙伴记住了你把雨天变成温馨小窝的好办法。',
+        requiredHotspotIds: ['obj_window_raindrops', 'obj_cozy_indoor_tent'],
+      },
+      {
+        id: 'act_rainplay_listen_window_chime',
+        label: '先趴在窗台数雨滴听风铃，让急躁心情慢慢静下来再选室内游戏',
+        shortTag: '窗边听雨滴风铃放松',
+        childActionLine: '我们先去窗边听听雨滴和风铃叮咚响，等心情松快了再一起玩室内跳格子！',
+        sceneVisualEffect: 'RAIN_WINDOW_CHIME_LISTEN',
+        consequenceSummary:
+          '窗台风铃伴着雨滴轻轻摇晃，房间里浮起柔和音符，原本想往外冲的急躁感慢慢安静下来了。',
+        characterResponses: [
+          {
+            speaker: '小海獭贝贝',
+            mood: 'THOUGHTFUL',
+            line: '听着叮咚雨声做了三次深呼吸，腿上急吼吼的感觉真的变轻松啦。',
+          },
+          {
+            speaker: '小浣熊天天',
+            mood: 'HAPPY',
+            line: '等雨声听够了，我们随时可以钻进旁边的毛毯帐篷接着玩！',
+          },
+        ],
+        cognitiveTakeaway: '当计划被打乱心里烦躁时，先用耳朵和眼睛感受当下的声音，身体就会慢慢放松。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林窗沿响起清脆雨滴风铃，伙伴们喜欢你安静观察再行动的节奏。',
+        requiredHotspotIds: ['obj_window_raindrops', 'obj_cozy_indoor_tent'],
+      },
+      {
+        id: 'act_rainplay_sulk_all_ruined',
+        label: '推开毛毯闷头生大气，一口咬定“下雨把今天全毁光了”',
+        shortTag: '闷头生气觉得全毁了',
+        childActionLine: '不能出去踢球就什么都不好玩！今天彻彻底底全毁啦！',
+        sceneVisualEffect: 'RAIN_SULK_ALL_RUINED',
+        consequenceSummary:
+          '帐篷暖灯还暗着，靠枕散在地板上，整个下午都在闷闷不乐中悄悄溜走。',
+        characterResponses: [
+          {
+            speaker: '小海獭贝贝',
+            mood: 'UPSET',
+            line: '一直说“全毁了”，连屋里本来很好玩的小帐篷都没心思看一眼了……',
+          },
+          {
+            speaker: '小浣熊天天',
+            mood: 'THOUGHTFUL',
+            line: '不能踢球确实可惜，但我们还有窗边风铃和暖光帐篷呀，要不要点亮试试？',
+          },
+        ],
+        cognitiveTakeaway:
+          '把一件小遗憾说成“今天全毁了”，会挡住眼前其他温暖的可能。去点点窗边雨滴和暖光小帐篷试试吧！',
+        encouragesRevision: true,
+        revisionPrompt: '点点窗玻璃雨滴和暖光毛毯小帐篷，换一种既接纳失望又能舒服玩耍的安排吧！',
+        islandLinkNote: '随时可以回到木窗小屋点亮帐篷暖灯，试试不一样的雨天安排。',
+        requiredHotspotIds: ['obj_window_raindrops', 'obj_cozy_indoor_tent'],
+      },
+    ],
+  },
+  'not-my-fault': {
+    id: 'not-my-fault',
+    title: '小熊的心事：不是我的错',
+    subtitle: '点点果酱吐司和大人的日程本，把大人的决定放回大人圈',
+    sceneSettingPrompt:
+      '小熊波波在担心是不是自己打翻果酱才让大人分开住。点点桌面和两道圈子，帮波波看清真相吧！',
+    characters: [
+      { id: 'bobo_bear', name: '小熊波波', roleNote: '抱着软抱枕，悄悄担心打翻果酱惹了祸' },
+      { id: 'qiqi_deer', name: '小梅花鹿奇奇', roleNote: '温柔陪波波分清小孩日常圈与大人决定圈' },
+    ],
+    hotspots: [
+      {
+        id: 'obj_jam_toast_child_circle',
+        label: '果酱吐司与小孩圈',
+        shortHint: '日常擦干净就好的小事',
+        xPercent: 26,
+        yPercent: 62,
+        inspectObservation:
+          '早餐木盘边有一点草莓果酱印子，用湿抹布擦一擦就干净了——这只是小朋友日常吃饭时很普通的小插曲。',
+        inspectCharacterLine:
+          '波波低头小声说：“上周我不小心碰翻了果酱瓶……我一直在想是不是因为我不够乖。”',
+        speakerName: '小熊波波',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_adult_housing_circle',
+        label: '大人住处决定圈',
+        shortHint: '由大人自己负责的安排',
+        xPercent: 74,
+        yPercent: 48,
+        inspectObservation:
+          '大人的居住安排写在大人自己的笔记本里，那是爸爸妈妈作为成年人经过商量做的决定，属于大人圈。',
+        inspectCharacterLine:
+          '奇奇温和而坚定地说：“大人住不住同一间房子，100%是大人的事情，跟果酱和小熊乖不乖一点关系都没有！”',
+        speakerName: '小梅花鹿奇奇',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_bobo_worry_bubble',
+        label: '脑海里的猜测泡泡',
+        shortHint: '“都怪我”只是猜测不是事实',
+        xPercent: 46,
+        yPercent: 34,
+        inspectObservation:
+          '灰蒙蒙的“是不是都怪我”泡泡漂在半空，它只是波波难过时脑海里冒出来的猜测，并不是真实发生的原因。',
+        inspectCharacterLine: '果果轻轻点破灰泡泡：“难过时脑子容易乱猜，把猜测和真实事实分开就不压心口啦。”',
+        speakerName: '小松鼠果果',
+        isKeyObservation: false,
+      },
+      {
+        id: 'obj_warm_plush_hug',
+        label: '安心软抱枕与画纸',
+        shortHint: '可以抱抱或画给大人看',
+        xPercent: 56,
+        yPercent: 78,
+        inspectObservation:
+          '柔软的绒布抱枕和彩色画纸放在垫子上，不想马上开口说话时，也可以先抱着休息或画下来。',
+        inspectCharacterLine: '贝贝柔声说：“你可以直接去问信任的大人，也可以先抱抱玩偶按自己的节奏来。”',
+        speakerName: '小海獭贝贝',
+        isKeyObservation: false,
+      },
+    ],
+    actions: [
+      {
+        id: 'act_fault_separate_circles',
+        label: '分清两道圈子：擦干果酱放回小孩日常圈，把大人分开住的决定放回大人圈',
+        shortTag: '归位大人圈·卸下自责',
+        childActionLine:
+          '洒果酱擦干净就好，大人分开住100%是大人的决定，100%不是小熊波波的错！',
+        sceneVisualEffect: 'FAULT_SEPARATE_CIRCLES',
+        consequenceSummary:
+          '灰蒙蒙的自责猜测泡泡轻轻散开，两道清晰柔和的光圈各归各位，波波紧皱的眉头终于松开了！',
+        characterResponses: [
+          {
+            speaker: '小熊波波',
+            mood: 'HAPPY',
+            line: '呼……把不该我背的大石头放回大人圈里，胸口一下子轻松好多！',
+          },
+          {
+            speaker: '小梅花鹿奇奇',
+            mood: 'HAPPY',
+            line: '记住啦：你的任务是安心长大和玩耍，大人的决定永远由大人自己负责，100%不是你的错。',
+          },
+        ],
+        cognitiveTakeaway:
+          '小朋友不小心洒果酱和大人决定分开住之间没有任何因果关系。大人的关系由大人负责，100%不是孩子的错。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林亮起了温暖守护星光，小熊波波记住了“大人的事在大人圈，100%不是我的错”。',
+        requiredHotspotIds: ['obj_jam_toast_child_circle', 'obj_adult_housing_circle'],
+      },
+      {
+        id: 'act_fault_ask_trusted_adult',
+        label: '带着安心抱枕或小画纸，去向身边信任的大人说出心里的担心',
+        shortTag: '找信任大人说出疑问',
+        childActionLine:
+          '波波不用一个人闷在被窝里猜，可以把担心告诉身边的爸爸或妈妈，或者画张小画递给大人看。',
+        sceneVisualEffect: 'FAULT_ASK_TRUSTED_ADULT',
+        consequenceSummary:
+          '波波抱着软抱枕把心事画在纸上递给大人，听到大人温柔清楚地确认：“这件事100%不是你的错，我们依然爱你。”',
+        characterResponses: [
+          {
+            speaker: '小熊波波',
+            mood: 'HAPPY',
+            line: '把心里的疑问问出来，听到大人亲口告诉我不是我的错，心里暖暖的！',
+          },
+          {
+            speaker: '小海獭贝贝',
+            mood: 'THOUGHTFUL',
+            line: '不管想开口问还是想画画、想安静抱抱玩偶，你的节奏都被尊重。',
+          },
+        ],
+        cognitiveTakeaway:
+          '心里有沉甸甸的猜测时，不用自己偷偷扛着，可以随时按舒服的方式告诉身边信任的大人。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林信箱飘出了温暖羽毛，小岛伙伴陪你一起卸下不属于小孩的包袱。',
+        requiredHotspotIds: ['obj_jam_toast_child_circle', 'obj_adult_housing_circle'],
+      },
+      {
+        id: 'act_fault_carry_self_blame',
+        label: '把大人分开住的事揽进小孩圈，继续悄悄怪自己打翻了果酱',
+        shortTag: '把大人决定揽到自己身上',
+        childActionLine: '肯定是因为我那次打翻果酱不听话，大人才不住在一起的……',
+        sceneVisualEffect: 'FAULT_SELF_BLAME_HEAVY',
+        consequenceSummary:
+          '灰蒙蒙的猜测泡泡压在波波肩膀上，把本该属于大人圈的大事错塞进了小小的日常圈里，波波难过地低下了头。',
+        characterResponses: [
+          {
+            speaker: '小熊波波',
+            mood: 'UPSET',
+            line: '背着这么重的大石头，我连画画和吃点心都不敢开心了……',
+          },
+          {
+            speaker: '小梅花鹿奇奇',
+            mood: 'THOUGHTFUL',
+            line: '快停下！洒果酱只是擦擦桌子的日常小事，大人的居住决定100%属于大人圈，去点点两道圈子重新看看吧！',
+          },
+        ],
+        cognitiveTakeaway:
+          '“都怪我”只是难过时脑海里的错误猜测，绝不是事实！大人的决定100%不是小孩的错，快把重担放回大人圈吧。',
+        encouragesRevision: true,
+        revisionPrompt: '点点果酱吐司与大人住处决定圈，试着把大人的事放回大人圈，帮波波卸下重担吧！',
+        islandLinkNote: '随时可以在场景里把大人决定放回大人圈，记住这件事100%不是你的错。',
+        requiredHotspotIds: ['obj_jam_toast_child_circle', 'obj_adult_housing_circle'],
+      },
+    ],
+  },
+  'two-homes-rules': {
+    id: 'two-homes-rules',
+    title: '两个地方的规则不一样',
+    subtitle: '拨动双屋檐作息小拨盘，不同生活习惯不需要小孩判对错',
+    sceneSettingPrompt:
+      '两座小房子的作息习惯不一样。拨动屋顶作息盘点点看，不用评判谁对谁错，看看怎么记下来更安心！',
+    characters: [
+      { id: 'timo_rabbit', name: '小兔米米', roleNote: '在两座温暖小屋生活，想轻松记住各自作息' },
+      { id: 'tiantian_raccoon', name: '小浣熊天天', roleNote: '帮米米转动双屋檐作息提醒小拨盘' },
+    ],
+    hotspots: [
+      {
+        id: 'obj_house_a_tidy_story',
+        label: '绿屋顶：收玩具读绘本',
+        shortHint: '8点半收进木箱听故事',
+        xPercent: 24,
+        yPercent: 54,
+        inspectObservation:
+          '绿屋顶小屋里，睡前会把玩具收进藤编箱让地板清爽，8点半靠在床头读一本图画书。',
+        inspectCharacterLine: '米米点点头：“在这边收好玩具再听故事，第二天早上找东西很清楚！”',
+        speakerName: '小兔米米',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_house_b_blocks_milk',
+        label: '暖橙屋顶：留积木喝温奶',
+        shortHint: '保留作品9点喝牛奶睡',
+        xPercent: 76,
+        yPercent: 54,
+        inspectObservation:
+          '暖橙屋顶小屋里，没拼完的积木城堡可以留在角落明天接着搭，9点喝一杯温牛奶安稳入睡。',
+        inspectCharacterLine: '米米弯起眼睛：“在这边积木作品能留到明天继续拼，喝完温奶睡得香香的！”',
+        speakerName: '小兔米米',
+        isKeyObservation: true,
+      },
+      {
+        id: 'obj_pocket_routine_dial',
+        label: '双屋檐作息小拨盘',
+        shortHint: '换环境时拨一拨就不慌',
+        xPercent: 50,
+        yPercent: 32,
+        inspectObservation:
+          '圆木小拨盘左边画着绘本与收纳箱，右边画着积木塔与温奶杯，拨到哪边就能一眼看清今天的日常节奏。',
+        inspectCharacterLine: '天天笑着说：“就像图书馆和操场有不同习惯，看一眼小拨盘就不用死记硬背啦！”',
+        speakerName: '小浣熊天天',
+        isKeyObservation: false,
+      },
+      {
+        id: 'obj_shared_safety_fence',
+        label: '两边一样的安全护栏',
+        shortHint: '身体安全与爱护完全一致',
+        xPercent: 50,
+        yPercent: 78,
+        inspectObservation:
+          '连接两座小屋的木护栏结结实实：刷牙洗脸、保护身体安全、不许打人害人的底线，在两边一模一样！',
+        inspectCharacterLine: '果果提醒道：“日常作息可以不同，但保护你安全长大的底线在哪里都一样稳固。”',
+        speakerName: '小松鼠果果',
+        isKeyObservation: false,
+      },
+    ],
+    actions: [
+      {
+        id: 'act_rules_use_routine_dial',
+        label: '拨动双屋檐作息小拨盘记住当前住处的习惯，不去评判哪边对哪边错',
+        shortTag: '用作息拨盘安心切换',
+        childActionLine:
+          '两边的日常习惯都是照顾我的不同方式，不用我来判对错，拨一下作息小卡片就知道今天怎么做啦！',
+        sceneVisualEffect: 'RULES_ROUTINE_DIAL_CARD',
+        consequenceSummary:
+          '双屋檐小拨盘稳稳亮起柔和暖光，两座小木屋都升起温暖炊烟，米米再也不会刚换环境就手忙脚乱了。',
+        characterResponses: [
+          {
+            speaker: '小兔米米',
+            mood: 'HAPPY',
+            line: '原来两边都没错，只是生活节奏不一样！看一眼小拨盘，我马上就安心啦。',
+          },
+          {
+            speaker: '小浣熊天天',
+            mood: 'HAPPY',
+            line: '不用夹在中间当小裁判，按当前小屋的提示卡舒舒服服过每一天就好！',
+          },
+        ],
+        cognitiveTakeaway:
+          '不同住处可以有不同的日常整理和作息习惯；只要安全底线一致，孩子不需要替大人评判谁对谁错。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林双屋檐风向标温柔亮起，小岛伙伴记住了你从容适应不同习惯的好方法。',
+        requiredHotspotIds: ['obj_house_a_tidy_story', 'obj_house_b_blocks_milk'],
+      },
+      {
+        id: 'act_rules_keep_bedtime_plush',
+        label: '温和地和身边大人商量：不管在哪座小屋，睡前都抱一抱自己的小玩偶',
+        shortTag: '保留睡前安心小仪式',
+        childActionLine:
+          '我可以跟着每个家的作息走，同时温和告诉大人：睡前抱一下我的小兔玩偶会让我更安心！',
+        sceneVisualEffect: 'RULES_COZY_SHARED_BEDTIME',
+        consequenceSummary:
+          '两座小木屋的床头都亮起了熟悉的小夜灯，米米抱着心爱的小玩偶，在哪边都能踏实进入梦乡。',
+        characterResponses: [
+          {
+            speaker: '小兔米米',
+            mood: 'HAPPY',
+            line: '既尊重两边的习惯，又说出了我的小小睡前愿望，心里稳稳当当的！',
+          },
+          {
+            speaker: '小松鼠果果',
+            mood: 'THOUGHTFUL',
+            line: '有一件熟悉温暖的睡前小动作陪着你，换环境时身体也会很放松呢。',
+          },
+        ],
+        cognitiveTakeaway: '适应不同环境习惯的同时，也可以温和向大人表达能让自己更安心的小愿望。',
+        encouragesRevision: false,
+        islandLinkNote: '故事林亮起双屋暖心小夜灯，伙伴们夸你会温和表达自己的安心需要。',
+        requiredHotspotIds: ['obj_house_a_tidy_story', 'obj_house_b_blocks_milk'],
+      },
+      {
+        id: 'act_rules_judge_one_wrong',
+        label: '非要争出哪一边的生活规矩唯一正确、宣布另一边全错了',
+        shortTag: '硬判一边对一边错',
+        childActionLine: '8点半和9点肯定只能有一个是对的，另一边的大人一定定错了！',
+        sceneVisualEffect: 'RULES_JUDGE_ONE_WRONG',
+        consequenceSummary:
+          '作息小拨盘卡在中间左右摇晃，米米夹在两座小屋中间皱起眉头，不知道该往哪边站。',
+        characterResponses: [
+          {
+            speaker: '小兔米米',
+            mood: 'UPSET',
+            line: '一想到要由我来挑谁对谁错，我的小脑袋就乱糟糟的好有压力呀……',
+          },
+          {
+            speaker: '小浣熊天天',
+            mood: 'THOUGHTFUL',
+            line: '早睡听故事和留积木喝温奶都是爱护你的方式呀，快看看两座小屋，换个不评判对错的办法吧！',
+          },
+        ],
+        cognitiveTakeaway:
+          '日常习惯不是数学题，没有唯一标准答案。放下“谁对谁错”的裁判哨，看看两座小屋各自温暖的地方吧！',
+        encouragesRevision: true,
+        revisionPrompt: '点点绿屋顶和暖橙屋顶两座小屋，试试用作息小拨盘或安心睡前仪式来帮忙吧！',
+        islandLinkNote: '随时可以拨动双屋檐作息盘重新观察，体验不用当小裁判的轻松感。',
+        requiredHotspotIds: ['obj_house_a_tidy_story', 'obj_house_b_blocks_milk'],
       },
     ],
   },
@@ -445,7 +1034,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
       yPercent: 38,
       observationDetail:
         '光束照在窗帘上：黑影随着夜风一晃一晃，每次风停下来，那个“尖角”也跟着停在原地不动。',
-      speakerName: '小狐狸果果',
+      speakerName: '小松鼠果果',
       speakerLine: '咦？那个黑影好像只在刮风的时候才动，会是外面的什么东西被风吹动呢？',
     },
     {
@@ -460,7 +1049,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
       yPercent: 28,
       observationDetail:
         '光束穿过窗缝照出去：原来窗外有一根翘起的树枝，上面挂着两颗大松果，被风一吹就像长了尖角！',
-      speakerName: '小狐狸果果',
+      speakerName: '小松鼠果果',
       speakerLine: '照清楚啦！原来那根挂着松果的树枝，就是刚才窗帘上影子的真身呀！',
     },
     {
@@ -475,7 +1064,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
       yPercent: 72,
       observationDetail:
         '营地里只有这一把暖光手电筒，旁边还放着一只半透明的柔光小灯罩，套上它就能把光散开照亮整座帐篷。',
-      speakerName: '小熊贝贝',
+      speakerName: '小海獭贝贝',
       speakerLine: '手电筒只有一把，要是大家都抢，光束乱晃反而什么都照不清啦。',
     },
     {
@@ -512,7 +1101,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
           line: '呜呜，你把灯抢走了，帐篷里好黑，我更害怕了！',
         },
         {
-          speaker: '小狐狸果果',
+          speaker: '小松鼠果果',
           mood: 'UPSET',
           line: '还没看清窗外是什么就自己把灯藏起来，大家都没法安心啦。',
         },
@@ -539,7 +1128,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
           line: '哇！照亮之后看清楚了，原来是两颗大松果在跳舞，根本不是怪兽呀！',
         },
         {
-          speaker: '小狐狸果果',
+          speaker: '小松鼠果果',
           mood: 'CALM',
           line: '先照亮看清楚再下结论，一下子就不害怕啦！',
         },
@@ -566,7 +1155,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
           line: '好吧，我不追问你的秘密了，那我挨着你一起坐好。',
         },
         {
-          speaker: '小狐狸果果',
+          speaker: '小松鼠果果',
           mood: 'HAPPY',
           line: '既清楚说出了自己不想聊的事，又照顾了同伴的情绪，真棒！',
         },
@@ -588,7 +1177,7 @@ export const STORY_GROVE_CAMP_TRANSFER_CHALLENGE: StoryGroveTransferChallenge = 
         '手电筒套上柔光灯罩变成温暖的小夜灯，果果掀开窗帘角，三个人不用争抢也能同时看清周围！',
       characterReactions: [
         {
-          speaker: '小熊贝贝',
+          speaker: '小海獭贝贝',
           mood: 'HAPPY',
           line: '分工合作加上柔光灯罩，大家不用抢手电筒也能一起看清楚啦！',
         },
@@ -724,13 +1313,21 @@ export function resolveInteractiveLeafActionEffectiveOutcome(
                 line: `先把蓝水杯移到「${joinedLabels}」旁边亲眼看一看，我们才知道两边比起来怎么样呀！`,
               },
             ]
-          : [
-              {
-                speaker: '小兔朵朵',
-                mood: 'THOUGHTFUL',
-                line: `先看看「${joinedLabels}」，弄清楚大家各自想玩什么，我们再一起分工吧！`,
-              },
-            ],
+          : leafId === 'toy-share'
+            ? [
+                {
+                  speaker: '小兔朵朵',
+                  mood: 'THOUGHTFUL',
+                  line: `先看看「${joinedLabels}」，弄清楚大家各自想玩什么，我们再一起分工吧！`,
+                },
+              ]
+            : [
+                {
+                  speaker: '小松鼠果果',
+                  mood: 'THOUGHTFUL',
+                  line: `先点一点上方场景里的「${joinedLabels}」仔细看一看，发现线索后再来试试这个办法吧！`,
+                },
+              ],
       effectiveCompanionSummary: `准备尝试「${action.shortTag}」（尚未完成「${joinedLabels}」观察比对）`,
       effectiveCompanionReaction: `还没有亲自观察「${joinedLabels}」，先动手在场景里看一看吧！`,
     };
@@ -887,7 +1484,7 @@ export function resolveCampActionEffectiveOutcome(
       effectiveConsequenceNarrative: `你打算「${action.shortTag}」，不过还没有用手电筒照亮并观察「${joinedLabels}」，现在还看不清真实情况哦！`,
       effectiveCharacterReactions: [
         {
-          speaker: '小狐狸果果',
+          speaker: '小松鼠果果',
           mood: 'CALM',
           line: `我们先在上方画面拖动或转动手电筒光束，把「${joinedLabels}」照亮看清楚，再判断吧！`,
         },

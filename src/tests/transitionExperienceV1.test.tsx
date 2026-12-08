@@ -17,8 +17,7 @@ import {
   resetProductExperienceMetrics,
 } from '../domain/cognitive/productExperienceMetrics';
 import {
-  disableInternalPlaytestMode,
-  resetParentPinForTesting,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import {
   TRANSITION_FIXED_VOICE_LINES,
@@ -431,8 +430,7 @@ describe('A-LAND｜换家场景多维心理体验与认知逻辑重构 V1.0 (3 S
       configurable: true,
     });
 
-    disableInternalPlaytestMode();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetPersonalizationProfile();
     resetProductExperienceMetrics();
     sounds.setMasterMuted(false);

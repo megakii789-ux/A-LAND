@@ -48,69 +48,69 @@ export const ParentMedalsWall: React.FC<Props> = ({
   const getThemeStyles = (theme: ParentMedal['badgeTheme'], unlocked: boolean) => {
     if (!unlocked) {
       return {
-        cardBg: 'bg-stone-50 border-stone-200 opacity-75',
-        badgeBg: 'bg-stone-200 text-stone-500 border-stone-300',
-        badgeBorder: 'border-stone-300',
-        textColor: 'text-stone-500',
-        highlightText: 'text-stone-600',
+        cardBg: 'bg-[#F6F3EC] border-[#DFD6C5] opacity-80',
+        badgeBg: 'bg-[#EAE3D5] text-[#6C6359] border-[#DFD6C5]',
+        badgeBorder: 'border-[#DFD6C5]',
+        textColor: 'text-[#6C6359]',
+        highlightText: 'text-[#5B5248]',
         glow: ''
       };
     }
     switch (theme) {
       case 'sky':
         return {
-          cardBg: 'bg-linear-to-br from-sky-50 to-white border-sky-300 hover:border-sky-400',
-          badgeBg: 'bg-sky-100 text-sky-800 border-sky-300',
-          badgeBorder: 'border-sky-300',
-          textColor: 'text-sky-900',
-          highlightText: 'text-sky-700',
-          glow: 'shadow-sky-100'
+          cardBg: 'bg-[#FFFCF7] border-[var(--qy-twilight-border)] hover:border-[var(--qy-twilight-ink)]',
+          badgeBg: 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]',
+          badgeBorder: 'border-[var(--qy-twilight-border)]',
+          textColor: 'text-[var(--qy-twilight-ink)]',
+          highlightText: 'text-[var(--qy-twilight-ink)]',
+          glow: ''
         };
       case 'emerald':
         return {
-          cardBg: 'bg-linear-to-br from-emerald-50 to-white border-emerald-300 hover:border-emerald-400',
-          badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-          badgeBorder: 'border-emerald-300',
-          textColor: 'text-emerald-900',
-          highlightText: 'text-emerald-700',
-          glow: 'shadow-emerald-100'
+          cardBg: 'bg-[#FFFCF7] border-[var(--qy-moss-border)] hover:border-[var(--qy-moss-ink)]',
+          badgeBg: 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]',
+          badgeBorder: 'border-[var(--qy-moss-border)]',
+          textColor: 'text-[var(--qy-moss-ink)]',
+          highlightText: 'text-[var(--qy-moss-ink)]',
+          glow: ''
         };
       case 'amber':
         return {
-          cardBg: 'bg-linear-to-br from-amber-50 to-white border-amber-300 hover:border-amber-400',
-          badgeBg: 'bg-amber-100 text-amber-900 border-amber-300',
-          badgeBorder: 'border-amber-300',
-          textColor: 'text-amber-950',
-          highlightText: 'text-amber-700',
-          glow: 'shadow-amber-100'
+          cardBg: 'bg-[#FFFCF7] border-[var(--qy-ochre-border)] hover:border-[var(--qy-ochre-ink)]',
+          badgeBg: 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]',
+          badgeBorder: 'border-[var(--qy-ochre-border)]',
+          textColor: 'text-[var(--qy-ochre-ink)]',
+          highlightText: 'text-[var(--qy-ochre-ink)]',
+          glow: ''
         };
       case 'rose':
         return {
-          cardBg: 'bg-linear-to-br from-rose-50 to-white border-rose-300 hover:border-rose-400',
-          badgeBg: 'bg-rose-100 text-rose-900 border-rose-300',
-          badgeBorder: 'border-rose-300',
-          textColor: 'text-rose-950',
-          highlightText: 'text-rose-700',
-          glow: 'shadow-rose-100'
+          cardBg: 'bg-[#FFFCF7] border-[var(--qy-hibiscus-border)] hover:border-[var(--qy-hibiscus-ink)]',
+          badgeBg: 'bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]',
+          badgeBorder: 'border-[var(--qy-hibiscus-border)]',
+          textColor: 'text-[var(--qy-hibiscus-ink)]',
+          highlightText: 'text-[var(--qy-hibiscus-ink)]',
+          glow: ''
         };
       case 'indigo':
         return {
-          cardBg: 'bg-linear-to-br from-indigo-50 to-white border-indigo-300 hover:border-indigo-400',
-          badgeBg: 'bg-indigo-100 text-indigo-900 border-indigo-300',
-          badgeBorder: 'border-indigo-300',
-          textColor: 'text-indigo-950',
-          highlightText: 'text-indigo-700',
-          glow: 'shadow-indigo-100'
+          cardBg: 'bg-[#FFFCF7] border-[var(--qy-moonlit-border)] hover:border-[var(--qy-moonlit-ink)]',
+          badgeBg: 'bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border-[var(--qy-moonlit-border)]',
+          badgeBorder: 'border-[var(--qy-moonlit-border)]',
+          textColor: 'text-[var(--qy-moonlit-ink)]',
+          highlightText: 'text-[var(--qy-moonlit-ink)]',
+          glow: ''
         };
       case 'purple':
       default:
         return {
-          cardBg: 'bg-linear-to-br from-purple-50 to-white border-purple-300 hover:border-purple-400',
-          badgeBg: 'bg-purple-100 text-purple-900 border-purple-300',
-          badgeBorder: 'border-purple-300',
-          textColor: 'text-purple-950',
-          highlightText: 'text-purple-700',
-          glow: 'shadow-purple-100'
+          cardBg: 'bg-[#FFFCF7] border-[var(--qy-moonlit-border)] hover:border-[var(--qy-moonlit-ink)]',
+          badgeBg: 'bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border-[var(--qy-moonlit-border)]',
+          badgeBorder: 'border-[var(--qy-moonlit-border)]',
+          textColor: 'text-[var(--qy-moonlit-ink)]',
+          highlightText: 'text-[var(--qy-moonlit-ink)]',
+          glow: ''
         };
     }
   };
@@ -129,38 +129,38 @@ export const ParentMedalsWall: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {/* 顶部荣誉墙介绍横幅 */}
-      <div className="bg-linear-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-2 border-amber-300/80 p-5 sm:p-6 rounded-3xl shadow-xs">
+      <div className="bg-linear-to-r from-[var(--qy-ochre-bg)]/80 via-[#F6F3EC] to-[var(--qy-ochre-bg)]/60 border-2 border-[var(--qy-ochre-border)] p-5 sm:p-6 rounded-3xl shadow-xs">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-200/90 px-3 py-1 rounded-full">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] px-3 py-1 rounded-full">
                 🏅 养育勋章 · 成长印章墙
               </span>
-              <span className="text-xs text-stone-600 font-medium">
+              <span className="text-xs text-[#5B5248] font-medium">
                 见证父母从情绪反应走向科学脚手架
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-stone-900">
+            <h2 className="text-xl sm:text-2xl font-black text-[#2A2622]">
               每一次温和而坚定的引导，都是刻在孩子心里的安全锚
             </h2>
-            <p className="text-sm text-stone-700 font-medium leading-relaxed max-w-3xl">
+            <p className="text-sm text-[#4A433B] font-medium leading-relaxed max-w-3xl">
               这里不设打卡积分，不设家长排名。每一枚勋章代表一个具体的<strong>心理学成长里程碑</strong>。
               当你在生活里帮孩子区分了一次事实、翻转了一次双面币、给了一个自主小选择，你就稳稳地拓宽了孩子的心理弹性。
             </p>
           </div>
 
-          <div className="bg-white/95 p-4 rounded-2xl border border-amber-200 shadow-2xs shrink-0 text-center space-y-1 min-w-[160px]">
-            <span className="text-xs text-stone-500 font-bold block">亲子思考成长里程碑</span>
-            <div className="text-2xl sm:text-3xl font-black text-amber-900">
-              {unlockedCount} <span className="text-sm font-medium text-stone-500">/ {totalCount}</span>
+          <div className="bg-[#FFFCF7] p-4 rounded-2xl border border-[#CFA66B] shadow-2xs shrink-0 text-center space-y-1 min-w-[160px]">
+            <span className="text-xs text-[#6C6359] font-bold block">亲子思考成长里程碑</span>
+            <div className="text-2xl sm:text-3xl font-black text-[#5A3F1B]">
+              {unlockedCount} <span className="text-sm font-medium text-[#6C6359]">/ {totalCount}</span>
             </div>
-            <div className="w-full bg-stone-100 h-2 rounded-full overflow-hidden mt-1">
+            <div className="w-full bg-[#EFECE5] h-2 rounded-full overflow-hidden mt-1">
               <div
-                className="bg-amber-500 h-full transition-all duration-500"
+                className="bg-[#C2813B] h-full transition-all duration-500"
                 style={{ width: `${Math.round((unlockedCount / totalCount) * 100)}%` }}
               />
             </div>
-            <span className="text-[11px] text-amber-800 font-medium block pt-0.5">
+            <span className="text-xs text-[#5A3F1B] font-medium block pt-0.5">
               已点亮 {Math.round((unlockedCount / totalCount) * 100)}% 思考姿态
             </span>
           </div>
@@ -168,7 +168,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
       </div>
 
       {/* 筛选标签栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-stone-200 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFCF7] p-2.5 rounded-2xl border border-[#DFD6C5] shadow-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => {
@@ -176,8 +176,8 @@ export const ParentMedalsWall: React.FC<Props> = ({
             }}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               filter === 'all'
-                ? 'bg-stone-800 text-white shadow-xs'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                ? 'bg-[#2A2622] text-[#FFFCF7] shadow-xs'
+                : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#F6F3EC]'
             }`}
           >
             全部印章 ({totalCount})
@@ -189,8 +189,8 @@ export const ParentMedalsWall: React.FC<Props> = ({
             }}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'fen'
-                ? 'bg-sky-600 text-white shadow-xs'
-                : 'text-sky-800 hover:bg-sky-50'
+                ? 'bg-[#3A6D8C] text-[#FFFCF7] shadow-xs'
+                : 'text-[#234358] hover:bg-[#EAF1F5]'
             }`}
           >
             <Boxes className="w-4 h-4" />
@@ -203,8 +203,8 @@ export const ParentMedalsWall: React.FC<Props> = ({
             }}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'tong'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-emerald-800 hover:bg-emerald-50'
+                ? 'bg-[#3B6E4C] text-[#FFFCF7] shadow-xs'
+                : 'text-[#254A33] hover:bg-[#EBF2EA]'
             }`}
           >
             <Compass className="w-4 h-4" />
@@ -217,8 +217,8 @@ export const ParentMedalsWall: React.FC<Props> = ({
             }}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'ze'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'text-amber-800 hover:bg-amber-50'
+                ? 'bg-[var(--qy-ochre-ink)] text-[#FFFCF7] shadow-xs'
+                : 'text-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-bg)]'
             }`}
           >
             <Scale className="w-4 h-4" />
@@ -231,8 +231,8 @@ export const ParentMedalsWall: React.FC<Props> = ({
             }}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'presence'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'text-rose-800 hover:bg-rose-50'
+                ? 'bg-[var(--qy-hibiscus-ink)] text-[#FFFCF7] shadow-xs'
+                : 'text-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-bg)]'
             }`}
           >
             <Heart className="w-4 h-4" />
@@ -240,7 +240,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
           </button>
         </div>
 
-        <span className="text-xs text-stone-500 font-medium px-2">
+        <span className="text-xs text-[#5B5248] font-medium px-2">
           点击任意勋章查看心理学原理与落地引导法
         </span>
       </div>
@@ -261,25 +261,25 @@ export const ParentMedalsWall: React.FC<Props> = ({
                 setSelectedMedalId(medal.id);
               }}
               className={`p-5 rounded-3xl border-2 transition-all cursor-pointer flex flex-col justify-between space-y-4 shadow-sm hover:shadow-xl ${styles.cardBg} ${
-                isSelected ? 'ring-3 ring-amber-400 ring-offset-2' : ''
+                isSelected ? 'ring-3 ring-[var(--qy-ochre-border)] ring-offset-2' : ''
               }`}
             >
               <div className="space-y-3">
                 {/* 顶栏：姿态标签 + 解锁状态 */}
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${styles.badgeBg}`}
+                    className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${styles.badgeBg}`}
                   >
                     {medal.postureLabel}
                   </span>
                   {medal.unlocked ? (
-                    <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-xs font-bold text-[var(--qy-moss-ink)] flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--qy-moss-ink)]" />
                       <span>{medal.unlockedAt || '已点亮'}</span>
                     </span>
                   ) : (
-                    <span className="text-[11px] font-bold text-stone-400 flex items-center gap-1">
-                      <Lock className="w-3.5 h-3.5 text-stone-400" />
+                    <span className="text-xs font-bold text-[#6C6359] flex items-center gap-1">
+                      <Lock className="w-3.5 h-3.5 text-[#6C6359]" />
                       <span>待达成</span>
                     </span>
                   )}
@@ -290,37 +290,37 @@ export const ParentMedalsWall: React.FC<Props> = ({
                   <div
                     className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-inner border-2 shrink-0 ${
                       medal.unlocked
-                        ? 'bg-white border-amber-200 shadow-amber-100'
-                        : 'bg-stone-100 border-stone-200 grayscale opacity-60'
+                        ? 'bg-[#FFFCF7] border-[var(--qy-ochre-border)]'
+                        : 'bg-[#F6F3EC] border-[#DFD6C5] grayscale opacity-60'
                     }`}
                   >
                     {medal.emoji}
                   </div>
                   <div>
-                    <h3 className={`text-base font-black ${medal.unlocked ? 'text-stone-900' : 'text-stone-500'}`}>
+                    <h3 className={`text-base font-black ${medal.unlocked ? 'text-[#2A2622]' : 'text-[#5B5248]'}`}>
                       {medal.title}
                     </h3>
-                    <p className="text-xs text-stone-500 font-medium line-clamp-1 mt-0.5">
+                    <p className="text-xs text-[#6C6359] font-medium line-clamp-1 mt-0.5">
                       {medal.triggerDescription}
                     </p>
                   </div>
                 </div>
 
                 {/* 获得条件说明 */}
-                <div className="p-2.5 bg-white/80 rounded-xl border border-stone-200/80 text-xs text-stone-600 font-medium">
-                  <span className="font-bold text-stone-700 block text-[11px]">达成路径：</span>
+                <div className="p-2.5 bg-[#F6F3EC] rounded-xl border border-[#DFD6C5] text-xs text-[#5B5248] font-medium">
+                  <span className="font-bold text-[#2A2622] block text-xs">达成路径：</span>
                   <span className="leading-relaxed">{medal.criteriaHint}</span>
                 </div>
               </div>
 
               {/* 卡片底栏操作 */}
-              <div className="pt-2 border-t border-stone-200/60 flex items-center justify-between gap-2">
+              <div className="pt-2 border-t border-[#DFD6C5]/70 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setSelectedMedalId(medal.id);
                   }}
-                  className="text-xs font-bold text-stone-600 hover:text-stone-900 flex items-center gap-1"
+                  className="text-xs font-bold text-[#5B5248] hover:text-[#2A2622] flex items-center gap-1"
                 >
                   <span>心理学解读</span>
                   <ArrowRight className="w-3 h-3" />
@@ -329,12 +329,12 @@ export const ParentMedalsWall: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={(e) => handleCelebrateManual(medal.id, e)}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
                     isJustCelebrated
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7]'
                       : medal.unlocked
-                      ? 'bg-amber-100 hover:bg-amber-200 text-amber-900'
-                      : 'bg-stone-200 hover:bg-stone-300 text-stone-700'
+                      ? 'bg-[var(--qy-ochre-bg)] hover:opacity-90 text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)]'
+                      : 'bg-[#EFECE5] hover:bg-[#DFD6C5] text-[#2A2622]'
                   }`}
                   title="标记今天我已在真实生活中引导过这项姿态"
                 >
@@ -358,22 +358,22 @@ export const ParentMedalsWall: React.FC<Props> = ({
 
       {/* 选中勋章的深度心理学与实操解读弹窗/看板 */}
       {selectedMedal && (
-        <div className="bg-white rounded-3xl border-2 border-amber-300/80 p-5 sm:p-7 shadow-sm space-y-4 animate-in fade-in duration-200">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
+        <div className="bg-[#FFFCF7] rounded-3xl border-2 border-[var(--qy-ochre-border)] p-5 sm:p-7 shadow-sm space-y-4 animate-in fade-in duration-200">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#DFD6C5]/70 pb-3">
             <div className="flex items-center gap-3">
-              <span className="text-3xl p-2 bg-amber-50 rounded-2xl border border-amber-200">
+              <span className="text-3xl p-2 bg-[var(--qy-ochre-bg)] rounded-2xl border border-[var(--qy-ochre-border)]">
                 {selectedMedal.emoji}
               </span>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg sm:text-xl font-black text-stone-900">
+                  <h3 className="text-lg sm:text-xl font-black text-[#2A2622]">
                     {selectedMedal.title}
                   </h3>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)]">
                     {selectedMedal.postureLabel}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-stone-500 font-medium mt-0.5">
+                <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
                   {selectedMedal.triggerDescription}
                 </p>
               </div>
@@ -393,7 +393,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
                       onNavigateTab('pocketTips');
                     }
                   }}
-                  className="px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+                  className="px-4 py-2 bg-[#2A2622] hover:opacity-90 text-[#FFFCF7] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-opacity shadow-xs cursor-pointer"
                 >
                   <span>直达对应功能实操</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -403,7 +403,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
           </div>
 
           {/* 3D 实体勋章触感观察台 */}
-          <div className="py-2.5 flex flex-col items-center justify-center bg-stone-50/80 rounded-2xl border border-stone-200/80 p-3">
+          <div className="py-2.5 flex flex-col items-center justify-center bg-[#F6F3EC] rounded-2xl border border-[#DFD6C5] p-3">
             <Interactive3DMedalToken
               frontIcon={selectedMedal.emoji}
               frontTitle={selectedMedal.title}
@@ -427,23 +427,23 @@ export const ParentMedalsWall: React.FC<Props> = ({
 
           <div className="grid md:grid-cols-2 gap-4 pt-1">
             {/* 发展心理学机制 */}
-            <div className="p-4 bg-sky-50/80 rounded-2xl border border-sky-200 space-y-2">
-              <span className="text-xs font-black text-sky-900 flex items-center gap-1.5">
-                <Lightbulb className="w-4 h-4 text-sky-600" />
+            <div className="p-4 bg-[var(--qy-twilight-bg)]/80 rounded-2xl border border-[var(--qy-twilight-border)] space-y-2">
+              <span className="text-xs font-black text-[var(--qy-twilight-ink)] flex items-center gap-1.5">
+                <Lightbulb className="w-4 h-4 text-[var(--qy-twilight-ink)]" />
                 <span>背后的儿童认知与大脑发育规律：</span>
               </span>
-              <p className="text-xs sm:text-sm text-stone-700 font-medium leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4A433B] font-medium leading-relaxed">
                 {selectedMedal.developmentalSignificance}
               </p>
             </div>
 
             {/* 现实养育落地动作 */}
-            <div className="p-4 bg-emerald-50/80 rounded-2xl border border-emerald-200 space-y-2">
-              <span className="text-xs font-black text-emerald-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <div className="p-4 bg-[var(--qy-moss-bg)]/80 rounded-2xl border border-[var(--qy-moss-border)] space-y-2">
+              <span className="text-xs font-black text-[var(--qy-moss-ink)] flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--qy-moss-ink)]" />
                 <span>家长带走一个现实落地动作：</span>
               </span>
-              <p className="text-xs sm:text-sm text-stone-700 font-medium leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4A433B] font-medium leading-relaxed">
                 {selectedMedal.practicalParentTip}
               </p>
             </div>

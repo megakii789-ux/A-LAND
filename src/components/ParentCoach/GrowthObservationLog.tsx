@@ -51,20 +51,20 @@ export const GrowthObservationLog: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* 顶部提示与说明 */}
-      <div className="bg-linear-to-r from-teal-500/10 via-emerald-500/10 to-teal-500/10 border border-teal-200 p-5 rounded-3xl">
+      <div className="bg-linear-to-r from-[var(--qy-moss-bg)] via-[#FFFCF7] to-[var(--qy-ochre-bg)]/60 border border-[#DFD6C5] p-5 rounded-3xl shadow-xs">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-2xl bg-[var(--qy-moss-ink)] text-[#FFFCF7] flex items-center justify-center shrink-0 shadow-xs">
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-stone-900">成长观察日志</h3>
-              <p className="text-xs text-stone-600 font-medium mt-0.5">
+              <h3 className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)]">成长观察日志</h3>
+              <p className="text-xs text-[var(--qy-pebble-ink)]/80 font-medium mt-0.5">
                 追踪思考工具使用频率与日常自发应用趋势，提供针对性教练建议
               </p>
             </div>
           </div>
-          <span className="text-xs font-bold text-teal-800 bg-teal-100/80 px-3 py-1 rounded-full border border-teal-200">
+          <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-3 py-1 rounded-full border border-[var(--qy-moss-border)]">
             遵循非评分与数据最小化契约
           </span>
         </div>
@@ -72,81 +72,81 @@ export const GrowthObservationLog: React.FC = () => {
 
       {/* 统计指标卡 */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-white p-4.5 rounded-3xl border border-stone-200 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xl shrink-0">
+        <div className="bg-[#FFFCF7] p-4.5 rounded-3xl border border-[#DFD6C5] shadow-xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border border-[var(--qy-moonlit-border)] flex items-center justify-center font-bold text-xl shrink-0">
             🌱
           </div>
           <div>
-            <span className="text-xs font-bold text-stone-500 block">累计思考探索</span>
-            <span className="text-xl font-black text-stone-900">{totalToolPractices} 次</span>
+            <span className="text-xs font-bold text-[var(--qy-pebble-ink)]/75 block">累计思考探索</span>
+            <span className="text-xl font-black text-[var(--qy-pebble-ink)]">{totalToolPractices} 次</span>
           </div>
         </div>
 
-        <div className="bg-white p-4.5 rounded-3xl border border-stone-200 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xl shrink-0">
+        <div className="bg-[#FFFCF7] p-4.5 rounded-3xl border border-[#DFD6C5] shadow-xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] flex items-center justify-center font-bold text-xl shrink-0">
             ✨
           </div>
           <div>
-            <span className="text-xs font-bold text-stone-500 block">日常自发应用（无提醒）</span>
-            <span className="text-xl font-black text-emerald-700">{selfInitiatedTotal} 次</span>
+            <span className="text-xs font-bold text-[var(--qy-pebble-ink)]/75 block">日常自发应用（无提醒）</span>
+            <span className="text-xl font-black text-[var(--qy-moss-ink)]">{selfInitiatedTotal} 次</span>
           </div>
         </div>
 
-        <div className="bg-white p-4.5 rounded-3xl border border-stone-200 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xl shrink-0">
+        <div className="bg-[#FFFCF7] p-4.5 rounded-3xl border border-[#DFD6C5] shadow-xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border border-[var(--qy-hibiscus-border)] flex items-center justify-center font-bold text-xl shrink-0">
             🫂
           </div>
           <div>
-            <span className="text-xs font-bold text-stone-500 block">求助与想念表达</span>
-            <span className="text-xl font-black text-rose-700">{hugEvents.length} 次</span>
+            <span className="text-xs font-bold text-[var(--qy-pebble-ink)]/75 block">求助与想念表达</span>
+            <span className="text-xl font-black text-[var(--qy-hibiscus-ink)]">{hugEvents.length} 次</span>
           </div>
         </div>
       </div>
 
       {/* 工具使用频率列表 */}
-      <div className="bg-white p-5 rounded-3xl border border-stone-200 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-          <h4 className="text-sm font-bold text-stone-900 flex items-center gap-2">
-            <Compass className="w-4 h-4 text-teal-600" />
+      <div className="bg-[#FFFCF7] p-5 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-[#DFD6C5]/70 pb-3">
+          <h4 className="text-sm font-bold text-[var(--qy-pebble-ink)] flex items-center gap-2">
+            <Compass className="w-4 h-4 text-[var(--qy-moss-ink)]" />
             <span>核心姿态（分、通、择）使用频率</span>
           </h4>
-          <span className="text-xs text-stone-500 font-medium">看尝试频率，不评判熟练度</span>
+          <span className="text-xs text-[var(--qy-pebble-ink)]/75 font-medium">看尝试频率，不评判熟练度</span>
         </div>
 
         <div className="space-y-4">
           {toolUsageStats.map((tool) => {
             const percentage = Math.min(100, Math.round((tool.count / Math.max(1, totalToolPractices)) * 100));
             return (
-              <div key={tool.id} className="p-4 rounded-2xl bg-stone-50/80 border border-stone-200/80 space-y-2.5">
+              <div key={tool.id} className="p-4 rounded-2xl bg-[#F6F3EC] border border-[#DFD6C5] space-y-2.5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
-                    <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200 mr-2">
+                    <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-2.5 py-0.5 rounded-md border border-[var(--qy-moss-border)] mr-2">
                       {tool.tag}
                     </span>
-                    <span className="text-sm font-black text-stone-900">{tool.name}</span>
+                    <span className="text-sm font-black text-[var(--qy-pebble-ink)]">{tool.name}</span>
                   </div>
-                  <span className="text-sm font-black text-teal-800 bg-white px-3 py-1 rounded-xl border border-stone-200 shadow-2xs">
+                  <span className="text-sm font-black text-[var(--qy-moss-ink)] bg-[#FFFCF7] px-3 py-1 rounded-xl border border-[#DFD6C5] shadow-2xs">
                     {tool.count} 次 ({percentage}%)
                   </span>
                 </div>
 
                 {/* 简易可视化进度条 */}
-                <div className="w-full bg-stone-200 h-2.5 rounded-full overflow-hidden">
+                <div className="w-full bg-[#DFD6C5] h-2.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-teal-600 h-full rounded-full transition-all duration-500"
+                    className="bg-[var(--qy-moss-ink)] h-full rounded-full transition-all duration-500"
                     style={{ width: `${Math.max(8, percentage)}%` }}
                   />
                 </div>
 
-                <p className="text-xs text-stone-600 font-medium leading-relaxed">
+                <p className="text-xs text-[var(--qy-pebble-ink)]/85 font-medium leading-relaxed">
                   {tool.desc}
                 </p>
 
                 {/* 家长针对性教练建议 */}
-                <div className="pt-2 border-t border-stone-200/60 flex items-start gap-2 text-xs text-stone-700 bg-white p-3 rounded-xl border border-stone-200/60">
-                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <div className="pt-2 flex items-start gap-2 text-xs text-[var(--qy-pebble-ink)] bg-[#FFFCF7] p-3 rounded-xl border border-[#DFD6C5]">
+                  <Lightbulb className="w-4 h-4 text-[var(--qy-ochre-ink)] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-amber-900 block mb-0.5">教练提示：</span>
+                    <span className="font-bold text-[var(--qy-ochre-ink)] block mb-0.5">教练提示：</span>
                     <span>{tool.coachingTip}</span>
                   </div>
                 </div>
@@ -157,18 +157,18 @@ export const GrowthObservationLog: React.FC = () => {
       </div>
 
       {/* 习惯与趋势摘要卡 */}
-      <div className="bg-white p-5 rounded-3xl border border-stone-200 shadow-xs space-y-3">
-        <h4 className="text-sm font-bold text-stone-900 flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-emerald-600" />
+      <div className="bg-[#FFFCF7] p-5 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-3">
+        <h4 className="text-sm font-bold text-[var(--qy-pebble-ink)] flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-[var(--qy-moss-ink)]" />
           <span>日常行为观察与内化趋势</span>
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           {parentObservations.map((obs) => (
-            <div key={obs.id} className="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-1">
-              <span className="font-bold text-emerald-900 block">观察维度：{obs.dimension}</span>
-              <p className="text-stone-700 font-medium">目标行为：{obs.targetBehavior}</p>
-              <div className="flex items-center justify-between text-emerald-800 pt-1 border-t border-emerald-200/60 font-bold">
+            <div key={obs.id} className="p-3.5 rounded-2xl bg-[var(--qy-moss-bg)]/70 border border-[var(--qy-moss-border)] space-y-1">
+              <span className="font-bold text-[var(--qy-moss-ink)] block">观察维度：{obs.dimension}</span>
+              <p className="text-[var(--qy-pebble-ink)] font-medium">目标行为：{obs.targetBehavior}</p>
+              <div className="flex items-center justify-between text-[var(--qy-moss-ink)] pt-1 border-t border-[var(--qy-moss-border)]/70 font-bold">
                 <span>孩子自发做到了：</span>
                 <span>{obs.selfInitiatedCount} 次</span>
               </div>

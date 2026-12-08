@@ -1,15 +1,18 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  PARENT_PASSCODE_STORAGE_KEY,
+  changeParentPasscode,
+  hasConfiguredParentPasscode,
   hasParentAccess,
   lockParentAccess,
   grantParentAccess,
-  makePinRecord,
-  savePinRecord,
-  verifyPin,
-  readPinRecord,
-  pinFormatValid
+  confirmParentAccess,
+  resetParentPasscode,
+  setParentPasscode,
+  subscribeParentAccess,
+  verifyParentPasscode,
 } from '../../src/domain/privacy/parentAccess';
 import {
   OfflineHugController,
@@ -55,12 +58,12 @@ describe('AG-01A-R2: P0 Security Remediation Comprehensive Verification Suite', 
     lockParentAccess();
   });
 
-  // ================= 1 & 2 & 3: Server Auth & Token Forgery Fail-Closed =================
-  describe('SEC-01: Server-side Auth Fail Closed & Forged Token Rejection', () => {
-    it('server.ts enforces Fail-Closed on /api/* returning 503 API_DISABLED_PENDING_VERIFIED_AUTH', () => {
+  // ================= 1 & 2 & 3: Server Local API Contract =================
+  describe('SEC-01: Local-first server API contract without forged session middleware', () => {
+    it('server.ts returns standard 404 API_NOT_FOUND on unknown /api/* routes', () => {
       const serverSource = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf-8');
-      expect(serverSource).toContain('API_DISABLED_PENDING_VERIFIED_AUTH');
-      expect(serverSource).toContain('res.status(503)');
+      expect(serverSource).toContain('API_NOT_FOUND');
+      expect(serverSource).toContain('res.status(404)');
       // 验证已彻底移除 Base64 解析中间件
       expect(serverSource).not.toMatch(/function\s+extractSession/);
     });
@@ -186,56 +189,157 @@ describe('AG-01A-R2: P0 Security Remediation Comprehensive Verification Suite', 
     });
   });
 
-  // ================= 10: Parent Accidental Entry Gate & Lifecycle Lock =================
-  describe('SEC-06: Parent Gate PIN & Lifecycle Locking', () => {
-    it('Rejects invalid PIN formats (under 6 digits, or all identical digits)', async () => {
-      expect(pinFormatValid('12345')).toBe(false); // < 6
-      expect(pinFormatValid('111111')).toBe(false); // all identical
-      expect(pinFormatValid('99999999')).toBe(false); // all identical
-      expect(pinFormatValid('123456')).toBe(true);
-      expect(pinFormatValid('852963')).toBe(true);
-    });
-
-    it('Generates PBKDF2 salt and hash record and successfully verifies correct PIN', async () => {
-      const pinRecord = await makePinRecord('246813');
-      savePinRecord(pinRecord);
-
+  // ================= 10: Gentle Local Parent Numeric Password Wall (Product ADR-016) =================
+  describe('SEC-06: Gentle Local Numeric Password Wall', () => {
+    it('sets a 4-6 digit salted hashed passcode without storing plaintext and rejects invalid lengths', async () => {
+      expect(hasConfiguredParentPasscode()).toBe(false);
       expect(hasParentAccess()).toBe(false);
 
-      const wrongResult = await verifyPin('112233');
-      expect(wrongResult.success).toBe(false);
-      expect(hasParentAccess()).toBe(false);
+      const tooShort = await setParentPasscode('123');
+      expect(tooShort.success).toBe(false);
+      expect(hasConfiguredParentPasscode()).toBe(false);
 
-      const correctResult = await verifyPin('246813');
-      expect(correctResult.success).toBe(true);
+      const nonDigits = await setParentPasscode('ab12');
+      expect(nonDigits.success).toBe(false);
+      expect(hasConfiguredParentPasscode()).toBe(false);
+
+      const valid = await setParentPasscode('2468');
+      expect(valid.success).toBe(true);
+      expect(hasConfiguredParentPasscode()).toBe(true);
       expect(hasParentAccess()).toBe(true);
+
+      const storedRaw = localStorage.getItem(PARENT_PASSCODE_STORAGE_KEY);
+      expect(storedRaw).not.toBeNull();
+      const parsed = JSON.parse(storedRaw!);
+      expect(Object.keys(parsed).sort()).toEqual(['alg', 'hash', 'iterations', 'salt', 'version']);
+      expect(parsed.version).toBe(1);
+      expect(typeof parsed.salt).toBe('string');
+      expect(parsed.salt).toMatch(/^[0-9a-f]{32}$/);
+      expect(typeof parsed.hash).toBe('string');
+      expect(parsed.hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(parsed.hash).not.toBe('2468');
     });
 
-    it('Enforces lockParentAccess to relock memory-only access on demand', () => {
-      grantParentAccess();
-      expect(hasParentAccess()).toBe(true);
+    it('auto-locks session without deleting stored passcode hash, verifies cleanly without harsh lockout, and supports change & reset', async () => {
+      await setParentPasscode('135790');
       lockParentAccess();
       expect(hasParentAccess()).toBe(false);
-    });
+      expect(hasConfiguredParentPasscode()).toBe(true);
 
-    it('Rate-limits and locks out after 5 consecutive failed attempts', async () => {
-      const pinRecord = await makePinRecord('654321');
-      savePinRecord(pinRecord);
-
-      for (let i = 0; i < 4; i++) {
-        const res = await verifyPin('000001');
-        expect(res.success).toBe(false);
+      // Gentle behavior: 6 consecutive wrong attempts never trigger a hard lockout error
+      for (let i = 0; i < 6; i += 1) {
+        const bad = await verifyParentPasscode('000000');
+        expect(bad.success).toBe(false);
+        expect(bad.error).toContain('密码不太对');
       }
 
-      // 第 5 次触发锁定
-      const lockoutRes = await verifyPin('000001');
-      expect(lockoutRes.success).toBe(false);
-      expect(lockoutRes.error).toContain('临时锁定');
+      const good = await verifyParentPasscode('135790');
+      expect(good.success).toBe(true);
+      expect(hasParentAccess()).toBe(true);
 
-      // 锁定期内即便输入正确密码也拒绝
-      const lockedCorrectRes = await verifyPin('654321');
-      expect(lockedCorrectRes.success).toBe(false);
-      expect(lockedCorrectRes.error).toContain('尝试次数过多');
+      const badChange = await changeParentPasscode('999999', '2580');
+      expect(badChange.success).toBe(false);
+      const okChange = await changeParentPasscode('135790', '2580');
+      expect(okChange.success).toBe(true);
+
+      lockParentAccess();
+      expect((await verifyParentPasscode('135790')).success).toBe(false);
+      expect((await verifyParentPasscode('2580')).success).toBe(true);
+
+      const resetRes = resetParentPasscode();
+      expect(resetRes.success).toBe(true);
+      expect(hasParentAccess()).toBe(false);
+      expect(hasConfiguredParentPasscode()).toBe(false);
+      expect(localStorage.getItem(PARENT_PASSCODE_STORAGE_KEY)).toBeNull();
+    });
+
+    it('SEC-01..04: converges WebCrypto errors, atomic change cancellation, failed reset reporting, and PBKDF2 subtle mismatch safely', async () => {
+      // 1. WebCrypto reject converges to structured failure without throwing
+      const importSpy = vi
+        .spyOn(globalThis.crypto.subtle, 'importKey')
+        .mockRejectedValueOnce(new Error('subtle-import-failed'));
+      try {
+        const failedSet = await setParentPasscode('2468');
+        expect(failedSet.success).toBe(false);
+        expect(failedSet.error).toBeTruthy();
+        expect(hasParentAccess()).toBe(false);
+        expect(hasConfiguredParentPasscode()).toBe(false);
+      } finally {
+        importSpy.mockRestore();
+      }
+
+      // 2. Stored PBKDF2 record cannot silently fall back to sha256-iter if subtle disappears
+      expect((await setParentPasscode('2468')).success).toBe(true);
+      lockParentAccess();
+      const origCrypto = globalThis.crypto;
+      vi.stubGlobal('crypto', { getRandomValues: origCrypto.getRandomValues.bind(origCrypto) });
+      try {
+        const noSubtleVerify = await verifyParentPasscode('2468');
+        expect(noSubtleVerify.success).toBe(false);
+        expect(noSubtleVerify.error).toContain('重新设置');
+        expect(hasParentAccess()).toBe(false);
+        expect(hasConfiguredParentPasscode()).toBe(true);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      // 3. Mid-flight lock during changeParentPasscode cancels transaction without partial access or overwriting passcode
+      let releaseVerifyBits!: (buf: ArrayBuffer) => void;
+      let notifyDeriveStarted!: () => void;
+      const deriveStarted = new Promise<void>((r) => {
+        notifyDeriveStarted = r;
+      });
+      const deriveSpy = vi
+        .spyOn(globalThis.crypto.subtle, 'deriveBits')
+        .mockImplementationOnce(
+          () =>
+            new Promise<ArrayBuffer>((resolve) => {
+              releaseVerifyBits = resolve;
+              notifyDeriveStarted();
+            })
+        );
+      try {
+        const pendingChange = changeParentPasscode('2468', '1357');
+        await deriveStarted;
+        lockParentAccess();
+        releaseVerifyBits(new ArrayBuffer(32));
+        const res = await pendingChange;
+        expect(res.success).toBe(false);
+        expect(hasParentAccess()).toBe(false);
+      } finally {
+        deriveSpy.mockRestore();
+      }
+      expect((await verifyParentPasscode('2468')).success).toBe(true);
+      lockParentAccess();
+
+      // 4. Storage removal failure during resetParentPasscode reports failure and locks memory state
+      const removeSpy = vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => {
+        throw new Error('storage-locked');
+      });
+      try {
+        const failedReset = resetParentPasscode();
+        expect(failedReset.success).toBe(false);
+        expect(failedReset.error).toBeTruthy();
+        expect(hasParentAccess()).toBe(false);
+        expect(hasConfiguredParentPasscode()).toBe(true);
+      } finally {
+        removeSpy.mockRestore();
+      }
+      expect(resetParentPasscode().success).toBe(true);
+      expect(hasConfiguredParentPasscode()).toBe(false);
+    });
+
+    it('retains test/internal grant/subscribe semantics', () => {
+      const events: boolean[] = [];
+      const unsubscribe = subscribeParentAccess(() => {
+        events.push(hasParentAccess());
+      });
+      confirmParentAccess();
+      lockParentAccess();
+      unsubscribe();
+      grantParentAccess();
+      expect(events).toEqual([true, false]);
+      expect(hasParentAccess()).toBe(true);
     });
   });
 

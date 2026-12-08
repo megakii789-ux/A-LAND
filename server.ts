@@ -1,41 +1,32 @@
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export function createApiApp() {
   const app = express();
 
   app.use(express.json({ limit: '16kb' }));
 
-  // Health check endpoint (returns 200 OK with explicit local-only mode status)
   app.get('/api/health', (_req, res) => {
     res.status(200).json({
       status: 'ok',
-      mode: 'local-only-verified',
-      releaseApprovalStatus: 'ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED',
+      mode: 'local-first',
       remoteRelayEnabled: false,
       cloudSyncEnabled: false,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   });
 
-  // SEC-01 & SEC-02: 禁用所有未配置真实 Firebase Admin SDK 验签的云端同步与通知 API。
-  // 严禁信任客户端传入的 familyId 或未签名 token。默认 Fail-Closed 返回 503。
   app.all('/api/*', (_req, res) => {
-    res.status(503).json({
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(404).json({
       success: false,
-      code: 'API_DISABLED_PENDING_VERIFIED_AUTH',
-      error: 'CLOUD_API_DISABLED',
-      mode: 'local-only-verified',
-      releaseApprovalStatus: 'ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED',
+      error: 'API_NOT_FOUND',
+      mode: 'local-first',
       remoteRelayEnabled: false,
       cloudSyncEnabled: false,
-      message: '当前版本为本地高安全运行模式，云端同步与远程通知接口已强制关闭（Fail-Closed）。',
-      data: null
+      message: '晴雨小岛为纯本地优先应用，未提供该云端接口。',
+      data: null,
     });
   });
 
@@ -46,7 +37,6 @@ async function startServer() {
   const app = createApiApp();
   const PORT = Number(process.env.PORT) || 3000;
 
-  // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -62,7 +52,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Server running in local-first mode on http://localhost:${PORT}`);
   });
 }
 

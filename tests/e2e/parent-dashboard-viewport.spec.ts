@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import { unlockParentGateIfVisible } from './helpers/parentGate';
 
 /**
  * Parent Coach Responsive & Viewport Validation Suite (Stage 1 Gate)
@@ -24,36 +25,12 @@ async function unlockParentMode(page: any) {
   await page.goto('/');
   await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
 
-  // Locate and click the mode switch button in navbar
   const switchBtn = page.getByRole('button', { name: /当前处于孩子端，点击切换到家长教练端/ });
   await expect(switchBtn).toBeVisible();
   await switchBtn.click();
 
-  // Wait for the ParentGateModal PIN gate
-  const gateDialog = page.getByRole('dialog', { name: '照顾者安全验证门禁' });
-  await expect(gateDialog).toBeVisible();
+  await unlockParentGateIfVisible(page);
 
-  // Check whether PIN already exists in localStorage
-  const hasPin = await page.evaluate(() => !!localStorage.getItem('parent_security_pin_hash'));
-
-  if (!hasPin) {
-    // Initial PIN setup mode: wait for React state to show 2 password inputs
-    const pinInputs = gateDialog.locator('input[type="password"]');
-    await expect(pinInputs).toHaveCount(2);
-    await pinInputs.nth(0).fill('246810');
-    await pinInputs.nth(1).fill('246810');
-    await gateDialog.getByRole('button', { name: '确认并进入' }).click();
-  } else {
-    // Existing PIN verification mode
-    const pinInput = gateDialog.locator('input[type="password"]').first();
-    await pinInput.fill('246810');
-    await gateDialog.getByRole('button', { name: '校验进入' }).click();
-  }
-
-  // Ensure modal is dismissed
-  await expect(gateDialog).toHaveCount(0);
-
-  // Verify Parent Dashboard headline is loaded
   await expect(page.getByText('真正的杠杆在大人').first()).toBeVisible();
 }
 
@@ -97,7 +74,7 @@ test.describe('Parent Coach Responsive & Viewport Verification (Stage 1 Gate)', 
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
   });
 
-  test('All 10 navigation tabs are reachable and can be switched into without overflow or error', async ({
+  test('All 11 navigation tabs are reachable and can be switched into without overflow or error', async ({
     page,
   }) => {
     await unlockParentMode(page);
@@ -107,7 +84,7 @@ test.describe('Parent Coach Responsive & Viewport Verification (Stage 1 Gate)', 
 
     const tabs = tabList.locator('[role="tab"]');
     const tabCount = await tabs.count();
-    expect(tabCount).toBe(10);
+    expect(tabCount).toBe(11);
 
     for (let i = 0; i < tabCount; i++) {
       const tab = tabs.nth(i);

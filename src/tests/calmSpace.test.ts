@@ -80,7 +80,7 @@ describe('CalmSpace Non-Incentivized Contract & Safe Exit Tests', () => {
     const html = renderToStaticMarkup(React.createElement(CalmSpace, props));
 
     // Verify key descriptive aria-labels
-    expect(html).toContain('aria-label="关闭冷静空间，返回主页"');
+    expect(html).toContain('aria-label="关闭绿草平静角，返回主页"');
     expect(html).toContain('aria-label="静音，关闭语音指导与呼吸音效"');
     expect(html).toContain('aria-label="暂停呼吸引导节律动画与声音"');
     expect(html).toContain('aria-label="红色物品感知练习：请在周围房间里找到一件红色的东西，找到后点击"');

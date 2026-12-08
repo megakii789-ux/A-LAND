@@ -130,6 +130,45 @@ export const TRANSFER_SCENARIOS: ReadonlyArray<TransferScenarioDefinition> = [
     objectiveOutcome:
       '客观发现：地面水脚印和两个班路过都是事实，但水脚印无法证明是谁拿了雨伞（可能是拿错，也可能是保育老师收去晾干）。当证据不足时，保留“现在还不知道”最合理！',
   },
+  {
+    id: 'transfer_library_torn_page',
+    title: '绘本角撕破的一页',
+    surfaceSituation:
+      '午读时间，小刺猬绒绒翻开大家最喜欢的森林立体绘本，发现中间有一页边角裂开了，书脊中缝的白色装订线也松松的。',
+    underlyingStructure: 'FACT_VS_INFERENCE',
+    promptSpokenText:
+      '森林绘本有一页裂开了，请先勾出真正看到的现场事实，再选出不冤枉伙伴的稳妥做法吧。',
+    castPortraitSrc: '/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp',
+    castPortraitAlt: '小刺猬绒绒在绘本角轻轻捧着森林故事书',
+    cluesOrChoices: [
+      {
+        id: 'l1_loose_binding',
+        label: '绘本中缝的白色装订线已经松开脱线了',
+        categoryOrPath: 'FACT',
+        icon: '📖',
+      },
+      {
+        id: 'l2_morning_readers',
+        label: '今天上午好几个小朋友都轮流翻看过这本立体绘本',
+        categoryOrPath: 'FACT',
+        icon: '🐾',
+      },
+      {
+        id: 'l3_blame_classmate',
+        label: '“肯定是刚才坐在这儿的同桌故意用力把书页撕破的！”',
+        categoryOrPath: 'INFERENCE',
+        icon: '💭',
+      },
+      {
+        id: 'l4_unknown_ask_teacher_tape',
+        label: '现在看不出书页是什么时候裂开的，先不怪同学，和小刺猬绒绒一起请老师拿胶带修补好',
+        categoryOrPath: 'UNKNOWN',
+        icon: '🤝',
+      },
+    ],
+    objectiveOutcome:
+      '客观发现：绘本装订线本来就松开了，没有任何证据拍到是同学故意撕破的。不凭空责怪伙伴，一起请老师拿胶带修补绘本最稳妥。',
+  },
 ];
 
 export interface TransferAttemptEvaluation {
@@ -193,7 +232,9 @@ export function evaluateTransferScenarioAttempt(
         isGoalMet: false,
         hasSelectedUnknownOption,
         feedbackMessage:
-          '只勾选单条普通事实或漏掉未知边界还不够完成哦！请同时选出「现场观察到的客观事实」以及「现在还不知道是谁吃的」这项合理判断后再提交。',
+          scenario.id === 'transfer_library_torn_page'
+            ? '请同时勾出绘本装订线松开的真实观察，以及和小刺猬绒绒一起请老师修补绘本的做法后再确认哦！'
+            : '只勾选单条普通事实或漏掉未知边界还不够完成哦！请同时选出「现场观察到的客观事实」以及「现在还不知道是谁吃的」这项合理判断后再提交。',
       };
     }
     return {

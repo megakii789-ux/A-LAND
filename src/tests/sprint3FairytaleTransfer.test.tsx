@@ -20,15 +20,13 @@ import {
   STORY_GROVE_CAMP_TRANSFER_CHALLENGE,
 } from '../domain/storyGrove/interactiveStoryLeaves';
 import {
-  getPlaytestExperienceMetrics,
+  getChildSessionExperienceMetrics,
   resetProductExperienceMetrics,
 } from '../domain/cognitive/productExperienceMetrics';
 import {
   grantParentAccess,
   lockParentAccess,
-  resetParentPinForTesting,
-  enableInternalPlaytestMode,
-  disableInternalPlaytestMode,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 
@@ -346,15 +344,13 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
     });
 
     ContentAuditRegistry.resetToDefault();
-    resetParentPinForTesting();
-    disableInternalPlaytestMode();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
   afterEach(() => {
-    disableInternalPlaytestMode();
     lockParentAccess();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
@@ -397,7 +393,6 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
 
     // Verify in live FriendAsksHomeGame UI: selecting HOLD + FIRM + ADULT executes SEEK_ADULT_HELP -> round3_adult_comfort
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -451,7 +446,6 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
 
     // Traverse 2 non-initial branches in OWN_EXPRESSION mode in the rendered game
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -483,7 +477,6 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
 
   it('A3 & A4: Distinguishes PAUSED_VOLUNTARILY vs SCENARIO_COMPLETED vs EXPRESSIVE_ACTION_ATTEMPTED, and hides ToyBoat satisfaction until after execution', () => {
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const friendView = createStatefulTestRenderer(
       <AppProvider>
@@ -493,7 +486,7 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
 
     // Round 1 choice -> records EXPRESSIVE_ACTION_ATTEMPTED (neither paused nor completed)
     friendView.click(friendView.findByTestId('dialogue-option-opt_c1_direct'));
-    let metrics = getPlaytestExperienceMetrics();
+    let metrics = getChildSessionExperienceMetrics();
     expect(metrics.friendHomeScenarioStatuses['scenario_curious_friend_pickup']).toBe(
       'EXPRESSIVE_ACTION_ATTEMPTED'
     );
@@ -502,7 +495,7 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
 
     // Click voluntary pause in Round 2 -> records PAUSED_VOLUNTARILY
     friendView.click(friendView.findByTestId('pause-conversation-anytime-btn'));
-    metrics = getPlaytestExperienceMetrics();
+    metrics = getChildSessionExperienceMetrics();
     expect(metrics.friendHomeScenarioStatuses['scenario_curious_friend_pickup']).toBe(
       'PAUSED_VOLUNTARILY'
     );
@@ -563,7 +556,6 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
     }
 
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const groveView = createStatefulTestRenderer(
       <AppProvider>

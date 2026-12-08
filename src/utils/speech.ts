@@ -14,10 +14,13 @@ import {
   TemplateAcousticProfile
 } from './sound';
 import {
-  PREBAKED_TTS_BY_PROFILE_KEY,
   PrebakedTtsEntry,
-  WordBoundaryTiming
-} from '../data/ttsManifest';
+  WordBoundaryTiming,
+  getPrebakedTtsManifest,
+  hasPrebakedTtsManifestLoaded,
+  registerPrebakedTtsManifest,
+  isValidPrebakedTtsManifest,
+} from '../domain/voice/ttsTypes';
 import {
   VoiceSceneId,
   VoiceCallCategory,
@@ -122,6 +125,7 @@ export interface SpeakOptions {
   profileOverride?: VoiceProfileType;
   emotionTone?: EmotionProsodyTone;
   prosodyPauseMs?: number;
+  _afterManifestLoadAttempt?: boolean;
 }
 
 export type VoiceSourceType =
@@ -777,6 +781,68 @@ export function buildProsodyCadencePlan(
   };
 }
 
+/**
+ * Alias normalization for BUG-VOICE-04 & Stage 12.0 Voice-Copy Calibration
+ * Maps unified 2.5D storybook landmark / modal prompts to pre-baked studio Neural TTS MP3 keys.
+ */
+export const CANONICAL_PREBAKED_ALIASES: Record<string, string> = {
+  欢迎来到情绪天气站挑选今天头顶的天气晴阴雨雷雾或者不想选都可以:
+    '挑选今天头顶的天气晴阴雨雷雾或者不想选都可以',
+  // 八大地标统一名称与预烘焙四伙伴神经网络语音库对齐 (Stage 12.0 Voice-Copy Calibration)
+  这里是念头侦探社在这里当个聪明的小侦探用放大镜看清楚眼前发生的事情不凭感觉瞎猜:
+    '这里是思考侦探所也就是想法侦探社在这里当个聪明的小侦探用放大镜看清楚眼前发生的事情不凭感觉瞎猜',
+  这里是双向小桥去另一边住的时候每个人心里可能会有不一样的感受也可能平平常常先点点看你现在有什么感觉吧:
+    '这里是双向桥小驿今天去另一边住你是觉得轻松开心有点舍不得担心别人的感受有些害怕或说不清还是想先听一个小朋友的故事呢',
+  这里是故事林古老的大树下有一本本好看的绘本跟小动物们一起看看他们是怎样想办法的:
+    '这里是故事森林也就是故事林古老的大树下有一本本好看的绘本跟小动物们一起看看他们是怎样想办法的',
+  这里是勇气小屋在这里练习大声说出不学会把心里的困惑和委屈讲给信任的大人听:
+    '这里是勇气小屋也是勇气说话屋在这里练习大声说出不学会把心里的困惑和委屈讲给信任的大人听',
+  这里是星光木屋在夜空树梢上点亮属于你的爱好特长与好朋友家庭只是大拼图里的一片你本身闪闪发光:
+    '这里是星光树屋也是星光小屋在夜空树梢上点亮属于你的爱好特长与好朋友家庭只是大拼图里的一片你本身闪闪发光',
+  // LocationCard 卡片短句与预烘焙语音对齐
+  念头侦探社用放大镜找线索区分事实与猜测:
+    '想法侦探社用放大镜找线索区分事实与猜测',
+  勇气小屋学会把心里话好好告诉可信大人:
+    '勇气说话屋学会把心里话好好告诉可信大人',
+  双向小桥看交接日历收拾小书包与安心想念:
+    '照顾小桥看交接日历收拾小书包与安心想念',
+  星光木屋点亮你的独特爱好与强项拼图:
+    '星光小屋点亮你的独特爱好与强项拼图',
+  绿草平静角跟随圆圈呼吸练习放松身体平复情绪:
+    '绿草呼吸平静角跟随圆圈呼吸练习放松身体平复情绪',
+  // V2 欢迎导览短句与预烘焙语音对齐
+  欢迎来到星光木屋看看今天有哪些温暖的小星光吧:
+    '这里是星光树屋也是星光小屋在夜空树梢上点亮属于你的爱好特长与好朋友家庭只是大拼图里的一片你本身闪闪发光',
+  欢迎来到念头侦探社我们一起找找看哪些是真的线索:
+    '这里是思考侦探所也就是想法侦探社在这里当个聪明的小侦探用放大镜看清楚眼前发生的事情不凭感觉瞎猜',
+  欢迎来到双向小桥不论在哪边都有大人的爱陪着你:
+    '这里是双向桥小驿也就是照顾小桥桥的两边都是爱你的家日程清清楚楚两边的爸爸妈妈都深深爱着你',
+  欢迎来到故事林看看小动物们遇到了什么有趣的事吧:
+    '这里是故事森林也就是故事林古老的大树下有一本本好看的绘本跟小动物们一起看看他们是怎样想办法的',
+  欢迎来到勇气小屋把你想说的话轻轻拼出来吧:
+    '勇气说话屋学说三句话搭好句式积木有话可以说也可以说不保护自己的身体和心',
+  欢迎来到大困难拆解台大事情可以先做最小的一步:
+    '这里是大困难拆解台遇到觉得很难的事情别着急动动手用小木槌把它敲成三小块一步一步迈过去',
+  来到绿草平静角跟着呼吸球慢慢吸气慢慢呼气:
+    '这里是绿草平静角如果觉得有点累或者心里噗通噗通跳就来这里跟着圆圈深呼吸随时可以停下来休息',
+  小提醒已关闭你可以去找一个你信任的大人慢慢来:
+    '小提醒已关闭有大人在身边慢慢来',
+  // 兴趣活动新旧文案兼容别名（优先直接命中原文新录音，此处仅作极端离线兜底）
+  太棒啦接下来侦探小游戏会优先为你准备画画与色彩的主题场景:
+    '太棒啦接下来侦探小游戏会优先为你准备小画笔与色彩的主题场景',
+  太棒啦接下来侦探小游戏会优先为你准备足球与运动的主题场景:
+    '太棒啦接下来侦探小游戏会优先为你准备绿茵小足球的主题场景',
+  太棒啦接下来侦探小游戏会优先为你准备自然与小动物的主题场景:
+    '太棒啦接下来侦探小游戏会优先为你准备森林小动物的主题场景',
+  太棒啦接下来侦探小游戏会优先为你准备拼图与机关的主题场景:
+    '太棒啦接下来侦探小游戏会优先为你准备积木与拼图的主题场景',
+};
+
+export function resolveCanonicalPrebakedKey(text: string): string {
+  const rawNorm = normalizeTextForTtsKey(text);
+  return CANONICAL_PREBAKED_ALIASES[rawNorm] || rawNorm;
+}
+
 class SpeechNarrator {
   private isSpeaking: boolean = false;
   private isPaused: boolean = false;
@@ -820,13 +886,26 @@ class SpeechNarrator {
   };
   private listeners: Set<() => void> = new Set();
   private lastSpokenText: string = '';
-  private lastSpokenProfile: VoiceProfileType = 'playful-buddy';
   private lastSpokenOptions: SpeakOptions | undefined = undefined;
+  private lastPartnerSpokenText: string = '';
+  private lastPartnerSpokenOptions: SpeakOptions | undefined = undefined;
   private voiceWarning: string | null = null;
   private lastPlaybackDiagnostics: PlaybackDiagnostics | null = null;
   private playbackHistory: PlaybackDiagnostics[] = [];
+  private prebakedLoadPromise: Promise<void> | null = null;
+  private prebakedLoadAttempted = false;
+  private customManifestLoader:
+    | (() => Promise<Record<string, PrebakedTtsEntry> | null>)
+    | null = null;
+  private customChunkImporter:
+    | (() => Promise<{ PREBAKED_TTS_BY_PROFILE_KEY?: Record<string, PrebakedTtsEntry> } | null>)
+    | null = null;
 
   constructor() {
+    // The sound service owns master mute; its synchronous notification also stops narration.
+    sounds.subscribe(() => {
+      if (sounds.getMasterMuted()) this.stop('cancelled');
+    });
     if (typeof window !== 'undefined') {
       try {
         const savedPersonalization =
@@ -865,8 +944,44 @@ class SpeechNarrator {
         }
       } catch {}
 
+      this.syncIdleSessionDescriptor();
       this.initVoices();
+
+      if (typeof window.addEventListener === 'function') {
+        const warmOnFirstGesture = () => {
+          window.removeEventListener('pointerdown', warmOnFirstGesture, true);
+          window.removeEventListener('keydown', warmOnFirstGesture, true);
+          if (!hasPrebakedTtsManifestLoaded() && !this.prebakedLoadAttempted) {
+            void this.ensurePrebakedManifestLoaded();
+          }
+        };
+        window.addEventListener('pointerdown', warmOnFirstGesture, { once: true, capture: true });
+        window.addEventListener('keydown', warmOnFirstGesture, { once: true, capture: true });
+      }
     }
+  }
+
+  /** Keeps idle `narrationSession` and `karaokeState` voice labels aligned with the committed companion. */
+  private syncIdleSessionDescriptor() {
+    const profileCfg = this.getProfileConfig(this.currentProfile);
+    const idleDesc = this.resolveIdleVoiceSourceDescriptor(
+      this.narrationSession.text || this.lastSpokenText,
+      this.currentProfile
+    );
+    this.narrationSession = {
+      ...this.narrationSession,
+      companionId: this.committedCompanionId,
+      sourceType: idleDesc.sourceType,
+      voiceSourceLabel: idleDesc.voiceLabel,
+      distinctSystemVoiceCount: idleDesc.distinctSystemVoiceCount,
+      systemVoiceLimitationNote: idleDesc.systemVoiceLimitationNote,
+      prosodyPauseMs: profileCfg.breathPauseMs,
+    };
+    this.karaokeState = {
+      ...this.karaokeState,
+      isPrebakedNeural: idleDesc.sourceType === 'prebaked-mp3',
+      voiceSourceLabel: idleDesc.voiceLabel,
+    };
   }
 
   private clearProsodyTimers() {
@@ -945,11 +1060,30 @@ class SpeechNarrator {
     return uniqueNames.size;
   }
 
-  public doesSelectedVoiceSpecificallyMatchProfile(profile: VoiceProfileType = this.currentProfile): boolean {
-    if (!this.selectedVoice) return false;
+  public doesSelectedVoiceSpecificallyMatchProfile(
+    profile: VoiceProfileType = this.currentProfile,
+    voiceOverride?: SpeechSynthesisVoice | null
+  ): boolean {
+    const voiceToCheck = voiceOverride !== undefined ? voiceOverride : this.selectedVoice;
+    if (!voiceToCheck) return false;
     const config = this.getProfileConfig(profile);
-    const lower = this.selectedVoice.name.toLowerCase();
+    const lower = voiceToCheck.name.toLowerCase();
     return config.preferredVoiceKeywords.some(kw => lower.includes(kw.toLowerCase()));
+  }
+
+  private getVoiceForProfile(profile: VoiceProfileType): SpeechSynthesisVoice | null {
+    if (this.manualVoiceOverride && profile === this.currentProfile) {
+      return this.manualVoiceOverride;
+    }
+    const chineseVoices = this.cachedVoices.filter(v => v.score > 0 && v.rawVoice);
+    if (chineseVoices.length === 0) {
+      return null;
+    }
+    return this.selectSystemVoiceForProfile(profile);
+  }
+
+  private restoreDefaultAudioTemplate() {
+    sounds.setTemplate(this.auditionPreviewProfile ?? this.getCommittedProfile());
   }
 
   private syncVoiceForCurrentProfile() {
@@ -1048,6 +1182,14 @@ class SpeechNarrator {
 
     if (!isCompanionOrProfileChanged) {
       sounds.setTemplate(mapped);
+      const expectedCfg = this.getProfileConfig(mapped);
+      if (
+        this.narrationSession.companionId !== compId ||
+        !this.narrationSession.voiceSourceLabel.includes(expectedCfg.companionName)
+      ) {
+        this.syncIdleSessionDescriptor();
+        this.notifyListeners();
+      }
       return;
     }
 
@@ -1075,8 +1217,8 @@ class SpeechNarrator {
     const adapted = adaptCompanionSelfIntroText(prevText, compId);
     const nextText = adapted.adaptedText;
     this.lastSpokenText = nextText;
-    this.lastSpokenProfile = mapped;
-    this.lastSpokenNormalizedKey = normalizeTextForTtsKey(nextText);
+    this.lastPartnerSpokenText = nextText;
+    this.lastPartnerSpokenOptions = prevOptions;
 
     // Rule 3: Immediately invalidate old subtitles and old voice source labels
     const lineMeta = resolveVoiceLineMetadata(
@@ -1188,7 +1330,6 @@ class SpeechNarrator {
     // Rule 4: Mid-speech switch immediately re-speaks from the start of the current sentence in the new companion's voice
     const shouldRestartIfPlaying = options?.restartActiveSpeech !== false;
     if (wasActivelyPlaying && shouldRestartIfPlaying && nextText.trim().length > 0) {
-      this.lastSpeakTimestampMs = 0;
       this.speak(nextText, undefined, undefined, {
         ...prevOptions,
         speakerId: compId,
@@ -1228,8 +1369,8 @@ class SpeechNarrator {
     if (!VOICE_PROFILES[profile]) return;
     if (this.auditionPreviewProfile === null) {
       this.preAuditionSnapshot = {
-        text: this.lastSpokenText,
-        options: this.lastSpokenOptions,
+        text: this.lastPartnerSpokenText || this.lastSpokenText,
+        options: this.lastPartnerSpokenOptions ?? this.lastSpokenOptions,
         session: { ...this.narrationSession },
       };
     }
@@ -1250,6 +1391,9 @@ class SpeechNarrator {
   public endAuditionPreview() {
     if (this.isSpeaking || this.activeAudioElement || this.activeUtterance) {
       this.stop('cancelled');
+    } else {
+      // Cancel any pending async manifest load initiated during preview
+      this.playbackSessionId++;
     }
     const snapshot = this.preAuditionSnapshot;
     this.preAuditionSnapshot = null;
@@ -1261,12 +1405,13 @@ class SpeechNarrator {
     this.syncVoiceForCurrentProfile();
 
     // Restore narrationSession and lastSpokenText to committed companion so temporary preview never lingers
-    const baseText = snapshot?.text ?? this.lastSpokenText;
+    const baseText = snapshot?.text ?? (this.lastPartnerSpokenText || this.lastSpokenText);
     const adapted = adaptCompanionSelfIntroText(baseText, this.committedCompanionId);
     this.lastSpokenText = adapted.adaptedText;
-    this.lastSpokenProfile = restoredProfile;
-    this.lastSpokenOptions = snapshot?.options ?? this.lastSpokenOptions;
-    this.lastSpokenNormalizedKey = normalizeTextForTtsKey(adapted.adaptedText);
+    this.lastPartnerSpokenText = adapted.adaptedText;
+    const restoredOptions = snapshot?.options ?? this.lastPartnerSpokenOptions ?? this.lastSpokenOptions;
+    this.lastSpokenOptions = restoredOptions;
+    this.lastPartnerSpokenOptions = restoredOptions;
     const idleDesc = this.resolveIdleVoiceSourceDescriptor(adapted.adaptedText, restoredProfile);
     this.initKaraokeTokens(
       adapted.adaptedText,
@@ -1340,29 +1485,129 @@ class SpeechNarrator {
     return this.cachedVoices.some(v => v.score > 0);
   }
 
+  public setManifestLoaderForTest(
+    loader: (() => Promise<Record<string, PrebakedTtsEntry> | null>) | null
+  ): void {
+    this.customManifestLoader = loader;
+    this.prebakedLoadPromise = null;
+    this.prebakedLoadAttempted = false;
+  }
+
+  public setChunkImporterForTest(
+    importer:
+      | (() => Promise<{ PREBAKED_TTS_BY_PROFILE_KEY?: Record<string, PrebakedTtsEntry> } | null>)
+      | null
+  ): void {
+    this.customChunkImporter = importer;
+    this.prebakedLoadPromise = null;
+    this.prebakedLoadAttempted = false;
+  }
+
+  /**
+   * Lazily loads the ~5 MB pre-baked Neural TTS manifest chunk only on demand (never during `/` cold start).
+   * Falls back to cache-busted `/audio/tts/manifest.json` if dynamic chunk import fails OR resolves an invalid manifest.
+   */
+  public ensurePrebakedManifestLoaded(): Promise<void> {
+    if (hasPrebakedTtsManifestLoaded()) {
+      this.prebakedLoadAttempted = true;
+      return Promise.resolve();
+    }
+    if (!this.prebakedLoadPromise) {
+      const fetchFallbackManifest = async (): Promise<Record<string, PrebakedTtsEntry> | null> => {
+        if (typeof fetch !== 'function') {
+          return null;
+        }
+        try {
+          const resp = await fetch('/audio/tts/manifest.json', {
+            cache: 'no-store',
+          });
+          if (!resp.ok) return null;
+          const parsed = (await resp.json()) as {
+            items?: unknown;
+          } | null;
+          return isValidPrebakedTtsManifest(parsed?.items)
+            ? parsed.items
+            : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const chunkLoader = Promise.resolve().then(() =>
+        this.customChunkImporter
+          ? this.customChunkImporter()
+          : import('../data/ttsManifest')
+      );
+      const loaderPromise = this.customManifestLoader
+        ? this.customManifestLoader()
+        : chunkLoader
+            .then((mod) => {
+              const items = mod?.PREBAKED_TTS_BY_PROFILE_KEY;
+              return isValidPrebakedTtsManifest(items)
+                ? items
+                : fetchFallbackManifest();
+            })
+            .catch(() => fetchFallbackManifest());
+
+      this.prebakedLoadPromise = loaderPromise
+        .then((items) => {
+          if (!hasPrebakedTtsManifestLoaded() && isValidPrebakedTtsManifest(items)) {
+            registerPrebakedTtsManifest(items);
+          }
+          this.prebakedLoadAttempted = hasPrebakedTtsManifestLoaded();
+        })
+        .catch(() => {
+          // Graceful fallback to system voice / captions if offline or chunk load fails;
+          // keep prebakedLoadAttempted false so subsequent utterances automatically retry.
+          this.prebakedLoadAttempted = hasPrebakedTtsManifestLoaded();
+        })
+        .finally(() => {
+          this.prebakedLoadPromise = null;
+        });
+    }
+    return this.prebakedLoadPromise;
+  }
+
   /**
    * Strictly looks up a pre-baked neural voice entry for the exact target profile and normalized text.
    * NEVER falls back across characters (`PREBAKED_TTS_BY_DEFAULT_KEY` is forbidden for cross-character substitution).
+   * Exact original text ALWAYS takes precedence over alias keys so verbatim voice-text sync never drifts.
    * Supports composite session-memory greetings (`你好呀！我是<伙伴名>。<已预录的场景句子>`) for the matching companion.
    */
   public findPrebakedEntry(text: string, profileId?: VoiceProfileType): PrebakedTtsEntry | null {
-    const normKey = normalizeTextForTtsKey(text);
-    if (!normKey) return null;
+    const rawNorm = normalizeTextForTtsKey(text);
+    if (!rawNorm) return null;
     const pid = profileId || this.currentProfile;
-    const exactEntry = PREBAKED_TTS_BY_PROFILE_KEY[`${pid}:${normKey}`] || null;
-    if (exactEntry && exactEntry.profileId === pid) {
-      return exactEntry;
+    const manifest = getPrebakedTtsManifest();
+
+    // 1. Prefer exact pre-baked match for the spoken text itself
+    const rawExactEntry = manifest[`${pid}:${rawNorm}`] || null;
+    if (rawExactEntry && rawExactEntry.profileId === pid) {
+      return rawExactEntry;
     }
 
-    // Check composite CompanionBanner session-memory greeting: "你好呀！我是<Companion>。<PrebakedSceneLine>"
+    // 2. Fallback to alias table only if exact original text was not synthesized separately
+    const aliasNorm = resolveCanonicalPrebakedKey(text);
+    if (aliasNorm && aliasNorm !== rawNorm) {
+      const aliasEntry = manifest[`${pid}:${aliasNorm}`] || null;
+      if (aliasEntry && aliasEntry.profileId === pid) {
+        return aliasEntry;
+      }
+    }
+
+    // 3. Check composite CompanionBanner session-memory greeting: "你好呀！我是<Companion>。<PrebakedSceneLine>"
     const expectedCompName = VOICE_PROFILES[pid]?.companionName;
     const prefixMatch = text
       .trim()
       .match(/^你好呀[！!]?\s*我是(果果|贝贝|天天|奇奇)[。，,！!]?\s*(.+)$/);
     if (prefixMatch && prefixMatch[1] === expectedCompName) {
       const remainder = prefixMatch[2];
-      const remNorm = normalizeTextForTtsKey(remainder);
-      const remEntry = PREBAKED_TTS_BY_PROFILE_KEY[`${pid}:${remNorm}`] || null;
+      const remRawNorm = normalizeTextForTtsKey(remainder);
+      const remAliasNorm = resolveCanonicalPrebakedKey(remainder);
+      const remEntry =
+        manifest[`${pid}:${remRawNorm}`] ||
+        (remAliasNorm !== remRawNorm ? manifest[`${pid}:${remAliasNorm}`] : null) ||
+        null;
       if (remEntry && remEntry.profileId === pid) {
         const prefixToken: WordBoundaryTiming = {
           offsetMs: 0,
@@ -1371,7 +1616,7 @@ class SpeechNarrator {
         };
         return {
           ...remEntry,
-          normKey,
+          normKey: rawNorm,
           boundaries: [prefixToken, ...(remEntry.boundaries || [])],
         };
       }
@@ -1555,8 +1800,6 @@ class SpeechNarrator {
     this.notifyListeners();
   }
 
-  private lastSpeakTimestampMs: number = 0;
-  private lastSpokenNormalizedKey: string = '';
 
   /**
    * Determines whether pre-baked HTMLAudio MP3 playback can be used.
@@ -1648,7 +1891,14 @@ class SpeechNarrator {
     onError?: (reason: string) => void,
     options?: SpeakOptions
   ) {
-    const targetProfile = options?.profileOverride || this.currentProfile;
+    const speakerProfile =
+      !options?.profileOverride &&
+      !this.isAuditionPreviewActive() &&
+      options?.speakerId &&
+      COMPANION_TO_VOICE_PROFILE[options.speakerId as CompanionVoiceId]
+        ? COMPANION_TO_VOICE_PROFILE[options.speakerId as CompanionVoiceId]
+        : undefined;
+    const targetProfile = options?.profileOverride || speakerProfile || this.currentProfile;
     const targetCompanionId = VOICE_PROFILE_TO_COMPANION[targetProfile] || this.committedCompanionId;
 
     // Ensure self-intro text matches the active companion if not in audition override mode
@@ -1660,45 +1910,54 @@ class SpeechNarrator {
 
     const normKey = normalizeTextForTtsKey(effectiveText);
     const nowMs = Date.now();
+    const isTemporaryRoleCall = Boolean(
+      options?.profileOverride ||
+      this.isAuditionPreviewActive() ||
+      (speakerProfile && options?.speakerId && options.speakerId !== this.committedCompanionId)
+    );
 
-    // Anti-overlap debounce: ignore accidental double-clicks of the exact same phrase AND same profile within 140ms while already speaking
-    if (
-      this.isSpeaking &&
-      normKey &&
-      normKey === this.lastSpokenNormalizedKey &&
-      targetProfile === this.lastSpokenProfile &&
-      nowMs - this.lastSpeakTimestampMs < 140
-    ) {
-      return;
+    this.lastSpokenText = effectiveText;
+    this.lastSpokenOptions = options;
+    if (!isTemporaryRoleCall) {
+      this.lastPartnerSpokenText = effectiveText;
+      this.lastPartnerSpokenOptions = options;
     }
 
-    this.lastSpeakTimestampMs = nowMs;
-    this.lastSpokenNormalizedKey = normKey;
-    this.lastSpokenText = effectiveText;
-    this.lastSpokenProfile = targetProfile;
-    this.lastSpokenOptions = options;
-
     // Stop any in-flight playback and clear timers
+    const sessionId = this.playbackSessionId + 1;
     this.stop('cancelled');
-    const sessionId = ++this.playbackSessionId;
+    // A subscriber may start a newer scene during stop(). That scene keeps ownership.
+    if (sessionId !== this.playbackSessionId) return;
 
     const naturalSentences = cleanAndSegmentNaturalSentences(effectiveText);
     if (naturalSentences.length === 0) {
-      if (onEnd) onEnd();
+      if (onEnd && sessionId === this.playbackSessionId) onEnd();
       return;
     }
 
-    // Ensure Web Audio DSP template is synchronized
-    if (targetProfile !== this.currentProfile) {
-      this.currentProfile = targetProfile;
+    // Lazily load pre-baked Neural TTS manifest only when speech is triggered (0 MB on `/` cold start)
+    if (
+      !hasPrebakedTtsManifestLoaded() &&
+      !options?._afterManifestLoadAttempt &&
+      this.voiceEnabled &&
+      !sounds.getMasterMuted()
+    ) {
+      void this.ensurePrebakedManifestLoaded().then(() => {
+        if (this.playbackSessionId === sessionId) {
+          this.speak(text, onEnd, onError, { ...options, _afterManifestLoadAttempt: true });
+        }
+      });
+      return;
     }
+
+    // Scope-isolate audio template and system voice to this single speak() call without overwriting persistent profile
     sounds.setTemplate(targetProfile);
-    this.syncVoiceForCurrentProfile();
+    const callVoice = this.getVoiceForProfile(targetProfile);
 
     const prebaked = this.findPrebakedEntry(effectiveText, targetProfile);
     const profileCfg = this.getProfileConfig(targetProfile);
     const distinctSystemVoiceCount = this.getDistinctSystemVoiceCount();
-    const matchesSystemVoiceSpecifically = this.doesSelectedVoiceSpecificallyMatchProfile(targetProfile);
+    const matchesSystemVoiceSpecifically = this.doesSelectedVoiceSpecificallyMatchProfile(targetProfile, callVoice);
 
     let resolvedSourceType: VoiceSourceType;
     let resolvedVoiceLabel: string;
@@ -1709,12 +1968,12 @@ class SpeechNarrator {
     } else if (prebaked && this.shouldUseHtmlAudio(prebaked)) {
       resolvedSourceType = 'prebaked-mp3';
       resolvedVoiceLabel = `真实神经音源 · ${profileCfg.companionName} (${profileCfg.name} · ${prebaked.voiceName})`;
-    } else if (this.selectedVoice && distinctSystemVoiceCount > 1 && matchesSystemVoiceSpecifically) {
+    } else if (callVoice && distinctSystemVoiceCount > 1 && matchesSystemVoiceSpecifically) {
       resolvedSourceType = 'system-voice-matched';
-      resolvedVoiceLabel = `系统匹配语音 · ${profileCfg.companionName} (${this.selectedVoice.name})`;
-    } else if (this.selectedVoice) {
+      resolvedVoiceLabel = `系统匹配语音 · ${profileCfg.companionName} (${callVoice.name})`;
+    } else if (callVoice) {
       resolvedSourceType = 'system-voice-shared-fallback';
-      resolvedVoiceLabel = `系统通用语音替代 (${this.selectedVoice.name}) · 仅预制语音具角色专属声线`;
+      resolvedVoiceLabel = `系统通用语音替代 (${callVoice.name}) · 仅预制语音具角色专属声线`;
     } else {
       resolvedSourceType = 'caption-only';
       resolvedVoiceLabel = `声文伴读字幕 · ${profileCfg.companionName}（当前环境无可用中文系统语音）`;
@@ -1722,7 +1981,7 @@ class SpeechNarrator {
 
     const systemVoiceLimitationNote =
       distinctSystemVoiceCount <= 1 && resolvedSourceType === 'system-voice-shared-fallback'
-        ? `当前设备仅检测到 ${distinctSystemVoiceCount} 个中文系统语音 (${this.selectedVoice?.name || '通用系统声线'})，动态文本共用该系统音色，不冒充四角色独立系统声线。`
+        ? `当前设备仅检测到 ${distinctSystemVoiceCount} 个中文系统语音 (${callVoice?.name || '通用系统声线'})，动态文本共用该系统音色，不冒充四角色独立系统声线。`
         : null;
 
     // Initialize Karaoke tokens immediately so UI displays synchronized caption bar right away
@@ -1787,7 +2046,7 @@ class SpeechNarrator {
       systemVoiceName:
         resolvedSourceType === 'system-voice-matched' ||
         resolvedSourceType === 'system-voice-shared-fallback'
-          ? this.selectedVoice?.name || null
+          ? callVoice?.name || null
           : null,
       distinctSystemVoiceCount,
       systemVoiceLimitationNote,
@@ -1807,8 +2066,9 @@ class SpeechNarrator {
     // IMPORTANT: Partner speech ONLY checks `!this.voiceEnabled || sounds.getMasterMuted()`.
     // Muting SFX (`sounds.getSfxMuted()`) NEVER silences partner speech!
     if (isMutedOrOff) {
+      this.restoreDefaultAudioTemplate();
       this.notifyListeners();
-      if (onEnd) onEnd();
+      if (onEnd && sessionId === this.playbackSessionId) onEnd();
       return;
     }
 
@@ -1819,6 +2079,7 @@ class SpeechNarrator {
         sessionId,
         targetProfile,
         cadencePlan,
+        callVoice,
         onEnd,
         onError
       );
@@ -1831,6 +2092,7 @@ class SpeechNarrator {
       sessionId,
       targetProfile,
       cadencePlan,
+      callVoice,
       onEnd,
       onError
     );
@@ -1841,6 +2103,7 @@ class SpeechNarrator {
     sessionId: number,
     targetProfile: VoiceProfileType,
     cadencePlan: ProsodyCadencePlan,
+    callVoice: SpeechSynthesisVoice | null,
     onEnd?: () => void,
     onError?: (reason: string) => void
   ) {
@@ -1850,27 +2113,27 @@ class SpeechNarrator {
       this.karaokeTimer = null;
     }
     this.clearProsodyTimers();
-    this.activeAudioElement = null;
+    this.releaseAudioElement();
     sounds.setSpeechDucking(false);
 
     const profileCfg = this.getProfileConfig(targetProfile);
     const distinctSystemVoiceCount = this.getDistinctSystemVoiceCount();
-    const matchesSystemVoiceSpecifically = this.doesSelectedVoiceSpecificallyMatchProfile(targetProfile);
+    const matchesSystemVoiceSpecifically = this.doesSelectedVoiceSpecificallyMatchProfile(targetProfile, callVoice);
     const fallbackSourceType: VoiceSourceType =
-      this.selectedVoice && distinctSystemVoiceCount > 1 && matchesSystemVoiceSpecifically
+      callVoice && distinctSystemVoiceCount > 1 && matchesSystemVoiceSpecifically
         ? 'system-voice-matched'
-        : this.selectedVoice
+        : callVoice
           ? 'system-voice-shared-fallback'
           : 'caption-only';
     const fallbackLabel =
       fallbackSourceType === 'system-voice-matched'
-        ? `系统匹配语音 · ${profileCfg.companionName} (${this.selectedVoice?.name})`
+        ? `系统匹配语音 · ${profileCfg.companionName} (${callVoice?.name})`
         : fallbackSourceType === 'system-voice-shared-fallback'
-          ? `系统通用语音替代 (${this.selectedVoice?.name}) · 仅预制语音具角色专属声线`
+          ? `系统通用语音替代 (${callVoice?.name}) · 仅预制语音具角色专属声线`
           : `声文伴读字幕 · ${profileCfg.companionName}（当前环境无可用中文系统语音）`;
     const limitationNote =
       distinctSystemVoiceCount <= 1 && fallbackSourceType === 'system-voice-shared-fallback'
-        ? `当前设备仅检测到 ${distinctSystemVoiceCount} 个中文系统语音 (${this.selectedVoice?.name || '通用系统声线'})，动态文本共用该系统音色，不冒充四角色独立系统声线。`
+        ? `当前设备仅检测到 ${distinctSystemVoiceCount} 个中文系统语音 (${callVoice?.name || '通用系统声线'})，动态文本共用该系统音色，不冒充四角色独立系统声线。`
         : null;
 
     this.karaokeState = {
@@ -1896,7 +2159,7 @@ class SpeechNarrator {
         sourceType: fallbackSourceType,
         audioUrl: null,
         neuralVoiceName: null,
-        systemVoiceName: this.selectedVoice?.name || null,
+        systemVoiceName: callVoice?.name || null,
         distinctSystemVoiceCount,
         systemVoiceLimitationNote: limitationNote,
         voiceSourceLabel: fallbackLabel
@@ -1910,6 +2173,7 @@ class SpeechNarrator {
       sessionId,
       targetProfile,
       cadencePlan,
+      callVoice,
       onEnd,
       onError
     );
@@ -1921,16 +2185,15 @@ class SpeechNarrator {
     sessionId: number,
     targetProfile: VoiceProfileType,
     cadencePlan: ProsodyCadencePlan,
+    callVoice: SpeechSynthesisVoice | null,
     onEnd?: () => void,
     onError?: (reason: string) => void
   ) {
+    if (sessionId !== this.playbackSessionId) return;
     if (typeof window === 'undefined' || typeof window.Audio !== 'function') {
-      this.isSpeaking = true;
-      this.isPaused = false;
-      this.narrationSession.playbackStatus = 'playing';
-      this.voiceWarning = null;
-      sounds.setSpeechDucking(true);
-      this.notifyListeners();
+      this.fallbackFromPrebakedToWebSpeech(
+        originalText, sessionId, targetProfile, cadencePlan, callVoice, onEnd, onError
+      );
       return;
     }
     try {
@@ -1967,6 +2230,7 @@ class SpeechNarrator {
       this.voiceWarning = null;
       sounds.setSpeechDucking(true);
       this.notifyListeners();
+      if (sessionId !== this.playbackSessionId || this.activeAudioElement !== audio) return;
 
       // Schedule clause-boundary prosody cadence modulation timers (cancelled automatically on session change)
       if (cadencePlan.clauses.length > 1) {
@@ -2013,24 +2277,25 @@ class SpeechNarrator {
       };
 
       audio.onplay = () => {
-        if (sessionId !== this.playbackSessionId) return;
+        if (sessionId !== this.playbackSessionId || this.activeAudioElement !== audio) return;
         startKaraokeTicker();
       };
 
       audio.onended = () => {
-        if (sessionId !== this.playbackSessionId) return;
+        if (sessionId !== this.playbackSessionId || this.activeAudioElement !== audio) return;
         if (this.karaokeTimer !== null) {
           clearInterval(this.karaokeTimer);
           this.karaokeTimer = null;
         }
         this.clearProsodyTimers();
-        this.activeAudioElement = null;
+        this.releaseAudioElement();
         this.isSpeaking = false;
         this.isPaused = false;
         if (this.narrationSession.playbackSessionId === sessionId) {
           this.narrationSession.playbackStatus = 'completed';
         }
         sounds.setSpeechDucking(false);
+        this.restoreDefaultAudioTemplate();
         this.karaokeState = {
           ...this.karaokeState,
           activeWordIndex: -1,
@@ -2038,16 +2303,17 @@ class SpeechNarrator {
           tokens: this.karaokeState.tokens.map(t => ({ ...t, isActive: false, isPast: true }))
         };
         this.notifyListeners();
-        if (onEnd) onEnd();
+        if (onEnd && sessionId === this.playbackSessionId) onEnd();
       };
 
       audio.onerror = () => {
-        if (sessionId !== this.playbackSessionId) return;
+        if (sessionId !== this.playbackSessionId || this.activeAudioElement !== audio) return;
         this.fallbackFromPrebakedToWebSpeech(
           originalText,
           sessionId,
           targetProfile,
           cadencePlan,
+          callVoice,
           onEnd,
           onError
         );
@@ -2056,33 +2322,27 @@ class SpeechNarrator {
       try {
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch((err: unknown) => {
+          playPromise.catch(() => {
             if (sessionId !== this.playbackSessionId || this.activeAudioElement !== audio) return;
-            const errMsg = String(err || '');
-            if (errMsg.includes('Not implemented')) {
-              return;
-            }
             this.fallbackFromPrebakedToWebSpeech(
               originalText,
               sessionId,
               targetProfile,
               cadencePlan,
+              callVoice,
               onEnd,
               onError
             );
           });
         }
-      } catch (syncPlayErr: unknown) {
+      } catch {
         if (sessionId !== this.playbackSessionId) return;
-        const errMsg = String(syncPlayErr || '');
-        if (errMsg.includes('Not implemented')) {
-          return;
-        }
         this.fallbackFromPrebakedToWebSpeech(
           originalText,
           sessionId,
           targetProfile,
           cadencePlan,
+          callVoice,
           onEnd,
           onError
         );
@@ -2094,6 +2354,7 @@ class SpeechNarrator {
         sessionId,
         targetProfile,
         cadencePlan,
+        callVoice,
         onEnd,
         onError
       );
@@ -2106,22 +2367,24 @@ class SpeechNarrator {
     sessionId: number,
     targetProfile: VoiceProfileType,
     cadencePlan: ProsodyCadencePlan,
+    callVoice: SpeechSynthesisVoice | null,
     onEnd?: () => void,
     onError?: (reason: string) => void
   ) {
     if (sessionId !== this.playbackSessionId) return;
 
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      this.voiceWarning = '当前环境不支持语音播报功能，伴伴已为你开启声文伴读字幕。';
+      this.voiceWarning = '当前环境不支持语音播报功能，已为你开启声文伴读字幕。';
       this.isSpeaking = false;
       this.isPaused = false;
       if (this.narrationSession.playbackSessionId === sessionId) {
         this.narrationSession.playbackStatus = 'completed';
       }
       sounds.setSpeechDucking(false);
+      this.restoreDefaultAudioTemplate();
       this.notifyListeners();
       if (onError) onError('SPEECH_SYNTHESIS_UNSUPPORTED');
-      if (onEnd) onEnd();
+      if (onEnd && sessionId === this.playbackSessionId) onEnd();
       return;
     }
 
@@ -2143,6 +2406,7 @@ class SpeechNarrator {
     }
 
     this.notifyListeners();
+    if (sessionId !== this.playbackSessionId) return;
 
     const totalSegments = this.segmentQueue.length;
     const totalEstimatedMs = this.karaokeState.tokens.reduce(
@@ -2176,6 +2440,7 @@ class SpeechNarrator {
           this.narrationSession.playbackStatus = 'completed';
         }
         sounds.setSpeechDucking(false);
+        this.restoreDefaultAudioTemplate();
         this.karaokeState = {
           ...this.karaokeState,
           activeWordIndex: -1,
@@ -2183,7 +2448,7 @@ class SpeechNarrator {
           tokens: this.karaokeState.tokens.map(t => ({ ...t, isActive: false, isPast: true }))
         };
         this.notifyListeners();
-        if (onEnd) onEnd();
+        if (onEnd && sessionId === this.playbackSessionId) onEnd();
         return;
       }
 
@@ -2202,11 +2467,10 @@ class SpeechNarrator {
       const effectivePitch = clauseStep ? clauseStep.pitch : baseProsody.pitch;
       const effectivePauseAfterMs = clauseStep ? clauseStep.pauseAfterMs : baseProsody.pauseAfterMs;
 
-      if (segmentIdx === 0) {
-        sounds.playSpeechProsodyCue(targetProfile, 0);
-      }
-
       try {
+        if (segmentIdx === 0) {
+          sounds.playSpeechProsodyCue(targetProfile, 0);
+        }
         const utterance = new SpeechSynthesisUtterance(segmentText);
         this.activeUtterance = utterance;
         utterance.lang = 'zh-CN';
@@ -2214,8 +2478,8 @@ class SpeechNarrator {
         utterance.pitch = effectivePitch;
         utterance.volume = baseProsody.volume;
 
-        if (this.selectedVoice) {
-          utterance.voice = this.selectedVoice;
+        if (callVoice) {
+          utterance.voice = callVoice;
         }
 
         utterance.onboundary = (event: SpeechSynthesisEvent) => {
@@ -2227,7 +2491,10 @@ class SpeechNarrator {
         };
 
         utterance.onend = () => {
-          if (sessionId !== this.playbackSessionId || !this.isSpeaking || this.isPaused) return;
+          if (sessionId !== this.playbackSessionId || this.activeUtterance !== utterance || !this.isSpeaking || this.isPaused) return;
+          utterance.onend = null;
+          utterance.onerror = null;
+          this.activeUtterance = null;
 
           if (this.currentSegmentIndex >= totalSegments) {
             playNextSegment();
@@ -2243,7 +2510,13 @@ class SpeechNarrator {
         };
 
         utterance.onerror = () => {
-          if (sessionId !== this.playbackSessionId || !this.isSpeaking || this.isPaused) return;
+          if (sessionId !== this.playbackSessionId || this.activeUtterance !== utterance || !this.isSpeaking || this.isPaused) return;
+          utterance.onend = null;
+          utterance.onerror = null;
+          this.activeUtterance = null;
+          this.voiceWarning = '这段声音暂时听不到，可以看看字幕。';
+          if (onError) onError('SYNTHESIS_ERROR');
+          if (sessionId !== this.playbackSessionId) return;
           const tid = window.setTimeout(() => {
             this.prosodyTimers.delete(tid);
             if (sessionId !== this.playbackSessionId) return;
@@ -2268,9 +2541,10 @@ class SpeechNarrator {
           this.narrationSession.playbackStatus = 'cancelled';
         }
         sounds.setSpeechDucking(false);
+        this.restoreDefaultAudioTemplate();
         this.notifyListeners();
         if (onError) onError('SYNTHESIS_ERROR');
-        if (onEnd) onEnd();
+        if (onEnd && sessionId === this.playbackSessionId) onEnd();
       }
     };
 
@@ -2314,27 +2588,36 @@ class SpeechNarrator {
       const activeCompanion = this.committedCompanionId;
       const activeProfile = COMPANION_TO_VOICE_PROFILE[activeCompanion] || this.currentProfile;
       const baseText =
+        this.lastPartnerSpokenText ||
         this.narrationSession.text ||
         this.lastSpokenText ||
         `我是${VOICE_PROFILES[activeProfile].companionName}。`;
+      const prevPartnerOptions = this.lastPartnerSpokenOptions ?? this.lastSpokenOptions;
       const adapted = adaptCompanionSelfIntroText(baseText, activeCompanion);
       const textToResume = adapted.adaptedText;
       this.lastSpokenText = textToResume;
-      this.lastSpeakTimestampMs = 0;
+      this.lastPartnerSpokenText = textToResume;
       this.speak(textToResume, undefined, undefined, {
-        ...this.lastSpokenOptions,
+        ...prevPartnerOptions,
         speakerId: activeCompanion,
-        lineId: adapted.lineId || this.narrationSession.lineId || this.lastSpokenOptions?.lineId,
-        sceneId: this.narrationSession.sceneId || this.lastSpokenOptions?.sceneId,
-        emotionTone: this.narrationSession.emotionTone || this.lastSpokenOptions?.emotionTone,
+        lineId: adapted.lineId || this.narrationSession.lineId || prevPartnerOptions?.lineId,
+        sceneId: this.narrationSession.sceneId || prevPartnerOptions?.sceneId,
+        emotionTone: this.narrationSession.emotionTone || prevPartnerOptions?.emotionTone,
         prosodyPauseMs:
-          this.narrationSession.prosodyPauseMs || this.lastSpokenOptions?.prosodyPauseMs,
+          this.narrationSession.prosodyPauseMs || prevPartnerOptions?.prosodyPauseMs,
         profileOverride: undefined,
       });
       return;
     }
 
     if (this.activeAudioElement) {
+      const audio = this.activeAudioElement;
+      const sessionId = this.playbackSessionId;
+      const failResume = () => {
+        if (sessionId !== this.playbackSessionId || this.activeAudioElement !== audio) return;
+        this.voiceWarning = '这段声音暂时听不到，可以看看字幕。';
+        this.stop('cancelled');
+      };
       try {
         this.isPaused = false;
         this.narrationSession = {
@@ -2342,13 +2625,16 @@ class SpeechNarrator {
           playbackStatus: 'playing',
         };
         sounds.setSpeechDucking(true);
-        const playPromise = this.activeAudioElement.play();
+        const playPromise = audio.play();
         if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {});
+          playPromise.catch(failResume);
         }
         this.notifyListeners();
         return;
-      } catch {}
+      } catch {
+        failResume();
+        return;
+      }
     }
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -2369,23 +2655,45 @@ class SpeechNarrator {
     const activeCompanion = this.committedCompanionId;
     const activeProfile = COMPANION_TO_VOICE_PROFILE[activeCompanion] || 'playful-buddy';
     const baseText =
+      this.lastPartnerSpokenText ||
       this.narrationSession.text ||
       this.lastSpokenText ||
       `我是${VOICE_PROFILES[activeProfile].companionName}。`;
+    const prevPartnerOptions = this.lastPartnerSpokenOptions ?? this.lastSpokenOptions;
     const adapted = adaptCompanionSelfIntroText(baseText, activeCompanion);
     const textToReplay = adapted.adaptedText;
     this.lastSpokenText = textToReplay;
-    this.lastSpeakTimestampMs = 0;
+    this.lastPartnerSpokenText = textToReplay;
     this.speak(textToReplay, undefined, undefined, {
-      ...this.lastSpokenOptions,
+      ...prevPartnerOptions,
       speakerId: activeCompanion,
-      lineId: adapted.lineId || this.lastSpokenOptions?.lineId,
+      lineId: adapted.lineId || prevPartnerOptions?.lineId,
       profileOverride: undefined,
     });
   }
 
   public replayLast() {
     this.replay();
+  }
+
+  /** Release only the caller's session; delayed scene cleanup must not stop a newer one. */
+  public stopSession(sessionId: number) {
+    if (sessionId === this.playbackSessionId) this.stop('cancelled');
+  }
+
+  private releaseAudioElement() {
+    const audio = this.activeAudioElement;
+    this.activeAudioElement = null;
+    if (!audio) return;
+    audio.onplay = null;
+    audio.onended = null;
+    audio.onerror = null;
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      // A failed media element may reject seeks; detaching it still revokes its callbacks.
+    }
   }
 
   public stop(nextStatus: 'idle' | 'cancelled' = 'idle') {
@@ -2412,16 +2720,7 @@ class SpeechNarrator {
       this.activeUtterance = null;
     }
 
-    if (this.activeAudioElement) {
-      try {
-        this.activeAudioElement.onplay = null;
-        this.activeAudioElement.onended = null;
-        this.activeAudioElement.onerror = null;
-        this.activeAudioElement.pause();
-        this.activeAudioElement.currentTime = 0;
-      } catch {}
-      this.activeAudioElement = null;
-    }
+    this.releaseAudioElement();
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -2437,6 +2736,7 @@ class SpeechNarrator {
       playbackStatus: nextStatus,
     };
     sounds.setSpeechDucking(false);
+    this.restoreDefaultAudioTemplate();
     if (this.karaokeState.tokens.length > 0) {
       this.karaokeState = {
         ...this.karaokeState,

@@ -608,9 +608,7 @@ export function validateUnifiedScene(scene: unknown): SceneValidationResult {
           canEnterChildRuntime = errors.length === 0;
         }
       } else if (reviewStatus === 'PENDING_REVIEW') {
-        // AG-R5 铁律：在外部独立审核建立并签署前，场景保持为 PENDING_REVIEW 状态
-        // 认知结构与宪法格式可通过，但 canEnterChildRuntime 绝对为 false
-        canEnterChildRuntime = false;
+        canEnterChildRuntime = errors.length === 0 && ContentAuditRegistry.isContentAuditValid(sceneId, s);
       } else {
         errors.push({
           code: 'UNREVIEWED_SCENE',

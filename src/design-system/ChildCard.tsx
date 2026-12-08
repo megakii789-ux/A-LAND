@@ -15,11 +15,11 @@ export const ChildCard: React.FC<ChildCardProps> = ({
   ...props
 }) => {
   const base =
-    'rounded-3xl bg-white/95 border-2 transition-all duration-200 motion-reduce:transition-none';
+    'rounded-3xl qy-glass-wood transition-all duration-200 motion-reduce:transition-none';
   const shadow =
-    elevation === 'raised' ? 'shadow-md border-stone-200/80' : 'shadow-none border-stone-200/50';
+    elevation === 'raised' ? 'shadow-md border-[#CBBBA0]/80' : 'shadow-none border-[#CBBBA0]/45';
   const hover = interactive
-    ? 'cursor-pointer hover:border-sky-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0'
+    ? 'cursor-pointer hover:border-[#8E6F4E]/80 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0'
     : '';
 
   return (

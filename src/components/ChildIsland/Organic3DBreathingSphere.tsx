@@ -20,6 +20,7 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
   isPaused = false
 }) => {
   const [tapRipple, setTapRipple] = useState(false);
+  const [rippleCount, setRippleCount] = useState(0);
   const [touchAngle, setTouchAngle] = useState({ x: 0, y: 0 });
 
   const getThemeEmoji = () => {
@@ -47,13 +48,17 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
   };
 
   const handleSphereTap = (e: React.PointerEvent<HTMLDivElement>) => {
+    sounds.playBell();
     sounds.playKalimbaBloom();
     setTapRipple(true);
+    setRippleCount((prev) => prev + 1);
 
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const y = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    setTouchAngle({ x: -y * 15, y: x * 15 });
+    const rect = e.currentTarget?.getBoundingClientRect?.();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      setTouchAngle({ x: -y * 15, y: x * 15 });
+    }
 
     setTimeout(() => {
       setTapRipple(false);
@@ -80,24 +85,24 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
     switch (theme) {
       case 'grass':
         return {
-          coreGradient: 'from-emerald-200 via-teal-100 to-amber-100',
-          border: 'border-emerald-300',
-          glow: 'bg-emerald-300/30',
-          textColor: 'text-emerald-950'
+          coreGradient: 'from-[#EBF2EA] via-[#F7FAF6] to-[#F8F0DF]',
+          border: 'border-[#8EB296]',
+          glow: 'bg-[#8EB296]/30',
+          textColor: 'text-[#254A33]'
         };
       case 'bear':
         return {
-          coreGradient: 'from-amber-200 via-orange-100 to-amber-50',
-          border: 'border-amber-300',
-          glow: 'bg-amber-300/30',
-          textColor: 'text-amber-950'
+          coreGradient: 'from-[#F8F0DF] via-[#FAF7F0] to-[#F3EEE3]',
+          border: 'border-[#CFA66B]',
+          glow: 'bg-[#CFA66B]/30',
+          textColor: 'text-[#5A3F1B]'
         };
       case 'balloon':
         return {
-          coreGradient: 'from-sky-200 via-indigo-100 to-pink-100',
-          border: 'border-sky-300',
-          glow: 'bg-sky-300/30',
-          textColor: 'text-sky-950'
+          coreGradient: 'from-[#EAF1F5] via-[#ECEFF6] to-[#F6ECE8]',
+          border: 'border-[#8AAEC3]',
+          glow: 'bg-[#8AAEC3]/30',
+          textColor: 'text-[#234358]'
         };
     }
   };
@@ -106,7 +111,8 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
 
   return (
     <div
-      className="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto flex items-center justify-center select-none perspective-[1000px] cursor-pointer"
+      data-testid="calm-breathing-sphere-touch"
+      className="relative w-64 h-64 sm:w-72 sm:h-72 min-w-[56px] min-h-[56px] mx-auto flex items-center justify-center select-none perspective-[1000px] cursor-pointer"
       onPointerDown={handleSphereTap}
       role="button"
       tabIndex={0}
@@ -114,13 +120,28 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          sounds.playBell();
           sounds.playKalimbaBloom();
+          setTapRipple(true);
+          setRippleCount((prev) => prev + 1);
+          setTimeout(() => setTapRipple(false), 600);
         }
       }}
     >
+      {rippleCount > 0 ? (
+        <div
+          key={`ripple-${rippleCount}`}
+          className="pointer-events-none absolute inset-2 rounded-full border-2 border-[#3A6D8C]/45 qy-water-ripple-ring"
+        />
+      ) : null}
+      {tapRipple ? (
+        <div
+          className="pointer-events-none absolute inset-7 rounded-full border border-[#CFA66B]/60 qy-water-ripple-ring"
+        />
+      ) : null}
       {/* Outer 3D Halo Ripple Layer 1 */}
       <div
-        className={`absolute inset-0 rounded-full transition-all duration-[3800ms] ease-in-out pointer-events-none blur-md ${colors.glow} ${getScaleClass()}`}
+        className={`absolute inset-0 rounded-full transition-all duration-[3800ms] ease-in-out motion-reduce:transition-none pointer-events-none blur-md ${colors.glow} ${getScaleClass()}`}
         style={{
           transform: `translateZ(-40px) scale(${tapRipple ? 1.3 : 1.15})`
         }}
@@ -128,7 +149,7 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
 
       {/* Intermediate 3D Wave Ring Layer 2 */}
       <div
-        className={`absolute w-56 h-56 sm:w-60 sm:h-60 rounded-full border-2 border-dashed border-white/60 pointer-events-none transition-all duration-[3800ms] ease-in-out ${getScaleClass()}`}
+        className={`absolute w-56 h-56 sm:w-60 sm:h-60 rounded-full border-2 border-dashed border-[#FAF7F0]/75 pointer-events-none transition-all duration-[3800ms] ease-in-out motion-reduce:transition-none ${getScaleClass()}`}
         style={{
           transformStyle: 'preserve-3d',
           transform: `rotateX(${touchAngle.x * 0.5}deg) rotateY(${touchAngle.y * 0.5}deg) translateZ(-15px)`
@@ -137,7 +158,7 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
 
       {/* Main 3D Tactile Interactive Core Sphere */}
       <div
-        className={`relative w-44 h-44 sm:w-50 sm:h-50 rounded-full bg-gradient-to-tr ${colors.coreGradient} border-4 ${colors.border} shadow-2xl flex flex-col items-center justify-center p-4 text-center transition-all duration-[3800ms] ease-in-out ${getScaleClass()} ${tapRipple ? 'brightness-110' : ''}`}
+        className={`relative w-44 h-44 sm:w-50 sm:h-50 rounded-full bg-gradient-to-tr ${colors.coreGradient} border-4 ${colors.border} shadow-2xl flex flex-col items-center justify-center p-4 text-center transition-all duration-[3800ms] ease-in-out motion-reduce:transition-none ${getScaleClass()} ${tapRipple ? 'brightness-110' : ''}`}
         style={{
           transformStyle: 'preserve-3d',
           transform: `rotateX(${touchAngle.x}deg) rotateY(${touchAngle.y}deg) translateZ(25px)`,
@@ -146,37 +167,49 @@ export const Organic3DBreathingSphere: React.FC<Organic3DBreathingSphereProps> =
         }}
       >
         {/* Soft Inner Highlight */}
-        <div className="absolute top-3 left-5 w-14 h-8 bg-white/60 rounded-full blur-[2px] pointer-events-none" />
+        <div className="absolute top-3 left-5 w-14 h-8 bg-[#FFFCF7]/65 rounded-full blur-[2px] pointer-events-none" />
 
-        {/* Central Theme Emoji (floating at translateZ: 30px) */}
-        <span
-          style={{ transform: 'translateZ(30px)' }}
-          className="text-4xl sm:text-5xl filter drop-shadow-md transition-transform duration-300"
-        >
-          {getThemeEmoji()}
-        </span>
+        {/* Central Theme Visual (storybook-v3 sleeping bear or watercolor symbol) */}
+        {theme === 'bear' ? (
+          <img
+            src="/visual-v2/storybook-v3/cast/calm_sleeping_bear.webp"
+            alt="安静呼吸的小熊"
+            style={{ transform: 'translateZ(30px)' }}
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-[0_4px_10px_rgba(61,44,30,0.18)] transition-transform duration-300 motion-reduce:transition-none"
+          />
+        ) : (
+          <span
+            style={{ transform: 'translateZ(30px)' }}
+            className="text-4xl sm:text-5xl filter drop-shadow-md transition-transform duration-300 motion-reduce:transition-none"
+          >
+            {getThemeEmoji()}
+          </span>
+        )}
 
         {/* Phase Guidance Label */}
         <span
           style={{ transform: 'translateZ(20px)' }}
           className={`text-sm sm:text-base font-black ${colors.textColor} tracking-tight mt-1 leading-tight`}
         >
-          {phase === 'inhale' && '慢慢吸气...'}
-          {phase === 'hold' && '轻轻停一停'}
-          {phase === 'exhale' && '缓缓呼气...'}
-          {phase === 'rest' && '轻松休息'}
+          {phase === 'inhale'
+            ? '慢慢吸气...'
+            : phase === 'hold'
+            ? '轻轻停一停'
+            : phase === 'exhale'
+            ? '缓缓呼气...'
+            : '轻松休息'}
         </span>
 
         <span
           style={{ transform: 'translateZ(15px)' }}
-          className="text-[11px] font-bold text-stone-600/90 mt-0.5"
+          className="text-xs font-bold text-[var(--qy-ink-muted)] mt-0.5"
         >
           肚子像软软的小气球
         </span>
       </div>
 
       {/* Touch Interaction Hint */}
-      <div className="absolute -bottom-2 text-[11px] font-bold text-stone-500 bg-white/80 px-2.5 py-0.5 rounded-full border border-teal-200 shadow-2xs pointer-events-none">
+      <div className="absolute -bottom-2 text-xs font-bold text-[var(--qy-moss-ink)] bg-[#FAF7F0]/90 px-3 py-0.5 rounded-full border border-[var(--qy-moss-border)] shadow-2xs pointer-events-none">
         触摸晶球可感受温和涟漪 🌿
       </div>
     </div>

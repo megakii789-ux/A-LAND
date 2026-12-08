@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Search,
   Flag,
@@ -17,9 +17,13 @@ import {
   Info,
   Hammer
 } from 'lucide-react';
+import { recordLandmarkCompanionEcho } from '../../../domain/companions/companionEchoHelper';
+import type { AnimalCompanionId } from '../../../domain/personalization';
+import { useOptionalApp } from '../../../context/AppContext';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
 import { DifficultyBreakerModal } from '../DifficultyBreaker/DifficultyBreakerModal';
+import { LANDMARK_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 import {
   RainWeatherIllustration,
   LocationBadgeIllustration,
@@ -28,6 +32,65 @@ import {
 import { CrayonDetectiveGame } from '../../InteractiveGames/CrayonDetectiveGame/CrayonDetectiveGame';
 import { TransferScenariosModal } from '../../InteractiveGames/TransferLab/TransferScenariosModal';
 import { loadProductExperienceMetrics } from '../../../domain/cognitive/productExperienceMetrics';
+import {
+  type BoxType,
+  type ResponsibilityCircle,
+  evaluateThreeBoxesPlacement,
+  evaluateResponsibilityCirclePlacement,
+} from './ThoughtDetectiveLabValidation';
+import {
+  useModalReliability,
+  renderStorybookPageFooter,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../../common/StorybookPageDeck';
+import { CompanionStagePresence } from '../../common/StorybookStageShell';
+
+const DETECTIVE_TABS = ['tools', 'threeBoxes', 'circles', 'fourSteps'] as const;
+
+type MistBubbleId = 'window_sound' | 'friend_wave' | 'desk_droplet';
+
+const DETECTIVE_LENS_INTRO_LINE =
+  '拿起黄铜放大镜照一照，拨开吓人的小迷雾，看看眼前真正发生的小事吧！';
+const DETECTIVE_LENS_CLEAR_LINE =
+  '迷雾拨开啦！把脑子猜的故事放一边，眼前真实的线索一点也不吓人。';
+
+const DETECTIVE_MIST_BUBBLES: ReadonlyArray<{
+  id: MistBubbleId;
+  title: string;
+  mistGuess: string;
+  calmFact: string;
+  cameoSrc: string;
+  cameoAlt: string;
+  cameoLine: string;
+}> = [
+  {
+    id: 'window_sound',
+    title: '窗边响声',
+    mistGuess: '“窗外咔哒响，是不是有什么吓人的怪东西？”',
+    calmFact: '微风吹动窗外的松树枝，轻轻碰到了木窗框。',
+    cameoSrc: '/visual-v2/storybook-v3/cast/timo_rabbit.webp',
+    cameoAlt: '侦探小兔提莫安心微笑',
+    cameoLine: '提莫小兔松了一口气：“原来是松树枝在敲窗打招呼呀！”',
+  },
+  {
+    id: 'friend_wave',
+    title: '伙伴没招手',
+    mistGuess: '“刚刚路过他没理我，是不是生我的气啦？”',
+    calmFact: '小伙伴正低着头专心系松开的鞋带，还没抬起头看见你。',
+    cameoSrc: '/visual-v2/storybook-v3/cast/bobo_bear.webp',
+    cameoAlt: '侦探小熊波波暖心点头',
+    cameoLine: '波波小熊笑着点点头：“等他系好鞋带，再去拍拍肩问好吧！”',
+  },
+  {
+    id: 'desk_droplet',
+    title: '桌面水滴',
+    mistGuess: '“桌上湿了一小块，是谁故意弄湿我的画纸？”',
+    calmFact: '水杯外壁凝结的小水珠顺着杯底滑落，画纸边角还干干的。',
+    cameoSrc: '/visual-v2/storybook-v3/cast/timo_rabbit.webp',
+    cameoAlt: '侦探小兔提莫递纸巾',
+    cameoLine: '提莫小兔递来小纸巾：“擦干杯底垫张纸，画作就稳稳当当啦！”',
+  },
+];
 
 interface Props {
   isOpen: boolean;
@@ -35,6 +98,8 @@ interface Props {
 }
 
 export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) => {
+  const app = useOptionalApp();
+  const companionId: AnimalCompanionId = app?.personalization?.companionId || 'guoguo_squirrel';
   const [activeTab, setActiveTab] = useState<'tools' | 'threeBoxes' | 'circles' | 'fourSteps'>('tools');
   const [isBreakerOpen, setIsBreakerOpen] = useState<boolean>(false);
   const [isCrayonGameOpen, setIsCrayonGameOpen] = useState<boolean>(false);
@@ -53,6 +118,12 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
   // Coin interactive
   const [coinSide, setCoinSide] = useState<'front' | 'back'>('front');
 
+  // Interactive scale tilt
+  const [scaleTilt, setScaleTilt] = useState<'left' | 'balanced' | 'right'>('balanced');
+
+  // Active concentric responsibility zone highlight
+  const [activeCircleZone, setActiveCircleZone] = useState<ResponsibilityCircle | null>(null);
+
   // Three boxes classification state
   const [boxItems, setBoxItems] = useState([
     { id: '1', text: '桌上的牛奶打翻了，地板湿了', target: 'visible', placed: 'visible' },
@@ -68,106 +139,208 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
     { id: 'c2', text: '难过了跟大人要一个抱抱', target: 'mine', placed: 'mine' },
     { id: 'c3', text: '周末一起去公园还是去看绘本', target: 'together', placed: null as string | null },
     { id: 'c4', text: '大人之间商量生活费和日程', target: 'adult', placed: null as string | null },
-    { id: 'c5', text: '晚上按时刷牙洗脸睡觉', target: 'mine', placed: null as string | null }
+    { id: 'c5', text: '晚上按时刷牙洗脸睡觉', target: 'mine', placed: null as string | null },
+    { id: 'c6', text: '天空下雨', target: 'outside', placed: null as string | null },
+    { id: 'c7', text: '别人心里怎么想', target: 'outside', placed: null as string | null }
   ]);
 
   // 4 steps of stepping back
   const [currentStep, setCurrentStep] = useState<number>(1);
 
+  // Validation & gentle psychological safety guidance banners (appended after hook index 10)
+  const [boxFeedback, setBoxFeedback] = useState<{
+    isMatch: boolean;
+    message: string;
+  } | null>(null);
+  const [circleFeedback, setCircleFeedback] = useState<{
+    isMatch: boolean;
+    isSafetyGuard?: boolean;
+    message: string;
+  } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [focusedMistId, setFocusedMistId] = useState<MistBubbleId>('window_sound');
+  const [clearedMistIds, setClearedMistIds] = useState<MistBubbleId[]>([]);
+
+  useModalReliability({
+    isOpen,
+    onClose,
+    scrollRef,
+    suppressEscapeWhenNestedOpen: isBreakerOpen || isCrayonGameOpen || isTransferLabOpen,
+    pageKey: `${activeTab}-${activeTool}`
+  });
+
   if (!isOpen) return null;
 
   const handleSpeak = (text: string) => {
-    speechNarrator.speak(text);
+    speechNarrator.speak(text, undefined, undefined, { speakerId: companionId });
   };
 
-  const handlePlaceBox = (itemId: string, boxType: string) => {
-    sounds.playClick();
-    setBoxItems(prev =>
-      prev.map(item => item.id === itemId ? { ...item, placed: boxType } : item)
-    );
+  const handleFocusMistBubble = (id: MistBubbleId) => {
+    sounds.playMagnifierChime?.();
+    setFocusedMistId(id);
+    setClearedMistIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    const bubble = DETECTIVE_MIST_BUBBLES.find((item) => item.id === id);
+    if (bubble) recordLandmarkCompanionEcho({
+      placeId: 'detective',
+      childChoiceSummary: `在侦探社拨开了${bubble.title}的迷雾`,
+      companionReactionText: `刚才我们一起看到了绘本里的线索：${bubble.calmFact}`,
+      eventStage: 'COMPLETED_OBSERVED',
+    });
+    handleSpeak(DETECTIVE_LENS_CLEAR_LINE);
   };
 
-  const handlePlaceCircle = (itemId: string, circleType: string) => {
-    sounds.playClick();
-    setCircleItems(prev =>
-      prev.map(item => item.id === itemId ? { ...item, placed: circleType } : item)
+  const activeMistBubble =
+    DETECTIVE_MIST_BUBBLES.find((b) => b.id === focusedMistId) || DETECTIVE_MIST_BUBBLES[0];
+  const isActiveMistCleared = clearedMistIds.includes(activeMistBubble.id);
+
+  const handlePlaceBox = (itemId: string, boxType: BoxType) => {
+    const evalRes = evaluateThreeBoxesPlacement(
+      boxItems,
+      itemId,
+      boxType
     );
+    if (evalRes.isMatch) {
+      sounds.playWarmBloom();
+    } else {
+      sounds.playClick();
+    }
+    setBoxItems(evalRes.updatedItems);
+    if (evalRes.feedbackMessage) {
+      setBoxFeedback({ isMatch: evalRes.isMatch, message: evalRes.feedbackMessage });
+    }
+    if (evalRes.spokenGuidance) {
+      speechNarrator.speak(evalRes.spokenGuidance, undefined, undefined, { speakerId: companionId });
+    }
+  };
+
+  const handlePlaceCircle = (itemId: string, circleType: ResponsibilityCircle) => {
+    const evalRes = evaluateResponsibilityCirclePlacement(
+      circleItems,
+      itemId,
+      circleType
+    );
+    if (evalRes.isMatch) {
+      sounds.playWarmBloom();
+    } else {
+      sounds.playClick();
+    }
+    setCircleItems(evalRes.updatedItems);
+    setActiveCircleZone(circleType);
+    if (evalRes.feedbackMessage) {
+      setCircleFeedback({
+        isMatch: evalRes.isMatch,
+        isSafetyGuard: evalRes.isPsychologicalSafetyGuard,
+        message: evalRes.feedbackMessage,
+      });
+    }
+    if (evalRes.spokenGuidance) {
+      speechNarrator.speak(evalRes.spokenGuidance, undefined, undefined, { speakerId: companionId });
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-sky-50/95 border-2 border-sky-200 rounded-3xl p-4 sm:p-8 max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-stone-800 max-h-[92vh] overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="念头侦探社"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+    >
+      <div
+        ref={scrollRef}
+        className="qy-paper-cream border-2 border-[#CFA66B] rounded-[32px] p-4 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+      >
         <button
           onClick={onClose}
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-stone-500 hover:text-stone-700 p-2 rounded-full hover:bg-sky-100 transition-colors z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
-          aria-label="离开想法侦探社"
+          className="motion-reduce:transition-none absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] transition-colors z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
+          aria-label="离开念头侦探社"
         >
           <X className="w-6 h-6" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-4 pr-12">
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center p-1.5 shadow-inner shrink-0 border-2 border-amber-200">
+        <div className="flex items-center gap-3 mb-4 pr-14">
+          <div className="w-14 h-14 rounded-2xl bg-[#F8F0DF] text-[#5A3F1B] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#CFA66B]">
             <LocationBadgeIllustration type="detective" className="w-full h-full" />
           </div>
           <div className="flex-1 min-w-0">
+            <span
+              data-testid="v2-detective-header-pinyin"
+              className="text-xs font-bold text-[#6C6359] tracking-wide block leading-none mb-0.5"
+            >
+              {LANDMARK_PINYIN_LEXICON.detective.pinyin}
+            </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-xl sm:text-3xl font-black text-stone-800">
-                想法侦探社 · 工具坊
+              <h3 className="text-xl sm:text-3xl font-black text-[#2A2622]">
+                念头侦探社 · 工具坊
               </h3>
               <button
-                onClick={() => handleSpeak("想法侦探社：这里有四件神奇的小工具和一道安全围栏，帮你看清心里的声音！")}
-                className="p-2 rounded-xl text-sky-700 hover:bg-sky-100 min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                aria-label="听一听想法侦探社介绍"
+                onClick={() =>
+                  handleSpeak(
+                    '这里是念头侦探社。在这里当个聪明的小侦探，用放大镜看清楚眼前发生的事情，不凭感觉瞎猜。'
+                  )
+                }
+                className="motion-reduce:transition-none p-2 rounded-xl text-[#5A3F1B] hover:bg-[#F8F0DF] min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                aria-label="听一听念头侦探社介绍"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex items-center gap-2 flex-wrap mt-0.5">
-              <p className="text-sm sm:text-base text-stone-600 font-medium">工具是拿在手里的把手，帮我们退后一步看清真相</p>
-              <button
-                onClick={() => {
-                  sounds.playClick();
-                  setIsBreakerOpen(true);
-                }}
-                className="min-h-[48px] px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-black transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
-                aria-label="打开大困难拆解台"
-              >
-                <span>🔨 大困难拆解台</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <p className="text-sm sm:text-base text-[#5B5248] font-medium mt-0.5">
+              工具是拿在手里的把手，帮我们退后一步看清真相
+            </p>
           </div>
         </div>
 
         {/* Storybook Hero Illustration */}
-        <div className="mb-4 rounded-2xl overflow-hidden border-2 border-amber-200 shadow-sm bg-amber-50">
+        <div
+          data-testid="v2-modal-scene-stage-detective"
+          className="mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F8F0DF]"
+        >
           <DetectiveMagnifierIllustration className="w-full h-32 sm:h-40 object-cover" />
         </div>
 
-        {/* 真实可玩探案互动横幅 */}
-        <button
-          onClick={() => {
-            sounds.playClick();
-            setIsCrayonGameOpen(true);
-          }}
-          className="w-full min-h-[64px] mb-4 p-3.5 bg-linear-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-600 text-white rounded-2xl font-black text-sm sm:text-base flex items-center justify-between gap-2 shadow-md transition-all active:scale-98 cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="text-2xl shrink-0" aria-hidden="true">🔍</span>
-            <span className="text-left">
-              <span>开始真实探案互动：《蜡笔侦探》（含多案件与新证据反转）</span>
-              <span className="block text-xs font-normal text-amber-100 mt-0.5">
-                {expMetrics.completedDetectiveCaseIds.length > 0
-                  ? `已解开 ${expMetrics.completedDetectiveCaseIds.length} 起案件 · 修正判断 ${expMetrics.hypothesisRevisionCount} 次 · 迁移练习 ${expMetrics.completedTransferScenarioIds.length} 个`
-                  : '用手指移动放大镜找线索，区分事实与猜测，在发现新证据后修正判断'}
+        {/* 真实可玩探案互动横幅 & 拆解台独立快捷条 */}
+        <div className="space-y-2.5 mb-4">
+          <button
+            onClick={() => {
+              sounds.playClick();
+              setIsCrayonGameOpen(true);
+            }}
+            className="min-w-[56px] motion-reduce:transition-none w-full min-h-[64px] p-3.5 bg-linear-to-r from-[#C2813B] to-[#A66A2B] hover:brightness-105 text-[#FAF7F0] border border-[#8E5B24]/60 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between gap-2 shadow-sm transition-all active:scale-98 cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="text-2xl shrink-0" aria-hidden="true">🔍</span>
+              <span className="text-left">
+                <span>开始真实探案互动：《蜡笔侦探》（含多案件与新证据反转）</span>
+                <span className="block text-xs font-normal text-[#F8F0DF] mt-0.5">
+                  {expMetrics.completedDetectiveCaseIds.length > 0
+                    ? `已解开 ${expMetrics.completedDetectiveCaseIds.length} 起案件 · 修正判断 ${expMetrics.hypothesisRevisionCount} 次 · 迁移练习 ${expMetrics.completedTransferScenarioIds.length} 个`
+                    : '用手指移动放大镜找线索，区分事实与猜测，在发现新证据后修正判断'}
+                </span>
               </span>
+            </div>
+            <span className="text-xs bg-[#FAF7F0]/20 border border-[#FAF7F0]/30 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap">
+              立刻探索 →
             </span>
+          </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 qy-glass-wood px-3.5 py-2.5 rounded-2xl border border-[#CFA66B]/70">
+            <span className="text-xs font-bold text-[#5B5248]">
+              事情一团乱的时候，还可以把大难题拆成好走的小步子：
+            </span>
+            <button
+              onClick={() => {
+                sounds.playClick();
+                setIsBreakerOpen(true);
+              }}
+              className="min-w-[56px] motion-reduce:transition-none min-h-[56px] px-4 py-2 bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#3A280F] border border-[#B9893C] rounded-xl text-xs sm:text-sm font-black transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0"
+              aria-label="打开大困难拆解台"
+            >
+              <span>🔨 大困难拆解台</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
-          <span className="text-xs bg-amber-700/60 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap">
-            立刻探索 →
-          </span>
-        </button>
+        </div>
 
         {isCrayonGameOpen ? (
           <div className="space-y-3">
@@ -175,9 +348,9 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               <button
                 type="button"
                 onClick={() => setIsCrayonGameOpen(false)}
-                className="min-h-[56px] px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-800 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-w-[56px] motion-reduce:transition-none min-h-[56px] px-4 py-2 bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[#2A2622] rounded-xl text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                ← 返回想法侦探社
+                ← 返回念头侦探社
               </button>
             </div>
             <CrayonDetectiveGame
@@ -190,21 +363,41 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
           </div>
         ) : (
           <>
+            <CompanionStagePresence
+              sceneKey="thought_detective"
+              mood="thinking"
+              compact
+              className="mb-4"
+              bubbleText={
+                activeTab === 'circles'
+                  ? '大人的安排交给大人自己扛，我们先挑一挑哪些是我的事、哪些可以商量。'
+                  : activeTab === 'fourSteps'
+                    ? '跟着小踏脚石退后四步，脑子里的小喇叭声就不会吓到我们。'
+                    : activeTab === 'threeBoxes'
+                      ? '先分清眼睛看到的、心里感受到的、脑子猜测的，放进不同小盒子。'
+                      : '我陪你擦亮侦探工具，不急着信脑子里的第一句猜测。'
+              }
+              onReplaySpeech={() =>
+                handleSpeak(
+                  '这里是念头侦探社。在这里当个聪明的小侦探，用放大镜看清楚眼前发生的事情，不凭感觉瞎猜。'
+                )
+              }
+            />
             {/* Tab Navigation - min-h-[56px] */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-sky-100/70 rounded-2xl mb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-[#EAF1F5]/90 border border-[#8AAEC3]/70 rounded-2xl mb-6">
           <button
             onClick={() => {
               sounds.playClick();
               setActiveTab('tools');
             }}
-            className={`min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'tools'
-                ? 'bg-white text-sky-950 shadow-sm border border-sky-200'
-                : 'text-stone-700 hover:text-stone-900'
+                ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
+                : 'text-[#5B5248] hover:text-[#2A2622]'
             }`}
             aria-label="四件工具与围栏"
           >
-            <Scale className="w-4 h-4 text-sky-700 shrink-0" />
+            <Scale className="w-4 h-4 text-[#3A6D8C] shrink-0" />
             <span>四件工具与围栏</span>
           </button>
           <button
@@ -212,14 +405,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               sounds.playClick();
               setActiveTab('threeBoxes');
             }}
-            className={`min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'threeBoxes'
-                ? 'bg-white text-sky-950 shadow-sm border border-sky-200'
-                : 'text-stone-700 hover:text-stone-900'
+                ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
+                : 'text-[#5B5248] hover:text-[#2A2622]'
             }`}
             aria-label="三个分类盒子"
           >
-            <Boxes className="w-4 h-4 text-sky-700 shrink-0" />
+            <Boxes className="w-4 h-4 text-[#3A6D8C] shrink-0" />
             <span>三个分类盒子</span>
           </button>
           <button
@@ -227,14 +420,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               sounds.playClick();
               setActiveTab('circles');
             }}
-            className={`min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'circles'
-                ? 'bg-white text-sky-950 shadow-sm border border-sky-200'
-                : 'text-stone-700 hover:text-stone-900'
+                ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
+                : 'text-[#5B5248] hover:text-[#2A2622]'
             }`}
             aria-label="责任圈拼图"
           >
-            <CircleDot className="w-4 h-4 text-sky-700 shrink-0" />
+            <CircleDot className="w-4 h-4 text-[#3A6D8C] shrink-0" />
             <span>责任圈拼图</span>
           </button>
           <button
@@ -242,14 +435,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               sounds.playClick();
               setActiveTab('fourSteps');
             }}
-            className={`min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'fourSteps'
-                ? 'bg-white text-sky-950 shadow-sm border border-sky-200'
-                : 'text-stone-700 hover:text-stone-900'
+                ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
+                : 'text-[#5B5248] hover:text-[#2A2622]'
             }`}
             aria-label="退后一步4台阶"
           >
-            <Layers className="w-4 h-4 text-sky-700 shrink-0" />
+            <Layers className="w-4 h-4 text-[#3A6D8C] shrink-0" />
             <span>退后4台阶</span>
           </button>
         </div>
@@ -257,6 +450,207 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         {/* ================= TAB 1: 四件工具与围栏 ================= */}
         {activeTab === 'tools' && (
           <div className="space-y-5">
+            {/* 黄铜放大镜 · 拨开脑补小迷雾互动舞台 */}
+            <div
+              data-testid="detective-lens-focus-stage"
+              data-focused-bubble={activeMistBubble.id}
+              data-cleared-count={String(clearedMistIds.length)}
+              className="qy-glass-wood p-4 sm:p-5 rounded-2xl border-2 border-[#CFA66B] space-y-3.5 shadow-2xs"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-black text-[#5A3F1B]">
+                      <Search className="w-4 h-4 text-[#C2813B] shrink-0" />
+                      <span>黄铜放大镜 · 拨开脑补小迷雾</span>
+                    </span>
+                    <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]">
+                      已看清 {clearedMistIds.length}/3 团
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5B5248] font-medium">
+                    点一点日常小迷雾泡泡，移动黄铜放大镜照亮眼前真正发生的小事
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSpeak(DETECTIVE_LENS_INTRO_LINE)}
+                  className="min-w-[56px] min-h-[56px] px-3 py-2 text-[#5A3F1B] bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B] rounded-xl text-xs font-black flex items-center justify-center gap-1 cursor-pointer shrink-0 transition-colors motion-reduce:transition-none"
+                  aria-label="听一听黄铜放大镜拨雾说明"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>听说明</span>
+                </button>
+              </div>
+
+              {/* 3 组日常迷雾泡泡按钮 */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {DETECTIVE_MIST_BUBBLES.map((bubble) => {
+                  const isCleared = clearedMistIds.includes(bubble.id);
+                  const isFocused = activeMistBubble.id === bubble.id;
+                  return (
+                    <button
+                      key={bubble.id}
+                      type="button"
+                      data-testid={`detective-mist-bubble-${bubble.id}`}
+                      aria-pressed={isCleared}
+                      aria-label={`用黄铜放大镜照亮：${bubble.title}`}
+                      onClick={() => handleFocusMistBubble(bubble.id)}
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                        isCleared
+                          ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] shadow-2xs'
+                          : isFocused
+                            ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]'
+                            : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#CFA66B]'
+                      }`}
+                    >
+                      <span className="text-xs sm:text-sm font-black flex items-center gap-1.5">
+                        <span aria-hidden="true">{isCleared ? '🔍' : '🌫️'}</span>
+                        <span>{bubble.title}</span>
+                      </span>
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                          isCleared
+                            ? 'bg-[#3B6E4C] text-[#FAF7F0]'
+                            : 'bg-[#EFECE5] text-[#5B5248]'
+                        }`}
+                      >
+                        {isCleared ? '已拨开' : '照一照'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 黄铜放大镜聚焦视窗：脑补迷雾 vs 平静可观察事实 + 角色客串回应 */}
+              <div
+                data-testid="detective-lens-viewport"
+                className={`p-3.5 rounded-2xl border-2 transition-all motion-reduce:transition-none space-y-3 ${
+                  isActiveMistCleared
+                    ? 'bg-[#FAF7F0] border-[#8EB296]'
+                    : 'bg-[#F8F0DF]/75 border-[#CFA66B]/85'
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row items-center gap-3">
+                  <svg
+                    viewBox="0 0 88 88"
+                    aria-hidden="true"
+                    className="w-16 h-16 shrink-0"
+                  >
+                    <line
+                      x1="56"
+                      y1="56"
+                      x2="78"
+                      y2="78"
+                      stroke="#7A5423"
+                      strokeWidth="9"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx="38"
+                      cy="38"
+                      r="27"
+                      fill={isActiveMistCleared ? '#EBF2EA' : '#EFECE5'}
+                      stroke="#C2813B"
+                      strokeWidth="5"
+                    />
+                    <circle
+                      cx="38"
+                      cy="38"
+                      r="22"
+                      fill="none"
+                      stroke={isActiveMistCleared ? '#3B6E4C' : '#9A7B5C'}
+                      strokeWidth="1.8"
+                      strokeDasharray={isActiveMistCleared ? undefined : '4 3'}
+                    />
+                    <text
+                      x="38"
+                      y="44"
+                      textAnchor="middle"
+                      fontSize="18"
+                      fontWeight="900"
+                      fill={isActiveMistCleared ? '#254A33' : '#5B5248'}
+                    >
+                      {isActiveMistCleared ? '真事' : '迷雾'}
+                    </text>
+                  </svg>
+
+                  <div className="flex-1 space-y-2 w-full text-xs sm:text-sm">
+                    <div className="p-2.5 rounded-xl bg-[#EFECE5]/85 border border-[#CBBBA0]">
+                      <span className="font-black text-[#5A3F1B] block">
+                        🌫️ 脑补小迷雾（还没看清时的猜测）：
+                      </span>
+                      <p className="text-[#463E35] font-medium mt-0.5 leading-relaxed">
+                        {activeMistBubble.mistGuess}
+                      </p>
+                    </div>
+
+                    {isActiveMistCleared ? (
+                      <div
+                        data-testid="detective-lens-revealed-fact"
+                        className="p-2.5 rounded-xl bg-[#EBF2EA] border border-[#8EB296] space-y-2"
+                      >
+                        <div>
+                          <span className="font-black text-[#254A33] block">
+                            ✨ 放大镜照见的真实小事：
+                          </span>
+                          <p className="text-[#254A33] font-bold mt-0.5 leading-relaxed">
+                            {activeMistBubble.calmFact}
+                          </p>
+                        </div>
+                        <div className="pt-2 border-t border-[#8EB296]/60 flex items-center gap-2.5">
+                          <img
+                            src={activeMistBubble.cameoSrc}
+                            alt={activeMistBubble.cameoAlt}
+                            onError={(e) => {
+                              const img = e.currentTarget;
+                              if (img.dataset.fallbackApplied === 'true') return;
+                              img.dataset.fallbackApplied = 'true';
+                              img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
+                            }}
+                            className="w-12 h-12 rounded-2xl object-contain bg-[#FAF7F0] border border-[#CFA66B] p-1 shrink-0"
+                          />
+                          <p className="text-xs font-bold text-[#2A2622] leading-snug">
+                            {activeMistBubble.cameoLine}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-[#5B5248]">
+                          这团小迷雾还没照亮，点按钮对准它看看真事吧：
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="detective-lens-focus-trigger"
+                          onClick={() => handleFocusMistBubble(activeMistBubble.id)}
+                          className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] text-xs font-black cursor-pointer transition-colors motion-reduce:transition-none"
+                        >
+                          🔍 对准小迷雾照一照
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {clearedMistIds.length > 0 ? (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      data-testid="detective-lens-reset-btn"
+                      onClick={() => {
+                        sounds.playClick?.();
+                        setClearedMistIds([]);
+                      }}
+                      className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-xs font-bold text-[#463E35] cursor-pointer transition-colors motion-reduce:transition-none"
+                    >
+                      🌫️ 重新蒙上小迷雾再玩一次
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
             {/* Tool Selector Bar: 2 cols on mobile (5th spans 2), 5 cols on sm+ */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5">
               <button
@@ -264,14 +658,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   sounds.playClick();
                   setActiveTool('flag');
                 }}
-                className={`min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+                className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                   activeTool === 'flag'
-                    ? 'bg-amber-100 border-amber-400 font-extrabold text-amber-950 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                    ? 'bg-[#F8F0DF] border-[#C2813B] font-extrabold text-[#5A3F1B] shadow-xs'
+                    : 'qy-glass-wood border-[#CBBBA0] text-[#463E35] hover:border-[#CFA66B]'
                 }`}
                 aria-label="选择工具：小旗子"
               >
-                <Flag className="w-5 h-5 mx-auto mb-1 text-amber-600" />
+                <Flag className="w-5 h-5 mx-auto mb-1 text-[#C2813B]" />
                 <span className="text-xs sm:text-sm font-bold block whitespace-nowrap">小旗子</span>
               </button>
 
@@ -280,14 +674,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   sounds.playClick();
                   setActiveTool('lenses');
                 }}
-                className={`min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+                className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                   activeTool === 'lenses'
-                    ? 'bg-sky-100 border-sky-400 font-extrabold text-sky-950 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                    ? 'bg-[#EAF1F5] border-[#3A6D8C] font-extrabold text-[#234358] shadow-xs'
+                    : 'qy-glass-wood border-[#CBBBA0] text-[#463E35] hover:border-[#8AAEC3]'
                 }`}
                 aria-label="选择工具：三个镜头"
               >
-                <Eye className="w-5 h-5 mx-auto mb-1 text-sky-600" />
+                <Eye className="w-5 h-5 mx-auto mb-1 text-[#3A6D8C]" />
                 <span className="text-xs sm:text-sm font-bold block whitespace-nowrap">三个镜头</span>
               </button>
 
@@ -296,14 +690,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   sounds.playCoinFlip();
                   setActiveTool('coin');
                 }}
-                className={`min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+                className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                   activeTool === 'coin'
-                    ? 'bg-emerald-100 border-emerald-400 font-extrabold text-emerald-950 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                    ? 'bg-[#EBF2EA] border-[#3B6E4C] font-extrabold text-[#254A33] shadow-xs'
+                    : 'qy-glass-wood border-[#CBBBA0] text-[#463E35] hover:border-[#8EB296]'
                 }`}
                 aria-label="选择工具：双面币"
               >
-                <Coins className="w-5 h-5 mx-auto mb-1 text-emerald-600" />
+                <Coins className="w-5 h-5 mx-auto mb-1 text-[#3B6E4C]" />
                 <span className="text-xs sm:text-sm font-bold block whitespace-nowrap">双面币</span>
               </button>
 
@@ -312,14 +706,14 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   sounds.playScaleClink();
                   setActiveTool('scale');
                 }}
-                className={`min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+                className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                   activeTool === 'scale'
-                    ? 'bg-purple-100 border-purple-400 font-extrabold text-purple-950 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                    ? 'bg-[#ECEFF6] border-[#4A5580] font-extrabold text-[#2C365C] shadow-xs'
+                    : 'qy-glass-wood border-[#CBBBA0] text-[#463E35] hover:border-[#96A1C7]'
                 }`}
                 aria-label="选择工具：小天平"
               >
-                <Scale className="w-5 h-5 mx-auto mb-1 text-purple-600" />
+                <Scale className="w-5 h-5 mx-auto mb-1 text-[#4A5580]" />
                 <span className="text-xs sm:text-sm font-bold block whitespace-nowrap">小天平</span>
               </button>
 
@@ -328,29 +722,29 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   sounds.playClick();
                   setActiveTool('fence');
                 }}
-                className={`col-span-2 sm:col-span-1 min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+                className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press col-span-2 sm:col-span-1 min-h-[64px] p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                   activeTool === 'fence'
-                    ? 'bg-rose-100 border-rose-400 font-extrabold text-rose-950 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300'
+                    ? 'bg-[#F6ECE8] border-[#B85F52] font-extrabold text-[#6D342B] shadow-xs'
+                    : 'qy-glass-wood border-[#CBBBA0] text-[#463E35] hover:border-[#C98E80]'
                 }`}
                 aria-label="选择工具：安全围栏"
               >
-                <ShieldAlert className="w-5 h-5 mx-auto mb-1 text-rose-600" />
+                <ShieldAlert className="w-5 h-5 mx-auto mb-1 text-[#B85F52]" />
                 <span className="text-xs sm:text-sm font-bold block whitespace-nowrap">安全围栏</span>
               </button>
             </div>
 
             {/* TOOL 1: 小旗子 */}
             {activeTool === 'flag' && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-amber-200 space-y-4">
+              <div className="qy-glass-wood p-4 sm:p-5 rounded-2xl border border-[#CFA66B]/85 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-amber-900 flex items-center gap-2">
-                    <Flag className="w-4 h-4 text-amber-600" />
+                  <h4 className="text-sm font-black text-[#5A3F1B] flex items-center gap-2">
+                    <Flag className="w-4 h-4 text-[#C2813B]" />
                     小旗子：挂在事上的 vs 挂在人身上的
                   </h4>
                   <button
                     onClick={() => handleSpeak("小旗子：挂在事上的要清楚，比如打人不可以；挂在人身上的可以摘下来，比如他是坏孩子只是一个标签。")}
-                    className="min-w-[48px] min-h-[48px] p-2 text-amber-700 hover:bg-amber-100 rounded-xl flex items-center justify-center cursor-pointer"
+                    className="min-w-[56px] min-h-[56px] p-2 text-[#5A3F1B] hover:bg-[#F8F0DF] rounded-xl flex items-center justify-center cursor-pointer"
                     aria-label="听一听小旗子工具说明"
                   >
                     <Volume2 className="w-5 h-5" />
@@ -358,34 +752,44 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
-                    <span className="font-bold text-amber-800 block mb-1">🚩 挂在事上的旗子（要清楚）：</span>
-                    <p className="text-stone-700 leading-relaxed font-medium">
+                  <div className="p-3 bg-[#F8F0DF] rounded-xl border border-[#CFA66B]/80">
+                    <span className="font-bold text-[#5A3F1B] block mb-1">🚩 挂在事上的旗子（要清楚）：</span>
+                    <p className="text-[#463E35] leading-relaxed font-medium">
                       “打人不可以”、“说谎害人不可以”。规矩要清清楚楚。
                     </p>
                   </div>
 
-                  <div className="p-3 bg-stone-50 rounded-xl border border-stone-200">
-                    <span className="font-bold text-stone-700 block mb-1">🏷️ 挂在人身上的旗子（可以摘）：</span>
-                    <p className="text-stone-700 leading-relaxed font-medium">
+                  <div className="p-3 bg-[#FAF7F0] rounded-xl border border-[#CBBBA0]">
+                    <span className="font-bold text-[#463E35] block mb-1">🏷️ 挂在人身上的旗子（可以摘）：</span>
+                    <p className="text-[#5B5248] leading-relaxed font-medium">
                       “他是坏孩子”、“我是可怜的孩子”。一个人身上有许多面旗子，没有哪一面是他的全部！
                     </p>
                   </div>
                 </div>
 
                 {/* Interactive Flag Removal */}
-                <div className="p-4 bg-amber-100/40 rounded-2xl border border-amber-200 text-center">
-                  <p className="text-xs text-stone-600 mb-3">动动手：试试把贴在小兔子身上的标签旗子摘下来</p>
+                <div className="p-4 qy-glass-wood bg-[#F8F0DF]/70 rounded-2xl border border-[#CFA66B]/80 text-center">
+                  <p className="text-xs text-[#5B5248] font-bold mb-3">动动手：试试把贴在提莫小兔身上的标签旗子摘下来</p>
                   <div className="inline-flex flex-col items-center gap-2">
-                    <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center text-3xl border-2 border-amber-200 shadow-xs">
-                      🐰
+                    <div className="w-20 h-20 bg-[#FAF7F0] rounded-full flex items-center justify-center border-2 border-[#CFA66B] shadow-xs p-1">
+                      <img
+                        src="/visual-v2/storybook-v3/cast/timo_rabbit.webp"
+                        alt="小兔子提莫"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.dataset.fallbackApplied === 'true') return;
+                          img.dataset.fallbackApplied = 'true';
+                          img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
+                        }}
+                        className="w-16 h-16 object-contain"
+                      />
                     </div>
                     {personFlagRemoved ? (
-                      <div className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold animate-in zoom-in">
+                      <div className="bg-[#EBF2EA] border border-[#8EB296] text-[#254A33] px-3 py-1 rounded-full text-xs font-bold animate-in zoom-in">
                         ✨ 旗子摘下啦：小兔子只是今天有点着急，他正在学着控制脾气！
                       </div>
                     ) : (
-                      <div className="bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pulse">
+                      <div className="bg-[#F6ECE8] border border-[#C98E80] text-[#6D342B] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pulse motion-reduce:animate-none">
                         🚩 贴着的标签：“坏脾气兔子”
                       </div>
                     )}
@@ -394,7 +798,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                         sounds.playBell();
                         setPersonFlagRemoved(!personFlagRemoved);
                       }}
-                      className="mt-2 min-h-[48px] px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center justify-center cursor-pointer"
+                      className="motion-reduce:transition-none mt-2 min-h-[56px] min-w-[56px] px-4 py-2 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] rounded-xl text-xs font-black shadow-xs transition-colors flex items-center justify-center cursor-pointer"
                     >
                       {personFlagRemoved ? '重新贴上看看对比' : '点我把标签旗子摘下来！'}
                     </button>
@@ -405,15 +809,15 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
 
             {/* TOOL 2: 三个镜头 */}
             {activeTool === 'lenses' && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-sky-200 space-y-4">
+              <div className="qy-glass-wood p-4 sm:p-5 rounded-2xl border border-[#8AAEC3]/85 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-sky-900 flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-sky-600" />
+                  <h4 className="text-sm font-black text-[#234358] flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-[#3A6D8C]" />
                     三个镜头：退后一步的切换魔法
                   </h4>
                   <button
                     onClick={() => handleSpeak("三个镜头：我的眼睛、他的眼睛、天上的眼睛。点一下切换，把镜头拉到天上看看自己！")}
-                    className="min-w-[48px] min-h-[48px] p-2 text-sky-700 hover:bg-sky-100 rounded-xl flex items-center justify-center cursor-pointer"
+                    className="min-w-[56px] min-h-[56px] p-2 text-[#234358] hover:bg-[#EAF1F5] rounded-xl flex items-center justify-center cursor-pointer"
                     aria-label="听一听三个镜头工具说明"
                   >
                     <Volume2 className="w-5 h-5" />
@@ -426,10 +830,10 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                       sounds.playClick();
                       setCurrentLens('my');
                     }}
-                    className={`min-h-[48px] p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] p-3 rounded-2xl border text-center transition-all cursor-pointer ${
                       currentLens === 'my'
-                        ? 'bg-sky-100 border-sky-400 text-sky-900 font-bold'
-                        : 'bg-stone-50 border-stone-200 text-stone-600'
+                        ? 'bg-[#EAF1F5] border-[#3A6D8C] text-[#234358] font-black shadow-xs'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'
                     }`}
                   >
                     <span className="text-base block mb-1">👀</span>
@@ -441,10 +845,10 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                       sounds.playClick();
                       setCurrentLens('his');
                     }}
-                    className={`min-h-[48px] p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] p-3 rounded-2xl border text-center transition-all cursor-pointer ${
                       currentLens === 'his'
-                        ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold'
-                        : 'bg-stone-50 border-stone-200 text-stone-600'
+                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] font-black shadow-xs'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'
                     }`}
                   >
                     <span className="text-base block mb-1">🧑‍🤝‍🧑</span>
@@ -456,10 +860,10 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                       sounds.playBell();
                       setCurrentLens('sky');
                     }}
-                    className={`min-h-[48px] p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] p-3 rounded-2xl border text-center transition-all cursor-pointer ${
                       currentLens === 'sky'
-                        ? 'bg-amber-100 border-amber-400 text-amber-900 font-bold'
-                        : 'bg-stone-50 border-stone-200 text-stone-600'
+                        ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] font-black shadow-xs'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'
                     }`}
                   >
                     <span className="text-base block mb-1">☁️</span>
@@ -467,23 +871,23 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   </button>
                 </div>
 
-                <div className="p-4 bg-sky-50/70 rounded-2xl border border-sky-100 text-xs sm:text-sm">
+                <div className="p-4 bg-[#FAF7F0] rounded-2xl border border-[#8AAEC3]/70 text-xs sm:text-sm">
                   {currentLens === 'my' && (
                     <div className="animate-in fade-in">
-                      <strong className="text-sky-800 block mb-1">【我的眼睛】：</strong>
-                      <p className="text-stone-700">“我辛辛苦苦搭的积木城堡被撞塌了，我好气啊！我想大喊大叫！”</p>
+                      <strong className="text-[#234358] block mb-1">【我的眼睛】：</strong>
+                      <p className="text-[#463E35]">“我辛辛苦苦搭的积木城堡被撞塌了，我好气啊！我想大喊大叫！”</p>
                     </div>
                   )}
                   {currentLens === 'his' && (
                     <div className="animate-in fade-in">
-                      <strong className="text-emerald-800 block mb-1">【他的眼睛】：</strong>
-                      <p className="text-stone-700">“他刚才在急着捡皮球，没看清脚下，他现在也很害怕我会打他，呆在原地。”</p>
+                      <strong className="text-[#254A33] block mb-1">【他的眼睛】：</strong>
+                      <p className="text-[#463E35]">“他刚才在急着捡皮球，没看清脚下，他现在也很害怕我会打他，呆在原地。”</p>
                     </div>
                   )}
                   {currentLens === 'sky' && (
                     <div className="animate-in fade-in">
-                      <strong className="text-amber-800 block mb-1">【天上的眼睛（退后一步）】：</strong>
-                      <p className="text-stone-700 leading-relaxed">
+                      <strong className="text-[#5A3F1B] block mb-1">【天上的眼睛（退后一步）】：</strong>
+                      <p className="text-[#463E35] leading-relaxed">
                         “从天上往下看：两个小朋友站在积木旁。一个是气红了脸的我，头顶有一朵雷雨云；一个是害怕的他。城堡塌了是事实，但我们俩都还可以重新做选择。”
                       </p>
                     </div>
@@ -494,47 +898,47 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
 
             {/* TOOL 3: 双面币 */}
             {activeTool === 'coin' && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200 space-y-4">
+              <div className="qy-glass-wood p-4 sm:p-5 rounded-2xl border border-[#8EB296]/85 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-emerald-900 flex items-center gap-2">
-                    <Coins className="w-4 h-4 text-emerald-600" />
+                  <h4 className="text-sm font-black text-[#254A33] flex items-center gap-2">
+                    <Coins className="w-4 h-4 text-[#3B6E4C]" />
                     双面币：翻过来看另一面（只问对谁好、对谁不好）
                   </h4>
                   <button
                     onClick={() => handleSpeak("双面币：翻翻看！只问对谁好、对谁不好、什么时候，不问可不可以。")}
-                    className="min-w-[48px] min-h-[48px] p-2 text-emerald-700 hover:bg-emerald-100 rounded-xl flex items-center justify-center cursor-pointer"
+                    className="min-w-[56px] min-h-[56px] p-2 text-[#254A33] hover:bg-[#EBF2EA] rounded-xl flex items-center justify-center cursor-pointer"
                     aria-label="听一听双面币工具说明"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-100 flex flex-col items-center">
+                <div className="p-4 bg-[#EBF2EA]/70 rounded-2xl border border-[#8EB296]/70 flex flex-col items-center">
                   <button
                     onClick={() => {
                       sounds.playCoinFlip();
                       setCoinSide(coinSide === 'front' ? 'back' : 'front');
                     }}
-                    className="w-28 h-28 rounded-full bg-linear-to-tr from-amber-400 via-amber-200 to-yellow-300 border-4 border-amber-500 shadow-lg flex flex-col items-center justify-center p-2 text-center transform hover:scale-105 active:rotate-180 transition-all duration-300 cursor-pointer"
+                    className="min-w-[56px] min-h-[56px] motion-reduce:transition-none w-28 h-28 rounded-full bg-linear-to-tr from-[#C2813B] via-[#F2D59B] to-[#DFB468] border-4 border-[#8C6239] shadow-lg flex flex-col items-center justify-center p-2 text-center transform hover:scale-105 active:rotate-180 transition-all duration-300 cursor-pointer ring-4 ring-[#FAF7F0]/80"
                   >
-                    <span className="text-xs font-bold text-amber-900">
+                    <span className="text-xs font-black text-[#4B3214]">
                       {coinSide === 'front' ? '正面 (下雨天)' : '反面 (下雨天)'}
                     </span>
-                    <span className="text-[10px] text-amber-800 mt-1 block">点我翻转 🪙</span>
+                    <span className="text-xs text-[#5A3F1B] font-bold mt-1 block">点我翻转 🪙</span>
                   </button>
 
-                  <div className="mt-4 p-3 bg-white rounded-2xl border border-emerald-200 text-xs w-full text-center space-y-3">
-                    <div className="rounded-xl overflow-hidden border border-stone-200/80">
+                  <div className="mt-4 p-3 bg-[#FAF7F0] rounded-2xl border border-[#8EB296]/75 text-xs w-full text-center space-y-3">
+                    <div className="rounded-xl overflow-hidden border border-[#CBBBA0]">
                       <RainWeatherIllustration focusSide={coinSide === 'front' ? 'frog' : 'rabbit'} className="w-full h-32 sm:h-36 object-cover" />
                     </div>
 
                     {coinSide === 'front' ? (
-                      <p className="text-stone-700 font-medium">
-                        <strong className="text-emerald-700">【对谁好】：</strong>农民伯伯的庄稼喝足了水，荷花池塘里的小青蛙开心极了！
+                      <p className="text-[#463E35] font-medium">
+                        <strong className="text-[#254A33]">【对谁好】：</strong>农民伯伯的庄稼喝足了水，荷花池塘里的小青蛙开心极了！
                       </p>
                     ) : (
-                      <p className="text-stone-700 font-medium">
-                        <strong className="text-rose-700">【对谁不好】：</strong>准备野餐的小兔子不能去草地放风筝了，小翅膀湿漉漉的。
+                      <p className="text-[#463E35] font-medium">
+                        <strong className="text-[#8E4337]">【对谁不好】：</strong>准备野餐的小兔子不能去草地放风筝了，小翅膀湿漉漉的。
                       </p>
                     )}
                   </div>
@@ -544,63 +948,152 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
 
             {/* TOOL 4: 小天平 */}
             {activeTool === 'scale' && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-purple-200 space-y-4">
+              <div className="qy-glass-wood p-4 sm:p-5 rounded-2xl border border-[#96A1C7]/85 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-purple-900 flex items-center gap-2">
-                    <Scale className="w-4 h-4 text-purple-600" />
+                  <h4 className="text-sm font-black text-[#2C365C] flex items-center gap-2">
+                    <Scale className="w-4 h-4 text-[#4A5580]" />
                     小天平：掂量好处与代价
                   </h4>
                   <button
                     onClick={() => handleSpeak("小天平：把不同的做法放上去，看各自的好处与代价。自己选，自己担。")}
-                    className="min-w-[48px] min-h-[48px] p-2 text-purple-700 hover:bg-purple-100 rounded-xl flex items-center justify-center cursor-pointer"
+                    className="min-w-[56px] min-h-[56px] p-2 text-[#2C365C] hover:bg-[#ECEFF6] rounded-xl flex items-center justify-center cursor-pointer"
                     aria-label="听一听小天平工具说明"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
-                    <span className="font-bold text-purple-800 block mb-1">⚖️ 盘子左边：大声发脾气扔东西</span>
-                    <p className="text-stone-600">好处：心里的怒气瞬间冲出来了</p>
-                    <p className="text-rose-600 mt-0.5">代价：吓到朋友，玩具可能坏掉，事情还是没解决</p>
+                {/* Animated Interactive Brass Balance Scale */}
+                <div className="p-3 bg-[#FAF7F0] rounded-2xl border border-[#CFA66B]/70 flex flex-col items-center gap-2">
+                  <svg
+                    viewBox="0 0 240 120"
+                    data-testid="detective-interactive-scale"
+                    data-scale-tilt={scaleTilt}
+                    role="img"
+                    aria-label="互动黄铜小天平，点按两侧做法托盘观察倾斜"
+                    className="w-60 h-30 overflow-visible"
+                  >
+                    <rect x="86" y="102" width="68" height="10" rx="5" fill="#8C6239" stroke="#5A3F1B" strokeWidth="1.5" />
+                    <rect x="115" y="34" width="10" height="70" rx="4" fill="#CFA66B" stroke="#7A5423" strokeWidth="1.5" />
+                    <circle cx="120" cy="34" r="6.5" fill="#DFB468" stroke="#7A5423" strokeWidth="1.6" />
+                    <g
+                      style={{
+                        transformOrigin: '120px 34px',
+                        transform: `rotate(${scaleTilt === 'left' ? -10 : scaleTilt === 'right' ? 10 : 0}deg)`,
+                        transition: 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                    >
+                      <line x1="46" y1="34" x2="194" y2="34" stroke="#8C6239" strokeWidth="4.5" strokeLinecap="round" />
+                      {/* Left pan */}
+                      <line x1="50" y1="34" x2="36" y2="68" stroke="#9A7B5C" strokeWidth="1.5" />
+                      <line x1="50" y1="34" x2="64" y2="68" stroke="#9A7B5C" strokeWidth="1.5" />
+                      <path d="M 28 68 Q 50 82 72 68 Z" fill={scaleTilt === 'left' ? '#E9A497' : '#EFECE5'} stroke="#8E4337" strokeWidth="1.6" />
+                      <text x="50" y="60" textAnchor="middle" fontSize="14" fontWeight="900" fill="#6D342B">发脾气</text>
+                      {/* Right pan */}
+                      <line x1="190" y1="34" x2="176" y2="68" stroke="#9A7B5C" strokeWidth="1.5" />
+                      <line x1="190" y1="34" x2="204" y2="68" stroke="#9A7B5C" strokeWidth="1.5" />
+                      <path d="M 168 68 Q 190 82 212 68 Z" fill={scaleTilt === 'right' ? '#8EB296' : '#EFECE5'} stroke="#254A33" strokeWidth="1.6" />
+                      <text x="190" y="60" textAnchor="middle" fontSize="14" fontWeight="900" fill="#254A33">先表达</text>
+                    </g>
+                  </svg>
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playScaleClink();
+                        setScaleTilt('left');
+                      }}
+                      className="min-w-[56px] qy-tactile-press min-h-[56px] px-3 py-1.5 rounded-xl bg-[#F6ECE8] border border-[#C98E80] text-[#6D342B] font-black cursor-pointer"
+                    >
+                      把“发脾气”放左边
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playClick();
+                        setScaleTilt('balanced');
+                      }}
+                      className="min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-xl bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] font-bold cursor-pointer"
+                    >
+                      平放看看
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playScaleClink();
+                        setScaleTilt('right');
+                      }}
+                      className="min-w-[56px] qy-tactile-press min-h-[56px] px-3 py-1.5 rounded-xl bg-[#EBF2EA] border border-[#8EB296] text-[#254A33] font-black cursor-pointer"
+                    >
+                      把“先表达”放右边
+                    </button>
                   </div>
+                </div>
 
-                  <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
-                    <span className="font-bold text-purple-800 block mb-1">⚖️ 盘子右边：深呼吸两口并说“我不喜欢这样”</span>
-                    <p className="text-emerald-700">好处：对方听懂了我的边界，我保护了自己</p>
-                    <p className="text-stone-600 mt-0.5">代价：需要忍住前3秒的冲动</p>
-                  </div>
+                <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playScaleClink();
+                      setScaleTilt('left');
+                    }}
+                    className={`min-w-[56px] qy-tactile-press min-h-[56px] p-3.5 rounded-2xl border text-left cursor-pointer ${
+                      scaleTilt === 'left'
+                        ? 'bg-[#F6ECE8] border-[#B85F52] shadow-xs'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0]'
+                    }`}
+                  >
+                    <span className="font-black text-[#6D342B] block mb-1">⚖️ 盘子左边：大声发脾气扔东西</span>
+                    <p className="text-[#463E35]">好处：心里的怒气瞬间冲出来了</p>
+                    <p className="text-[#8E4337] mt-0.5 font-bold">代价：吓到朋友，玩具可能坏掉，事情还是没解决</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playScaleClink();
+                      setScaleTilt('right');
+                    }}
+                    className={`min-w-[56px] qy-tactile-press min-h-[56px] p-3.5 rounded-2xl border text-left cursor-pointer ${
+                      scaleTilt === 'right'
+                        ? 'bg-[#EBF2EA] border-[#3B6E4C] shadow-xs'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0]'
+                    }`}
+                  >
+                    <span className="font-black text-[#254A33] block mb-1">⚖️ 盘子右边：深呼吸两口并说“我不喜欢这样”</span>
+                    <p className="text-[#254A33] font-bold">好处：对方听懂了我的边界，我保护了自己</p>
+                    <p className="text-[#5B5248] mt-0.5">代价：需要忍住前3秒的冲动</p>
+                  </button>
                 </div>
               </div>
             )}
 
             {/* TOOL 5: 围栏 (FENCE) */}
             {activeTool === 'fence' && (
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-rose-300 space-y-4">
+              <div className="qy-glass-wood p-4 sm:p-5 rounded-2xl border-2 border-[#C98E80] space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-rose-900 flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-rose-600" />
+                  <h4 className="text-sm font-black text-[#6D342B] flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-[#B85F52]" />
                     安全围栏：围栏里的事不上天平，直接说不！
                   </h4>
                   <button
                     onClick={() => handleSpeak("围栏里的事不上天平，直接说不！伤害身体、骗人害人、碰私处，一定要告诉信任的大人！")}
-                    className="min-w-[48px] min-h-[48px] p-2 text-rose-700 hover:bg-rose-100 rounded-xl flex items-center justify-center cursor-pointer"
+                    className="min-w-[56px] min-h-[56px] p-2 text-[#6D342B] hover:bg-[#F6ECE8] rounded-xl flex items-center justify-center cursor-pointer"
                     aria-label="听一听安全围栏说明"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs space-y-2 text-rose-900">
-                  <p className="font-bold">🚫 围栏里的铁律（绝对底线，不上天平掂量）：</p>
-                  <ul className="list-disc pl-4 space-y-1">
+                <div className="p-4 bg-[#F6ECE8] border border-[#C98E80] rounded-2xl text-xs space-y-2 text-[#6D342B]">
+                  <p className="font-black">🚫 围栏里的铁律（绝对底线，不上天平掂量）：</p>
+                  <ul className="list-disc pl-4 space-y-1 font-medium text-[#463E35]">
                     <li>故意伤害别人的身体（打人、推人、咬人）</li>
                     <li>骗人去害人、霸凌别的小朋友</li>
                     <li>碰别人的私处，或让任何人触碰我的私处</li>
                     <li>让我感到害怕、不舒服但有人让我保密的事情</li>
                   </ul>
-                  <div className="mt-2 pt-2 border-t border-rose-200 font-bold text-rose-800">
+                  <div className="mt-2 pt-2 border-t border-[#C98E80]/70 font-black text-[#8E4337]">
                     👉 遇到围栏里的事：不用掂量，直接大声说“不！”，并且立刻告诉可信赖的大人！
                   </div>
                 </div>
@@ -612,86 +1105,116 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         {/* ================= TAB 2: 三个分类盒子 ================= */}
         {activeTab === 'threeBoxes' && (
           <div className="space-y-4">
-            <div className="bg-white p-3.5 rounded-2xl border border-sky-100 flex items-center justify-between">
+            <div className="qy-glass-wood p-3.5 rounded-2xl border border-[#CBBBA0] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-stone-800">三个分类盒子</h4>
-                <p className="text-xs text-stone-500">把卡片放进对应的盒子里，分清事实、感受与猜测</p>
+                <h4 className="text-sm font-black text-[#2A2622]">木质分类收纳匣 · 三个分类盒子</h4>
+                <p className="text-xs text-[#5B5248]">把线索卡片放进对应木匣，分清事实、感受与猜测</p>
               </div>
               <button
                 onClick={() => handleSpeak("把卡片分进三个盒子：看得见的、心里的、脑子猜的。")}
-                className="p-2 text-sky-700 hover:bg-sky-50 rounded-xl min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer"
+                className="p-2 text-[#5A3F1B] hover:bg-[#F8F0DF] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
                 aria-label="朗读三个分类盒子说明"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Three Target Boxes */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div className="p-3 bg-emerald-50 border-2 border-emerald-300 rounded-2xl flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0 text-left sm:text-center">
-                <span className="text-xl sm:text-base block sm:mb-1 shrink-0">👀</span>
+            {/* Three Tactile Wood-Grain Sorting Crates */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="p-3 bg-[#EBF2EA] border-2 border-[#8EB296] rounded-2xl shadow-[0_4px_0_rgba(59,110,76,0.16)] flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0.5 text-left sm:text-center">
+                <span className="text-xl block shrink-0">👀</span>
                 <div>
-                  <span className="text-xs font-bold text-emerald-900 block">看得见的</span>
-                  <span className="text-[11px] sm:text-[10px] text-emerald-700">真实发生的事实</span>
+                  <span className="text-xs font-black text-[#254A33] block">
+                    眼见事实木匣 · 看得见的 ({boxItems.filter((item) => item.placed === 'visible').length})
+                  </span>
+                  <span className="text-xs text-[#3B6E4C] font-bold">真实发生的事实</span>
                 </div>
               </div>
 
-              <div className="p-3 bg-rose-50 border-2 border-rose-300 rounded-2xl flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0 text-left sm:text-center">
-                <span className="text-xl sm:text-base block sm:mb-1 shrink-0">💓</span>
+              <div className="p-3 bg-[#F6ECE8] border-2 border-[#C98E80] rounded-2xl shadow-[0_4px_0_rgba(142,67,55,0.16)] flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0.5 text-left sm:text-center">
+                <span className="text-xl block shrink-0">💓</span>
                 <div>
-                  <span className="text-xs font-bold text-rose-900 block">心里的</span>
-                  <span className="text-[11px] sm:text-[10px] text-rose-700">当下的身体与情绪感受</span>
+                  <span className="text-xs font-black text-[#6D342B] block">
+                    内心感受锦盒 · 心里的 ({boxItems.filter((item) => item.placed === 'heart').length})
+                  </span>
+                  <span className="text-xs text-[#8E4337] font-bold">当下的身体与情绪感受</span>
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50 border-2 border-amber-300 rounded-2xl flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0 text-left sm:text-center">
-                <span className="text-xl sm:text-base block sm:mb-1 shrink-0">💭</span>
+              <div className="p-3 bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl shadow-[0_4px_0_rgba(166,110,46,0.16)] flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0.5 text-left sm:text-center">
+                <span className="text-xl block shrink-0">💭</span>
                 <div>
-                  <span className="text-xs font-bold text-amber-900 block">猜的</span>
-                  <span className="text-[11px] sm:text-[10px] text-amber-700">大脑编造的故事/猜测</span>
+                  <span className="text-xs font-black text-[#5A3F1B] block">
+                    脑中猜测云朵篮 · 猜的 ({boxItems.filter((item) => item.placed === 'guess').length})
+                  </span>
+                  <span className="text-xs text-[#7A5423] font-bold">大脑编造的故事/猜测</span>
                 </div>
               </div>
             </div>
+
+            {boxFeedback ? (
+              <div
+                data-testid="three-boxes-feedback"
+                role="status"
+                aria-live="polite"
+                className={`p-3 rounded-2xl border text-xs font-bold leading-relaxed transition-all ${
+                  boxFeedback.isMatch
+                    ? 'bg-[#EBF2EA] border-[#8EB296] text-[#254A33]'
+                    : 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B]'
+                }`}
+              >
+                {boxFeedback.message}
+              </div>
+            ) : null}
 
             {/* Items to sort */}
             <div className="space-y-2 pt-2">
               {boxItems.map((item) => (
                 <div
+                  data-testid={`classification-box-${item.id}`}
                   key={item.id}
-                  className="bg-white p-3 rounded-2xl border border-stone-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
+                  className="qy-glass-wood p-3 rounded-2xl border border-[#CBBBA0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
                 >
-                  <span className="text-xs sm:text-sm font-medium text-stone-800 flex items-center gap-1.5">
-                    {item.placed && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
+                  <span className="text-xs sm:text-sm font-medium text-[#2A2622] flex items-center gap-1.5">
+                    {item.placed === item.target ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#3B6E4C] shrink-0" />
+                    ) : null}
+                    {item.placed && item.placed !== item.target ? (
+                      <Info
+                        className="w-4 h-4 text-[#C2813B] shrink-0"
+                        aria-label="再想一想提示"
+                      />
+                    ) : null}
                     {item.text}
                   </span>
 
-                  <div className="flex flex-wrap gap-1.5 w-full sm:w-auto shrink-0">
+                  <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:max-w-[55%]">
                     <button
                       onClick={() => handlePlaceBox(item.id, 'visible')}
-                      className={`min-h-[48px] flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                         item.placed === 'visible'
-                          ? 'bg-emerald-600 text-white border-emerald-700'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                          ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
+                          : 'bg-[#EBF2EA] text-[#254A33] border-[#8EB296] hover:bg-[#DCEBD9]'
                       }`}
                     >
                       看得见
                     </button>
                     <button
                       onClick={() => handlePlaceBox(item.id, 'heart')}
-                      className={`min-h-[48px] flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                         item.placed === 'heart'
-                          ? 'bg-rose-600 text-white border-rose-700'
-                          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                          ? 'bg-[#B85F52] text-[#FAF7F0] border-[#8E4337]'
+                          : 'bg-[#F6ECE8] text-[#6D342B] border-[#C98E80] hover:bg-[#EDD8D0]'
                       }`}
                     >
                       心里的
                     </button>
                     <button
                       onClick={() => handlePlaceBox(item.id, 'guess')}
-                      className={`min-h-[48px] flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                         item.placed === 'guess'
-                          ? 'bg-amber-600 text-white border-amber-700'
-                          : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                          ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239]'
+                          : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F0DFBE]'
                       }`}
                     >
                       猜的
@@ -706,78 +1229,149 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         {/* ================= TAB 3: 责任圈拼图 ================= */}
         {activeTab === 'circles' && (
           <div className="space-y-4">
-            <div className="bg-white p-3.5 rounded-2xl border border-sky-100 flex items-center justify-between">
+            <div className="qy-glass-wood p-3.5 rounded-2xl border border-[#CBBBA0] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-stone-800">责任圈拼图</h4>
-                <p className="text-xs text-stone-500">分清大人的事、我的事与一起商量的事</p>
+                <h4 className="text-sm font-black text-[#2A2622]">责任圈同心图谱</h4>
+                <p className="text-xs text-[#5B5248]">有些事我能做，有些事可以商量，还有些事不用我负责</p>
               </div>
               <button
-                onClick={() => handleSpeak("责任圈：大人的事归大人管，我的事归我管，一起商量的事大家坐下来谈。")}
-                className="p-2 text-sky-700 hover:bg-sky-50 rounded-xl min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer"
+                onClick={() => handleSpeak("大人的事归大人管，我可以照顾自己，也可以和大人商量。下不下雨、别人怎么想，不需要我来负责。")}
+                className="p-2 text-[#5A3F1B] hover:bg-[#F8F0DF] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
                 aria-label="朗读责任圈拼图说明"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Circles visual */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div className="p-3 bg-purple-50 border-2 border-purple-300 rounded-2xl text-left sm:text-center">
-                <span className="text-xs font-bold text-purple-900 block">大人的事</span>
-                <span className="text-[11px] sm:text-[10px] text-purple-700">婚姻、住址安排（不用我扛）</span>
+            {/* Concentric Watercolor Responsibility Garden Mat + 4 Zones (zero SVG text overlap) */}
+            <div className="qy-glass-wood p-3.5 rounded-2xl border border-[#CBBBA0]/80 flex flex-col sm:flex-row items-center gap-4">
+              <div className="flex flex-col items-center gap-2 shrink-0">
+                <div className="w-48 h-48 rounded-2xl bg-[#FAF7F0] border border-[#8EB296]/70 p-2 flex items-center justify-center shadow-inner overflow-hidden">
+                  <img
+                    src="/visual-v2/storybook-v5/props/detective_garden_rings_mat.webp"
+                    alt="责任花园三圈小垫子：里面我的事、中间一起商量、外面大人的决定"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied === 'true') return;
+                      img.dataset.fallbackApplied = 'true';
+                      img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                    }}
+                    className="w-full h-full object-contain pointer-events-none select-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-black border ${activeCircleZone === 'mine' ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]' : 'bg-[#FAF7F0] border-[#CFA66B]/60 text-[#5A3F1B]'}`}>
+                    内圈：我的事
+                  </span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-black border ${activeCircleZone === 'together' ? 'bg-[#D6EAD8] border-[#3B6E4C] text-[#254A33]' : 'bg-[#EBF2EA] border-[#8EB296]/70 text-[#254A33]'}`}>
+                    中圈：一起商量
+                  </span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-black border ${activeCircleZone === 'adult' || activeCircleZone === 'outside' ? 'bg-[#D8E7F0] border-[#3A6D8C] text-[#234358]' : 'bg-[#EAF1F5] border-[#8AAEC3]/70 text-[#234358]'}`}>
+                    外圈：大人的决定
+                  </span>
+                </div>
               </div>
-              <div className="p-3 bg-amber-50 border-2 border-amber-300 rounded-2xl text-left sm:text-center">
-                <span className="text-xs font-bold text-amber-900 block">我的事</span>
-                <span className="text-[11px] sm:text-[10px] text-amber-700">玩耍、表达感受、早睡早起</span>
-              </div>
-              <div className="p-3 bg-teal-50 border-2 border-teal-300 rounded-2xl text-left sm:text-center">
-                <span className="text-xs font-bold text-teal-900 block">一起商量的事</span>
-                <span className="text-[11px] sm:text-[10px] text-teal-700">周末计划、换家带什么</span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1 w-full">
+                <div className="p-2.5 bg-[#ECEFF6] border-1.5 border-[#96A1C7] rounded-xl text-left">
+                  <span className="text-xs font-black text-[#2C365C] block">大人的事</span>
+                  <span className="text-xs text-[#4A5580] leading-relaxed block">
+                    婚姻、住址安排<span className="whitespace-nowrap">（不用我扛）</span>
+                  </span>
+                </div>
+                <div className="p-2.5 bg-[#F8F0DF] border-1.5 border-[#CFA66B] rounded-xl text-left">
+                  <span className="text-xs font-black text-[#5A3F1B] block">我的事</span>
+                  <span className="text-xs text-[#7A5423]">玩耍、表达感受、早睡早起</span>
+                </div>
+                <div className="p-2.5 bg-[#EBF2EA] border-1.5 border-[#8EB296] rounded-xl text-left">
+                  <span className="text-xs font-black text-[#254A33] block">一起商量的事</span>
+                  <span className="text-xs text-[#3B6E4C]">周末计划、换家带什么</span>
+                </div>
+                <div className="p-2.5 bg-[#EAF1F5] border-1.5 border-[#8AAEC3] rounded-xl text-left">
+                  <span className="text-xs font-black text-[#234358] block">我决定不了的事</span>
+                  <span className="text-xs text-[#3A6D8C]">下不下雨、别人怎么想</span>
+                </div>
               </div>
             </div>
+
+            {circleFeedback ? (
+              <div
+                data-testid="responsibility-circle-feedback"
+                role="status"
+                aria-live="polite"
+                className={`p-3 rounded-2xl border text-xs font-bold leading-relaxed transition-all ${
+                  circleFeedback.isMatch
+                    ? 'bg-[#EBF2EA] border-[#8EB296] text-[#254A33]'
+                    : circleFeedback.isSafetyGuard
+                      ? 'bg-[#F6ECE8] border-2 border-[#C98E80] text-[#6D342B]'
+                      : 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B]'
+                }`}
+              >
+                {circleFeedback.message}
+              </div>
+            ) : null}
 
             {/* Items */}
             <div className="space-y-2 pt-2">
               {circleItems.map((item) => (
                 <div
+                  data-testid={`classification-circle-${item.id}`}
                   key={item.id}
-                  className="bg-white p-3 rounded-2xl border border-stone-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
+                  className="qy-glass-wood p-3 rounded-2xl border border-[#CBBBA0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
                 >
-                  <span className="text-xs sm:text-sm font-medium text-stone-800 flex items-center gap-1.5">
-                    {item.placed && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
+                  <span className="text-xs sm:text-sm font-medium text-[#2A2622] flex items-center gap-1.5">
+                    {item.placed === item.target ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#3B6E4C] shrink-0" />
+                    ) : null}
+                    {item.placed && item.placed !== item.target ? (
+                      <Info
+                        className="w-4 h-4 text-[#C2813B] shrink-0"
+                        aria-label="再想一想提示"
+                      />
+                    ) : null}
                     {item.text}
                   </span>
 
-                  <div className="flex flex-wrap gap-1.5 w-full sm:w-auto shrink-0">
+                  <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:max-w-[55%]">
                     <button
                       onClick={() => handlePlaceCircle(item.id, 'adult')}
-                      className={`min-h-[48px] flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                         item.placed === 'adult'
-                          ? 'bg-purple-600 text-white border-purple-700'
-                          : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
+                          ? 'bg-[#4A5580] text-[#FAF7F0] border-[#2C365C]'
+                          : 'bg-[#ECEFF6] text-[#2C365C] border-[#96A1C7] hover:bg-[#DDE3F0]'
                       }`}
                     >
                       大人的事
                     </button>
                     <button
                       onClick={() => handlePlaceCircle(item.id, 'mine')}
-                      className={`min-h-[48px] flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                         item.placed === 'mine'
-                          ? 'bg-amber-600 text-white border-amber-700'
-                          : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                          ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239]'
+                          : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F0DFBE]'
                       }`}
                     >
                       我的事
                     </button>
                     <button
                       onClick={() => handlePlaceCircle(item.id, 'together')}
-                      className={`min-h-[48px] flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                         item.placed === 'together'
-                          ? 'bg-teal-600 text-white border-teal-700'
-                          : 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
+                          ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
+                          : 'bg-[#EBF2EA] text-[#254A33] border-[#8EB296] hover:bg-[#DCEBD9]'
                       }`}
                     >
                       一起商量
+                    </button>
+                    <button
+                      onClick={() => handlePlaceCircle(item.id, 'outside')}
+                      className={`qy-tactile-press min-h-[56px] min-w-[56px] flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer focus-visible:ring-4 ${
+                        item.placed === 'outside'
+                          ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
+                          : 'bg-[#EAF1F5] text-[#234358] border-[#8AAEC3] hover:bg-[#DAE8F0]'
+                      }`}
+                    >
+                      我决定不了
                     </button>
                   </div>
                 </div>
@@ -789,69 +1383,160 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         {/* ================= TAB 4: 退后一步的四级台阶 ================= */}
         {activeTab === 'fourSteps' && (
           <div className="space-y-4">
-            <div className="bg-white p-3.5 rounded-2xl border border-sky-100">
-              <h4 className="text-sm font-bold text-stone-800">退后一步的四级台阶</h4>
-              <p className="text-xs text-stone-500">一步一步往上走，把“我”和“我的情绪”分开</p>
+            <div className="qy-glass-wood p-3.5 rounded-2xl border border-[#8EB296] space-y-2.5">
+              <div>
+                <h4 className="text-sm font-black text-[#254A33]">森林踏脚石步道 · 退后一步的四级台阶</h4>
+                <p className="text-xs text-[#3B6E4C]">顺着苔藓踏脚石慢慢退后一步，把“我”和“我的情绪”分开</p>
+              </div>
+              <svg
+                viewBox="0 0 360 92"
+                data-testid="detective-stepping-stones-svg"
+                role="img"
+                aria-label="森林踏脚石路径，小兔子正沿着四级台阶退后一步"
+                className="w-full h-22 bg-[#F4F8F2] rounded-xl border border-[#8EB296]/70"
+              >
+                <path d="M 30 62 Q 110 46 180 58 T 330 50" fill="none" stroke="#B7D2C3" strokeWidth="14" strokeLinecap="round" opacity="0.55" />
+                {[1, 2, 3, 4].map((stepNum, idx) => {
+                  const sx = 54 + idx * 84;
+                  const sy = idx % 2 === 0 ? 58 : 50;
+                  const isCurrent = currentStep === stepNum;
+                  return (
+                    <g
+                      key={stepNum}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`跳到第 ${stepNum} 级台阶`}
+                      onClick={() => {
+                        sounds.playClick();
+                        setCurrentStep(stepNum);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          sounds.playClick();
+                          setCurrentStep(stepNum);
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <ellipse
+                        cx={sx}
+                        cy={sy}
+                        rx="38"
+                        ry="17"
+                        fill={isCurrent ? '#8EB296' : '#EBF2EA'}
+                        stroke={isCurrent ? '#254A33' : '#6F8E6F'}
+                        strokeWidth={isCurrent ? '2.4' : '1.5'}
+                      />
+                      <text x={sx} y={sy + 6} textAnchor="middle" fontSize="18" fontWeight="900" fill={isCurrent ? '#FAF7F0' : '#254A33'}>
+                        台阶 {stepNum}
+                      </text>
+                    </g>
+                  );
+                })}
+                <image
+                  href="/visual-v2/storybook-v3/cast/timo_rabbit.webp"
+                  x={54 + (currentStep - 1) * 84 - 18}
+                  y={currentStep % 2 === 1 ? 10 : 4}
+                  width="36"
+                  height="36"
+                  preserveAspectRatio="xMidYMid meet"
+                />
+              </svg>
             </div>
 
             <div className="space-y-2.5">
               {[
                 {
                   step: 1,
-                  title: '1 命名',
+                  title: '台阶一 · 命名',
                   where: '情绪天气站',
                   childSays: '“我现在像一团红云，肚子里热热的”',
                   desc: '给情绪起名字，指出身体哪里有感觉。'
                 },
                 {
                   step: 2,
-                  title: '2 看变化',
+                  title: '台阶二 · 看变化',
                   where: '情绪天气站、心情小盒子',
                   childSays: '“刚才很气，现在深呼吸后没那么气了”',
                   desc: '比较“刚才”和“现在”，发现情绪会流动。'
                 },
                 {
                   step: 3,
-                  title: '3 听见想法',
-                  where: '想法侦探社',
+                  title: '台阶三 · 听见想法',
+                  where: '念头侦探社',
                   childSays: '“我脑子里在说：他是故意的”',
                   desc: '听见脑子里的小喇叭在说什么。'
                 },
                 {
                   step: 4,
-                  title: '4 想法不一定是真的',
-                  where: '想法侦探社、三个镜头',
+                  title: '台阶四 · 想法不一定是真的',
+                  where: '念头侦探社、三个镜头',
                   childSays: '“我猜他是故意的，但我并不确定”',
                   desc: '把“看到的”和“猜的”分开。'
                 }
               ].map((s) => (
-                <div
+                <button
+                  type="button"
                   key={s.step}
+                  aria-pressed={currentStep === s.step}
                   onClick={() => {
                     sounds.playClick();
                     setCurrentStep(s.step);
                   }}
-                  className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                  className={`w-full min-h-[56px] min-w-[56px] text-left p-3.5 rounded-2xl border-1.5 cursor-pointer transition-all flex items-start gap-3 focus-visible:ring-4 focus-visible:ring-[#8EB296] ${
                     currentStep === s.step
-                      ? 'bg-sky-100/70 border-sky-500 shadow-sm'
-                      : 'bg-white border-stone-200 hover:border-sky-300'
+                      ? 'bg-[#EBF2EA] border-[#3B6E4C] shadow-sm'
+                      : 'qy-glass-wood border-[#CBBBA0] hover:border-[#8EB296]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-sky-800">{s.title} · 在【{s.where}】练</span>
-                    {currentStep === s.step && <span className="text-xs font-bold text-sky-600">当前正在看 👈</span>}
+                  <span
+                    aria-hidden="true"
+                    className={`w-8 h-8 rounded-full font-black text-xs flex items-center justify-center shrink-0 mt-0.5 ${
+                      currentStep === s.step
+                        ? 'bg-[#3B6E4C] text-[#FAF7F0]'
+                        : 'bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B]'
+                    }`}
+                  >
+                    {s.step}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-[#254A33]">{s.title} · 在【{s.where}】练</span>
+                      {currentStep === s.step && <span className="text-xs font-black text-[#3B6E4C] shrink-0">当前所在 🌿</span>}
+                    </div>
+                    <div className="text-xs font-bold text-[#2A2622] mt-1">
+                      孩子的话：{s.childSays}
+                    </div>
+                    <div className="text-xs text-[#5B5248] mt-0.5">
+                      {s.desc}
+                    </div>
                   </div>
-                  <div className="text-xs font-bold text-stone-800 mt-1">
-                    孩子的话：{s.childSays}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-0.5">
-                    {s.desc}
-                  </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
         )}
+
+        <div className="mt-5">
+          {renderStorybookPageFooter({
+            pageIndex: DETECTIVE_TABS.indexOf(activeTab),
+            pageCount: DETECTIVE_TABS.length,
+            onPrev: () => {
+              sounds.playClick();
+              const idx = DETECTIVE_TABS.indexOf(activeTab);
+              setActiveTab(DETECTIVE_TABS[Math.max(0, idx - 1)]);
+            },
+            onNext: () => {
+              sounds.playClick();
+              const idx = DETECTIVE_TABS.indexOf(activeTab);
+              setActiveTab(DETECTIVE_TABS[Math.min(DETECTIVE_TABS.length - 1, idx + 1)]);
+            },
+            prevAriaLabel: '上一页 · 念头侦探社',
+            nextAriaLabel: '下一页 · 念头侦探社',
+            pageDotLabels: ['第 1 页：工具箱', '第 2 页：分一分', '第 3 页：画圈圈', '第 4 页：退后四步']
+          })}
+        </div>
         </>
         )}
 

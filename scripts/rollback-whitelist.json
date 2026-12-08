@@ -48,6 +48,13 @@
       "deploymentId": "2623079f-2874-407c-a7ac-3a73e7152717",
       "verifiedAt": "2026-10-15T14:04:00+08:00",
       "description": "Gate D7 + Stage 1/2 视觉交互升级 + 神经语音卡拉OK同步 + 零泄漏触觉音效 全链路实测通过版本（Deployment 2623079f，270 单元测试 + 108 Playwright 6视口测试 + 线上认证/未认证 HTTP Smoke Test 全绿）。"
+    },
+    {
+      "sha": "dc71b227d5a55d43fc8743f84b44d7c459522988",
+      "gate": "Gate-D7",
+      "deploymentId": "wave4-wave6-engineering-preview",
+      "verifiedAt": "2026-11-11T10:00:00+08:00",
+      "description": "Gate D7 + Wave 1-6 生产首页归一 + 核心场景缺陷闭环 + 语音单例互斥 + 动态白名单持久化 + PWA离线安全契约 + 5大代表机型真实仿真全链路实测通过版本（42套件537项Vitest + 162项Playwright全绿，Claude Opus R-Wave4/R-Wave5/R-Wave6 终审签署放行）。"
     }
   ]
 }

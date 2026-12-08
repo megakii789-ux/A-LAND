@@ -72,6 +72,7 @@ export interface NegotiationTaskDefinition {
   readonly bearNeedLabel: string;
   readonly resourceConstraintNote: string;
   readonly recommendedStrategies: ReadonlyArray<PlanStrategyType>;
+  readonly openingSpokenText?: string;
 }
 
 export const TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinition> = [
@@ -101,8 +102,36 @@ export const TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinition> = [
   },
 ];
 
+export const SLUICE_COOP_SUCCESS_SPOKEN =
+  '双木闸顺利开启！提莫兔拉开上游木闸放行溪水，波波熊稳稳接住下游水湾，小木船顺着清澈水波开心通航啦！';
+
+export const TASK_RAIN_CANAL_SLUICE_COOP: NegotiationTaskDefinition = {
+  id: 'task_rain_canal_sluice_coop',
+  badge: '任务三 · 双闸协同护航',
+  title: '雨后水渠双闸护航挑战',
+  conflictFocus: '侧重上下游双木闸同步配合与水位衔接',
+  sceneSummary:
+    '雨后林间小水渠涨起了清澈溪水，航道上有上游放水木闸和下游接船水湾两道木闸。单靠一只小动物跑前跑后顾不过来，需要提莫兔和波波熊默契配合！',
+  rabbitNeedLabel: '小兔提莫的愿望：守住上游木闸拨杆，看准时机放行平缓溪流',
+  bearNeedLabel: '小熊波波的愿望：看护下游水湾木闸，在港湾稳稳接住顺流而下的小木船',
+  resourceConstraintNote:
+    '冲突条件：上下游两道木闸相隔较远，只有提莫兔与波波熊上下游协同拨闸，小木船才能平稳过闸通航。',
+  recommendedStrategies: ['COOPERATE_ROLES', 'EXCHANGE_ALT'],
+  openingSpokenText:
+    '雨后水渠双闸护航挑战。雨后小水渠有上下游两道木闸门，快试试提莫兔开上游木闸、波波熊接下游水湾，一起护送小木船通航吧！',
+};
+
+export const WAVE14_EXTRA_TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinition> = [
+  TASK_RAIN_CANAL_SLUICE_COOP,
+];
+
+export const ALL_TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinition> = [
+  ...TOY_BOAT_TASKS,
+  ...WAVE14_EXTRA_TOY_BOAT_TASKS,
+];
+
 export function getToyBoatTaskById(taskId: string): NegotiationTaskDefinition {
-  return TOY_BOAT_TASKS.find((t) => t.id === taskId) || TOY_BOAT_TASKS[0];
+  return ALL_TOY_BOAT_TASKS.find((t) => t.id === taskId) || TOY_BOAT_TASKS[0];
 }
 
 export interface NegotiationPlanConfig {
@@ -149,6 +178,7 @@ export function evaluateNegotiationPlan(
   } = config;
 
   const isTask2 = taskId === 'task_limited_resource_coop';
+  const isSluiceTask = taskId === 'task_rain_canal_sluice_coop';
 
   // 情况 A：分工合作策略 (COOPERATE_ROLES) 或选择“两人一起配合 (both)”
   if (planStrategy === 'COOPERATE_ROLES' || firstTurnActor === 'both') {
@@ -157,23 +187,37 @@ export function evaluateNegotiationPlan(
     return {
       whoPlaysFirstLabel: '小兔提莫与小熊波波同时上场（分工配合）',
       whoWaitsLabel: '无需空等（两人各有专属角色）',
-      requiresCooperationLabel: '需要紧密配合：一人掌舵划船，一人负责装卸松果或疏通航道',
-      overallSatisfactionSummary: hasCoopProp
-        ? '双方需求都得到满足：既摸到了玩具，又合力完成了渡船目标！'
+      requiresCooperationLabel: isSluiceTask
+        ? '需要上下游紧密配合：提莫兔拉起上游木闸放行溪水，波波熊守在下游水湾稳稳接船'
+        : '需要紧密配合：一人掌舵划船，一人负责装卸松果或疏通航道',
+      overallSatisfactionSummary: hasCoopProp || isSluiceTask
+        ? '双方需求都得到满足：既摸到了机关玩具，又合力完成了护航目标！'
         : '双方都在船边参与，不过需要商量好口令才不会把小船晃歪哦。',
       rabbitSatisfaction: 'HIGH_SATISFIED',
-      rabbitStatusLabel: '需求满足：当上领航船长握桨控向',
-      rabbitSpokenReaction:
-        '小兔提莫开心地握住船桨：“太好啦！我负责在前面看水路划桨，波波你来装松果！”',
+      rabbitStatusLabel: isSluiceTask
+        ? '需求满足：守住上游木闸放行平缓溪流'
+        : '需求满足：当上领航船长握桨控向',
+      rabbitSpokenReaction: isSluiceTask
+        ? '小兔提莫握紧上游木拨杆：“太棒啦！我先把上游木闸缓缓抬起，让溪水稳稳送小船过去！”'
+        : '小兔提莫开心地握住船桨：“太好啦！我负责在前面看水路划桨，波波你来装松果！”',
       bearSatisfaction: 'HIGH_SATISFIED',
-      bearStatusLabel: '需求满足：负责装卸松果与护航',
-      bearSpokenReaction:
-        '小熊波波拍拍胸脯：“没问题！我把松果稳稳装上船，靠岸时我来拉缆绳！”',
-      executionOutcomeNarrative: isTask2
-        ? '执行结果：第 1 轮小熊在码头装好松果，小兔稳稳划桨避开浅滩；第 2 轮小船顺利抵达水渠港，两人击掌欢呼！'
-        : '执行结果：小兔掌舵、小熊当副船长放小黄鸭，小船在池塘中央平稳航行，谁也没有被冷落！',
-      round1ActionText: '第 1 阶段：小兔握桨掌舵，小熊在岸边把货物稳稳放上船甲板',
-      round2ActionText: '第 2 阶段：小船顺着水流驶向对岸码头，两人一起迎接小船靠岸',
+      bearStatusLabel: isSluiceTask
+        ? '需求满足：看护下游水湾迎接小船进港'
+        : '需求满足：负责装卸松果与护航',
+      bearSpokenReaction: isSluiceTask
+        ? '小熊波波拉开下游水湾木闸：“放心交给我！下游水湾已经打开，小木船顺着水波稳稳进港啦！”'
+        : '小熊波波拍拍胸脯：“没问题！我把松果稳稳装上船，靠岸时我来拉缆绳！”',
+      executionOutcomeNarrative: isSluiceTask
+        ? SLUICE_COOP_SUCCESS_SPOKEN
+        : isTask2
+          ? '执行结果：第 1 轮小熊在码头装好松果，小兔稳稳划桨避开浅滩；第 2 轮小船顺利抵达水渠港，两人击掌欢呼！'
+          : '执行结果：小兔掌舵、小熊当副船长放小黄鸭，小船在池塘中央平稳航行，谁也没有被冷落！',
+      round1ActionText: isSluiceTask
+        ? '第 1 阶段：小兔提莫拨开上游木闸，清澈溪水载着小木船滑进闸室'
+        : '第 1 阶段：小兔握桨掌舵，小熊在岸边把货物稳稳放上船甲板',
+      round2ActionText: isSluiceTask
+        ? '第 2 阶段：小熊波波打开下游水湾，两人合力迎接小木船平稳通航'
+        : '第 2 阶段：小船顺着水流驶向对岸码头，两人一起迎接小船靠岸',
     };
   }
 
@@ -217,41 +261,51 @@ export function evaluateNegotiationPlan(
   const isEmptyHandWait = waitingActivityId === 'wait_empty_hands';
   const isLongerWait = turnDurationSeconds === 5;
 
-  // 在任务二（浅水溪湾）中，如果只让一个人单干且空手干等，会遇到现实限制（小船容易卡在浅滩）
-  if (isTask2 && isEmptyHandWait) {
+  // 在任务二（浅水溪湾）或任务三（双闸护航）中，如果只让一个人单干且空手干等，会遇到现实限制
+  if ((isTask2 || isSluiceTask) && isEmptyHandWait) {
     return {
       whoPlaysFirstLabel: firstIsRabbit
-        ? `小兔提莫独自先划 ${turnDurationSeconds} 秒`
-        : `小熊波波独自先划 ${turnDurationSeconds} 秒`,
+        ? `小兔提莫独自先忙 ${turnDurationSeconds} 秒`
+        : `小熊波波独自先忙 ${turnDurationSeconds} 秒`,
       whoWaitsLabel: firstIsRabbit
         ? `小熊波波在岸边空手干等 ${turnDurationSeconds} 秒`
         : `小兔提莫在岸边空手干等 ${turnDurationSeconds} 秒`,
-      requiresCooperationLabel:
-        '浅水溪湾既有急流又有大筐松果，一个人单干没人帮忙装卸或修水渠，小船走得很慢！',
-      overallSatisfactionSummary:
-        '等待方有些着急，而且单人运松果效率不高。试试加上“港口装卸员”或切换“分工合作”吧！',
+      requiresCooperationLabel: isSluiceTask
+        ? '上下游两道木闸隔得远，单靠一只小动物跑上跑下顾不过来，小木船停在闸口等配合呢！'
+        : '浅水溪湾既有急流又有大筐松果，一个人单干没人帮忙装卸或修水渠，小船走得很慢！',
+      overallSatisfactionSummary: isSluiceTask
+        ? '单人没法同时照顾上下游两道木闸，试试切换「分工合作」或一起拨开双木闸吧！'
+        : '等待方有些着急，而且单人运松果效率不高。试试加上“港口装卸员”或切换“分工合作”吧！',
       rabbitSatisfaction: firstIsRabbit ? 'MODERATE_WAITING' : 'LOW_FRUSTRATED',
       rabbitStatusLabel: firstIsRabbit
-        ? '独自划船有点费力，还得自己搬松果'
+        ? isSluiceTask
+          ? '独自跑上下游开木闸太匆忙啦'
+          : '独自划船有点费力，还得自己搬松果'
         : `在岸边空手干等 ${turnDurationSeconds} 秒，心里直发急`,
       rabbitSpokenReaction: firstIsRabbit
-        ? '小兔提莫擦擦汗：“哎呀，我一个人既要划桨又要扶松果，船快卡在浅滩石头上啦！”'
-        : '小兔提莫跺跺脚：“光让我坐在岸边干看着，松果也没运过去，好慢呀……”',
+        ? isSluiceTask
+          ? '小兔提莫擦擦汗：“哎呀，我刚拉开上游木闸，下游水湾还没人接应小船呢！”'
+          : '小兔提莫擦擦汗：“哎呀，我一个人既要划桨又要扶松果，船快卡在浅滩石头上啦！”'
+        : '小兔提莫跺跺脚：“光让我坐在岸边干看着，其实我可以守住上游木闸呀……”',
       bearSatisfaction: !firstIsRabbit ? 'MODERATE_WAITING' : 'LOW_FRUSTRATED',
       bearStatusLabel: !firstIsRabbit
-        ? '独自开船没人帮忙看浅滩，有点手忙脚乱'
+        ? isSluiceTask
+          ? '独自看两道木闸顾此失彼'
+          : '独自开船没人帮忙看浅滩，有点手忙脚乱'
         : `在岸边空手干等 ${turnDurationSeconds} 秒，觉得有些无聊`,
       bearSpokenReaction: !firstIsRabbit
-        ? '小熊波波喊道：“浅滩水太浅啦，要是有人帮我用挖掘机修水渠或者一起配合就好了！”'
-        : '小熊波波叹了口气：“我只能干巴巴等在岸上，其实我可以帮忙装松果或者挖水渠呀！”',
+        ? isSluiceTask
+          ? '小熊波波喊道：“两道木闸离得好远呀，提莫快来上游跟我一起配合吧！”'
+          : '小熊波波喊道：“浅滩水太浅啦，要是有人帮我用挖掘机修水渠或者一起配合就好了！”'
+        : '小熊波波叹了口气：“我只能干巴巴等在岸上，其实我可以看护下游水湾接小船呀！”',
       executionOutcomeNarrative:
-        '执行结果：虽然按照先后顺序轮流了，但因为浅水湾需要配合，单人开船在浅滩晃晃悠悠，等待的一方也觉得干等无聊。你可以随时点击「重新协商」试试合作或安排等待活动！',
+        '执行结果：虽然按照先后顺序轮流了，但因为现场需要配合，单人操作晃晃悠悠，等待的一方也觉得干等无聊。你可以随时点击「重新协商」试试合作方案！',
       round1ActionText: firstIsRabbit
-        ? `第 1 轮（${turnDurationSeconds}秒）：小兔独自吃力划船，小熊在岸边空手干等`
-        : `第 1 轮（${turnDurationSeconds}秒）：小熊独自吃力划船，小兔在岸边空手干等`,
+        ? `第 1 轮（${turnDurationSeconds}秒）：小兔独自吃力忙活，小熊在岸边空手干等`
+        : `第 1 轮（${turnDurationSeconds}秒）：小熊独自吃力忙活，小兔在岸边空手干等`,
       round2ActionText: firstIsRabbit
-        ? `第 2 轮（${turnDurationSeconds}秒）：换小熊独自划船，小兔在岸边空手等待`
-        : `第 2 轮（${turnDurationSeconds}秒）：换小兔独自划船，小熊在岸边空手等待`,
+        ? `第 2 轮（${turnDurationSeconds}秒）：换小熊独自操作，小兔在岸边空手等待`
+        : `第 2 轮（${turnDurationSeconds}秒）：换小兔独自操作，小熊在岸边空手等待`,
     };
   }
 

@@ -14,15 +14,13 @@ import {
   evaluateNegotiationPlan,
 } from '../domain/games/toyBoatNegotiationLogic';
 import {
-  getPlaytestExperienceMetrics,
+  getChildSessionExperienceMetrics,
   resetProductExperienceMetrics,
 } from '../domain/cognitive/productExperienceMetrics';
 import {
   grantParentAccess,
   lockParentAccess,
-  resetParentPinForTesting,
-  enableInternalPlaytestMode,
-  disableInternalPlaytestMode,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 
@@ -340,16 +338,14 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     });
 
     ContentAuditRegistry.resetToDefault();
-    resetParentPinForTesting();
-    disableInternalPlaytestMode();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    disableInternalPlaytestMode();
     lockParentAccess();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
@@ -366,7 +362,6 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     ]);
 
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -392,7 +387,7 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     expect(view.findByTestId('peer-current-speech')?.text).toContain('那你的玩具和画笔放哪边呀');
 
     // P1-B: While Scenario 1 is at Round 2 (not yet completed), companion memory eventStage is ARRANGED_OR_STARTED
-    expect(getPlaytestExperienceMetrics().latestCompanionMemory?.eventStage).toBe('ARRANGED_OR_STARTED');
+    expect(getChildSessionExperienceMetrics().latestCompanionMemory?.eventStage).toBe('ARRANGED_OR_STARTED');
 
     // P1-C: Switch from Scenario 1 (at Round 2) -> Scenario 2 (at Round 1) -> back to Scenario 1
     // Scenario 1 MUST preserve its Round 2 progress instead of resetting!
@@ -410,7 +405,7 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     // Complete Scenario 1 in Round 2 -> reaches Round 3 terminal state
     view.click(view.findByTestId('dialogue-option-opt_c1_r2_boundary'));
     expect(view.findByTestId('friend-scenario-terminal-card')).toBeTruthy();
-    expect(getPlaytestExperienceMetrics().latestCompanionMemory?.eventStage).toBe('COMPLETED_OBSERVED');
+    expect(getChildSessionExperienceMetrics().latestCompanionMemory?.eventStage).toBe('COMPLETED_OBSERVED');
 
     // Switch to Scenario 2: Repeated privacy probing by classmate Doudou
     view.click(view.findByTestId('friend-scenario-tab-scenario_probing_classmate_drawing'));
@@ -436,7 +431,7 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     expect(resumedView.findByTestId('voluntary-pause-affirmation')).toBeTruthy();
     expect(resumedView.getText()).toContain('你成功使用了「暂停对话」的权利');
 
-    const metrics = getPlaytestExperienceMetrics();
+    const metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedFriendHomeScenarioIds).toContain('scenario_curious_friend_pickup');
     expect(metrics.completedFriendHomeScenarioIds).not.toContain('scenario_probing_classmate_drawing');
     expect(metrics.pausedFriendHomeScenarioIds).toContain('scenario_probing_classmate_drawing');
@@ -476,7 +471,6 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     expect(coopEval.bearSatisfaction).toBe('HIGH_SATISFIED');
 
     grantParentAccess();
-    enableInternalPlaytestMode();
 
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -506,8 +500,8 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     // P1-A: Still no result observation panel during RUNNING!
     expect(view.findByTestId('negotiation-result-observation')).toBeNull();
     // P1-B: Companion memory records ARRANGED_OR_STARTED while running, NOT completed!
-    expect(getPlaytestExperienceMetrics().latestCompanionMemory?.eventStage).toBe('ARRANGED_OR_STARTED');
-    expect(getPlaytestExperienceMetrics().completedToyBoatTaskIds).toEqual([]);
+    expect(getChildSessionExperienceMetrics().latestCompanionMemory?.eventStage).toBe('ARRANGED_OR_STARTED');
+    expect(getChildSessionExperienceMetrics().completedToyBoatTaskIds).toEqual([]);
 
     // 3. P0-A: Let the REAL 3-second countdown finish Round 1 -> Round 2 -> Observed Result naturally!
     for (let sec = 0; sec < 3; sec++) {
@@ -532,7 +526,7 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     );
     expect(view.findByTestId('negotiation-observed-complete-badge')?.text).toContain('完整等待两轮倒计时结束');
 
-    const metricsAfterTask1 = getPlaytestExperienceMetrics();
+    const metricsAfterTask1 = getChildSessionExperienceMetrics();
     expect(metricsAfterTask1.completedToyBoatTaskIds).toEqual(['task_turn_and_waiting']);
     expect(metricsAfterTask1.toyBoatTaskCompletionModes['task_turn_and_waiting']).toBe('FULL_WAIT_TIMER');
     expect(metricsAfterTask1.latestCompanionMemory?.eventStage).toBe('COMPLETED_OBSERVED');
@@ -557,7 +551,7 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     expect(remountedView.findByTestId('negotiation-result-observation')).toBeNull();
     // Even if child clicks options in Task 2 planning phase, Task 2 MUST NOT be marked completed!
     remountedView.click(remountedView.findByTestId('duration-seconds-5'));
-    const metricsAfterSwitch = getPlaytestExperienceMetrics();
+    const metricsAfterSwitch = getChildSessionExperienceMetrics();
     expect(metricsAfterSwitch.completedToyBoatTaskIds).toEqual(['task_turn_and_waiting']);
     expect(metricsAfterSwitch.completedToyBoatTaskIds).not.toContain('task_limited_resource_coop');
 
@@ -577,7 +571,7 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
     expect(
       remountedView.findByTestId('toy-boat-completed-count')?.text.replace(/\s+/g, '')
     ).toContain('已完成2/2个协商任务');
-    const finalBoatMetrics = getPlaytestExperienceMetrics();
+    const finalBoatMetrics = getChildSessionExperienceMetrics();
     expect(finalBoatMetrics.completedToyBoatTaskIds).toEqual([
       'task_turn_and_waiting',
       'task_limited_resource_coop',

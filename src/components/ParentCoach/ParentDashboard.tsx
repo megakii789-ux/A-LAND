@@ -18,11 +18,13 @@ import {
   HardDrive,
   FileText,
   Copy,
-  ShieldCheck
+  ShieldCheck,
+  KeyRound
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { INITIAL_PARENT_SCRIPTS, INITIAL_WEEKLY_LESSONS } from '../../data/mockData';
 import { PrivacyDeclarationModal } from '../Privacy/PrivacyDeclarationModal';
+import { ParentGateModal } from '../ParentGateModal';
 import { WeeklyReportView } from './WeeklyReportView';
 import { generateLocalWeeklyReport, calculateWeeklyMetrics } from '../../services/weeklyReportService';
 import { WeeklyReportData } from '../../types';
@@ -31,8 +33,19 @@ import { GrowthObservationLog } from './GrowthObservationLog';
 import { ParentingPocketTips } from './ParentingPocketTips';
 import { ParentMedalsWall } from './ParentMedalsWall';
 import { CognitiveDevelopmentEncyclopedia } from './CognitiveDevelopmentEncyclopedia';
+import { ContentAuditConsole } from './ContentAuditConsole';
 import { INITIAL_PARENT_MEDALS, calculateParentMedals } from '../../data/parentMedalsData';
-import { ParentMedal } from '../../types';
+import { OffscreenRelayCard } from './OffscreenRelayCard';
+import {
+  CAREGIVER_WIPE_EVENT,
+  loadCaregiverPrefs,
+  saveCaregiverPrefs,
+  loadCaregiverWindDownSetting,
+  saveCaregiverWindDownSetting,
+  loadManualParentMedalIds,
+  saveManualParentMedalId,
+} from '../../domain/caregiver/caregiverPersistence';
+import type { CaregiverPersistedPrefs, WindDownSetting } from '../../domain/caregiver/caregiverPersistence';
 import {
   getChildSessionExperienceMetrics,
   getPlaytestExperienceMetrics,
@@ -52,13 +65,41 @@ export const ParentDashboard: React.FC = () => {
     hugEvents,
     medals,
     hasLegacySensitiveData,
-    clearLegacySensitiveStorage
+    clearLegacySensitiveStorage,
+    saveLocal,
+    isDemoMode
   } = useApp();
+  const canPersistCaregiver = Boolean(saveLocal) && !Boolean(isDemoMode);
 
-  const [activeTab, setActiveTab] = useState<'pocketTips' | 'medals' | 'huginbox' | 'observe' | 'scripts' | 'lessons' | 'consistency' | 'report' | 'insights' | 'safety'>('report');
+  const [activeTab, setActiveTab] = useState<'pocketTips' | 'medals' | 'huginbox' | 'observe' | 'scripts' | 'lessons' | 'consistency' | 'report' | 'insights' | 'safety' | 'audit'>('report');
   const [selectedScriptId, setSelectedScriptId] = useState<string>('script-reunite');
-  const [completedWeeklyAction, setCompletedWeeklyAction] = useState<boolean>(false);
+  // The domain owns the current session snapshot; only user actions write it.
+  const [, refreshCaregiver] = useState(0);
+  const prefs = loadCaregiverPrefs(canPersistCaregiver, Boolean(isDemoMode));
+  const windDownSetting = loadCaregiverWindDownSetting(canPersistCaregiver, Boolean(isDemoMode));
+  const manualMedalIds = loadManualParentMedalIds(canPersistCaregiver, Boolean(isDemoMode));
+  const updateCaregiverPrefs = (update: (current: CaregiverPersistedPrefs) => CaregiverPersistedPrefs) => {
+    const current = loadCaregiverPrefs(canPersistCaregiver, Boolean(isDemoMode));
+    saveCaregiverPrefs(update(current), canPersistCaregiver, Boolean(isDemoMode));
+    refreshCaregiver(value => value + 1);
+  };
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const refresh = () => refreshCaregiver(value => value + 1);
+    window.addEventListener(CAREGIVER_WIPE_EVENT, refresh);
+    return () => {
+      if (typeof window.removeEventListener === 'function') {
+        window.removeEventListener(CAREGIVER_WIPE_EVENT, refresh);
+      }
+    };
+  }, []);
+
+  const openPocketTips = () => {
+    updateCaregiverPrefs(current => ({ ...current, hasUsedPocketTips: true }));
+    setActiveTab('pocketTips');
+  };
   const [isDriveOpen, setIsDriveOpen] = useState<boolean>(false);
+  const [isChangePasscodeOpen, setIsChangePasscodeOpen] = useState<boolean>(false);
 
   // Weekly Report State
   const [weeklyReport, setWeeklyReport] = useState<WeeklyReportData>(() =>
@@ -105,84 +146,89 @@ export const ParentDashboard: React.FC = () => {
     );
   }, [todayWeather, weatherHistory, parentObservations, completedLeaves, medals, hugEvents]);
 
-  // Consistency checklist states
-  const [consistencyItems, setConsistencyItems] = useState([
-    { id: '1', title: '睡前流程一致', desc: '两个家都在睡前讲一个温和绘本或互道晚安', checked: true },
-    { id: '2', title: '屏幕时间上限一致', desc: '每天屏幕娱乐不超过20分钟', checked: true },
-    { id: '3', title: '核心安全底线一致', desc: '不打人、身体隐私保护、有不适必告知大人', checked: true },
-    { id: '4', title: '不让孩子当传话筒', desc: '大人的日程开销直接在手机上文字沟通', checked: true },
-    { id: '5', title: '换家安心物交接', desc: '心爱玩偶与书包随孩子在两个家自由流动', checked: false }
-  ]);
+  // Consistency checklist states are derived from the sanitized stored IDs.
+  const consistencyItems = [
+    { id: '1', title: '睡前流程一致', desc: '两个家都在睡前讲一个温和绘本或互道晚安' },
+    { id: '2', title: '屏幕时间上限一致', desc: '每天屏幕娱乐不超过20分钟' },
+    { id: '3', title: '核心安全底线一致', desc: '不打人、身体隐私保护、有不适必告知大人' },
+    { id: '4', title: '不让孩子当传话筒', desc: '大人的日程开销直接在手机上文字沟通' },
+    { id: '5', title: '换家安心物交接', desc: '心爱玩偶与书包随孩子在两个家自由流动' }
+  ].map(item => ({ ...item, checked: prefs.consistencyCheckedIds.includes(item.id) }));
 
   const toggleConsistencyItem = (id: string) => {
-    setConsistencyItems(prev =>
-      prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item)
-    );
+    updateCaregiverPrefs(current => ({
+      ...current,
+      consistencyCheckedIds: current.consistencyCheckedIds.includes(id)
+        ? current.consistencyCheckedIds.filter(value => value !== id)
+        : [...current.consistencyCheckedIds, id],
+    }));
   };
 
-  // Parenting Milestones / Medals State
-  const [parentMedals, setParentMedals] = useState<ParentMedal[]>(() => {
-    try {
-      const saved = localStorage.getItem('parent_medals_milestones');
-      const base = saved ? JSON.parse(saved) : INITIAL_PARENT_MEDALS;
-      return calculateParentMedals(base, {
-        parentObservations,
-        consistencyItemsCheckedCount: 4,
-        hugCount: hugEvents.length,
-        hasUsedPocketTips: true
-      });
-    } catch {
-      return calculateParentMedals(INITIAL_PARENT_MEDALS, {
-        parentObservations,
-        consistencyItemsCheckedCount: 4,
-        hugCount: hugEvents.length,
-        hasUsedPocketTips: true
-      });
+  // The catalog has legacy pre-unlocked defaults. Evaluate from locked templates plus explicit manual confirmations.
+  const parentMedals = calculateParentMedals(
+    INITIAL_PARENT_MEDALS.map(medal => ({
+      ...medal,
+      unlocked: manualMedalIds.includes(medal.id),
+      unlockedAt: manualMedalIds.includes(medal.id) ? '今日践行点亮' : undefined,
+    })),
+    {
+      parentObservations,
+      consistencyItemsCheckedCount: consistencyItems.filter(item => item.checked).length,
+      hugCount: hugEvents.length,
+      hasUsedPocketTips: prefs.hasUsedPocketTips,
     }
-  });
+  );
 
   const handleManualUnlockMedal = (medalId: string) => {
-    setParentMedals(prev => {
-      const updated = prev.map(m =>
-        m.id === medalId
-          ? { ...m, unlocked: true, unlockedAt: '今日践行点亮' }
-          : m
-      );
-      try {
-        localStorage.setItem('parent_medals_milestones', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    if (!INITIAL_PARENT_MEDALS.some(medal => medal.id === medalId)) return;
+    saveManualParentMedalId(medalId, canPersistCaregiver, Boolean(isDemoMode));
+    refreshCaregiver(value => value + 1);
   };
 
-  useEffect(() => {
-    setParentMedals(prev => {
-      const checkedCount = consistencyItems.filter(i => i.checked).length;
-      return calculateParentMedals(prev, {
-        parentObservations,
-        consistencyItemsCheckedCount: checkedCount,
-        hugCount: hugEvents.length,
-        hasUsedPocketTips: true
-      });
-    });
-  }, [parentObservations, consistencyItems, hugEvents]);
+  const windDownOptions: { setting: WindDownSetting; label: string }[] = [
+    { setting: '15', label: '15 分钟' }, { setting: '20', label: '20 分钟' },
+    { setting: '30', label: '30 分钟' }, { setting: 'off', label: '关闭提醒' },
+  ];
+  const windDownSelector = (
+    <section data-testid="parent-wind-down-selector" className="bg-[#FFFCF7] border border-[#DFD6C5] rounded-3xl p-4 sm:p-6 space-y-3">
+      <h3 className="text-base font-bold text-[#2A2622]">温柔收心护眼小夜灯设置</h3>
+      <p className="text-sm text-[#5B5248] leading-relaxed">小夜灯只在前台探索一段时间后温柔提醒，不锁屏、不催促；孩子仍可选择把这页玩完再休息。</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="收心提醒时长">
+        {windDownOptions.map(({ setting, label }) => (
+          <button key={setting} type="button" data-testid={`wind-down-opt-${setting}`} aria-pressed={windDownSetting === setting}
+            onClick={() => {
+              saveCaregiverWindDownSetting(setting, canPersistCaregiver, Boolean(isDemoMode));
+              refreshCaregiver(value => value + 1);
+            }}
+            className={`min-h-[48px] rounded-xl border px-2 py-2 text-sm font-bold cursor-pointer motion-reduce:transition-none ${
+              windDownSetting === setting
+                ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                : 'bg-[#F6F3EC] border-[#DFD6C5] text-[#5B5248]'
+            }`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-[#6C6359]">只有家长已授权本地保存时才跨刷新保留设置；未授权时仅在当前页面会话生效。</p>
+    </section>
+  );
 
   const currentScript = INITIAL_PARENT_SCRIPTS.find(s => s.id === selectedScriptId) || INITIAL_PARENT_SCRIPTS[0];
 
   return (
-    <div className="min-h-screen bg-stone-100/80 text-stone-800 p-3 sm:p-6">
+    <div className="min-h-screen bg-[#F6F3EC] text-[#2A2622] p-3 sm:p-6">
       <div className="max-w-6xl mx-auto space-y-6">
 
         {/* Top Hug Notice (if child clicked hug button) */}
         {activeHugNotice && (
-          <div className="bg-rose-500 text-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 animate-in slide-in-from-top-4 duration-300">
+          <div className="bg-[#B85F52] text-[#FFFCF7] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xl border border-[#8E4337]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 animate-in slide-in-from-top-4 duration-300">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                <Heart className="w-5 h-5 fill-white" />
+              <div className="w-10 h-10 rounded-full bg-[#FFFCF7]/20 flex items-center justify-center shrink-0">
+                <Heart className="w-5 h-5 fill-[#FFFCF7]" />
               </div>
               <div>
                 <h4 className="text-sm sm:text-base font-bold">孩子刚刚按下了“抱抱键”！</h4>
-                <p className="text-xs text-rose-100">
+                <p className="text-xs text-[#F6ECE8]">
                   没有其他负面信息，孩子今晚需要一个长长的拥抱。请在身旁给孩子一个温暖坚定的拥抱。
                 </p>
               </div>
@@ -192,7 +238,7 @@ export const ParentDashboard: React.FC = () => {
                 onClick={() => {
                   setActiveTab('huginbox');
                 }}
-                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-[#8E4337] hover:bg-[#6D342B] text-[#FFFCF7] rounded-xl text-xs font-bold shrink-0 transition-colors shadow-xs cursor-pointer"
               >
                 查看响应选项
               </button>
@@ -200,7 +246,7 @@ export const ParentDashboard: React.FC = () => {
                 onClick={() => {
                   acknowledgeHug();
                 }}
-                className="px-4 py-2 bg-white text-rose-700 hover:bg-rose-50 rounded-xl text-xs font-bold shrink-0 transition-colors shadow-sm cursor-pointer"
+                className="px-4 py-2 bg-[#FFFCF7] text-[#6D342B] hover:bg-[#F6ECE8] rounded-xl text-xs font-bold shrink-0 transition-colors shadow-sm cursor-pointer"
               >
                 已收到提醒
               </button>
@@ -208,28 +254,28 @@ export const ParentDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* Header: Caregiver Coach identity */}
-        <div className="bg-white p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4">
+        {/* Header: Caregiver Coach identity (Editorial Linen Card) */}
+        <div className="bg-[#FFFCF7] p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl border border-[#DFD6C5] shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-amber-200">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#5A3F1B] bg-[#F8F0DF] px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-[#CFA66B]">
                 家长与照顾者端 · 养育教练
               </span>
-              <span className="text-[11px] sm:text-xs text-stone-500 hidden sm:inline">
+              <span className="text-xs text-[#6C6359] hidden sm:inline">
                 基于 New Beginnings 循证方案与儿童发展科学
               </span>
             </div>
-            <h1 className="text-base sm:text-xl md:text-2xl font-black text-stone-900 mt-1 leading-snug">
+            <h1 className="text-base sm:text-xl md:text-2xl font-black text-[#2A2622] mt-1 leading-snug">
               真正的杠杆在大人：少把孩子夹在中间，多一点温暖与一致
             </h1>
-            <p className="text-[11px] sm:text-xs text-stone-600 mt-0.5 hidden sm:block">
+            <p className="text-xs text-[#5B5248] mt-0.5 hidden sm:block">
               这里不是监视后台，而是行动脚本库与行为观察卡。尊重两个家的中立与独立。
             </p>
           </div>
 
           {/* 顶栏控制：成人在场模式 */}
-          <div className="bg-stone-50 p-2 sm:p-2.5 rounded-2xl border border-stone-200 shrink-0 w-full sm:w-auto">
-            <span className="text-[11px] font-bold text-stone-500 block mb-1">
+          <div className="bg-[#F6F3EC] p-2 sm:p-2.5 rounded-2xl border border-[#DFD6C5] shrink-0 w-full sm:w-auto">
+            <span className="text-xs font-bold text-[#6C6359] block mb-1">
               成人在场模式设置：
             </span>
             <div className="flex gap-1">
@@ -245,8 +291,8 @@ export const ParentDashboard: React.FC = () => {
                   }}
                   className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     presenceTier === t.tier
-                      ? 'bg-amber-600 text-white shadow-xs'
-                      : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                      ? 'bg-[#C2813B] text-[#FFFCF7] shadow-xs'
+                      : 'bg-[#FFFCF7] text-[#5B5248] border border-[#DFD6C5] hover:bg-[#EFE8D9]'
                   }`}
                   title={t.desc}
                 >
@@ -259,13 +305,13 @@ export const ParentDashboard: React.FC = () => {
 
         {/* SEC-05: 历史本地敏感数据隔离与清理指示 */}
         {hasLegacySensitiveData && (
-          <div className="bg-amber-50 border border-amber-200/90 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-950">
+          <div className="bg-[#F8F0DF] border border-[#CFA66B] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5A3F1B]">
             <div className="space-y-0.5">
-              <span className="font-bold flex items-center gap-1.5 text-amber-900">
-                <ShieldAlert className="w-4 h-4 text-amber-700" />
+              <span className="font-bold flex items-center gap-1.5 text-[#5A3F1B]">
+                <ShieldAlert className="w-4 h-4 text-[#C2813B]" />
                 <span>检测到历史版本留存的端侧敏感数据缓存</span>
               </span>
-              <p className="text-stone-600">
+              <p className="text-[#5B5248]">
                 新版晴雨小岛严格遵循数据最小化原则，儿童自由表达、想念与情绪记录仅保存在内存态，绝不持久化。您可以一键安全清理历史敏感缓存。
               </p>
             </div>
@@ -274,7 +320,7 @@ export const ParentDashboard: React.FC = () => {
               onClick={() => {
                 clearLegacySensitiveStorage();
               }}
-              className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shrink-0 transition-colors cursor-pointer"
+              className="px-3.5 py-2 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FFFCF7] font-bold rounded-xl shrink-0 transition-colors cursor-pointer"
             >
               一键清理旧版敏感缓存
             </button>
@@ -286,22 +332,22 @@ export const ParentDashboard: React.FC = () => {
           <div
             role="tablist"
             aria-label="家长教练功能模块导航"
-            className="flex gap-2 overflow-x-auto scrollbar-none py-1.5 px-1 bg-stone-200/60 rounded-2xl touch-pan-x"
+            className="flex gap-2 overflow-x-auto scrollbar-none py-1.5 px-1 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
           >
             <button
               role="tab"
               aria-selected={activeTab === 'pocketTips'}
               onClick={() => {
-                setActiveTab('pocketTips');
+                openPocketTips();
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'pocketTips'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-700 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#C2813B] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#463E35] hover:text-[#2A2622] bg-[#FFFCF7]/80 hover:bg-[#FFFCF7]'
               }`}
               aria-label="打开养育小锦囊"
             >
-              <Sparkles className="w-4 h-4 text-amber-500 fill-current" />
+              <Sparkles className="w-4 h-4 text-current fill-current" />
               <span>养育小锦囊</span>
             </button>
 
@@ -313,12 +359,12 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'medals'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-amber-900 hover:text-amber-950 bg-amber-50/70 hover:bg-amber-100'
+                  ? 'bg-[#C2813B] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#5A3F1B] hover:text-[#2A2622] bg-[#F8F0DF]/80 hover:bg-[#F8F0DF]'
               }`}
               aria-label="打开养育勋章墙"
             >
-              <Award className="w-4 h-4 text-amber-500 fill-current" />
+              <Award className="w-4 h-4 text-current fill-current" />
               <span>养育勋章 ({parentMedals.filter(m => m.unlocked).length})</span>
             </button>
 
@@ -330,14 +376,14 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'huginbox'
-                  ? 'bg-rose-600 text-white shadow-sm'
-                  : 'text-rose-700 hover:text-rose-900 bg-rose-50/50 hover:bg-rose-100/50'
+                  ? 'bg-[#B85F52] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#8E4337] hover:text-[#6D342B] bg-[#F6ECE8]/80 hover:bg-[#F6ECE8]'
               }`}
             >
               <Heart className="w-4 h-4 fill-current" />
               <span>抱抱收件箱与自省</span>
               {activeHugNotice && (
-                <span className="w-2 h-2 rounded-full bg-amber-300 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-[#F0D59B] animate-ping" />
               )}
             </button>
 
@@ -349,8 +395,8 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'report'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-stone-700 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#3B6E4C] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#254A33] hover:text-[#1D3B28] bg-[#FFFCF7]/80 hover:bg-[#FFFCF7]'
               }`}
             >
               <FileText className="w-4 h-4" />
@@ -365,11 +411,11 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'observe'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
+                  : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
               }`}
             >
-              <ClipboardCheck className="w-4 h-4 text-emerald-600" />
+              <ClipboardCheck className="w-4 h-4 text-[#3B6E4C]" />
               <span>行为观察卡（驱动工具淡出）</span>
             </button>
 
@@ -381,11 +427,11 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'scripts'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
+                  : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
               }`}
             >
-              <BookOpen className="w-4 h-4 text-amber-600" />
+              <BookOpen className="w-4 h-4 text-[#C2813B]" />
               <span>7大日常脚本库</span>
             </button>
 
@@ -397,11 +443,11 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'lessons'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
+                  : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
               }`}
             >
-              <Sparkles className="w-4 h-4 text-sky-600" />
+              <Sparkles className="w-4 h-4 text-[#3A6D8C]" />
               <span>微课与特别时光</span>
             </button>
 
@@ -413,11 +459,11 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'consistency'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
+                  : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
               }`}
             >
-              <ListChecks className="w-4 h-4 text-indigo-600" />
+              <ListChecks className="w-4 h-4 text-[#4A5580]" />
               <span>一致性清单</span>
             </button>
 
@@ -429,11 +475,11 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'insights'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
+                  : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
               }`}
             >
-              <Activity className="w-4 h-4 text-teal-600" />
+              <Activity className="w-4 h-4 text-[#3B6E4C]" />
               <span>趋势信号看板</span>
             </button>
 
@@ -445,12 +491,29 @@ export const ParentDashboard: React.FC = () => {
               }}
               className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'safety'
-                  ? 'bg-white text-rose-700 shadow-sm'
-                  : 'text-rose-600 hover:text-rose-900 bg-white/70 hover:bg-white'
+                  ? 'bg-[#FFFCF7] text-[#8E4337] border border-[#C98E80] shadow-sm'
+                  : 'text-[#B85F52] hover:text-[#6D342B] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
               }`}
             >
               <ShieldAlert className="w-4 h-4" />
               <span>安全与危机热线</span>
+            </button>
+
+            <button
+              role="tab"
+              data-testid="tab-content-audit"
+              aria-selected={activeTab === 'audit'}
+              onClick={() => {
+                setActiveTab('audit');
+              }}
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'audit'
+                  ? 'bg-[#FFFCF7] text-[#2C365C] shadow-sm border border-[#96A1C7]'
+                  : 'text-[#4A5580] hover:text-[#2C365C] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 text-[#4A5580]" />
+              <span>内容安全审核台</span>
             </button>
           </div>
         </div>
@@ -469,7 +532,7 @@ export const ParentDashboard: React.FC = () => {
             onManualUnlock={handleManualUnlockMedal}
             onNavigateTab={(tab) => {
               if (tab === 'observe') setActiveTab('observe');
-              else if (tab === 'pocketTips') setActiveTab('pocketTips');
+              else if (tab === 'pocketTips') openPocketTips();
               else if (tab === 'consistency') setActiveTab('consistency');
               else if (tab === 'huginbox') setActiveTab('huginbox');
             }}
@@ -483,22 +546,26 @@ export const ParentDashboard: React.FC = () => {
 
         {/* ================= TAB 0: 周报分析与个性化建议 (WEEKLY REPORT) ================= */}
         {activeTab === 'report' && (
-          <WeeklyReportView
-            report={weeklyReport}
-            isLoading={isGeneratingReport}
-            onRefresh={handleGenerateReport}
-            isAiPowered={isAiPowered}
-          />
+          <div className="space-y-5">
+            <WeeklyReportView
+              report={weeklyReport}
+              isLoading={isGeneratingReport}
+              onRefresh={handleGenerateReport}
+              isAiPowered={isAiPowered}
+            />
+            {windDownSelector}
+            <OffscreenRelayCard completedLeaves={Boolean(isDemoMode) ? [] : completedLeaves} medals={Boolean(isDemoMode) ? [] : medals} />
+          </div>
         )}
 
         {/* ================= TAB 1: 行为观察卡 (OBSERVATIONS) ================= */}
         {activeTab === 'observe' && (
           <div className="space-y-4">
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-3xl p-5">
-              <h3 className="text-base font-bold text-emerald-900 flex items-center gap-2">
+            <div className="bg-[var(--qy-moss-bg)]/80 border border-[var(--qy-moss-border)] rounded-3xl p-5">
+              <h3 className="text-base font-bold text-[var(--qy-moss-ink)] flex items-center gap-2">
                 <span>观察卡：看行为，不考工具名字</span>
               </h3>
-              <p className="text-xs text-emerald-800 mt-1 leading-relaxed">
+              <p className="text-xs text-[var(--qy-moss-ink)] mt-1 leading-relaxed">
                 不要去问孩子“这是哪件工具”。我们只观察在日常真实生活里，孩子的话和做法有没有改变。
                 如果孩子在日常生活里自己用出了思考方法，点击<strong>“这次他自己想到了”</strong>，系统将把小工具的界面提示逐步淡出，撤掉脚手架！
               </p>
@@ -508,32 +575,32 @@ export const ParentDashboard: React.FC = () => {
               {parentObservations.map((obs) => (
                 <div
                   key={obs.id}
-                  className="bg-white p-5 rounded-3xl border border-stone-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                  className="bg-[#FFFCF7] p-5 rounded-3xl border border-[#DFD6C5] shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5 max-w-2xl">
-                    <span className="text-xs font-bold text-amber-700 uppercase tracking-wide">
+                    <span className="text-xs font-bold text-[var(--qy-ochre-ink)] uppercase tracking-wide">
                       维度：{obs.dimension}
                     </span>
-                    <div className="text-xs text-stone-400">
+                    <div className="text-xs text-[#6C6359]">
                       过去常见：<del>{obs.oldBehavior}</del>
                     </div>
-                    <div className="text-sm font-bold text-stone-800 flex items-center gap-1.5">
-                      <span className="text-emerald-600">目标行为变化：</span>
+                    <div className="text-sm font-bold text-[#2A2622] flex items-center gap-1.5">
+                      <span className="text-[var(--qy-moss-ink)]">目标行为变化：</span>
                       <span>{obs.targetBehavior}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0 w-full md:w-auto justify-between md:justify-end">
                     <div className="text-right">
-                      <span className="text-xs text-stone-500 block">自发运用次数</span>
-                      <span className="text-base font-extrabold text-emerald-700">
+                      <span className="text-xs text-[#6C6359] block">自发运用次数</span>
+                      <span className="text-base font-extrabold text-[var(--qy-moss-ink)]">
                         {obs.selfInitiatedCount} 次
                       </span>
                     </div>
 
                     <button
                       onClick={() => incrementSelfInitiated(obs.id)}
-                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-xs hover:shadow-md transition-all flex items-center gap-1.5"
+                      className="min-h-[48px] px-4 py-2.5 bg-[var(--qy-moss-ink)] hover:opacity-95 text-[#FFFCF7] rounded-2xl text-xs font-bold shadow-xs hover:shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Award className="w-4 h-4" />
                       一键标记：这次他自己想到了！
@@ -550,7 +617,7 @@ export const ParentDashboard: React.FC = () => {
           <div className="grid md:grid-cols-12 gap-5">
             {/* Left list of 7 scenarios */}
             <div className="md:col-span-5 space-y-2">
-              <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block mb-1">
+              <span className="text-xs font-bold text-[#6C6359] uppercase tracking-wider block mb-1">
                 选择高频困扰场景：
               </span>
               {INITIAL_PARENT_SCRIPTS.map((script) => (
@@ -559,16 +626,16 @@ export const ParentDashboard: React.FC = () => {
                   onClick={() => {
                     setSelectedScriptId(script.id);
                   }}
-                  className={`w-full p-3.5 rounded-2xl border text-left transition-all ${
+                  className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     selectedScriptId === script.id
-                      ? 'bg-amber-100/70 border-amber-500 shadow-sm'
-                      : 'bg-white border-stone-200 hover:border-amber-300'
+                      ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] shadow-sm'
+                      : 'bg-[#FFFCF7] border-[#DFD6C5] hover:border-[var(--qy-ochre-border)]'
                   }`}
                 >
-                  <span className="text-[11px] font-bold text-amber-800 block">
+                  <span className="text-xs font-bold text-[var(--qy-ochre-ink)] block">
                     {script.category}
                   </span>
-                  <div className="text-xs font-bold text-stone-800 mt-0.5">
+                  <div className="text-xs font-bold text-[#2A2622] mt-0.5">
                     {script.title}
                   </div>
                 </button>
@@ -576,28 +643,28 @@ export const ParentDashboard: React.FC = () => {
             </div>
 
             {/* Right detail: 可以说 / 不要说 / 为什么 */}
-            <div className="md:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-stone-200 shadow-xs space-y-5">
+            <div className="md:col-span-7 bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-5">
               <div>
-                <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                <span className="text-xs font-bold text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] px-2.5 py-1 rounded-full border border-[var(--qy-ochre-border)]">
                   {currentScript.category}
                 </span>
-                <h3 className="text-lg font-bold text-stone-900 mt-2">
+                <h3 className="text-lg font-bold text-[#2A2622] mt-2">
                   {currentScript.title}
                 </h3>
-                <p className="text-xs text-stone-500 mt-1">
+                <p className="text-xs text-[#6C6359] mt-1">
                   场景：{currentScript.scenario}
                 </p>
               </div>
 
               {/* 可以说 */}
-              <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl space-y-2">
-                <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <div className="p-4 bg-[var(--qy-moss-bg)]/80 border border-[var(--qy-moss-border)] rounded-2xl space-y-2">
+                <span className="text-xs font-bold text-[var(--qy-moss-ink)] flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-[var(--qy-moss-ink)]" />
                   可以说（示范话术）：
                 </span>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-stone-800">
+                <ul className="space-y-1.5 text-xs sm:text-sm text-[#2A2622]">
                   {currentScript.canSay.map((say, idx) => (
-                    <li key={idx} className="font-medium leading-relaxed pl-2 border-l-2 border-emerald-400">
+                    <li key={idx} className="font-medium leading-relaxed pl-2 border-l-2 border-[var(--qy-moss-border)]">
                       {say}
                     </li>
                   ))}
@@ -605,14 +672,14 @@ export const ParentDashboard: React.FC = () => {
               </div>
 
               {/* 不要说 */}
-              <div className="p-4 bg-rose-50/80 border border-rose-200 rounded-2xl space-y-2">
-                <span className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <div className="p-4 bg-[var(--qy-hibiscus-bg)]/80 border border-[var(--qy-hibiscus-border)] rounded-2xl space-y-2">
+                <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-[var(--qy-hibiscus-ink)]" />
                   不要说（常见雷区）：
                 </span>
-                <ul className="space-y-1.5 text-xs text-stone-700">
+                <ul className="space-y-1.5 text-xs text-[#4A433B]">
                   {currentScript.shouldNotSay.map((notSay, idx) => (
-                    <li key={idx} className="pl-2 border-l-2 border-rose-400">
+                    <li key={idx} className="pl-2 border-l-2 border-[var(--qy-hibiscus-border)]">
                       {notSay}
                     </li>
                   ))}
@@ -620,8 +687,8 @@ export const ParentDashboard: React.FC = () => {
               </div>
 
               {/* 为什么（发展心理学原理） */}
-              <div className="p-3.5 bg-stone-50 rounded-2xl border border-stone-200 text-xs text-stone-600 space-y-1">
-                <span className="font-bold text-stone-800 block">💡 发展科学原理：</span>
+              <div className="p-3.5 bg-[#F6F3EC] rounded-2xl border border-[#DFD6C5] text-xs text-[#5B5248] space-y-1">
+                <span className="font-bold text-[#2A2622] block">💡 发展科学原理：</span>
                 <p className="leading-relaxed">{currentScript.why}</p>
               </div>
             </div>
@@ -632,61 +699,67 @@ export const ParentDashboard: React.FC = () => {
         {activeTab === 'lessons' && (
           <div className="space-y-6">
             {/* 特别时光 (Special Time - PCIT) */}
-            <div className="bg-linear-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-3xl p-5 sm:p-6 shadow-xs space-y-3">
+            <div className="bg-[var(--qy-ochre-bg)]/75 border border-[var(--qy-ochre-border)] rounded-3xl p-5 sm:p-6 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-600" />
-                  <h3 className="text-base font-bold text-stone-900">
+                  <Sparkles className="w-5 h-5 text-[var(--qy-ochre-ink)]" />
+                  <h3 className="text-base font-bold text-[#2A2622]">
                     每周一次“特别时光”（10–15分钟高质陪伴）
                   </h3>
                 </div>
-                <span className="text-xs bg-amber-200/80 text-amber-900 px-2.5 py-0.5 rounded-full font-bold">
+                <span className="text-xs bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] px-2.5 py-0.5 rounded-full font-bold">
                   PCIT 黄金技术
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4A433B] leading-relaxed">
                 这是每周最高性价比的关系修复工具。在这15分钟里：
                 <strong>孩子主导游戏，大人不提问、不指导、不纠正，只描述和跟随！</strong>
               </p>
               <div className="grid sm:grid-cols-3 gap-2.5 pt-1 text-xs">
-                <div className="bg-white p-3 rounded-2xl border border-amber-200">
-                  <span className="font-bold text-emerald-700 block mb-1">✓ 描述跟随：</span>
+                <div className="bg-[#FFFCF7] p-3 rounded-2xl border border-[#DFD6C5]">
+                  <span className="font-bold text-[var(--qy-moss-ink)] block mb-1">✓ 描述跟随：</span>
                   “你正在给小恐龙搭一座红色的高塔，这块积木放得好平稳。”
                 </div>
-                <div className="bg-white p-3 rounded-2xl border border-amber-200">
-                  <span className="font-bold text-emerald-700 block mb-1">✓ 积极赞赏：</span>
+                <div className="bg-[#FFFCF7] p-3 rounded-2xl border border-[#DFD6C5]">
+                  <span className="font-bold text-[var(--qy-moss-ink)] block mb-1">✓ 积极赞赏：</span>
                   “你很耐心地一块块拼起来，真专注。”
                 </div>
-                <div className="bg-white p-3 rounded-2xl border border-amber-200">
-                  <span className="font-bold text-rose-700 block mb-1">✗ 忍住三件事：</span>
+                <div className="bg-[#FFFCF7] p-3 rounded-2xl border border-[#DFD6C5]">
+                  <span className="font-bold text-[var(--qy-hibiscus-ink)] block mb-1">✗ 忍住三件事：</span>
                   不问“这是什么恐龙？”、不指导“塔应该这么搭”、不纠正“搭歪了”。
                 </div>
               </div>
             </div>
 
+            <button type="button" data-testid="parent-weekly-action-toggle" aria-pressed={prefs.completedWeeklyAction}
+              onClick={() => updateCaregiverPrefs(current => ({ ...current, completedWeeklyAction: !current.completedWeeklyAction }))}
+              className="min-h-[48px] w-full bg-[#FFFCF7] border border-[#DFD6C5] rounded-2xl p-3 text-sm font-bold text-[#2A2622] text-left cursor-pointer">
+              {prefs.completedWeeklyAction ? '已记录本周特别时光（点击取消）' : '记录本周已完成一次特别时光'}
+            </button>
+
             {/* Weekly Lessons from New Beginnings */}
             <div className="space-y-3">
-              <h4 className="text-sm font-bold text-stone-700 uppercase tracking-wider">
+              <h4 className="text-sm font-bold text-[#5B5248] uppercase tracking-wider">
                 New Beginnings 核心微课系列：
               </h4>
               <div className="grid sm:grid-cols-2 gap-3.5">
                 {INITIAL_WEEKLY_LESSONS.map((lesson) => (
                   <div
                     key={lesson.week}
-                    className="bg-white p-5 rounded-3xl border border-stone-200 shadow-xs space-y-2 flex flex-col justify-between"
+                    className="bg-[#FFFCF7] p-5 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-2 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-bold text-sky-700">{lesson.pillar}</span>
-                        <span className="text-stone-400">{lesson.duration}</span>
+                        <span className="font-bold text-[var(--qy-twilight-ink)]">{lesson.pillar}</span>
+                        <span className="text-[#6C6359]">{lesson.duration}</span>
                       </div>
-                      <h5 className="text-sm font-bold text-stone-900">{lesson.title}</h5>
-                      <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                      <h5 className="text-sm font-bold text-[#2A2622]">{lesson.title}</h5>
+                      <p className="text-xs text-[#5B5248] mt-1 leading-relaxed">
                         {lesson.description}
                       </p>
                     </div>
 
-                    <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200/60 text-xs text-amber-900 font-medium mt-3">
+                    <div className="p-3 bg-[var(--qy-ochre-bg)]/75 rounded-2xl border border-[var(--qy-ochre-border)] text-xs text-[var(--qy-ochre-ink)] font-medium mt-3">
                       🎯 {lesson.coreAction}
                     </div>
                   </div>
@@ -699,47 +772,53 @@ export const ParentDashboard: React.FC = () => {
         {/* ================= TAB 4: 一致性清单与平行育儿 ================= */}
         {activeTab === 'consistency' && (
           <div className="space-y-5">
-            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-stone-200 shadow-xs space-y-4">
+            <div className="bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-4">
               <div>
-                <h3 className="text-base font-bold text-stone-900">
+                <h3 className="text-base font-bold text-[#2A2622]">
                   两个家的一致性核对清单
                 </h3>
-                <p className="text-xs text-stone-500 mt-1">
+                <p className="text-xs text-[#6C6359] mt-1">
                   不需要所有事情都一模一样，但核心安全与睡前惯例的一致，能给6岁孩子极大的安全感
                 </p>
               </div>
 
               <div className="space-y-2.5">
                 {consistencyItems.map((item) => (
-                  <div
+                  <button
+                    type="button"
                     key={item.id}
+                    data-testid={`parent-consistency-item-${item.id}`}
+                    aria-pressed={item.checked}
                     onClick={() => toggleConsistencyItem(item.id)}
-                    className="p-3.5 rounded-2xl border border-stone-200 hover:border-indigo-300 flex items-center justify-between gap-3 cursor-pointer transition-all bg-stone-50/50"
+                    className="w-full text-left min-h-[48px] p-3.5 rounded-2xl border border-[#DFD6C5] hover:border-[var(--qy-moonlit-border)] flex items-center justify-between gap-3 cursor-pointer transition-all bg-[#F6F3EC]"
                   >
                     <div>
-                      <span className="text-xs font-bold text-stone-800 block">{item.title}</span>
-                      <span className="text-xs text-stone-500">{item.desc}</span>
+                      <span className="text-xs font-bold text-[#2A2622] block">{item.title}</span>
+                      <span className="text-xs text-[#6C6359]">{item.desc}</span>
                     </div>
                     <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${
-                      item.checked ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-stone-300 bg-white'
+                      item.checked ? 'bg-[var(--qy-moonlit-ink)] border-[var(--qy-moonlit-ink)] text-[#FFFCF7]' : 'border-[#C6B9A3] bg-[#FFFCF7]'
                     }`}>
                       {item.checked && <CheckCircle2 className="w-4 h-4" />}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
 
+            {windDownSelector}
+            <OffscreenRelayCard completedLeaves={Boolean(isDemoMode) ? [] : completedLeaves} medals={Boolean(isDemoMode) ? [] : medals} />
+
             {/* Parallel Parenting template for high-conflict situations */}
-            <div className="bg-stone-50 border border-stone-200 rounded-3xl p-5 space-y-3">
-              <span className="text-xs font-bold text-indigo-700 uppercase tracking-wide">
+            <div className="bg-[#F6F3EC] border border-[#DFD6C5] rounded-3xl p-5 space-y-3">
+              <span className="text-xs font-bold text-[var(--qy-moonlit-ink)] uppercase tracking-wide">
                 🛡️ 高冲突时的平行育儿模板（BIFF 原则）：
               </span>
-              <p className="text-xs text-stone-600 leading-relaxed">
+              <p className="text-xs text-[#5B5248] leading-relaxed">
                 若双方沟通存在张力，遵循 <strong>BIFF 沟通法</strong>（简短 Brief、信息性 Informative、友好 Friendly、坚定 Firm）：
                 仅使用书面文字、仅沟通孩子的交接与就医事实，不发表个人评论，不延伸过去的恩怨。
               </p>
-              <div className="p-3 bg-white rounded-2xl border border-stone-200 text-xs text-stone-700">
+              <div className="p-3 bg-[#FFFCF7] rounded-2xl border border-[#DFD6C5] text-xs text-[#4A433B]">
                 <strong>示范模板：</strong>“孩子已带齐下周画具，周五下午4:30按时在校门口接送。周三需要带水彩笔已装在背包侧袋。祝顺利。”
               </div>
             </div>
@@ -751,20 +830,20 @@ export const ParentDashboard: React.FC = () => {
           <div className="space-y-5">
             <GrowthObservationLog />
 
-            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-stone-200 shadow-xs space-y-4">
+            <div className="bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-4">
               <div>
-                <h3 className="text-base font-bold text-stone-900">
+                <h3 className="text-base font-bold text-[#2A2622]">
                   总体信号与支持提示
                 </h3>
-                <p className="text-xs text-stone-500 mt-1">
+                <p className="text-xs text-[#6C6359] mt-1">
                   只展示情绪词汇与平静办法的运用趋势；绝不展示孩子的私密语音、秘密抽屉涂画与原话。
                 </p>
               </div>
 
               <div className="grid sm:grid-cols-3 gap-3">
-                <div className="p-4 bg-sky-50 rounded-2xl border border-sky-100 text-center">
-                  <span className="text-xs text-sky-800 block">最近天气记录</span>
-                  <span className="text-2xl font-black text-sky-900 mt-1 block">
+                <div className="p-4 bg-[var(--qy-twilight-bg)]/80 rounded-2xl border border-[var(--qy-twilight-border)] text-center">
+                  <span className="text-xs text-[var(--qy-twilight-ink)] block">最近天气记录</span>
+                  <span className="text-2xl font-black text-[var(--qy-twilight-ink)] mt-1 block">
                     {todayWeather?.primary === 'sunny'
                       ? '☀️ 晴天'
                       : todayWeather?.primary === 'stormy'
@@ -777,25 +856,25 @@ export const ParentDashboard: React.FC = () => {
                       ? '🌿 自主保留（未选择）'
                       : '⛅ 阴天/多云'}
                   </span>
-                  <span className="text-[11px] text-sky-600 mt-1 block">
+                  <span className="text-xs text-[var(--qy-twilight-ink)] mt-1 block">
                     {todayWeather?.primary === 'opt_out' ? '自主选择探索节奏' : `强度感受：${todayWeather?.intensity || 3} 级`}
                   </span>
                 </div>
 
-                <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 text-center">
-                  <span className="text-xs text-emerald-800 block">已完成叶片探索</span>
-                  <span className="text-2xl font-black text-emerald-900 mt-1 block">
+                <div className="p-4 bg-[var(--qy-moss-bg)]/80 rounded-2xl border border-[var(--qy-moss-border)] text-center">
+                  <span className="text-xs text-[var(--qy-moss-ink)] block">已完成叶片探索</span>
+                  <span className="text-2xl font-black text-[var(--qy-moss-ink)] mt-1 block">
                     {completedLeaves.length} / 4 片
                   </span>
-                  <span className="text-[11px] text-emerald-600 mt-1 block">物与名、规则与家的形状</span>
+                  <span className="text-xs text-[var(--qy-moss-ink)] mt-1 block">物与名、规则与家的形状</span>
                 </div>
 
-                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100 text-center">
-                  <span className="text-xs text-amber-800 block">自主运用思考工具</span>
-                  <span className="text-2xl font-black text-amber-900 mt-1 block">
+                <div className="p-4 bg-[var(--qy-ochre-bg)]/80 rounded-2xl border border-[var(--qy-ochre-border)] text-center">
+                  <span className="text-xs text-[var(--qy-ochre-ink)] block">自主运用思考工具</span>
+                  <span className="text-2xl font-black text-[var(--qy-ochre-ink)] mt-1 block">
                     {parentObservations.reduce((acc, cur) => acc + cur.selfInitiatedCount, 0)} 次
                   </span>
-                  <span className="text-[11px] text-amber-600 mt-1 block">正在自发驱动脚手架淡出</span>
+                  <span className="text-xs text-[var(--qy-ochre-ink)] mt-1 block">正在自发驱动脚手架淡出</span>
                 </div>
               </div>
 
@@ -830,69 +909,69 @@ export const ParentDashboard: React.FC = () => {
                 return (
                   <div
                     data-testid="parent-cognitive-process-metrics"
-                    className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-200 space-y-2.5"
+                    className="p-4 bg-[var(--qy-moonlit-bg)]/75 rounded-2xl border border-[var(--qy-moonlit-border)] space-y-2.5"
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <span className="text-xs sm:text-sm font-black text-indigo-950">
+                      <span className="text-xs sm:text-sm font-black text-[var(--qy-moonlit-ink)]">
                         🔍 六层思考过程行为记录（儿童会话客观计数）
                       </span>
-                      <span className="text-[11px] font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">
+                      <span className="text-xs font-bold bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border border-[var(--qy-moonlit-border)] px-2.5 py-0.5 rounded-full">
                         不记录私密原话 · 已隔离成人内测数据
                       </span>
                     </div>
                     {!hasData ? (
                       <div
                         data-testid="parent-cognitive-process-empty"
-                        className="p-3 bg-white rounded-xl border border-indigo-100 text-xs text-stone-500 text-center font-medium"
+                        className="p-3 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5] text-xs text-[#6C6359] text-center font-medium"
                       >
                         尚无记录（待孩子在正式儿童会话中开始探索后自动生成客观计数）
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                        <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
-                          <span className="text-[11px] text-stone-500 block">已完成侦探案件</span>
-                          <span className="text-base font-black text-indigo-950">
+                        <div className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]">
+                          <span className="text-xs text-[#6C6359] block">已完成侦探案件</span>
+                          <span className="text-base font-black text-[var(--qy-moonlit-ink)]">
                             {expMetrics.completedDetectiveCaseIds.length} 起
                           </span>
                         </div>
-                        <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
-                          <span className="text-[11px] text-stone-500 block">新证据后修正判断</span>
-                          <span className="text-base font-black text-emerald-800">
+                        <div className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]">
+                          <span className="text-xs text-[#6C6359] block">新证据后修正判断</span>
+                          <span className="text-base font-black text-[var(--qy-moss-ink)]">
                             {expMetrics.hypothesisRevisionCount} 次
                           </span>
                         </div>
-                        <div className="p-2.5 bg-white rounded-xl border border-indigo-100">
-                          <span className="text-[11px] text-stone-500 block">事实/猜测首次分准</span>
-                          <span className="text-base font-black text-amber-900">
+                        <div className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]">
+                          <span className="text-xs text-[#6C6359] block">事实/猜测首次分准</span>
+                          <span className="text-base font-black text-[var(--qy-ochre-ink)]">
                             {expMetrics.totalCluesClassified > 0 ? `${accuracyPct}%` : '尚无记录'}
                           </span>
                         </div>
                         <div
                           data-testid="parent-friend-home-semantic-counts"
-                          className="p-2.5 bg-white rounded-xl border border-indigo-100"
+                          className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]"
                         >
-                          <span className="text-[11px] text-stone-500 block">社交边界（完成 / 暂停）</span>
-                          <span className="text-base font-black text-rose-900">
+                          <span className="text-xs text-[#6C6359] block">社交边界（完成 / 暂停）</span>
+                          <span className="text-base font-black text-[var(--qy-hibiscus-ink)]">
                             完成 {expMetrics.completedFriendHomeScenarioIds.length} 幕 / 主动暂停{' '}
                             {expMetrics.pausedFriendHomeScenarioIds.length} 次
                           </span>
                         </div>
                         <div
                           data-testid="parent-story-grove-transfer-counts"
-                          className="p-2.5 bg-white rounded-xl border border-indigo-100"
+                          className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]"
                         >
-                          <span className="text-[11px] text-stone-500 block">故事林探索与迁移</span>
-                          <span className="text-base font-black text-emerald-900">
+                          <span className="text-xs text-[#6C6359] block">故事林探索与迁移</span>
+                          <span className="text-base font-black text-[var(--qy-moss-ink)]">
                             {expMetrics.completedStoryLeafIds.length} 叶 /{' '}
                             {expMetrics.storyGroveTransferAttempts.filter((a) => a.isCompleted).length} 次迁移
                           </span>
                         </div>
                         <div
                           data-testid="parent-transition-bridge-counts"
-                          className="p-2.5 bg-white rounded-xl border border-indigo-100"
+                          className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]"
                         >
-                          <span className="text-[11px] text-stone-500 block">换家情境（探索 / 暂停）</span>
-                          <span className="text-base font-black text-teal-900">
+                          <span className="text-xs text-[#6C6359] block">换家情境（探索 / 暂停）</span>
+                          <span className="text-base font-black text-[var(--qy-twilight-ink)]">
                             探索 {expMetrics.exploredTransitionSliceIds.length} 幕 / 主动暂停{' '}
                             {expMetrics.pausedTransitionSliceIds.length} 次
                           </span>
@@ -902,7 +981,7 @@ export const ParentDashboard: React.FC = () => {
                     {hasPlaytestData && (
                       <div
                         data-testid="parent-playtest-isolation-note"
-                        className="px-3 py-1.5 bg-amber-50/90 border border-amber-200 rounded-xl text-[11px] font-bold text-amber-900"
+                        className="px-3 py-1.5 bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] rounded-xl text-xs font-bold text-[var(--qy-ochre-ink)]"
                       >
                         🧪 本机同时存在成人内测试玩记录（已完成 {playtestMetrics.completedDetectiveCaseIds.length} 起案件），已自动与儿童会话成长记录隔离。
                       </div>
@@ -911,38 +990,49 @@ export const ParentDashboard: React.FC = () => {
                 );
               })()}
 
-              <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-xs text-stone-600 leading-relaxed">
+              <div className="p-4 bg-[#F6F3EC] rounded-2xl border border-[#DFD6C5] text-xs text-[#5B5248] leading-relaxed">
                 <strong>今晚建议行动：</strong>孩子今天身体感觉主要是“{todayWeather?.bodySensations.join('、') || '松松的'}”，
                 睡前花10分钟聊聊今天最开心的一件小事，给孩子一个温暖踏实的晚安拥抱。
               </div>
 
               {/* Privacy Protection and Local Data Card */}
-              <div className="p-4 sm:p-5 bg-linear-to-r from-emerald-50 to-teal-50 rounded-2xl border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 bg-[var(--qy-moss-bg)]/75 rounded-2xl border border-[var(--qy-moss-border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                    <h4 className="text-sm font-bold text-[#2A2622] flex items-center gap-1.5">
                       <span>儿童与家庭数据隐私安全承诺</span>
-                      <span className="text-[10px] bg-emerald-200/80 text-emerald-900 px-2 py-0.5 rounded-full font-bold">
+                      <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2 py-0.5 rounded-full font-bold">
                         本地安全 · 零云端上传
                       </span>
                     </h4>
-                    <p className="text-xs text-stone-600 mt-0.5">
+                    <p className="text-xs text-[#5B5248] mt-0.5">
                       孩子的语音、画作与思考记录全程仅保存在当前设备本地，不上传任何外部服务器，完全守护家庭隐私。
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setIsDriveOpen(true)}
-                  className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>查看隐私声明与本地管理</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="parent-change-passcode-btn"
+                    onClick={() => setIsChangePasscodeOpen(true)}
+                    className="min-h-[56px] min-w-[56px] px-4 py-2.5 bg-[#FAF7F0] hover:bg-[#F2E5C9] text-[#5A3F1B] border border-[#CFA66B] rounded-xl text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    <span>修改家长密码</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsDriveOpen(true)}
+                    className="min-h-[56px] min-w-[56px] px-4 py-2.5 bg-[var(--qy-moss-ink)] hover:opacity-95 text-[#FFFCF7] rounded-xl text-xs font-bold transition-opacity shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>查看隐私声明与本地管理</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -951,72 +1041,77 @@ export const ParentDashboard: React.FC = () => {
         {/* ================= TAB 6: 安全与危机热线 ================= */}
         {activeTab === 'safety' && (
           <div className="space-y-5">
-            <div className="bg-rose-50 border-2 border-rose-300 rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="bg-[var(--qy-hibiscus-bg)]/75 border-2 border-[var(--qy-hibiscus-border)] rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="w-6 h-6 text-rose-600" />
-                <h3 className="text-base sm:text-lg font-bold text-rose-950">
+                <ShieldAlert className="w-6 h-6 text-[var(--qy-hibiscus-ink)]" />
+                <h3 className="text-base sm:text-lg font-bold text-[var(--qy-hibiscus-ink)]">
                   三级安全预警系统与专业支持通道
                 </h3>
               </div>
-              <p className="text-xs text-rose-900 leading-relaxed">
+              <p className="text-xs text-[var(--qy-hibiscus-ink)] leading-relaxed">
                 本产品定位为健康与认知成长促进，不做临床诊断或治疗。遇到中重度困扰时，请及时联络专业医疗或心理援助热线。
               </p>
 
               {/* Three tiers overview */}
               <div className="grid sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3.5 bg-white rounded-2xl border border-emerald-200">
-                  <span className="font-bold text-emerald-700 block mb-1">🟢 绿级：日常波动</span>
-                  <p className="text-stone-600 leading-relaxed">短暂的情绪起伏、想念或退行。继续陪伴与微课支持。</p>
+                <div className="p-3.5 bg-[#FFFCF7] rounded-2xl border border-[var(--qy-moss-border)]">
+                  <span className="font-bold text-[var(--qy-moss-ink)] block mb-1">🟢 绿级：日常波动</span>
+                  <p className="text-[#5B5248] leading-relaxed">短暂的情绪起伏、想念或退行。继续陪伴与微课支持。</p>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-2xl border border-amber-200">
-                  <span className="font-bold text-amber-700 block mb-1">🟡 黄级：需关注信号</span>
-                  <p className="text-stone-600 leading-relaxed">睡眠、食欲退行或攻击持续数周；反复自责。建议联络学校心理老师或儿童保健门诊。</p>
+                <div className="p-3.5 bg-[#FFFCF7] rounded-2xl border border-[var(--qy-ochre-border)]">
+                  <span className="font-bold text-[var(--qy-ochre-ink)] block mb-1">🟡 黄级：需关注信号</span>
+                  <p className="text-[#5B5248] leading-relaxed">睡眠、食欲退行或攻击持续数周；反复自责。建议联络学校心理老师或儿童保健门诊。</p>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-2xl border border-rose-300">
-                  <span className="font-bold text-rose-700 block mb-1">🔴 红级：紧急干预</span>
-                  <p className="text-stone-600 leading-relaxed">表达自伤想消失、家暴或虐待威胁。立即启动保护并拨打专业热线。</p>
+                <div className="p-3.5 bg-[#FFFCF7] rounded-2xl border border-[var(--qy-hibiscus-border)]">
+                  <span className="font-bold text-[var(--qy-hibiscus-ink)] block mb-1">🔴 红级：紧急干预</span>
+                  <p className="text-[#5B5248] leading-relaxed">表达自伤想消失、家暴或虐待威胁。立即启动保护并拨打专业热线。</p>
                 </div>
               </div>
 
               {/* Emergency Hotlines */}
-              <div className="p-4 bg-white rounded-2xl border border-rose-200 space-y-2">
-                <span className="text-xs font-bold text-stone-800 block">全国权威心理援助与求助通道：</span>
+              <div className="p-4 bg-[#FFFCF7] rounded-2xl border border-[var(--qy-hibiscus-border)] space-y-2">
+                <span className="text-xs font-bold text-[#2A2622] block">全国权威心理援助与求助通道：</span>
                 <div className="grid sm:grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
+                  <div className="p-3 rounded-xl bg-[#F6F3EC] border border-[#DFD6C5] flex items-center justify-between">
                     <div>
-                      <strong className="text-xs text-rose-800 block">12356 全国统一心理援助热线</strong>
-                      <span className="text-[11px] text-stone-500">24小时免费心理辅导</span>
+                      <strong className="text-xs text-[var(--qy-hibiscus-ink)] block">12356 全国统一心理援助热线</strong>
+                      <span className="text-xs text-[#6C6359]">24小时免费心理辅导</span>
                     </div>
                     <a
                       href="tel:12356"
-                      className="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold"
+                      className="min-h-[44px] flex items-center px-3.5 py-1.5 bg-[var(--qy-hibiscus-ink)] text-[#FFFCF7] rounded-lg text-xs font-bold"
                     >
                       拨打
                     </a>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
+                  <div className="p-3 rounded-xl bg-[#F6F3EC] border border-[#DFD6C5] flex items-center justify-between">
                     <div>
-                      <strong className="text-xs text-sky-800 block">12355 青少年服务热线</strong>
-                      <span className="text-[11px] text-stone-500">共青团青少年心理与法律援助</span>
+                      <strong className="text-xs text-[var(--qy-twilight-ink)] block">12355 青少年服务热线</strong>
+                      <span className="text-xs text-[#6C6359]">共青团青少年心理与法律援助</span>
                     </div>
                     <a
                       href="tel:12355"
-                      className="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold"
+                      className="min-h-[44px] flex items-center px-3.5 py-1.5 bg-[var(--qy-twilight-ink)] text-[#FFFCF7] rounded-lg text-xs font-bold"
                     >
                       拨打
                     </a>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-stone-500 mt-2">
+                <p className="text-xs text-[#6C6359] mt-2">
                   *紧急危急人身安全情况下，请直接拨打 110 或 120。家暴与高冲突家庭应立即寻求人身保护与专业机构庇护。
                 </p>
               </div>
             </div>
           </div>
+        )}
+
+        {/* ================= TAB 10: 内容安全审核台 (CONTENT AUDIT CONSOLE) ================= */}
+        {activeTab === 'audit' && (
+          <ContentAuditConsole />
         )}
         </div>
 
@@ -1027,6 +1122,14 @@ export const ParentDashboard: React.FC = () => {
         <PrivacyDeclarationModal
           isOpen={isDriveOpen}
           onClose={() => setIsDriveOpen(false)}
+        />
+
+        {/* Change Parent Passcode Modal */}
+        <ParentGateModal
+          isOpen={isChangePasscodeOpen}
+          mode="change"
+          onClose={() => setIsChangePasscodeOpen(false)}
+          onSuccess={() => setIsChangePasscodeOpen(false)}
         />
 
       </div>

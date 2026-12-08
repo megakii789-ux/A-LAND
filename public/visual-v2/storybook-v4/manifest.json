@@ -1,0 +1,54 @@
+{
+  "version": "wave14-storybook-v4",
+  "totalAssets": 6,
+  "assets": [
+    {
+      "id": "cast/guagua_frog",
+      "publicUrl": "/visual-v2/storybook-v4/cast/guagua_frog.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 22218,
+      "sha256": "fc1655c1d8936ff8f597e504f25ad9192e041522d02cbf77ddbcd9a353d74015"
+    },
+    {
+      "id": "cast/rongrong_hedgehog",
+      "publicUrl": "/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 32652,
+      "sha256": "b675a804d428b81dbd1a23e07b9dc0201874acfefee9df2f667761d84e8759f6"
+    },
+    {
+      "id": "props/calm_rainbow_pinwheel",
+      "publicUrl": "/visual-v2/storybook-v4/props/calm_rainbow_pinwheel.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 23972,
+      "sha256": "3f380849194ea46f2af913edb5cd9fa59d3ad68e1256cac551bb83acddeec836"
+    },
+    {
+      "id": "props/starlight_watering_can",
+      "publicUrl": "/visual-v2/storybook-v4/props/starlight_watering_can.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 22054,
+      "sha256": "74261ddcb1b4779303fb8a1e1f88d19395ea85d7ef5ded0cc77c468c096eacd0"
+    },
+    {
+      "id": "props/bridge_suitcase_open",
+      "publicUrl": "/visual-v2/storybook-v4/props/bridge_suitcase_open.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 44454,
+      "sha256": "305b057d038f18eda087f0681ffb040c7fe7f6a90e344d605fd11a8dc7028f89"
+    },
+    {
+      "id": "props/river_sluice_gate",
+      "publicUrl": "/visual-v2/storybook-v4/props/river_sluice_gate.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 54388,
+      "sha256": "3032d5ae51b6faf18fbc8ace8b6b476861430b261cfddef1caf9e6e0b373cf6a"
+    }
+  ]
+}

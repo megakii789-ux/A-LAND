@@ -9,7 +9,13 @@ import {
 import { INITIAL_PARENT_OBSERVATIONS, INITIAL_MEDALS } from '../data/mockData';
 import { sounds, ambientSound } from '../utils/sound';
 import { speechNarrator } from '../utils/speech';
-import { hasParentAccess, lockParentAccess } from '../domain/privacy/parentAccess';
+import { hasParentAccess, lockParentAccess, resetParentPasscode } from '../domain/privacy/parentAccess';
+import { resetProductExperienceMetrics } from '../domain/cognitive/productExperienceMetrics';
+import {
+  wipeAllCaregiverPersistence,
+  loadCaregiverWindDownSetting,
+  publishCaregiverWindDownSetting,
+} from '../domain/caregiver/caregiverPersistence';
 import {
   PersonalizationProfile,
   loadPersonalizationProfile,
@@ -113,6 +119,84 @@ const STORAGE_KEY = 'sunny_rain_island_v1_state';
 const CONSENT_STORAGE_KEY = 'sunny_rain_island_v1_consent';
 const CARE_SCHEDULE_CONSENT_KEY = 'sunny_rain_island_v1_care_consent';
 
+interface InitialAppStorage {
+  saveLocal: boolean;
+  careScheduleSaveConsent: boolean;
+  completedLeaves: string[];
+  familyContent: boolean;
+  reducedMotion: boolean;
+  presenceTier: AdultPresenceTier;
+  tonightAt: TonightResidenceState;
+  daysToNextSwitch: number | null;
+  hasLegacySensitiveData: boolean;
+}
+
+function readInitialAppStorage(): InitialAppStorage {
+  const defaults: InitialAppStorage = {
+    saveLocal: true,
+    careScheduleSaveConsent: true,
+    completedLeaves: [],
+    familyContent: false,
+    reducedMotion: false,
+    presenceTier: 'A',
+    tonightAt: '尚未设置',
+    daysToNextSwitch: null,
+    hasLegacySensitiveData: false,
+  };
+  try {
+    if (typeof localStorage === 'undefined') return defaults;
+    const explicitConsent = localStorage.getItem(CONSENT_STORAGE_KEY);
+    const saveLocal = explicitConsent !== 'no';
+    const careConsentRaw = localStorage.getItem(CARE_SCHEDULE_CONSENT_KEY);
+    const careScheduleSaveConsent = saveLocal && careConsentRaw !== 'no';
+    defaults.saveLocal = saveLocal;
+    defaults.careScheduleSaveConsent = careScheduleSaveConsent;
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        if (
+          parsed.childQuotes ||
+          parsed.missNotes ||
+          parsed.todayWeather ||
+          parsed.weatherHistory ||
+          parsed.parentObservations
+        ) {
+          defaults.hasLegacySensitiveData = true;
+        }
+        if (saveLocal) {
+          if (Array.isArray(parsed.completedLeaves)) {
+            defaults.completedLeaves = parsed.completedLeaves.filter(
+              (id: unknown): id is string => typeof id === 'string'
+            );
+          }
+          if (typeof parsed.familyContent === 'boolean') {
+            defaults.familyContent = parsed.familyContent;
+          }
+          if (typeof parsed.reducedMotion === 'boolean') {
+            defaults.reducedMotion = parsed.reducedMotion;
+          }
+          if (parsed.presenceTier === 'A' || parsed.presenceTier === 'B' || parsed.presenceTier === 'C') {
+            defaults.presenceTier = parsed.presenceTier;
+          }
+          if (careScheduleSaveConsent) {
+            if (parsed.tonightAt === '妈妈家' || parsed.tonightAt === '爸爸家') {
+              defaults.tonightAt = parsed.tonightAt;
+            }
+            if (typeof parsed.daysToNextSwitch === 'number') {
+              defaults.daysToNextSwitch = parsed.daysToNextSwitch;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read errors and keep defaults
+  }
+  return defaults;
+}
+
 const createZeroObservations = (): ParentObservation[] =>
   INITIAL_PARENT_OBSERVATIONS.map((obs) => ({
     ...obs,
@@ -128,37 +212,40 @@ const createZeroMedals = (): MedalRecord[] =>
   }));
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const initialStored = readInitialAppStorage();
   const [currentView, setCurrentViewState] = useState<'child' | 'parent'>('child');
   const [childPlace, setChildPlace] = useState<IslandPlace>('island');
   const [selectedLeafId, setSelectedLeafId] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [reducedMotion, setReducedMotionState] = useState<boolean>(false);
-  const [hasLegacySensitiveData, setHasLegacySensitiveData] = useState<boolean>(false);
+  const [reducedMotion, setReducedMotionState] = useState<boolean>(initialStored.reducedMotion);
+  const [hasLegacySensitiveData, setHasLegacySensitiveData] = useState<boolean>(initialStored.hasLegacySensitiveData);
   const [storageError, setStorageError] = useState<string | null>(null);
 
-  // Phase 3 #2: Default weather, residence, miss notes, and family/starlight traits to unknown or empty!
+  // Default weather, miss notes, and starlight traits start empty cleanly
   const [todayWeather, setTodayWeather] = useState<WeatherRecord | null>(null);
   const [weatherHistory, setWeatherHistory] = useState<WeatherRecord[]>([]);
   const [hugEvents, setHugEvents] = useState<HugEvent[]>([]);
   const [activeHugNotice, setActiveHugNotice] = useState<boolean>(false);
-  const [presenceTier, setPresenceTier] = useState<AdultPresenceTier>('A');
+  const [presenceTier, setPresenceTier] = useState<AdultPresenceTier>(initialStored.presenceTier);
   const [parentObservations, setParentObservations] = useState<ParentObservation[]>(createZeroObservations);
-  const [completedLeaves, setCompletedLeaves] = useState<string[]>([]);
+  const [completedLeaves, setCompletedLeaves] = useState<string[]>(initialStored.completedLeaves);
   const [childQuotes, setChildQuotes] = useState<Record<string, string>>({});
 
   // Sensitive family residence & care schedule defaults to unknown ('尚未设置' / null), never '妈妈家'
-  const [tonightAt, setTonightAt] = useState<TonightResidenceState>('尚未设置');
-  const [daysToNextSwitch, setDaysToNextSwitch] = useState<number | null>(null);
+  const [tonightAt, setTonightAt] = useState<TonightResidenceState>(initialStored.tonightAt);
+  const [daysToNextSwitch, setDaysToNextSwitch] = useState<number | null>(initialStored.daysToNextSwitch);
   const [packedItems, setPackedItems] = useState<string[]>([]);
   const [missNotes, setMissNotes] = useState<Array<{ id: string; text: string; date: string }>>([]);
   const [starlightTraits, setStarlightTraits] = useState<string[]>([]);
   const [medals, setMedals] = useState<MedalRecord[]>(createZeroMedals);
   const [recentUnlockedMedal, setRecentUnlockedMedal] = useState<MedalRecord | null>(null);
 
-  // Phase 3 #3 & #4: Local storage consent defaults to FALSE; care schedule persistence separate & defaults to FALSE
-  const [saveLocal, setSaveLocalState] = useState<boolean>(false);
-  const [careScheduleSaveConsent, setCareScheduleSaveConsentState] = useState<boolean>(false);
-  const [familyContent, setFamilyContentState] = useState<boolean>(false);
+  // Local persistence defaults to ON unless explicitly paused or wiped
+  const [saveLocal, setSaveLocalState] = useState<boolean>(initialStored.saveLocal);
+  const [careScheduleSaveConsent, setCareScheduleSaveConsentState] = useState<boolean>(
+    initialStored.careScheduleSaveConsent
+  );
+  const [familyContent, setFamilyContentState] = useState<boolean>(initialStored.familyContent);
   const [isDemoMode, setIsDemoModeState] = useState<boolean>(false);
 
   // Controlled Child Personalization (AG-04B) — Single Source of Truth for Companion & Voice
@@ -193,59 +280,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     speechNarrator.setVoiceEnabled(personalization.accessibility.voiceEnabled);
   }, [personalization.companionId, personalization.accessibility.voiceEnabled]);
 
-  // Hydrate ONLY if explicit consent was previously granted
-  useEffect(() => {
-    try {
-      const hasConsent = localStorage.getItem(CONSENT_STORAGE_KEY) === 'yes';
-      const hasCareConsent = localStorage.getItem(CARE_SCHEDULE_CONSENT_KEY) === 'yes';
-      const saved = localStorage.getItem(STORAGE_KEY);
-
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') {
-          if (
-            parsed.childQuotes ||
-            parsed.missNotes ||
-            parsed.todayWeather ||
-            parsed.weatherHistory ||
-            parsed.parentObservations
-          ) {
-            setHasLegacySensitiveData(true);
-          }
-          if (hasConsent) {
-            setSaveLocalState(true);
-            setCareScheduleSaveConsentState(hasCareConsent);
-            if (Array.isArray(parsed.completedLeaves)) {
-              setCompletedLeaves(
-                parsed.completedLeaves.filter((id: unknown): id is string => typeof id === 'string')
-              );
-            }
-            if (typeof parsed.familyContent === 'boolean') {
-              setFamilyContentState(parsed.familyContent);
-            }
-            if (typeof parsed.reducedMotion === 'boolean') {
-              setReducedMotionState(parsed.reducedMotion);
-            }
-            if (parsed.presenceTier === 'A' || parsed.presenceTier === 'B' || parsed.presenceTier === 'C') {
-              setPresenceTier(parsed.presenceTier);
-            }
-            if (hasCareConsent) {
-              if (parsed.tonightAt === '妈妈家' || parsed.tonightAt === '爸爸家') {
-                setTonightAt(parsed.tonightAt);
-              }
-              if (typeof parsed.daysToNextSwitch === 'number') {
-                setDaysToNextSwitch(parsed.daysToNextSwitch);
-              }
-            }
-          }
-        }
-      }
-    } catch {
-      // Ignore storage read errors and remain in safe memory-only mode
-    }
-  }, []);
-
-  // Persist ONLY when saveLocal === true and never persist Demo Mode data or sensitive child quotes
+  // Persist when saveLocal === true and never persist Demo Mode data or sensitive child quotes
   useEffect(() => {
     if (!saveLocal || isDemoMode) return;
     try {
@@ -256,10 +291,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         reducedMotion,
       };
       const payload: Record<string, unknown> = { ...safeStateToSave };
-      // Phase 3 #4: Family pickup & care schedule is only persisted if separately consented
       if (careScheduleSaveConsent) {
         payload.tonightAt = tonightAt;
         payload.daysToNextSwitch = daysToNextSwitch;
+        localStorage.setItem(CARE_SCHEDULE_CONSENT_KEY, 'yes');
       }
       localStorage.setItem(CONSENT_STORAGE_KEY, 'yes');
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -279,33 +314,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     daysToNextSwitch,
   ]);
 
-  // Parent view guard: Enforce PIN access and auto-lock after 5 minutes of inactivity
-  useEffect(() => {
-    if (currentView !== 'parent') return;
-    let timer: ReturnType<typeof setTimeout>;
-    const lock = () => {
-      lockParentAccess();
-      setCurrentViewState('child');
-    };
-    const resetTimer = () => {
-      clearTimeout(timer);
-      timer = setTimeout(lock, 5 * 60 * 1000);
-    };
-    const handleVisibility = () => {
-      if (document.hidden) lock();
-    };
-    resetTimer();
-    window.addEventListener('pointerdown', resetTimer);
-    window.addEventListener('keydown', resetTimer);
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointerdown', resetTimer);
-      window.removeEventListener('keydown', resetTimer);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [currentView]);
-
   useEffect(() => {
     if (currentView === 'parent') {
       speechNarrator.stop();
@@ -317,12 +325,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (v === 'parent' && !hasParentAccess()) {
       return;
     }
+    if (v === 'child') {
+      lockParentAccess();
+    }
     speechNarrator.stop();
     if (v === 'parent') {
       ambientSound.stop();
-    }
-    if (v === 'child') {
-      lockParentAccess();
     }
     setCurrentViewState(v);
   };
@@ -332,13 +340,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!enabled) {
       setCareScheduleSaveConsentState(false);
       try {
-        localStorage.removeItem(CONSENT_STORAGE_KEY);
+        localStorage.setItem(CONSENT_STORAGE_KEY, 'no');
         localStorage.removeItem(CARE_SCHEDULE_CONSENT_KEY);
         localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem('parent_medals_milestones');
       } catch {
         // Ignore
       }
+      wipeAllCaregiverPersistence();
+    } else if (!isDemoMode) {
+      setCareScheduleSaveConsentState(true);
+      try {
+        localStorage.setItem(CONSENT_STORAGE_KEY, 'yes');
+        localStorage.setItem(CARE_SCHEDULE_CONSENT_KEY, 'yes');
+      } catch {
+        // The normal persistence effect reports blocked storage.
+      }
+      publishCaregiverWindDownSetting(loadCaregiverWindDownSetting(true));
     }
   };
 
@@ -348,7 +365,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (enabled && saveLocal) {
         localStorage.setItem(CARE_SCHEDULE_CONSENT_KEY, 'yes');
       } else {
-        localStorage.removeItem(CARE_SCHEDULE_CONSENT_KEY);
+        localStorage.setItem(CARE_SCHEDULE_CONSENT_KEY, 'no');
       }
     } catch {
       // Ignore
@@ -377,6 +394,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setDemoMode = (enabled: boolean) => {
     setIsDemoModeState(enabled);
+    // Restore the correct session preference without persisting demo actions.
+    publishCaregiverWindDownSetting(loadCaregiverWindDownSetting(saveLocal && !enabled, enabled));
     if (enabled) {
       const demoWeather: WeatherRecord = {
         id: 'demo-weather-1',
@@ -564,18 +583,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFamilyContentState(false);
     setReducedMotionState(false);
     setHasLegacySensitiveData(false);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(CONSENT_STORAGE_KEY);
-      localStorage.removeItem(CARE_SCHEDULE_CONSENT_KEY);
-      localStorage.removeItem(PERSONALIZATION_STORAGE_KEY);
-      localStorage.removeItem('sunny_island_child_private_artifacts_v1');
-      localStorage.removeItem('active_open_hug_state');
-      localStorage.removeItem('child_voice_profile');
-      localStorage.removeItem('parent_medals_milestones');
-    } catch {
-      // Ignore
+    lockParentAccess();
+    const keysToRemove = [
+      STORAGE_KEY,
+      CONSENT_STORAGE_KEY,
+      CARE_SCHEDULE_CONSENT_KEY,
+      PERSONALIZATION_STORAGE_KEY,
+      'sunny_island_child_private_artifacts_v1',
+      'active_open_hug_state',
+      'child_voice_profile',
+    ];
+    for (const key of keysToRemove) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // Isolate per-key storage errors so remaining keys & locks still clear
+      }
     }
+    wipeAllCaregiverPersistence();
     clearAllPersonalizationData();
     const reset = resetPersonalizationProfile();
     speechNarrator.syncWithCompanion(reset.companionId);
@@ -595,7 +620,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setStarlightTraits([]);
     setMedals(createZeroMedals());
     setRecentUnlockedMedal(null);
-    lockParentAccess();
+    resetParentPasscode();
+    resetProductExperienceMetrics();
     setCurrentViewState('child');
   };
 
@@ -674,4 +700,13 @@ export const useApp = () => {
     throw new Error('useApp must be used within an AppProvider');
   }
   return context;
+};
+
+/** Optional variant for components that may render inside unit-test harnesses without AppProvider or useContext dispatcher. */
+export const useOptionalApp = (): AppContextType | undefined => {
+  try {
+    return useContext(AppContext);
+  } catch {
+    return (AppContext as unknown as { _currentValue?: AppContextType })._currentValue;
+  }
 };

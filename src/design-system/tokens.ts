@@ -78,13 +78,25 @@ export const tokens = {
     pillButton: 'rounded-full',    // 9999px (仅限可点击按钮，非静态元数据药丸)
   },
 
-  // 温暖柔和的界面表面与色彩 (Surface & Palette)
+  // 温暖柔和的界面表面与色彩 (Surface & Palette — Wave 11 北欧吉卜力水彩棉浆纸体系)
   surface: {
-    islandBackground: 'bg-linear-to-b from-sky-100 via-emerald-50/60 to-amber-50/70',
-    cardLight: 'bg-white/95 backdrop-blur-md border border-stone-200/90 shadow-sm',
-    cardHover: 'hover:shadow-md hover:border-stone-300 transition-all duration-200',
-    modalOverlay: 'bg-stone-950/45 backdrop-blur-sm',
-    modalSurface: 'bg-white rounded-3xl border border-stone-200/80 shadow-2xl',
+    islandBackground: 'qy-paper-cream',
+    cardLight: 'qy-glass-wood',
+    cardHover: 'hover:shadow-md hover:border-[#B59876]/80 transition-all duration-200 motion-reduce:transition-none',
+    modalOverlay: 'bg-[#2A2622]/45 backdrop-blur-sm',
+    modalSurface: 'qy-paper-cream rounded-3xl border border-[#CBBBA0]/80 shadow-2xl',
+  },
+
+  // Wave 11 绘本与矿物色盘映射
+  storybook: {
+    paperCream: 'bg-[#FAF7F0]',
+    woodGlass: 'qy-glass-wood',
+    moss: 'bg-[#EBF2EA] border-[#8EB296] text-[#254A33]',
+    twilight: 'bg-[#EAF1F5] border-[#8AAEC3] text-[#234358]',
+    hibiscus: 'bg-[#F6ECE8] border-[#C98E80] text-[#6D342B]',
+    pebble: 'bg-[#EFECE5] border-[#B5AA99] text-[#463E35]',
+    ochre: 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B]',
+    moonlit: 'bg-[#ECEFF6] border-[#96A1C7] text-[#2C365C]',
   },
 
   // 投影系统 (Shadows)

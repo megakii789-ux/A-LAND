@@ -29,13 +29,13 @@ export const ChildButton: React.FC<ChildButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-sky-600 hover:bg-sky-700 text-white shadow-md hover:shadow-lg border-2 border-sky-500/20',
+      'bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] shadow-md hover:shadow-lg border-2 border-[#7FA3B9]/35',
     secondary:
-      'bg-white hover:bg-stone-50 text-stone-800 border-2 border-stone-200 shadow-sm hover:border-stone-300',
+      'bg-[#FAF7F0] hover:bg-[#F3EEE3] text-[#2A2622] border-2 border-[#CBBBA0]/80 shadow-sm hover:border-[#9A7B5C]',
     warm:
-      'bg-amber-500 hover:bg-amber-600 text-white shadow-md hover:shadow-lg border-2 border-amber-400/20',
+      'bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] shadow-md hover:shadow-lg border-2 border-[#DFB989]/35',
     calm:
-      'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md hover:shadow-lg border-2 border-emerald-500/20',
+      'bg-[#3B6E4C] hover:bg-[#2E583C] text-[#FAF7F0] shadow-md hover:shadow-lg border-2 border-[#8EB296]/35',
   }[variant];
 
   const widthStyle = fullWidth ? 'w-full' : '';

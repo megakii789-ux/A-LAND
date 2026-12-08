@@ -3,6 +3,12 @@
  * 用于生成与校验 SHA-256 完整性摘要
  */
 
+import { INITIAL_LEAF_SCENARIOS } from '../../data/mockData';
+import { SCENARIO_A_PEER_ASKING_RESIDENCE } from './scenarios/scenarioA_peerAskingResidence';
+import { SCENARIO_B_PEER_BULLYING_FAMILY } from './scenarios/scenarioB_peerBullyingFamily';
+import { SCENARIO_C_RAINY_OUTDOOR_CANCEL } from './scenarios/scenarioC_rainyOutdoorCancel';
+import { INTERACTIVE_STORY_LEAVES, STORY_GROVE_CAMP_TRANSFER_CHALLENGE } from '../storyGrove/interactiveStoryLeaves';
+
 export const COURAGE_HOUSE_PAYLOAD = {
   id: 'courage-house',
   version: '1.0.0',
@@ -67,3 +73,45 @@ export const GAME_TOY_BOAT_PAYLOAD = {
   title: '玩具船谈判桌',
   description: '轮候分享与视角权衡，日常普通冲突协商。',
 };
+
+/**
+ * ID-only callers use this trusted, code-owned catalog, never a payload from storage.
+ * Missing catalog entries stay blocked; do not alias sensitive stories to another ID.
+ * The cup approval also covers its existing interactive and camp-transfer branches.
+ */
+export function getCanonicalContentPayload(contentId: string): unknown | undefined {
+  switch (contentId) {
+    case 'courage-house': return COURAGE_HOUSE_PAYLOAD;
+    case 'two-homes-bridge': return TWO_HOMES_BRIDGE_PAYLOAD;
+    case 'thought-detective-lab': return THOUGHT_DETECTIVE_LAB_PAYLOAD;
+    case 'starlight-cabin': return STARLIGHT_CABIN_PAYLOAD;
+    case 'difficulty-breaker': return DIFFICULTY_BREAKER_PAYLOAD;
+    case 'game_friend_asks_home': return GAME_FRIEND_ASKS_PAYLOAD;
+    case 'game_crayon_detective': return GAME_CRAYON_PAYLOAD;
+    case 'game_toy_boat': return GAME_TOY_BOAT_PAYLOAD;
+    case 'SCENE_A_PEER_ASKING_RESIDENCE_V1': return SCENARIO_A_PEER_ASKING_RESIDENCE;
+    case 'SCENE_B_PEER_BULLYING_FAMILY_V1': return SCENARIO_B_PEER_BULLYING_FAMILY;
+    case 'SCENE_C_RAINY_OUTDOOR_CANCEL_V1': return SCENARIO_C_RAINY_OUTDOOR_CANCEL;
+    case 'cup-size': return {
+      id: contentId,
+      version: '1.0.0',
+      leaf: INITIAL_LEAF_SCENARIOS.find(leaf => leaf.id === contentId),
+      interactive: INTERACTIVE_STORY_LEAVES['cup-size'],
+      transfer: STORY_GROVE_CAMP_TRANSFER_CHALLENGE,
+    };
+    case 'rain-weather': return {
+      id: contentId,
+      version: '1.0.0',
+      leaf: INITIAL_LEAF_SCENARIOS.find(leaf => leaf.id === contentId),
+    };
+    case 'family-transition':
+    case 'parent-phone':
+    case 'peer-question':
+      return {
+        id: contentId,
+        version: '1.0.0',
+        leaf: INITIAL_LEAF_SCENARIOS.find(leaf => leaf.id === contentId) ?? { id: contentId },
+      };
+    default: return undefined;
+  }
+}

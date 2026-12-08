@@ -58,13 +58,13 @@ export const COGNITIVE_DEVELOPMENT_DATA: Record<CognitiveDimensionKey, Cognitive
     name: '【分】区分与客观化',
     badge: '自我中心归因破除 · 责任界限',
     themeColor: {
-      bg: 'bg-sky-50',
-      border: 'border-sky-200',
-      text: 'text-sky-900',
-      badgeBg: 'bg-sky-100',
-      badgeText: 'text-sky-800',
-      lightBg: 'bg-sky-50/50',
-      activeBorder: 'border-sky-500'
+      bg: 'bg-[var(--qy-twilight-bg)]',
+      border: 'border-[var(--qy-twilight-border)]',
+      text: 'text-[var(--qy-twilight-ink)]',
+      badgeBg: 'bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)]',
+      badgeText: 'text-[var(--qy-twilight-ink)]',
+      lightBg: 'bg-[var(--qy-twilight-bg)]/60',
+      activeBorder: 'border-[var(--qy-twilight-ink)]'
     },
     icon: '🧭',
     oneLinerFormula: '“眼睛看见的是事实，脑子里冒出的是猜测；大人的事情大人担，孩子的任务是长大。”',
@@ -97,13 +97,13 @@ export const COGNITIVE_DEVELOPMENT_DATA: Record<CognitiveDimensionKey, Cognitive
     name: '【通】心智通达与视角转换',
     badge: '心智理论（Theory of Mind）萌芽 · 换位思考',
     themeColor: {
-      bg: 'bg-emerald-50',
-      border: 'border-emerald-200',
-      text: 'text-emerald-900',
-      badgeBg: 'bg-emerald-100',
-      badgeText: 'text-emerald-800',
-      lightBg: 'bg-emerald-50/50',
-      activeBorder: 'border-emerald-500'
+      bg: 'bg-[var(--qy-moss-bg)]',
+      border: 'border-[var(--qy-moss-border)]',
+      text: 'text-[var(--qy-moss-ink)]',
+      badgeBg: 'bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)]',
+      badgeText: 'text-[var(--qy-moss-ink)]',
+      lightBg: 'bg-[var(--qy-moss-bg)]/60',
+      activeBorder: 'border-[var(--qy-moss-ink)]'
     },
     icon: '🪙',
     oneLinerFormula: '“一枚硬币有两面，一件事有两个角度；不急着下好坏总判决，先看对方当时在想什么。”',
@@ -136,13 +136,13 @@ export const COGNITIVE_DEVELOPMENT_DATA: Record<CognitiveDimensionKey, Cognitive
     name: '【择】自主选择权与安全围栏',
     badge: '前额叶抑制控制 · 有限自主权',
     themeColor: {
-      bg: 'bg-amber-50',
-      border: 'border-amber-200',
-      text: 'text-amber-900',
-      badgeBg: 'bg-amber-100',
-      badgeText: 'text-amber-800',
-      lightBg: 'bg-amber-50/50',
-      activeBorder: 'border-amber-500'
+      bg: 'bg-[var(--qy-ochre-bg)]',
+      border: 'border-[var(--qy-ochre-border)]',
+      text: 'text-[var(--qy-ochre-ink)]',
+      badgeBg: 'bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)]',
+      badgeText: 'text-[var(--qy-ochre-ink)]',
+      lightBg: 'bg-[var(--qy-ochre-bg)]/60',
+      activeBorder: 'border-[var(--qy-ochre-ink)]'
     },
     icon: '⚖️',
     oneLinerFormula: '“安全底线不妥协，围栏以内给选择；把掌控感还给孩子，把安全感留在大人手里。”',
@@ -193,11 +193,11 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-white border border-stone-200/90 rounded-3xl shadow-2xs overflow-hidden transition-all">
+    <div className="bg-[#FFFCF7] border border-[#DFD6C5] rounded-3xl shadow-2xs overflow-hidden transition-all">
       {/* 折叠栏头部 */}
       <div
         onClick={handleToggle}
-        className="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer hover:bg-stone-50/80 transition-colors select-none"
+        className="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F6F3EC] transition-colors select-none"
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
@@ -210,29 +210,29 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
         aria-label="认知发展小百科：6岁儿童分通择心理学逻辑"
       >
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 flex items-center justify-center text-2xl shrink-0 shadow-2xs">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--qy-moonlit-bg)] border border-[var(--qy-moonlit-border)] text-[var(--qy-moonlit-ink)] flex items-center justify-center text-2xl shrink-0 shadow-2xs">
             🧠
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm sm:text-base font-black text-stone-900">
+              <h3 className="text-sm sm:text-base font-black text-[#2A2622]">
                 认知发展小百科：6 岁儿童“分·通·择”心理学逻辑
               </h3>
-              <span className="text-[11px] font-bold bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded-full border border-indigo-200">
+              <span className="text-xs font-bold bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] px-2 py-0.5 rounded-full border border-[var(--qy-moonlit-border)]">
                 儿童发展科学 · 读懂行为背后
               </span>
             </div>
-            <p className="text-xs text-stone-600 mt-0.5 line-clamp-1 sm:line-clamp-none">
+            <p className="text-xs text-[#5B5248] mt-0.5 line-clamp-1 sm:line-clamp-none">
               基于皮亚杰认知过渡期、心智理论（Theory of Mind）与前额叶执行功能，解开孩子对抗、自责与非黑即白背后的发展瓶颈。
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-bold text-stone-500 hidden sm:inline">
+          <span className="text-xs font-bold text-[#6C6359] hidden sm:inline">
             {isExpanded ? '收起百科' : '展开阅读'}
           </span>
-          <div className="w-9 h-9 rounded-xl bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200 transition-colors">
+          <div className="w-9 h-9 rounded-xl bg-[#F6F3EC] border border-[#DFD6C5] flex items-center justify-center text-[#5B5248] hover:bg-[#EFECE5] transition-colors">
             {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
           </div>
         </div>
@@ -240,14 +240,14 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
 
       {/* 折叠展开内容主体 */}
       {isExpanded && (
-        <div className="border-t border-stone-200/80 bg-stone-50/50 p-4 sm:p-6 space-y-5 animate-in slide-in-from-top-2 duration-200">
+        <div className="border-t border-[#DFD6C5] bg-[#F6F3EC] p-4 sm:p-6 space-y-5 animate-in slide-in-from-top-2 duration-200">
 
           {/* 顶栏认知导读卡 */}
-          <div className="bg-linear-to-r from-indigo-50 via-purple-50 to-pink-50 border border-indigo-200/70 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="bg-linear-to-r from-[var(--qy-moonlit-bg)] via-[#FFFCF7] to-[var(--qy-hibiscus-bg)]/60 border border-[#DFD6C5] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
             <div className="flex items-center gap-3">
-              <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
-              <div className="text-xs text-stone-700 leading-relaxed">
-                <strong className="text-indigo-950 font-black block sm:inline mr-2">
+              <Sparkles className="w-5 h-5 text-[var(--qy-moonlit-ink)] shrink-0" />
+              <div className="text-xs text-[#4A433B] leading-relaxed">
+                <strong className="text-[var(--qy-moonlit-ink)] font-black block sm:inline mr-2">
                   核心科学原则：大人是孩子未成熟大脑的“外部前额叶”。
                 </strong>
                 6 岁的孩子不是“存心找麻烦”，而是其神经系统正处于从自我中心向理性逻辑蜕变的敏感跃迁期。
@@ -256,7 +256,7 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
           </div>
 
           {/* 三大维度选项卡切换 */}
-          <div className="grid grid-cols-3 gap-2 p-1 bg-stone-200/60 rounded-2xl">
+          <div className="grid grid-cols-3 gap-2 p-1 bg-[#EFECE5] border border-[#DFD6C5] rounded-2xl">
             {(['fen', 'tong', 'ze'] as CognitiveDimensionKey[]).map((k) => {
               const data = COGNITIVE_DEVELOPMENT_DATA[k];
               const isSelected = activeTab === k;
@@ -266,8 +266,8 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
                   onClick={() => handleSelectTab(k)}
                   className={`py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     isSelected
-                      ? 'bg-white text-stone-900 shadow-sm border border-stone-200/80 scale-[1.01]'
-                      : 'text-stone-600 hover:text-stone-900 hover:bg-white/50'
+                      ? 'bg-[#FFFCF7] text-[#2A2622] shadow-sm border border-[#DFD6C5] scale-[1.01]'
+                      : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FFFCF7]/60'
                   }`}
                   aria-selected={isSelected}
                   role="tab"
@@ -280,24 +280,24 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
           </div>
 
           {/* 当前选中的维度深度解析面板 */}
-          <div className={`border ${currentData.themeColor.border} bg-white rounded-3xl p-5 sm:p-6 shadow-2xs space-y-5`}>
+          <div className={`border ${currentData.themeColor.border} bg-[#FFFCF7] rounded-3xl p-5 sm:p-6 shadow-2xs space-y-5`}>
 
             {/* 维度头部与金句 */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DFD6C5]/70">
               <div className="flex items-center gap-3">
-                <span className="text-3xl p-2.5 rounded-2xl bg-stone-100/80 border border-stone-200 shadow-2xs">
+                <span className="text-3xl p-2.5 rounded-2xl bg-[#F6F3EC] border border-[#DFD6C5] shadow-2xs">
                   {currentData.icon}
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="text-base sm:text-lg font-black text-stone-900">
+                    <h4 className="text-base sm:text-lg font-black text-[#2A2622]">
                       {currentData.name}
                     </h4>
                     <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${currentData.themeColor.badgeBg} ${currentData.themeColor.badgeText}`}>
                       {currentData.badge}
                     </span>
                   </div>
-                  <p className="text-xs text-stone-500 mt-0.5 font-medium">
+                  <p className="text-xs text-[#6C6359] mt-0.5 font-medium">
                     {currentData.developmentalCore.stage}
                   </p>
                 </div>
@@ -311,20 +311,20 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
             </div>
 
             {/* 深度内容板块 1：科学发展基础 */}
-            <div className="space-y-1.5 bg-stone-50/80 p-4 rounded-2xl border border-stone-200/80">
-              <div className="flex items-center gap-2 text-xs font-black text-stone-900">
-                <Brain className="w-4 h-4 text-indigo-600" />
+            <div className="space-y-1.5 bg-[#F6F3EC] p-4 rounded-2xl border border-[#DFD6C5]">
+              <div className="flex items-center gap-2 text-xs font-black text-[#2A2622]">
+                <Brain className="w-4 h-4 text-[var(--qy-moonlit-ink)]" />
                 <span>为什么 6 岁孩子会这样？（发展神经科学与认知瓶颈）</span>
               </div>
-              <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4A433B] leading-relaxed">
                 {currentData.developmentalCore.scientificBasis}
               </p>
             </div>
 
             {/* 深度内容板块 2：日常生活中的真实孩子心理 vs 大人本能误区 */}
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-black text-stone-900">
-                <HelpCircle className="w-4 h-4 text-amber-600" />
+              <div className="flex items-center gap-2 text-xs font-black text-[#2A2622]">
+                <HelpCircle className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
                 <span>常见日常情境对比：孩子心里在想什么 vs 传统本能误区</span>
               </div>
 
@@ -332,30 +332,30 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
                 {currentData.commonBehaviors.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-2xl border border-stone-200/80 bg-stone-50/40 space-y-2 text-xs"
+                    className="p-3.5 rounded-2xl border border-[#DFD6C5] bg-[#F6F3EC]/80 space-y-2 text-xs"
                   >
-                    <div className="font-bold text-stone-900 flex items-center gap-1.5">
-                      <span className="w-4 h-4 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center text-[10px] font-black">
+                    <div className="font-bold text-[#2A2622] flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-full bg-[#EFECE5] border border-[#DFD6C5] text-[#2A2622] flex items-center justify-center text-xs font-black">
                         {idx + 1}
                       </span>
                       <span>情境：{item.scenario}</span>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-white border border-stone-200 space-y-1">
-                      <div className="text-[11px] font-bold text-sky-800 flex items-center gap-1">
+                    <div className="p-2.5 rounded-xl bg-[#FFFCF7] border border-[#DFD6C5] space-y-1">
+                      <div className="text-xs font-bold text-[var(--qy-twilight-ink)] flex items-center gap-1">
                         <span>💭 6岁孩子的大脑信号：</span>
                       </div>
-                      <p className="text-stone-700 leading-relaxed italic">
+                      <p className="text-[#4A433B] leading-relaxed italic">
                         {item.childMind}
                       </p>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-900 space-y-0.5">
-                      <div className="text-[11px] font-bold text-rose-800 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3 text-rose-600" />
+                    <div className="p-2.5 rounded-xl bg-[var(--qy-hibiscus-bg)]/80 border border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] space-y-0.5">
+                      <div className="text-xs font-bold text-[var(--qy-hibiscus-ink)] flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5 text-[var(--qy-hibiscus-ink)]" />
                         <span>常见误区（容易使孩子倒退）：</span>
                       </div>
-                      <p className="text-[11px] text-rose-800/90 leading-relaxed">
+                      <p className="text-xs text-[var(--qy-hibiscus-ink)]/95 leading-relaxed">
                         {item.adultMistake}
                       </p>
                     </div>
@@ -365,31 +365,31 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
             </div>
 
             {/* 深度内容板块 3：大人的脚手架引导转化 */}
-            <div className="p-4 rounded-2xl bg-linear-to-r from-amber-50/60 to-orange-50/60 border border-amber-200 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-black text-amber-950">
-                <Lightbulb className="w-4 h-4 text-amber-600" />
+            <div className="p-4 rounded-2xl bg-[var(--qy-ochre-bg)]/60 border border-[var(--qy-ochre-border)] space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-black text-[var(--qy-ochre-ink)]">
+                <Lightbulb className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
                 <span>大人的引导脚手架：从“本能说教”转向“认知支架”</span>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-white/80 border border-amber-200/80 space-y-1">
-                  <span className="text-[11px] font-bold text-stone-500 block">传统本能反应（低效）：</span>
-                  <p className="text-stone-800 leading-relaxed">
+                <div className="p-3 rounded-xl bg-[#FFFCF7] border border-[#DFD6C5] space-y-1">
+                  <span className="text-xs font-bold text-[#6C6359] block">传统本能反应（低效）：</span>
+                  <p className="text-[#2A2622] leading-relaxed">
                     {currentData.scaffoldingShift.instinctReaction}
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-white/95 border border-amber-300 shadow-2xs space-y-1">
-                  <span className="text-[11px] font-black text-amber-900 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <div className="p-3 rounded-xl bg-[#FFFCF7] border border-[var(--qy-ochre-border)] shadow-2xs space-y-1">
+                  <span className="text-xs font-black text-[var(--qy-ochre-ink)] flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--qy-moss-ink)]" />
                     科学脚手架引导（推荐）：
                   </span>
-                  <p className="text-stone-900 font-medium leading-relaxed">
+                  <p className="text-[#2A2622] font-medium leading-relaxed">
                     {currentData.scaffoldingShift.scientificGuidance}
                   </p>
                 </div>
               </div>
 
-              <div className="text-[11px] text-amber-900/80 bg-amber-100/60 p-2.5 rounded-xl leading-relaxed">
+              <div className="text-xs text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] p-2.5 rounded-xl border border-[var(--qy-ochre-border)] leading-relaxed">
                 <strong className="font-bold">为什么有效？</strong> {currentData.scaffoldingShift.whyItWorks}
               </div>
             </div>
@@ -398,13 +398,13 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
             <CognitiveDimension3DArtifact dimension={activeTab} />
 
             {/* 深度内容板块 4：安全围栏不可妥协警示 */}
-            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-stone-100/80 border border-stone-200 text-xs text-stone-700">
-              <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[#F6F3EC] border border-[#DFD6C5] text-xs text-[#4A433B]">
+              <ShieldCheck className="w-4 h-4 text-[var(--qy-hibiscus-ink)] shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <strong className="text-stone-900 font-bold block">
+                <strong className="text-[#2A2622] font-bold block">
                   心理学安全与围栏契约边界：
                 </strong>
-                <p className="text-[11px] text-stone-600 leading-relaxed">
+                <p className="text-xs text-[#5B5248] leading-relaxed">
                   {currentData.safetyFenceBoundary}
                 </p>
               </div>

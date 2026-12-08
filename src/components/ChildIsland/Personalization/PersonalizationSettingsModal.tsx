@@ -1,20 +1,21 @@
-import React, { useState } from 'react';
+import { COMPANION_AURA_CLASS_MAP } from '../../../domain/companions/CompanionIdentity';
+import '../../InteractiveGames/StorybookPanels.css';
+import React, { useState, useRef } from 'react';
 import { X, Volume2, RotateCcw, Trash2, ShieldCheck, Check, Sparkles } from 'lucide-react';
-import { useApp } from '../../../context/AppContext';
+import { useOptionalApp } from '../../../context/AppContext';
 import {
   AnimalCompanionId,
   InterestActivityId,
   InteractionStyle,
   ANIMAL_COMPANIONS,
   INTEREST_ACTIVITIES,
-  AGE_BAND_DEFINITIONS,
-  getAgeTierAuditSummary,
-  PersonalizationProfile
+  AGE_BAND_DEFINITIONS
 } from '../../../domain/personalization';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
 import { CompanionAvatarSvg, InterestBadgeSvg } from '../CompanionIcons';
 import { VoiceSystemAuditionModal } from '../../Audio/VoiceSystemAuditionModal';
+import { useModalReliability } from '../../common/StorybookPageDeck';
 
 interface Props {
   isOpen: boolean;
@@ -22,20 +23,31 @@ interface Props {
 }
 
 export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose }) => {
+  const app = useOptionalApp();
+
+  const [activeTab, setActiveTab] = useState<'preferences' | 'accessibility' | 'privacy'>('preferences');
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
+  const [isAuditionOpen, setIsAuditionOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useModalReliability({
+    isOpen: isOpen && Boolean(app),
+    onClose,
+    scrollRef,
+    suppressEscapeWhenNestedOpen: isAuditionOpen,
+    pageKey: activeTab
+  });
+
+  if (!isOpen || !app) return null;
+
   const {
     personalization,
     updatePersonalization,
     resetPersonalization,
     clearAllPersonalization,
     revokePersonalizationConsent
-  } = useApp();
-
-  const [activeTab, setActiveTab] = useState<'preferences' | 'accessibility' | 'privacy'>('preferences');
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
-  const [isAuditionOpen, setIsAuditionOpen] = useState(false);
-
-  if (!isOpen) return null;
+  } = app;
 
   const currentCompanion = ANIMAL_COMPANIONS[personalization.companionId] || ANIMAL_COMPANIONS.guoguo_squirrel;
 
@@ -135,18 +147,18 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
       role="dialog"
       aria-modal="true"
       aria-label="儿童受控个性化偏好设置"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-sm animate-fade-in"
+      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2A2622]/55 backdrop-blur-sm animate-fade-in"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border-2 border-stone-200 max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-landscape-scroll-modal bg-[var(--qy-paper-cream-0)] rounded-3xl shadow-[var(--qy-shadow-lift-3)] border-2 border-[var(--qy-pebble-border)] max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
         {/* 顶部标题栏 */}
-        <div className="bg-amber-100/90 px-4 sm:px-6 py-4 flex items-center justify-between border-b border-amber-200">
+        <div className="bg-[var(--qy-ochre-bg)]/90 px-4 sm:px-6 py-4 flex items-center justify-between border-b border-[var(--qy-ochre-border)]">
           <div className="flex items-center gap-3">
             <CompanionAvatarSvg companionId={currentCompanion.id} className="w-10 h-10 shrink-0" />
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-amber-950">
+              <h2 className="text-xl sm:text-2xl font-black text-[var(--qy-ochre-ink)]">
                 我的小岛偏好
               </h2>
-              <p className="text-xs sm:text-sm text-amber-800 font-medium">
+              <p className="text-xs sm:text-sm text-[var(--qy-ochre-ink)] font-medium">
                 选择喜欢的伙伴与探索方式 · 随时可改 · 仅保存在本机
               </p>
             </div>
@@ -159,7 +171,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               speechNarrator.stop();
               onClose();
             }}
-            className="w-14 h-14 rounded-2xl bg-white/80 hover:bg-white text-stone-700 flex items-center justify-center shadow-xs cursor-pointer border border-amber-200 shrink-0"
+            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 w-14 h-14 rounded-2xl bg-[var(--qy-paper-cream-0)]/80 hover:bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] flex items-center justify-center shadow-xs cursor-pointer border border-[var(--qy-ochre-border)] shrink-0"
             aria-label="关闭设置面板"
           >
             <X className="w-6 h-6" />
@@ -170,17 +182,17 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
         <div
           role="tablist"
           aria-label="设置类别"
-          className="flex border-b border-stone-200 bg-stone-50 px-2.5 sm:px-6 gap-1.5 sm:gap-2 pt-2"
+          className="flex border-b border-[var(--qy-pebble-border)] bg-[var(--qy-pebble-bg)] px-2.5 sm:px-6 gap-1.5 sm:gap-2 pt-2"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'preferences'}
             onClick={() => setActiveTab('preferences')}
-            className={`min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'preferences'
-                ? 'bg-white border-stone-200 text-stone-900 border-b-white z-10'
-                : 'border-transparent text-stone-600 hover:text-stone-900'
+                ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] border-b-[var(--qy-paper-cream-0)] z-10'
+                : 'border-transparent text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
             }`}
           >
             <CompanionAvatarSvg companionId={currentCompanion.id} className="w-5 h-5 shrink-0" />
@@ -191,13 +203,13 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
             role="tab"
             aria-selected={activeTab === 'accessibility'}
             onClick={() => setActiveTab('accessibility')}
-            className={`min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'accessibility'
-                ? 'bg-white border-stone-200 text-stone-900 border-b-white z-10'
-                : 'border-transparent text-stone-600 hover:text-stone-900'
+                ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] border-b-[var(--qy-paper-cream-0)] z-10'
+                : 'border-transparent text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
             }`}
           >
-            <Volume2 className="w-4 h-4 text-amber-700 shrink-0" />
+            <Volume2 className="w-4 h-4 text-[var(--qy-ochre-ink)] shrink-0" />
             <span>语音与操作</span>
           </button>
           <button
@@ -205,25 +217,25 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
             role="tab"
             aria-selected={activeTab === 'privacy'}
             onClick={() => setActiveTab('privacy')}
-            className={`min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'privacy'
-                ? 'bg-white border-stone-200 text-stone-900 border-b-white z-10'
-                : 'border-transparent text-stone-600 hover:text-stone-900'
+                ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] border-b-[var(--qy-paper-cream-0)] z-10'
+                : 'border-transparent text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
             }`}
           >
-            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-[var(--qy-moss-ink)] shrink-0" />
             <span>隐私与重置</span>
           </button>
         </div>
 
         {/* 提示消息浮条 */}
         {feedbackNotice && (
-          <div className="bg-emerald-100 text-emerald-900 px-4 py-2 text-sm font-bold flex items-center justify-between border-b border-emerald-200 animate-fade-in">
+          <div className="bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-4 py-2 text-sm font-bold flex items-center justify-between border-b border-[var(--qy-moss-border)] animate-fade-in">
             <span>✨ {feedbackNotice}</span>
             <button
               type="button"
               onClick={() => setFeedbackNotice(null)}
-              className="text-emerald-700 hover:text-emerald-900 p-1"
+              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 text-[var(--qy-moss-ink)] hover:text-[var(--qy-moss-ink)] p-1"
               aria-label="关闭提示"
             >
               <X className="w-4 h-4" />
@@ -232,20 +244,20 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
         )}
 
         {/* 内容滚动区 */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 text-stone-800">
+        <div ref={scrollRef} className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 text-[var(--qy-pebble-ink)]">
           {/* TAB 1: 伙伴与兴趣 */}
           {activeTab === 'preferences' && (
             <div className="space-y-6">
               {/* 1. 选择喜欢的动物伙伴 */}
               <section aria-labelledby="heading-companion">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 id="heading-companion" className="text-base sm:text-lg font-black text-stone-900 flex items-center gap-2">
+                  <h3 id="heading-companion" className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)] flex items-center gap-2">
                     <span>1. 选择你的中性小岛伙伴</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => speechNarrator.speak('选择你喜欢的动物伙伴，它们会陪你一起在小岛上探索。')}
-                    className="p-1 text-stone-500 hover:text-stone-800"
+                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-1 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]"
                     aria-label="朗读伙伴选择说明"
                   >
                     <Volume2 className="w-5 h-5" />
@@ -262,33 +274,33 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         type="button"
                         data-testid={`personalization-companion-${cId}`}
                         onClick={() => handleCompanionSelect(cId)}
-                        className={`min-h-[100px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all cursor-pointer relative ${
+                        className={`min-w-[56px] focus-visible:ring-4 min-h-[100px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all cursor-pointer relative ${
                           isSelected
-                            ? `${comp.themeColorBg} ${comp.themeColorBorder} shadow-md scale-[1.02]`
-                            : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
+                            ? `${COMPANION_AURA_CLASS_MAP[cId]} shadow-[var(--qy-shadow-lift-1)]`
+                            : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
                         }`}
                         aria-pressed={isSelected}
                         aria-label={`选择伙伴：${comp.name} ${comp.animal}，特点：${comp.traitDescription}`}
                       >
                         {isSelected && (
-                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs">
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] flex items-center justify-center text-xs">
                             <Check className="w-4 h-4" />
                           </span>
                         )}
-                        <CompanionAvatarSvg companionId={cId} className="w-12 h-12 mb-1.5 drop-shadow-xs" />
-                        <span className="text-base font-black text-stone-900">{comp.name}</span>
-                        <span className="text-xs text-stone-600 font-medium">{comp.animal}</span>
-                        <span className="text-[11px] text-stone-500 mt-1 line-clamp-1">{comp.traitDescription}</span>
+                        <CompanionAvatarSvg companionId={cId} className="w-20 h-20 mb-2" />
+                        <span className="text-base font-black text-[var(--qy-pebble-ink)]">{comp.name}</span>
+                        <span className="text-xs text-[var(--qy-pebble-ink)] font-medium">{comp.animal}</span>
+                        <span className="text-xs text-[var(--qy-pebble-ink)] mt-1 line-clamp-1">{comp.traitDescription}</span>
                       </button>
                     );
                   })}
                 </div>
 
                 {/* 当前伙伴招呼 */}
-                <div className="mt-3 p-3 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="mt-3 p-3 bg-[var(--qy-ochre-bg)] rounded-2xl border border-[var(--qy-ochre-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <CompanionAvatarSvg companionId={currentCompanion.id} className="w-9 h-9 shrink-0" />
-                    <p className="text-sm text-amber-900 font-bold">
+                    <p className="text-sm text-[var(--qy-ochre-ink)] font-bold">
                       {currentCompanion.name}：“{currentCompanion.greetingText}”
                     </p>
                   </div>
@@ -300,16 +312,16 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         sounds.playClick();
                         setIsAuditionOpen(true);
                       }}
-                      className="px-3 py-1.5 min-h-[44px] rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="min-w-[56px] focus-visible:ring-4 px-3 py-1.5 min-h-[56px] rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs"
                       aria-label="打开角色配音试听与声线信息面板"
                     >
-                      <Sparkles className="w-4 h-4 text-amber-600" />
+                      <Sparkles className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
                       <span>试听四位伙伴声线</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => speechNarrator.speak(currentCompanion.greetingText)}
-                      className="p-2 text-amber-700 hover:text-amber-900 min-w-[44px] min-h-[44px] flex items-center justify-center"
+                      className="focus-visible:ring-4 p-2 text-[var(--qy-ochre-ink)] hover:text-[var(--qy-ochre-ink)] min-w-[56px] min-h-[56px] flex items-center justify-center"
                       aria-label={`听${currentCompanion.name}说话`}
                     >
                       <Volume2 className="w-5 h-5" />
@@ -321,13 +333,13 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               {/* 2. 选择喜欢的兴趣活动（决定场景皮肤） */}
               <section aria-labelledby="heading-interest">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 id="heading-interest" className="text-base sm:text-lg font-black text-stone-900 flex items-center gap-2">
+                  <h3 id="heading-interest" className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)] flex items-center gap-2">
                     <span>2. 选择喜欢的活动（场景皮肤）</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => speechNarrator.speak('选择你喜欢的活动，例如画画、足球、小动物或者拼图。')}
-                    className="p-1 text-stone-500 hover:text-stone-800"
+                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-1 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]"
                     aria-label="朗读兴趣选择说明"
                   >
                     <Volume2 className="w-5 h-5" />
@@ -343,22 +355,22 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         key={actId}
                         type="button"
                         onClick={() => handleInterestSelect(actId)}
-                        className={`min-h-[96px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all cursor-pointer relative ${
+                        className={`min-w-[56px] focus-visible:ring-4 min-h-[96px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all cursor-pointer relative ${
                           isSelected
-                            ? 'bg-sky-50 border-sky-400 shadow-md scale-[1.02]'
-                            : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
+                            ? 'bg-[var(--qy-twilight-bg)] border-[var(--qy-twilight-border)] shadow-md scale-[1.02]'
+                            : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
                         }`}
                         aria-pressed={isSelected}
                         aria-label={`选择活动：${act.label}，对应侦探场景：${act.sceneTitle}`}
                       >
                         {isSelected && (
-                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-sky-500 text-white flex items-center justify-center text-xs">
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] flex items-center justify-center text-xs">
                             <Check className="w-4 h-4" />
                           </span>
                         )}
                         <InterestBadgeSvg interestId={actId} className="w-10 h-10 mb-1.5 drop-shadow-xs" />
-                        <span className="text-base font-black text-stone-900">{act.label}</span>
-                        <span className="text-[11px] text-stone-500 mt-1">{act.sceneTitle}</span>
+                        <span className="text-base font-black text-[var(--qy-pebble-ink)]">{act.label}</span>
+                        <span className="text-xs text-[var(--qy-pebble-ink)] mt-1">{act.sceneTitle}</span>
                       </button>
                     );
                   })}
@@ -367,43 +379,43 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
 
               {/* 3. 喜欢听故事还是动手操作 */}
               <section aria-labelledby="heading-style">
-                <h3 id="heading-style" className="text-base sm:text-lg font-black text-stone-900 mb-3">
+                <h3 id="heading-style" className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)] mb-3">
                   3. 你更喜欢哪种探索方式？
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => handleStyleSelect('hands_on')}
-                    className={`min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all cursor-pointer ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all cursor-pointer ${
                       personalization.interactionStyle === 'hands_on'
-                        ? 'bg-emerald-50 border-emerald-400 shadow-xs'
-                        : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
+                        ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] shadow-xs'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
                     }`}
                     aria-pressed={personalization.interactionStyle === 'hands_on'}
                     aria-label="喜欢直接动手操作：大按钮、自己点一点拖一拖"
                   >
                     <span className="text-3xl" aria-hidden="true">🖐️</span>
                     <div className="text-left">
-                      <div className="font-black text-stone-900 text-base">喜欢直接动手操作</div>
-                      <div className="text-xs text-stone-500">点一点、拖一拖、直接找线索</div>
+                      <div className="font-black text-[var(--qy-pebble-ink)] text-base">喜欢直接动手操作</div>
+                      <div className="text-xs text-[var(--qy-pebble-ink)]">点一点、拖一拖、直接找线索</div>
                     </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleStyleSelect('story_first')}
-                    className={`min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all cursor-pointer ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all cursor-pointer ${
                       personalization.interactionStyle === 'story_first'
-                        ? 'bg-amber-50 border-amber-400 shadow-xs'
-                        : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
+                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] shadow-xs'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
                     }`}
                     aria-pressed={personalization.interactionStyle === 'story_first'}
-                    aria-label="喜欢先听小故事：伴伴先讲故事前因后果"
+                    aria-label={`喜欢先听小故事：${currentCompanion.name}先讲故事前因后果`}
                   >
                     <span className="text-3xl" aria-hidden="true">📖</span>
                     <div className="text-left">
-                      <div className="font-black text-stone-900 text-base">喜欢先听小故事</div>
-                      <div className="text-xs text-stone-500">伴伴讲清前因后果再开始行动</div>
+                      <div className="font-black text-[var(--qy-pebble-ink)] text-base">喜欢先听小故事</div>
+                      <div className="text-xs text-[var(--qy-pebble-ink)]">{currentCompanion.name}讲清前因后果再开始行动</div>
                     </div>
                   </button>
                 </div>
@@ -414,23 +426,23 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
           {/* TAB 2: 语音与操作辅助开关 */}
           {activeTab === 'accessibility' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-[var(--qy-pebble-bg)] border border-[var(--qy-pebble-border)] flex items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-2xl" aria-hidden="true">🔊</span>
-                    <h4 className="font-black text-stone-900 text-base sm:text-lg">语音朗读与播报</h4>
+                    <h4 className="font-black text-[var(--qy-pebble-ink)] text-base sm:text-lg">语音朗读与播报</h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-stone-600">
-                    伴伴会用语音读出所有线索和提示，不识字也能轻松探索。
+                  <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)]">
+                    {currentCompanion.name}会用语音读出所有线索和提示，不识字也能轻松探索。
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleToggleVoice}
-                  className={`min-h-[56px] min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
+                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
                     personalization.accessibility.voiceEnabled
-                      ? 'bg-emerald-500 text-white border-emerald-600'
-                      : 'bg-stone-200 text-stone-700 border-stone-300'
+                      ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
+                      : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
                   }`}
                   aria-pressed={personalization.accessibility.voiceEnabled}
                   aria-label={`语音播报当前：${personalization.accessibility.voiceEnabled ? '开启' : '关闭'}`}
@@ -439,23 +451,23 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 </button>
               </div>
 
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-[var(--qy-pebble-bg)] border border-[var(--qy-pebble-border)] flex items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-2xl" aria-hidden="true">🍃</span>
-                    <h4 className="font-black text-stone-900 text-base sm:text-lg">减少动效模式 (Reduced Motion)</h4>
+                    <h4 className="font-black text-[var(--qy-pebble-ink)] text-base sm:text-lg">减少动效模式 (Reduced Motion)</h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-stone-600">
+                  <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)]">
                     关闭镜头摇晃、微小浮动与强烈过渡，界面更平稳护眼。
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleToggleReducedMotion}
-                  className={`min-h-[56px] min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
+                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
                     personalization.accessibility.reducedMotion
-                      ? 'bg-emerald-500 text-white border-emerald-600'
-                      : 'bg-stone-200 text-stone-700 border-stone-300'
+                      ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
+                      : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
                   }`}
                   aria-pressed={personalization.accessibility.reducedMotion}
                   aria-label={`减少动效当前：${personalization.accessibility.reducedMotion ? '开启' : '关闭'}`}
@@ -464,23 +476,23 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 </button>
               </div>
 
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-[var(--qy-pebble-bg)] border border-[var(--qy-pebble-border)] flex items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-2xl" aria-hidden="true">🔤</span>
-                    <h4 className="font-black text-stone-900 text-base sm:text-lg">使用更简单的文字说明</h4>
+                    <h4 className="font-black text-[var(--qy-pebble-ink)] text-base sm:text-lg">使用更简单的文字说明</h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-stone-600">
+                  <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)]">
                     将卡片说明精简至最核心词汇，配合大图标，降低阅读压力。
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleToggleSimplifiedText}
-                  className={`min-h-[56px] min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
+                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
                     personalization.accessibility.simplifiedText
-                      ? 'bg-emerald-500 text-white border-emerald-600'
-                      : 'bg-stone-200 text-stone-700 border-stone-300'
+                      ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
+                      : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
                   }`}
                   aria-pressed={personalization.accessibility.simplifiedText}
                   aria-label={`更简单文字说明当前：${personalization.accessibility.simplifiedText ? '开启' : '关闭'}`}
@@ -490,14 +502,14 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               </div>
 
               {/* 年龄分层架构透明信息 */}
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
-                <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
+              <div className="p-4 rounded-2xl bg-[var(--qy-ochre-bg)]/70 border border-[var(--qy-ochre-border)] space-y-2">
+                <div className="flex items-center gap-2 text-[var(--qy-ochre-ink)] font-bold text-sm">
                   <span>👶 当前运行年龄适配层：</span>
-                  <span className="bg-amber-200 px-2.5 py-0.5 rounded-full text-xs">
+                  <span className="bg-[var(--qy-ochre-bg)] px-2.5 py-0.5 rounded-full text-xs">
                     {AGE_BAND_DEFINITIONS.EARLY_CHILDHOOD_5_7.ageRangeDisplay} · {AGE_BAND_DEFINITIONS.EARLY_CHILDHOOD_5_7.label}
                   </span>
                 </div>
-                <p className="text-xs text-amber-800 leading-relaxed">
+                <p className="text-xs text-[var(--qy-ochre-ink)] leading-relaxed">
                   本版本针对 6 岁左右儿童认知发展进行了全面适配（触控目标 &gt;= 56px、语音先行、不设倒计时）。其他年龄段已预留架构接口，未经严格验证前不开放运行。
                 </p>
               </div>
@@ -508,12 +520,12 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
           {activeTab === 'privacy' && (
             <div className="space-y-5">
               {/* 隐私承诺卡片 */}
-              <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
-                <div className="flex items-center gap-2 text-emerald-900 font-black text-base">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <div className="p-4 rounded-2xl bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] space-y-2">
+                <div className="flex items-center gap-2 text-[var(--qy-moss-ink)] font-black text-base">
+                  <ShieldCheck className="w-5 h-5 text-[var(--qy-moss-ink)]" />
                   <span>儿童隐私与安全铁律</span>
                 </div>
-                <ul className="text-xs sm:text-sm text-emerald-800 space-y-1 list-disc list-inside">
+                <ul className="text-xs sm:text-sm text-[var(--qy-moss-ink)] space-y-1 list-disc list-inside">
                   <li><strong>默认本机运行：</strong>所有偏好仅保存在你的浏览器本地，不上传云端；</li>
                   <li><strong>不做心理画像：</strong>严禁根据兴趣或游玩记录推测心理疾病或性格；</li>
                   <li><strong>个人隐私保护：</strong>不收集真实姓名、家庭经历、学校、住址或声纹；</li>
@@ -522,11 +534,11 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               </div>
 
               {/* 本地存储许可状态与撤回 */}
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+              <div className="p-4 rounded-2xl bg-[var(--qy-pebble-bg)] border border-[var(--qy-pebble-border)] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-black text-stone-900 text-base">保存在本设备存储</h4>
-                    <p className="text-xs text-stone-500">
+                    <h4 className="font-black text-[var(--qy-pebble-ink)] text-base">保存在本设备存储</h4>
+                    <p className="text-xs text-[var(--qy-pebble-ink)]">
                       {personalization.consentForLocalStorage
                         ? '当前已许可保存在本机 localStorage，刷新后依然有效。'
                         : '当前已撤回本地保存许可，所有偏好仅在本次会话内存中生效。'}
@@ -536,7 +548,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     <button
                       type="button"
                       onClick={handleRevokeConsent}
-                      className="min-h-[48px] px-3 py-2 bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
+                      className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
                       aria-label="撤回本地保存许可"
                     >
                       撤回本地许可
@@ -549,7 +561,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         updatePersonalization({ consentForLocalStorage: true });
                         showFeedback('已重新启用本地存储');
                       }}
-                      className="min-h-[48px] px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
+                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
                       aria-label="重新启用本地存储"
                     >
                       允许保存在本机
@@ -563,10 +575,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 <button
                   type="button"
                   onClick={handleResetToDefault}
-                  className="min-h-[56px] px-4 py-3 rounded-2xl border-2 border-stone-300 bg-white hover:bg-stone-100 text-stone-800 font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-3 rounded-2xl border-2 border-[var(--qy-pebble-border)] bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   aria-label="恢复所有偏好为默认设置"
                 >
-                  <RotateCcw className="w-5 h-5 text-stone-600" />
+                  <RotateCcw className="w-5 h-5 text-[var(--qy-pebble-ink)]" />
                   <span>恢复默认设置</span>
                 </button>
 
@@ -574,10 +586,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   <button
                     type="button"
                     onClick={() => setShowClearConfirm(true)}
-                    className="min-h-[56px] px-4 py-3 rounded-2xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-3 rounded-2xl border-2 border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)] hover:bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     aria-label="彻底清除所有偏好数据"
                   >
-                    <Trash2 className="w-5 h-5 text-rose-600" />
+                    <Trash2 className="w-5 h-5 text-[var(--qy-hibiscus-ink)]" />
                     <span>彻底清除数据</span>
                   </button>
                 ) : (
@@ -585,7 +597,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     <button
                       type="button"
                       onClick={handleClearAll}
-                      className="min-h-[56px] px-4 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-1 cursor-pointer"
+                      className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-3 rounded-2xl bg-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base flex items-center justify-center gap-1 cursor-pointer"
                       aria-label="确认清除所有偏好"
                     >
                       <span>确认彻底清除</span>
@@ -593,7 +605,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     <button
                       type="button"
                       onClick={() => setShowClearConfirm(false)}
-                      className="min-h-[56px] px-3 py-2 rounded-2xl bg-stone-200 text-stone-700 font-bold text-sm cursor-pointer"
+                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 rounded-2xl bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] font-bold text-sm cursor-pointer"
                       aria-label="取消清除"
                     >
                       取消
@@ -603,7 +615,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               </div>
 
               {/* 审计日志与当前匿名 ID 摘要 */}
-              <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-500 font-mono space-y-1">
+              <div className="p-3 bg-[var(--qy-pebble-bg)] rounded-xl text-xs text-[var(--qy-pebble-ink)] font-mono space-y-1">
                 <div>匿名设备标识: {personalization.pseudonymousId}</div>
                 <div>当前偏好更新时间: {new Date(personalization.updatedAt).toLocaleString()}</div>
                 <div>云端上传状态: 物理阻断 (Blocked / Zero Transmission)</div>
@@ -613,7 +625,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
         </div>
 
         {/* 底部关闭按钮（>= 64px 核心高度） */}
-        <div className="p-4 bg-stone-100 border-t border-stone-200 flex justify-end">
+        <div className="p-4 bg-[var(--qy-pebble-bg)] border-t border-[var(--qy-pebble-border)] flex justify-end">
           <button
             type="button"
             onClick={() => {
@@ -621,7 +633,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               speechNarrator.stop();
               onClose();
             }}
-            className="w-full sm:w-auto min-h-[64px] px-8 rounded-2xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-black text-lg shadow-md cursor-pointer flex items-center justify-center gap-2"
+            className="min-w-[56px] focus-visible:ring-4 w-full sm:w-auto min-h-[64px] px-8 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-pebble-ink)] font-black text-lg shadow-md cursor-pointer flex items-center justify-center gap-2"
             aria-label="完成偏好设置并返回小岛"
           >
             <span>好啦，回小岛！</span>

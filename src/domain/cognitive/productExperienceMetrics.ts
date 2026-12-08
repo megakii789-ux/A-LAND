@@ -5,8 +5,6 @@
 // 3. 迁移实验显式状态机（NOT_STARTED / ATTEMPTED / REFERENCE_VIEWED / COMPLETED_INDEPENDENT / COMPLETED_WITH_PROMPT / ENDED_EARLY）；
 // 4. 消除单次地图进入重复计数、相同判断重复点击刷修正数、重复点击“不知道”刷计数、固定/默认虚构步数等失真问题。
 
-import { isInternalPlaytestEnabled } from '../privacy/parentAccess';
-
 export type MetricsSessionScope = 'CHILD_SESSION' | 'PLAYTEST';
 
 export type DetectiveCaseStatus =
@@ -303,7 +301,7 @@ const recordedRevisionTransitionKeys = new Set<string>();
 const activeSessionParticipationKeys = new Set<string>();
 
 export function getActiveMetricsScope(): MetricsSessionScope {
-  return isInternalPlaytestEnabled() ? 'PLAYTEST' : 'CHILD_SESSION';
+  return 'CHILD_SESSION';
 }
 
 function getStorageKeyForScope(scope: MetricsSessionScope): string {

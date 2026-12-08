@@ -56,17 +56,17 @@ describe('Phase M: PWA, Offline Capabilities & Safe Storage Contracts', () => {
       }
     });
 
-    it('service worker 脚本 sw.js 必须严格禁止缓存敏感家长数据与 Auth Token', () => {
+    it('service worker 脚本 sw.js 支持纯本地离线缓存并跳过 /api/ 路由且不返回 503', () => {
       const swPath = path.resolve(process.cwd(), 'public/sw.js');
       expect(fs.existsSync(swPath)).toBe(true);
       const swCode = fs.readFileSync(swPath, 'utf-8');
 
-      // 验证禁止缓存的敏感路由规则
-      expect(swCode).toContain('caregiver-notes');
-      expect(swCode).toContain('identitytoolkit');
-      expect(swCode).toContain('research');
-      // 验证 App shell 预缓存
-      expect(swCode).toContain('APP_SHELL_RESOURCES');
+      // 验证离线缓存名称、壳预缓存与 /api/ 跳过规则
+      expect(swCode).toContain('sunny-island-offline-v1');
+      expect(swCode).toContain('PRECACHE_URLS');
+      expect(swCode).toContain('/api/');
+      expect(swCode).toContain('url.origin !== self.location.origin');
+      expect(swCode).not.toContain('PRIVATE_PREVIEW_REAUTH_REQUIRED');
     });
 
     it('index.html 正确链接 manifest.webmanifest 与 theme-color', () => {

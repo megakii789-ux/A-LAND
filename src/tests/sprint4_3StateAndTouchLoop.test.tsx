@@ -9,8 +9,7 @@ import {
   resetProductExperienceMetrics,
 } from '../domain/cognitive/productExperienceMetrics';
 import {
-  disableInternalPlaytestMode,
-  resetParentPinForTesting,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import {
   createInitialTransitionExperienceState,
@@ -385,8 +384,7 @@ describe('A-LAND Sprint 4.3｜转变体验状态真实性 + 语音暂停续播 +
       configurable: true,
     });
 
-    disableInternalPlaytestMode();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetPersonalizationProfile();
     resetProductExperienceMetrics();
     sounds.setMasterMuted(false);

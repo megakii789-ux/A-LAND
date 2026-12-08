@@ -1,0 +1,207 @@
+{
+  "schemaVersion": "10.0.0-RELEASE",
+  "generatedAt": "2026-11-06T12:13:00Z",
+  "totalAssets": 20,
+  "assets": [
+    {
+      "fileName": "desktop_master_16_9.webp",
+      "filePath": "public/visual-v2/scene-stage/desktop_master_16_9.webp",
+      "publicUrl": "/visual-v2/scene-stage/desktop_master_16_9.webp",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "bytes": 516912,
+      "sha256": "cd78b785066b0fba50cb53e72df25827697c16fb57181dbed63c6160272a79fb"
+    },
+    {
+      "fileName": "game_crayon_detective.webp",
+      "filePath": "public/visual-v2/scene-stage/game_crayon_detective.webp",
+      "publicUrl": "/visual-v2/scene-stage/game_crayon_detective.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 289490,
+      "sha256": "4c4bb7de60dbefe136b459aea404f30dce4066a1bd17457f4b8c135d10899428"
+    },
+    {
+      "fileName": "game_friend_asks_home.webp",
+      "filePath": "public/visual-v2/scene-stage/game_friend_asks_home.webp",
+      "publicUrl": "/visual-v2/scene-stage/game_friend_asks_home.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 280234,
+      "sha256": "8b1884e3854f8e2e575451c063a11e568a0b0f5668be23a94a2fbf7d92d10835"
+    },
+    {
+      "fileName": "game_toy_boat.webp",
+      "filePath": "public/visual-v2/scene-stage/game_toy_boat.webp",
+      "publicUrl": "/visual-v2/scene-stage/game_toy_boat.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 291388,
+      "sha256": "ed6187d29084c1e100f83d5399b74e3efdad57912be78f79ea6c1ae691309aac"
+    },
+    {
+      "fileName": "game_transfer_lab.webp",
+      "filePath": "public/visual-v2/scene-stage/game_transfer_lab.webp",
+      "publicUrl": "/visual-v2/scene-stage/game_transfer_lab.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 283454,
+      "sha256": "28654feaaf5aa0ed665416cb9b68a03deff26ad8e2b8e602a6ef61cc239666ab"
+    },
+    {
+      "fileName": "island_map_desktop_16_9.webp",
+      "filePath": "public/visual-v2/scene-stage/island_map_desktop_16_9.webp",
+      "publicUrl": "/visual-v2/scene-stage/island_map_desktop_16_9.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 331236,
+      "sha256": "917307df553ab8535e43e2b6d8caf1504fbebae6c620763ccfff802ba863fb5c"
+    },
+    {
+      "fileName": "island_map_mobile_3_4.webp",
+      "filePath": "public/visual-v2/scene-stage/island_map_mobile_3_4.webp",
+      "publicUrl": "/visual-v2/scene-stage/island_map_mobile_3_4.webp",
+      "width": 896,
+      "height": 1200,
+      "mode": "RGB",
+      "bytes": 333738,
+      "sha256": "8ac8c687f443416647228959b503341408e0982a12d5cbb7dfc3b14fbc451534"
+    },
+    {
+      "fileName": "l1_distant_window_rgba.webp",
+      "filePath": "public/visual-v2/scene-stage/l1_distant_window_rgba.webp",
+      "publicUrl": "/visual-v2/scene-stage/l1_distant_window_rgba.webp",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGBA",
+      "bytes": 458122,
+      "sha256": "d2bc1d832201fc532d33915a7bfd74c1d7a957212a4318c49123e73b4b4e0b21"
+    },
+    {
+      "fileName": "l2_mid_workbench_rgba.webp",
+      "filePath": "public/visual-v2/scene-stage/l2_mid_workbench_rgba.webp",
+      "publicUrl": "/visual-v2/scene-stage/l2_mid_workbench_rgba.webp",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGBA",
+      "bytes": 587204,
+      "sha256": "7296c0806facc2d6935c8e975db5f25dee85c0f4bc8a8058f22677f87b5b5cca"
+    },
+    {
+      "fileName": "l3_fore_arch_rgba.webp",
+      "filePath": "public/visual-v2/scene-stage/l3_fore_arch_rgba.webp",
+      "publicUrl": "/visual-v2/scene-stage/l3_fore_arch_rgba.webp",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGBA",
+      "bytes": 500060,
+      "sha256": "85f7785c40d9cee9101717121dbc2021059a4d6b06c35eac9cc961bcfcf867c6"
+    },
+    {
+      "fileName": "mobile_master_3_4.webp",
+      "filePath": "public/visual-v2/scene-stage/mobile_master_3_4.webp",
+      "publicUrl": "/visual-v2/scene-stage/mobile_master_3_4.webp",
+      "width": 1086,
+      "height": 1448,
+      "mode": "RGB",
+      "bytes": 553938,
+      "sha256": "2b9803ab3954aa4b8cc476af515423a54f77e2ab667f160428aa4f399dd64811"
+    },
+    {
+      "fileName": "scene_calm_corner.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_calm_corner.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_calm_corner.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 280862,
+      "sha256": "ee5e2cfcd81bd277991e88f72070d6c956b4fe9bbf3904751ce66304fe2c393f"
+    },
+    {
+      "fileName": "scene_courage_house.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_courage_house.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_courage_house.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 338316,
+      "sha256": "a9015da620b65747d38ee58f13301a5106a121dfbceb76dff6d57da2e3a02ef6"
+    },
+    {
+      "fileName": "scene_difficulty_breaker.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_difficulty_breaker.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_difficulty_breaker.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 331280,
+      "sha256": "1aaa3d0fc0fa372ac33936b3dfc1d83ca964c23352a9725e550b15d0b104991b"
+    },
+    {
+      "fileName": "scene_four_companions.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_four_companions.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_four_companions.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 318738,
+      "sha256": "de186c6f965cb868c83fdb1220becc7e98592555d3bdb20e928651354232fe26"
+    },
+    {
+      "fileName": "scene_starlight_cabin.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_starlight_cabin.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_starlight_cabin.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 333914,
+      "sha256": "55eb060174c686e08d93d9343f02675a06867a40ae99b26e0a8dfd8f09772bb0"
+    },
+    {
+      "fileName": "scene_story_grove.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_story_grove.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_story_grove.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 318046,
+      "sha256": "5b6b09f88d9bbdfe19b145f46b8e6ffec42dd2a3c7f63bcee4a8b5a37d27b958"
+    },
+    {
+      "fileName": "scene_thought_detective.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_thought_detective.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_thought_detective.webp",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "bytes": 516912,
+      "sha256": "cd78b785066b0fba50cb53e72df25827697c16fb57181dbed63c6160272a79fb"
+    },
+    {
+      "fileName": "scene_two_homes_bridge.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_two_homes_bridge.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_two_homes_bridge.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 324878,
+      "sha256": "0eb0aed3d35eac4e0e69c1d09e5f3a67fa128ed9a69b5f7a54a1257af5a512a6"
+    },
+    {
+      "fileName": "scene_weather_station.webp",
+      "filePath": "public/visual-v2/scene-stage/scene_weather_station.webp",
+      "publicUrl": "/visual-v2/scene-stage/scene_weather_station.webp",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 328956,
+      "sha256": "124c20c8d5ea2e8c19148a3210125eb58f96c9c1dbd3eecea478e8e858ef1259"
+    }
+  ]
+}

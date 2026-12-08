@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Wind,
   X,
@@ -7,17 +7,23 @@ import {
   VolumeX,
   Sparkles,
   ArrowLeft,
-  Sun,
-  ShieldCheck,
+  Users,
   Pause,
-  Play,
-  Users
+  Play
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { sounds } from '../../utils/sound';
 import { speechNarrator } from '../../utils/speech';
+import { LivingStorybookStageOverlay } from '../../visual-v2/LivingStorybookStageOverlay';
+import { LANDMARK_PINYIN_LEXICON } from '../../domain/language/pinyinLexicon';
 import { LocationBadgeIllustration } from './StoryGrove/StoryIllustrations';
 import { Organic3DBreathingSphere } from './Organic3DBreathingSphere';
+import { companionAvatarUrl } from '../../visual-v2/AlandVisualAssets';
+import type { AnimalCompanionId } from '../../domain/personalization';
+import {
+  useModalReliability,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../common/StorybookPageDeck';
 
 interface CalmSpaceProps {
   isOpen: boolean;
@@ -30,13 +36,25 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
   onClose,
   onNavigateHome
 }) => {
-  const { requestHug, isMuted, toggleMute } = useApp();
+  const appState = useApp();
+  const { requestHug, isMuted, toggleMute } = appState;
+  const companionId: AnimalCompanionId =
+    (appState as unknown as { personalization?: { companionId?: AnimalCompanionId } })?.personalization?.companionId ??
+    'guoguo_squirrel';
 
   // Breathing Rhythm State: 'inhale' (吸气) -> 'hold' (停一停) -> 'exhale' (呼气) -> 'rest' (休息)
   const [phase, setPhase] = useState<'inhale' | 'hold' | 'exhale' | 'rest'>('inhale');
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [theme, setTheme] = useState<'grass' | 'bear' | 'balloon'>('grass');
   const [showAdultTips, setShowAdultTips] = useState<boolean>(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useModalReliability({
+    isOpen,
+    onClose,
+    scrollRef,
+    pageKey: theme
+  });
 
   // Grounding sensory check state (3 Colors Grounding option)
   const [groundingColors, setGroundingColors] = useState<{ red: boolean; yellow: boolean; blue: boolean }>({
@@ -44,6 +62,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
     yellow: false,
     blue: false
   });
+  const [pinwheelSpinCount, setPinwheelSpinCount] = useState<number>(0);
 
   // Breathing Rhythm Timer Loop (Non-incentivized 4-2-4-2 rhythm)
   useEffect(() => {
@@ -69,7 +88,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
   if (!isOpen) return null;
 
   const handleSpeakGuidance = (text: string) => {
-    speechNarrator.speak(text);
+    speechNarrator.speak(text, undefined, undefined, { speakerId: companionId });
   };
 
   const getPhaseText = () => {
@@ -112,29 +131,40 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
     }
   };
 
+  const calmSceneKey = isPaused ? 'paused' : phase === 'hold' ? 'inhale' : phase;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="冷静角落·减压空间"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-teal-950/60 backdrop-blur-md p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-300"
+      aria-label="绿草平静角"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-md p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-300"
     >
-      <div className="bg-linear-to-b from-teal-50 via-emerald-50 to-amber-50 border-2 border-teal-200/80 rounded-3xl p-5 sm:p-8 max-w-2xl w-full shadow-2xl relative my-auto text-stone-800 space-y-6">
+      <div
+        ref={scrollRef}
+        className="qy-paper-cream border-2 border-[#8EB296]/85 rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto text-[#2A2622] space-y-5 max-h-[92vh] overflow-y-auto"
+      >
 
         {/* Top Header & Controls */}
-        <div className="flex items-center justify-between gap-3 border-b border-teal-200/60 pb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-[#8EB296]/40 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-13 h-13 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-teal-200">
+            <div className="w-13 h-13 rounded-2xl bg-[#EBF2EA] text-[#254A33] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#8EB296]">
               <LocationBadgeIllustration type="calm" className="w-full h-full" />
             </div>
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-teal-950 flex items-center gap-2">
-                <span>绿草冷静空间</span>
-                <span className="text-xs bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full font-bold">
+              <span
+                data-testid="v2-calm-header-pinyin"
+                className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-none mb-0.5"
+              >
+                {LANDMARK_PINYIN_LEXICON.calm.pinyin}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-[#254A33] flex items-center gap-2 flex-wrap">
+                <span>绿草平静角</span>
+                <span className="text-xs bg-[#EBF2EA] text-[#254A33] border border-[#8EB296]/70 px-2.5 py-0.5 rounded-full font-bold">
                   非竞争 · 随时可离开
                 </span>
               </h2>
-              <p className="text-xs sm:text-sm text-stone-600 font-medium mt-0.5">
+              <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
                 给心里的波浪留一点时间，跟着呼吸节律慢慢松开
               </p>
             </div>
@@ -143,7 +173,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={toggleMute}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl border border-teal-200 bg-white hover:bg-teal-50 text-teal-800 transition-colors cursor-pointer"
+              className="w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] transition-colors cursor-pointer"
               title={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
               aria-label={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
             >
@@ -151,8 +181,8 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl text-stone-400 hover:text-stone-700 hover:bg-teal-100/60 transition-colors cursor-pointer"
-              aria-label="关闭冷静空间，返回主页"
+              className="w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] transition-colors cursor-pointer"
+              aria-label="关闭绿草平静角，返回主页"
             >
               <X className="w-6 h-6" />
             </button>
@@ -169,8 +199,59 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           {getScreenReaderAnnouncement()}
         </div>
 
+        {/* Wave 11: 绿草平静角动态暮光森林场景（按吸气/呼气/休息/暂停实景切换 + 伙伴陪护头像） */}
+        <div
+          data-testid="v2-modal-scene-stage-calm"
+          data-calm-phase={calmSceneKey}
+          className="relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md bg-[#EBF2EA]"
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url('/visual-v2/batch01r-art/scenes/calm_${calmSceneKey}_room_desktop.webp'), url('/visual-v2/scene-stage/scene_calm_corner.webp')`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center center',
+            }}
+            className="absolute inset-0 qy-scene-breathe transition-all duration-700"
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: "url('/visual-v2/batch01r-art/layers/calm_front_canopy_desktop.webp')",
+              backgroundSize: 'cover',
+              backgroundPosition: 'center top',
+              opacity: 0.72,
+            }}
+            className="absolute inset-0 pointer-events-none"
+          />
+          <LivingStorybookStageOverlay theme="calm_pond" compact={true} mode="ambient-only" />
+          <div className="flex items-center gap-2 absolute top-3 left-3 z-25 qy-glass-wood px-2.5 py-1.5 rounded-full border border-[#8EB296]/70">
+            <img
+              src={companionAvatarUrl(companionId)}
+              alt=""
+              aria-hidden="true"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.fallbackApplied === 'true') return;
+                img.dataset.fallbackApplied = 'true';
+                img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+              }}
+              className="w-8 h-8 rounded-full object-contain bg-[#FAF7F0]"
+            />
+            <span className="text-xs font-black text-[#254A33] pr-1">轻轻陪你呼吸</span>
+          </div>
+          <div className="absolute bottom-2 inset-x-3 z-25 flex items-center justify-between text-xs font-black text-[#254A33]">
+            <span className="px-3 py-1 rounded-full qy-glass-wood border border-[#8EB296]/75 shadow-2xs">
+              🌿 暮光森林荷花池与暖光呼吸剧场
+            </span>
+            <span className="hidden sm:inline px-3 py-1 rounded-full qy-glass-wood border border-[#CFA66B]/75 text-[#5A3F1B] shadow-2xs">
+              随时可以休息 · 无计分无压力
+            </span>
+          </div>
+        </div>
+
         {/* Theme Selector (Grass, Bear, Balloon) */}
-        <div className="flex items-center justify-center gap-2 p-1.5 bg-teal-100/60 rounded-2xl">
+        <div className="grid grid-cols-3 gap-2 p-1.5 bg-[#EBF2EA]/80 border border-[#8EB296]/60 rounded-2xl">
           {[
             { id: 'grass' as const, label: '🌿 绿草清风', desc: '感受自然之风' },
             { id: 'bear' as const, label: '🐻 呼吸小熊', desc: '肚皮鼓鼓小熊' },
@@ -184,10 +265,10 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
               }}
               aria-pressed={theme === item.id}
               aria-label={`切换呼吸引导主题为：${item.label}，${item.desc}${theme === item.id ? '（当前正在使用）' : ''}`}
-              className={`flex-1 min-h-[48px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[56px] min-w-[56px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 theme === item.id
-                  ? 'bg-white text-teal-900 shadow-sm border border-teal-200'
-                  : 'text-stone-600 hover:text-stone-900'
+                  ? 'bg-[#FAF7F0] text-[#254A33] shadow-xs border border-[#8EB296]'
+                  : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FAF7F0]/60'
               }`}
             >
               <span>{item.label}</span>
@@ -196,7 +277,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
         </div>
 
         {/* Central Animated Breathing Rhythm Display */}
-        <div className="bg-white/80 border-2 border-teal-200/80 rounded-3xl p-6 sm:p-8 text-center space-y-6 shadow-xs relative overflow-hidden">
+        <div className="qy-glass-wood border-1.5 border-[#8EB296]/75 rounded-[28px] p-5 sm:p-7 text-center space-y-5 relative overflow-hidden">
 
           {/* Pause / Play Control */}
           <button
@@ -204,7 +285,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
               sounds.playClick();
               setIsPaused(!isPaused);
             }}
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 min-h-[48px] px-3.5 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 text-xs font-bold flex items-center gap-1.5 hover:bg-teal-100 transition-colors cursor-pointer"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl border border-[#8EB296] bg-[#FAF7F0] text-[#254A33] text-xs font-black flex items-center justify-center gap-1.5 hover:bg-[#EBF2EA] transition-colors cursor-pointer z-20"
             aria-pressed={isPaused}
             aria-label={isPaused ? '继续呼吸引导节律动画与声音' : '暂停呼吸引导节律动画与声音'}
           >
@@ -219,90 +300,231 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
 
           {/* Readable Phase Text Instruction with aria-live */}
           <div className="space-y-1.5">
-            <h3 className="text-lg sm:text-xl font-black text-teal-950 flex items-center justify-center gap-2">
+            <h3 className="text-lg sm:text-xl font-black text-[#254A33] flex items-center justify-center gap-2">
               <span aria-live="polite" aria-atomic="true">{getPhaseText()}</span>
               <button
                 onClick={() => handleSpeakGuidance(getPhaseText())}
-                className="min-w-[48px] min-h-[48px] p-2 text-teal-700 hover:text-teal-900 flex items-center justify-center rounded-lg cursor-pointer"
+                className="min-w-[56px] min-h-[56px] p-2 text-[#3B6E4C] hover:bg-[#EBF2EA] flex items-center justify-center rounded-xl cursor-pointer"
                 aria-label={`通过语音朗读当前呼吸引导提示：${getPhaseText()}`}
               >
                 <Volume2 className="w-5 h-5" />
               </button>
             </h3>
-            <p className="text-xs sm:text-sm text-stone-600 font-medium">
+            <p className="text-xs sm:text-sm text-[#5B5248] font-medium">
               不用跟别人比速度，跟着你舒服的节奏慢慢呼吸就好
             </p>
           </div>
         </div>
 
-        {/* Sensory Grounding Task Option (3 Colors Grounding) */}
-        <div className="bg-white/70 border border-teal-200/80 rounded-2xl p-4 sm:p-5 space-y-3">
-          <h4 className="text-sm font-bold text-teal-950 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            <span>小妙招：找一找身边的颜色（接地辅助）</span>
+        {/* Rainbow Wooden Pinwheel Breath Toy */}
+        <div
+          data-testid="calm-pinwheel-toy"
+          data-spin-step={pinwheelSpinCount}
+          className="qy-glass-wood border border-[#8EB296]/75 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className={`w-18 h-18 rounded-2xl border flex items-center justify-center p-2 shrink-0 transition-colors motion-reduce:transition-none ${
+                pinwheelSpinCount > 0
+                  ? 'bg-[#F8F0DF] border-[#CFA66B] ring-2 ring-[#CFA66B]/45'
+                  : 'bg-[#FAF7F0] border-[#8EB296]/70'
+              }`}
+            >
+              <img
+                src="/visual-v2/storybook-v4/props/calm_rainbow_pinwheel.webp"
+                alt="七彩木柄吹气小风车"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied === 'true') return;
+                  img.dataset.fallbackApplied = 'true';
+                  img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                }}
+                style={{ transform: `rotate(${pinwheelSpinCount * 144}deg)` }}
+                className="w-14 h-14 object-contain transition-transform duration-1000 ease-out motion-reduce:transition-none"
+              />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-sm sm:text-base font-black text-[#254A33] flex items-center gap-1.5">
+                <Wind className="w-4 h-4 text-[#3B6E4C] shrink-0" />
+                <span>七彩木柄吹气小风车</span>
+              </h4>
+              <p className="text-xs sm:text-sm text-[#5B5248] mt-0.5 leading-relaxed">
+                {pinwheelSpinCount > 0
+                  ? '微风拂过木柄风车，把身体里紧绷的气息慢慢吹散啦。'
+                  : '嘴巴嘟成小圆圈，像吹蒲公英一样轻轻吹一口长气试试看'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="calm-pinwheel-blow-btn"
+            aria-label="轻轻吹一口气转风车，跟随呼气让七彩木柄小风车柔和转动"
+            onClick={() => {
+              sounds.playPinwheelSpin?.();
+              setPinwheelSpinCount((prev) => prev + 1);
+              handleSpeakGuidance('呼——轻轻吹一口长长的气，七彩小风车带着烦恼慢慢转起来啦。');
+            }}
+            className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-3 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border-1.5 border-[#8EB296] text-[#254A33] font-black text-xs sm:text-sm transition-colors motion-reduce:transition-none cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+          >
+            <Wind className="w-4 h-4 shrink-0" />
+            <span>轻轻吹一口气转风车</span>
+          </button>
+        </div>
+
+        {/* Sensory Grounding Task Option (3 Watercolor Grounding Pebbles) */}
+        <div className="qy-glass-wood border border-[#8EB296]/70 rounded-2xl p-4 sm:p-5 space-y-3">
+          <h4 className="text-sm font-black text-[#254A33] flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#C2813B]" />
+            <span>三色水彩鹅卵石：找一找身边的颜色</span>
           </h4>
-          <p className="text-xs text-stone-600">
+          <p className="text-xs text-[#5B5248]">
             当脑袋里的事情转个不停时，把眼睛看向你现在的房间：
           </p>
-          <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-3 gap-2.5 text-xs">
             <button
               onClick={() => {
                 sounds.playBell();
+                sounds.playWoodLatch?.();
                 setGroundingColors(prev => ({ ...prev, red: !prev.red }));
               }}
               aria-pressed={groundingColors.red}
               aria-label={groundingColors.red ? '红色物品感知练习：已标记找到红色的东西，点击可取消' : '红色物品感知练习：请在周围房间里找到一件红色的东西，找到后点击'}
-              className={`min-h-[48px] p-2.5 rounded-xl border font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 groundingColors.red
-                  ? 'bg-rose-100 border-rose-400 text-rose-900 shadow-xs'
-                  : 'bg-white border-stone-200 text-stone-700 hover:bg-rose-50/50'
+                  ? 'bg-[#F6ECE8] border-[#C98E80] text-[#6D342B] shadow-xs'
+                  : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F6ECE8]/70'
               }`}
             >
-              <span className="w-3 h-3 rounded-full bg-rose-500" />
+              <svg viewBox="0 0 28 24" aria-hidden="true" className="w-7 h-6 shrink-0">
+                <path
+                  d="M 5 14 C 3 8 8 4 15 4 C 22 4 25 9 24 15 C 23 20 17 21 11 20 C 7 20 6 18 5 14 Z"
+                  fill={groundingColors.red ? '#C96A5B' : '#E7A99F'}
+                  stroke="#8E4337"
+                  strokeWidth="1.4"
+                />
+                <ellipse cx="11" cy="9" rx="3.2" ry="1.5" transform="rotate(-18 11 9)" fill="#FAF7F0" opacity="0.65" />
+                {groundingColors.red ? (
+                  <path d="M 10 13 L 13 16 L 19 10" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                ) : null}
+              </svg>
               <span>{groundingColors.red ? '找到了红色 ✓' : '找红色'}</span>
             </button>
 
             <button
               onClick={() => {
                 sounds.playBell();
+                sounds.playWoodLatch?.();
                 setGroundingColors(prev => ({ ...prev, yellow: !prev.yellow }));
               }}
               aria-pressed={groundingColors.yellow}
               aria-label={groundingColors.yellow ? '黄色物品感知练习：已标记找到黄色的东西，点击可取消' : '黄色物品感知练习：请在周围房间里找到一件黄色的东西，找到后点击'}
-              className={`min-h-[48px] p-2.5 rounded-xl border font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 groundingColors.yellow
-                  ? 'bg-amber-100 border-amber-400 text-amber-900 shadow-xs'
-                  : 'bg-white border-stone-200 text-stone-700 hover:bg-amber-50/50'
+                  ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] shadow-xs'
+                  : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F8F0DF]/70'
               }`}
             >
-              <span className="w-3 h-3 rounded-full bg-amber-400" />
+              <svg viewBox="0 0 28 24" aria-hidden="true" className="w-7 h-6 shrink-0">
+                <path
+                  d="M 4 13 C 4 7 10 3 16 4 C 22 5 26 10 23 16 C 20 21 12 21 8 19 C 5 18 4 16 4 13 Z"
+                  fill={groundingColors.yellow ? '#D59C4B' : '#EDD098'}
+                  stroke="#8C6239"
+                  strokeWidth="1.4"
+                />
+                <ellipse cx="11" cy="8.5" rx="3" ry="1.4" transform="rotate(-12 11 8.5)" fill="#FAF7F0" opacity="0.68" />
+                {groundingColors.yellow ? (
+                  <path d="M 10 13 L 13 16 L 19 10" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                ) : null}
+              </svg>
               <span>{groundingColors.yellow ? '找到了黄色 ✓' : '找黄色'}</span>
             </button>
 
             <button
               onClick={() => {
                 sounds.playBell();
+                sounds.playWoodLatch?.();
                 setGroundingColors(prev => ({ ...prev, blue: !prev.blue }));
               }}
               aria-pressed={groundingColors.blue}
               aria-label={groundingColors.blue ? '蓝色物品感知练习：已标记找到蓝色的东西，点击可取消' : '蓝色物品感知练习：请在周围房间里找到一件蓝色的东西，找到后点击'}
-              className={`min-h-[48px] p-2.5 rounded-xl border font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 groundingColors.blue
-                  ? 'bg-sky-100 border-sky-400 text-sky-900 shadow-xs'
-                  : 'bg-white border-stone-200 text-stone-700 hover:bg-sky-50/50'
+                  ? 'bg-[#EAF1F5] border-[#8AAEC3] text-[#234358] shadow-xs'
+                  : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#EAF1F5]/70'
               }`}
             >
-              <span className="w-3 h-3 rounded-full bg-sky-500" />
+              <svg viewBox="0 0 28 24" aria-hidden="true" className="w-7 h-6 shrink-0">
+                <path
+                  d="M 4 14 C 3 9 8 4 14 4 C 21 4 25 8 24 14 C 23 19 18 21 12 20 C 7 19 5 18 4 14 Z"
+                  fill={groundingColors.blue ? '#497B9B' : '#9DC0D4'}
+                  stroke="#234358"
+                  strokeWidth="1.4"
+                />
+                <ellipse cx="10.5" cy="8.8" rx="3.2" ry="1.4" transform="rotate(-16 10.5 8.8)" fill="#FAF7F0" opacity="0.65" />
+                {groundingColors.blue ? (
+                  <path d="M 10 13 L 13 16 L 19 10" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                ) : null}
+              </svg>
               <span>{groundingColors.blue ? '找到了蓝色 ✓' : '找蓝色'}</span>
             </button>
           </div>
+          {/* Tactile 3-Pebble Balance Stack Feedback */}
+          <div
+            data-testid="calm-pebble-balance-stack"
+            className="flex items-center justify-center gap-3 px-3 py-2 rounded-xl bg-[#FAF7F0] border border-[#CBBBA0]/65"
+          >
+            <svg viewBox="0 0 92 44" aria-hidden="true" className="w-22 h-10 shrink-0">
+              <ellipse cx="46" cy="39" rx="34" ry="4" fill="#D9CFC0" />
+              <ellipse
+                cx="46"
+                cy="33"
+                rx="22"
+                ry="6"
+                fill={groundingColors.red ? '#C96A5B' : '#E7DCD0'}
+                stroke="#8E4337"
+                strokeWidth="1.2"
+              />
+              <ellipse
+                cx="46"
+                cy="22"
+                rx="16"
+                ry="5"
+                fill={groundingColors.yellow ? '#D59C4B' : '#E7DCD0'}
+                stroke="#8C6239"
+                strokeWidth="1.2"
+              />
+              <ellipse
+                cx="46"
+                cy="12"
+                rx="11"
+                ry="4.2"
+                fill={groundingColors.blue ? '#497B9B' : '#E7DCD0'}
+                stroke="#234358"
+                strokeWidth="1.2"
+              />
+            </svg>
+            <span className="text-xs font-bold text-[#463E35]">
+              {[groundingColors.red, groundingColors.yellow, groundingColors.blue].some(Boolean)
+                ? '河岸小鹅卵石正一颗颗稳稳叠好，心也跟着慢慢落回地面。'
+                : '每找到一种身边的颜色，河岸小石子就会稳稳叠上一颗'}
+            </span>
+          </div>
+          {groundingColors.red && groundingColors.yellow && groundingColors.blue ? (
+            <p
+              role="status"
+              data-testid="calm-three-pebbles-affirmation"
+              className="text-xs sm:text-sm font-bold text-[#254A33] bg-[#EBF2EA]/85 border border-[#8EB296]/70 rounded-xl px-3 py-2 text-center"
+            >
+              🌿 三颗水彩小鹅卵石都安安静静躺在你手里啦，慢慢看看周围，这里很安全。
+            </p>
+          ) : null}
         </div>
 
-        {/* Adult Co-Regulation / Co-Play Guidance Card (成人共同调节卡) */}
-        <div className="bg-white/80 border border-teal-200/90 rounded-2xl p-4 sm:p-5 space-y-3">
+        {/* Adult Co-Regulation / Co-Play Guidance Card */}
+        <div className="qy-glass-wood border border-[#8EB296]/70 rounded-2xl p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-bold text-teal-950 flex items-center gap-2">
-              <Users className="w-4 h-4 text-teal-700" />
+            <h4 className="text-sm font-black text-[#254A33] flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#3B6E4C]" />
               <span>给身旁大人的共同调节卡（陪伴在场）</span>
             </h4>
             <button
@@ -311,7 +533,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
                 sounds.playClick();
                 setShowAdultTips(!showAdultTips);
               }}
-              className="min-h-[48px] text-xs text-teal-700 hover:text-teal-900 font-bold px-3 py-2 rounded-lg hover:bg-teal-100/50 transition-colors cursor-pointer flex items-center"
+              className="min-h-[56px] min-w-[56px] text-xs text-[#254A33] font-black px-3.5 py-2 rounded-xl bg-[#EBF2EA]/80 hover:bg-[#EBF2EA] border border-[#8EB296]/60 transition-colors cursor-pointer flex items-center"
               aria-expanded={showAdultTips}
               aria-label={showAdultTips ? '收起给身旁大人的共同调节卡陪伴建议' : '展开查看给身旁大人的共同调节卡陪伴建议'}
             >
@@ -320,20 +542,20 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           </div>
 
           {showAdultTips && (
-            <div className="space-y-2 pt-1 text-xs text-stone-700 leading-relaxed border-t border-teal-100">
+            <div className="space-y-2 pt-2 text-xs text-[#463E35] leading-relaxed border-t border-[#8EB296]/40">
               <div className="flex items-start gap-2">
-                <span className="font-bold text-teal-700 shrink-0">• 触觉锚定：</span>
+                <span className="font-bold text-[#3B6E4C] shrink-0">• 触觉锚定：</span>
                 <span>把温暖的手轻轻放在孩子的后背或肩膀上，感受规律的呼吸起伏，不催促。</span>
               </div>
               <div className="flex items-start gap-2">
-                <span className="font-bold text-teal-700 shrink-0">• 镜映肯定：</span>
+                <span className="font-bold text-[#3B6E4C] shrink-0">• 镜映肯定：</span>
                 <span>温和地说：“妈妈/爸爸知道你现在不容易，我在这里陪着你，不用急着说话。”</span>
               </div>
               <div className="flex items-start gap-2">
-                <span className="font-bold text-teal-700 shrink-0">• 喝温水调节：</span>
+                <span className="font-bold text-[#3B6E4C] shrink-0">• 喝温水调节：</span>
                 <span>递给孩子一小口温水，慢慢咽下，帮助启动副交感神经自主放松。</span>
               </div>
-              <p className="text-[11px] text-stone-500 font-medium italic pt-1">
+              <p className="text-xs text-[#6C6359] font-medium italic pt-1">
                 * 核心原则：不纠正、不评判、不抢答。允许孩子暂时不知道或沉默。
               </p>
             </div>
@@ -341,16 +563,16 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
         </div>
 
         {/* Bottom Safety & Exit Action Buttons */}
-        <div className="pt-2 border-t border-teal-200/60 flex flex-col sm:flex-row gap-3">
+        <div className="pt-2 border-t border-[#8EB296]/40 flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => {
               requestHug();
               onClose();
             }}
-            className="flex-1 py-3.5 px-4 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 min-h-[56px] cursor-pointer"
+            className="flex-1 py-3.5 px-4 bg-linear-to-r from-[#BA685A] to-[#A65346] hover:brightness-105 text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm border border-[#8E4337]/60 transition-all flex items-center justify-center gap-2 min-h-[56px] min-w-[56px] cursor-pointer"
             aria-label="按一下抱抱键，向身边的真人大人请求一个现实中的拥抱并关闭小空间"
           >
-            <Heart className="w-5 h-5 fill-white" />
+            <Heart className="w-5 h-5 fill-[#FAF7F0]" />
             <span>按一下抱抱键，要一个现实拥抱</span>
           </button>
 
@@ -362,7 +584,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
               }
               onClose();
             }}
-            className="py-3.5 px-6 bg-white border-2 border-teal-200 text-teal-900 hover:bg-teal-100/60 font-black rounded-2xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 min-h-[56px] cursor-pointer shadow-xs"
+            className="py-3.5 px-6 bg-[#FAF7F0] border-2 border-[#8EB296] text-[#254A33] hover:bg-[#EBF2EA] font-black rounded-2xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 min-h-[56px] min-w-[56px] cursor-pointer shadow-xs"
             aria-label="我已经感觉平静好点了，安全返回晴雨小岛主页"
           >
             <ArrowLeft className="w-5 h-5" />

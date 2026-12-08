@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Volume2,
   VolumeX,
@@ -10,11 +10,13 @@ import {
   X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { ANIMAL_COMPANIONS } from '../domain/personalization';
 import { ParentGateModal } from './ParentGateModal';
 import { PrivacyDeclarationModal } from './Privacy/PrivacyDeclarationModal';
 import { sounds } from '../utils/sound';
-import { lockParentAccess } from '../domain/privacy/parentAccess';
+import { hasParentAccess } from '../domain/privacy/parentAccess';
 import { IslandUiIconSvg } from './ChildIsland/CompanionIcons';
+import { useModalReliability } from './common/StorybookPageDeck';
 
 export const Navbar: React.FC = () => {
   const {
@@ -24,64 +26,73 @@ export const Navbar: React.FC = () => {
     toggleMute,
     activeHugNotice,
     acknowledgeHug,
-    todayWeather
+    todayWeather,
+    personalization
   } = useApp();
+  const activeCompanionName =
+    ANIMAL_COMPANIONS[personalization?.companionId]?.name || '小岛伙伴';
 
   const [isGateOpen, setIsGateOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const aboutScrollRef = useRef<HTMLDivElement>(null);
+  const pendingAckHugRef = useRef(false);
 
-  // SEC-06: 离开成人工作台、页面隐藏或生命周期变化时立即锁定
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        lockParentAccess();
-        if (currentView === 'parent') {
-          setCurrentView('child');
-        }
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [currentView, setCurrentView]);
+  useModalReliability({
+    isOpen: isAboutOpen,
+    onClose: () => setIsAboutOpen(false),
+    scrollRef: aboutScrollRef,
+    suppressEscapeWhenNestedOpen: isGateOpen || isPrivacyOpen
+  });
 
   const handleSwitchToParent = () => {
     if (currentView === 'parent') {
-      lockParentAccess();
+      pendingAckHugRef.current = false;
       setCurrentView('child');
+    } else if (hasParentAccess()) {
+      setCurrentView('parent');
     } else {
+      pendingAckHugRef.current = false;
       setIsGateOpen(true);
     }
   };
 
   const handleGateSuccess = () => {
+    if (!hasParentAccess()) {
+      pendingAckHugRef.current = false;
+      setIsGateOpen(false);
+      return;
+    }
+    const shouldAckHug = pendingAckHugRef.current;
+    pendingAckHugRef.current = false;
     setIsGateOpen(false);
     setCurrentView('parent');
+    if (shouldAckHug) {
+      acknowledgeHug();
+    }
   };
 
 
   return (
     <>
-      <header role="banner" className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-2.5 sm:px-6 py-2">
+      <header role="banner" className="sticky top-0 z-40 qy-glass-wood border-x-0 border-t-0 rounded-none border-b border-[#CBBBA0]/75 px-2.5 sm:px-6 py-2">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           {/* Logo and Tagline */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
-            <div role="img" aria-label="晴雨小岛 标志" className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-linear-to-tr from-amber-300 to-sky-300 flex items-center justify-center shadow-xs shrink-0 border border-amber-200/80">
+            <div role="img" aria-label="晴雨小岛 标志" className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-linear-to-tr from-[#E3ECD8] via-[#FAF7F0] to-[#DCE8EE] flex items-center justify-center shadow-xs shrink-0 border border-[#C6B296]/80">
               <IslandUiIconSvg name="island_brand" className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-base sm:text-lg text-stone-900 tracking-tight whitespace-nowrap">
+                <span className="font-black text-base sm:text-lg text-[#2A2622] tracking-tight whitespace-nowrap">
                   晴雨小岛
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-stone-500 font-medium whitespace-nowrap">
-                  <span aria-hidden="true" className="text-stone-300">·</span>
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#6C6359] font-semibold whitespace-nowrap">
+                  <span aria-hidden="true" className="text-[#CBBBA0]">·</span>
                   <span>儿童思考方法成长空间</span>
                 </span>
               </div>
-              <p className="text-xs text-stone-500 hidden md:block">
+              <p className="text-xs text-[#6C6359] hidden md:block">
                 退后一步，看清事实、理解他人、自己做选择
               </p>
             </div>
@@ -94,13 +105,18 @@ export const Navbar: React.FC = () => {
               <button
                 onClick={() => {
                   sounds.playBell();
+                  if (currentView !== 'parent' && !hasParentAccess()) {
+                    pendingAckHugRef.current = true;
+                    setIsGateOpen(true);
+                    return;
+                  }
                   setCurrentView('parent');
                   acknowledgeHug();
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 bg-rose-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md animate-pulse motion-reduce:animate-none min-h-[56px]"
+                className="flex items-center gap-1.5 px-3 py-2 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-bold shadow-md animate-pulse motion-reduce:animate-none min-h-[56px] min-w-[56px]"
                 aria-label="孩子发出了求助抱抱提醒，点击立刻切换至家长端"
               >
-                <Heart className="w-4 h-4 fill-white" />
+                <Heart className="w-4 h-4 fill-[#FAF7F0]" />
                 <span className="hidden sm:inline">孩子需要抱抱</span>
                 <span className="sm:hidden">抱抱</span>
               </button>
@@ -110,13 +126,13 @@ export const Navbar: React.FC = () => {
             {currentView === 'child' && (
               <button
                 onClick={toggleMute}
-                className={`min-w-[48px] sm:min-w-[56px] min-h-[48px] sm:min-h-[56px] px-2.5 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                className={`min-w-[56px] min-h-[56px] px-2.5 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                   isMuted
-                    ? 'bg-stone-100 text-stone-400 border-stone-200'
-                    : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
+                    ? 'bg-[#EFECE5] text-[#8E8478] border-[#CBBBA0]/70'
+                    : 'bg-[#FAF7F0] text-[#2A2622] border-[#CBBBA0]/80 hover:bg-[#F3EEE3]'
                 }`}
                 title={isMuted ? '取消静音' : '静音'}
-                aria-label={isMuted ? '伴伴声音已静音，点击取消静音' : '伴伴声音正在播放，点击静音'}
+                aria-label={isMuted ? `${activeCompanionName}的声音已静音，点击取消静音` : `${activeCompanionName}的声音正在播放，点击静音`}
               >
                 {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
@@ -128,11 +144,11 @@ export const Navbar: React.FC = () => {
                 if (currentView === 'child') sounds.playClick();
                 setIsPrivacyOpen(true);
               }}
-              className="hidden min-[390px]:flex min-w-[48px] sm:min-w-[56px] min-h-[48px] sm:min-h-[56px] px-2.5 sm:px-3 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-bold transition-all items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+              className="hidden min-[390px]:flex min-w-[56px] min-h-[56px] px-2.5 sm:px-3 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] hover:bg-[#F3EEE3] text-[#2A2622] text-xs font-bold transition-all items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
               title="儿童与家庭隐私保护声明"
               aria-label="儿童与家庭隐私保护声明，打开隐私声明弹窗"
             >
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-[#3B6E4C] shrink-0" />
               <span className="hidden md:inline whitespace-nowrap">隐私声明</span>
             </button>
 
@@ -142,7 +158,7 @@ export const Navbar: React.FC = () => {
                 if (currentView === 'child') sounds.playClick();
                 setIsAboutOpen(true);
               }}
-              className="hidden min-[430px]:flex sm:flex min-w-[48px] sm:min-w-[56px] min-h-[48px] sm:min-h-[56px] px-2.5 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50 transition-colors items-center justify-center cursor-pointer"
+              className="hidden min-[430px]:flex sm:flex min-w-[56px] min-h-[56px] px-2.5 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] text-[#5B5248] hover:bg-[#F3EEE3] transition-colors items-center justify-center cursor-pointer"
               title="产品框架与设计理念"
               aria-label="产品设计理念，打开产品核心根叶框架介绍弹窗"
             >
@@ -152,10 +168,10 @@ export const Navbar: React.FC = () => {
             {/* Switch Mode: Child Island vs Parent Coach */}
             <button
               onClick={handleSwitchToParent}
-              className={`min-h-[48px] sm:min-h-[56px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap ${
+              className={`min-h-[56px] min-w-[56px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap ${
                 currentView === 'parent'
-                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-                  : 'bg-amber-100/90 text-amber-900 border-amber-300 hover:bg-amber-200'
+                  ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#2E583C] shadow-sm'
+                  : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F2E5C9]'
               }`}
               aria-label={currentView === 'parent' ? '当前处于家长端，点击返回孩子端小岛' : '当前处于孩子端，点击切换到家长教练端'}
             >
@@ -179,7 +195,10 @@ export const Navbar: React.FC = () => {
       {/* Parent Verification Gate */}
       <ParentGateModal
         isOpen={isGateOpen}
-        onClose={() => setIsGateOpen(false)}
+        onClose={() => {
+          pendingAckHugRef.current = false;
+          setIsGateOpen(false);
+        }}
         onSuccess={handleGateSuccess}
       />
 
@@ -191,48 +210,58 @@ export const Navbar: React.FC = () => {
 
       {/* Framework About Modal */}
       {isAboutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative text-stone-800 max-h-[85vh] overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="navbar-about-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/45 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+        >
+          <div
+            ref={aboutScrollRef}
+            className="qy-paper-cream rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-[var(--qy-shadow-lift-3)] border-2 border-[var(--qy-wood-rim-strong)] relative text-[var(--qy-ink)] max-h-[85vh] overflow-y-auto"
+          >
             <button
+              type="button"
               onClick={() => setIsAboutOpen(false)}
-              className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 p-2 rounded-full hover:bg-stone-100 transition-colors"
+              className="min-h-[56px] min-w-[56px] absolute top-4 right-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)] p-2 rounded-full qy-glass-wood hover:bg-[var(--qy-pebble-bg)] transition-colors flex items-center justify-center cursor-pointer"
               aria-label="关闭关于产品说明弹窗"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3 mb-4">
-              <div role="img" aria-label="绿芽标志" className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">
+            <div className="flex items-center gap-3 mb-4 pr-14">
+              <div role="img" aria-label="绿芽标志" className="w-12 h-12 rounded-2xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] flex items-center justify-center text-2xl shrink-0">
                 🌱
               </div>
               <div>
-                <h3 className="text-lg font-bold text-stone-900">产品主线：根与叶</h3>
-                <p className="text-xs text-stone-500">6岁儿童思考方法成长空间设计核心</p>
+                <h3 id="navbar-about-modal-title" className="qy-reading-lead font-bold text-[var(--qy-ink)]">产品主线：根与叶</h3>
+                <p className="text-xs sm:text-sm text-[var(--qy-ink-muted)]">6岁儿童思考方法成长空间设计核心</p>
               </div>
             </div>
 
-            <div className="space-y-3.5 text-xs text-stone-600 leading-relaxed">
+            <div className="space-y-3.5 text-sm text-[var(--qy-pebble-ink)] leading-relaxed">
               <p>
                 <strong>这是一套面向日常各种生活场景的通用思考方法：</strong>
                 日常生活的丰富情境是自然生长的枝叶；产品的主线只有一条：用孩子动手就能玩懂的具体经验，让孩子在安全温暖的探索中自主发现受用终身的方法（根）。
               </p>
 
-              <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 space-y-1.5">
-                <div className="font-bold text-stone-800">三种姿态与核心动作：</div>
+              <div className="p-3.5 bg-[var(--qy-paper-cream-1)] rounded-2xl border border-[var(--qy-pebble-border)] space-y-1.5">
+                <div className="font-bold text-[var(--qy-ink)]">三种姿态与核心动作：</div>
                 <div>• <strong>退后一步：</strong>学会把情绪和自我分开，头顶有一朵属于自己的天气（看见情绪，接纳感受）。</div>
                 <div>• <strong>分：</strong>看清是什么，分清事实、感受与猜测。</div>
                 <div>• <strong>通：</strong>同一件事换个视角看，发现不同的可能性与新视角。</div>
                 <div>• <strong>择：</strong>了解行动与结果，学着自主选择（保护安全是不可动摇的底线）。</div>
               </div>
 
-              <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-900">
+              <div className="p-3.5 bg-[var(--qy-moss-bg)] rounded-2xl border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]">
                 <strong>双端支持法则：</strong>身边的成年人提供温暖陪伴、持续支持与可预测的关爱。孩子端专注于轻松自主的探索与练习，绝不设积分、排名、倒计时与惩罚。
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => setIsAboutOpen(false)}
-              className="mt-5 w-full py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition-colors"
+              className="mt-5 w-full min-h-[56px] min-w-[56px] py-3 bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] rounded-xl text-sm font-bold hover:opacity-95 transition-opacity cursor-pointer"
             >
               了解完毕，开始体验
             </button>

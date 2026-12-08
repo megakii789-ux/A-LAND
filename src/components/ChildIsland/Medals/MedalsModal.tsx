@@ -1,23 +1,20 @@
-import React, { useState } from 'react';
+import '../../InteractiveGames/StorybookPanels.css';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  Sun,
-  CloudRain,
   Award,
-  Sparkles,
   X,
   Volume2,
-  CheckCircle2,
   Lock,
-  Heart,
-  Footprints,
-  Compass
+  Footprints
 } from 'lucide-react';
-import { useApp } from '../../../context/AppContext';
+import { useOptionalApp } from '../../../context/AppContext';
 import { MedalRecord } from '../../../types';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
 import { Interactive3DMedalToken } from '../../common/Interactive3DMedalToken';
-import { Interactive3DCard } from '../../common/Interactive3DCard';
+import { ANIMAL_COMPANIONS } from '../../../domain/personalization';
+import { buildOffscreenPactItems, loadStampedPactIds, toggleStampedPactId } from '../../../domain/companions/companionEchoHelper';
+import { useModalReliability, renderStorybookPageFooter } from '../../common/StorybookPageDeck';
 
 interface Props {
   isOpen: boolean;
@@ -25,11 +22,41 @@ interface Props {
 }
 
 export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { medals } = useApp();
+  const app = useOptionalApp();
   const [filterType, setFilterType] = useState<'all' | 'sun' | 'rain'>('all');
   const [selectedMedal, setSelectedMedal] = useState<MedalRecord | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [deckPage, setDeckPage] = useState<0 | 1>(0);
+  const canPersist = Boolean(app?.saveLocal) && !Boolean(app?.isDemoMode);
+  const [stampedIds, setStampedIds] = useState(() => loadStampedPactIds(canPersist));
+  useEffect(() => {
+    setStampedIds(loadStampedPactIds(canPersist));
+    const wipe = () => setStampedIds([]);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('qy:caregiver-storage-wiped', wipe);
+    return () => { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('qy:caregiver-storage-wiped', wipe); };
+  }, [canPersist, isOpen]);
+  useEffect(() => {
+    if (!isOpen) setDeckPage(0);
+  }, [isOpen]);
+  const changePage = (page: 0 | 1) => {
+    if (page === deckPage) return;
+    speechNarrator.stop();
+    if (!app?.isMuted) sounds.playPaperFold();
+    setDeckPage(page);
+  };
+  const close = () => { speechNarrator.stop(); setDeckPage(0); onClose(); };
 
-  if (!isOpen) return null;
+  useModalReliability({
+    isOpen: isOpen && Boolean(app),
+    onClose: close,
+    scrollRef,
+    pageKey: `${deckPage}-${filterType}-${selectedMedal?.id ?? 'overview'}`
+  });
+
+  if (!isOpen || !app) return null;
+  const { medals } = app;
+  const companion = ANIMAL_COMPANIONS[app.personalization?.companionId || 'guoguo_squirrel'] || ANIMAL_COMPANIONS.guoguo_squirrel;
+  const pactItems = buildOffscreenPactItems(app.completedLeaves ?? [], medals);
 
   const filteredMedals = medals.filter(m => {
     if (filterType === 'all') return true;
@@ -38,87 +65,103 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   const sunCount = medals.filter(m => m.type === 'sun' && m.unlocked).length;
   const rainCount = medals.filter(m => m.type === 'rain' && m.unlocked).length;
+  const activeSelectedMedal = selectedMedal ?? medals.find(m => m.unlocked) ?? medals[0] ?? null;
 
   const handleSpeakMedal = (medal: MedalRecord) => {
-    const text = `你获得了${medal.type === 'sun' ? '阳光徽章' : '雨滴徽章'}：${medal.title}。${medal.description}。伴伴对你说：${medal.meaning}。离屏小任务：${medal.offscreenAction}`;
-    speechNarrator.speak(text);
+    if (app.isMuted) return;
+    const unlockedText = `你获得了${medal.type === 'sun' ? '阳光徽章' : '雨滴徽章'}：${medal.title}。${medal.description}。${companion.name}对你说：${medal.meaning}。离屏小任务：${medal.offscreenAction}`;
+    const text = medal.unlocked ? unlockedText : `这枚徽章还没有点亮：${medal.title}。${companion.name}陪你慢慢探索，不用着急。`;
+    speechNarrator.speak(text, undefined, undefined, { speakerId: companion.id, sceneId: 'starlight_medals' });
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-amber-50/95 border-2 border-amber-300 rounded-3xl p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-stone-800 max-h-[92vh] overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="晴雨印记徽章馆"
+      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+    >
+      <div
+        ref={scrollRef}
+        className="qy-book-cover qy-storybook-parchment qy-paper-cream bg-[var(--qy-ochre-bg)]/95 border-2 border-[var(--qy-ochre-border)] rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 motion-reduce:animate-none text-[var(--qy-pebble-ink)] max-h-[92vh] overflow-y-auto"
+      >
         <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 p-2 rounded-full hover:bg-amber-100 transition-colors z-20"
+          onClick={close}
+          className="motion-reduce:transition-none min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-4 right-4 text-[var(--qy-pebble-ink)] qy-glass-wood p-2 rounded-full hover:bg-[var(--qy-ochre-bg)] transition-colors z-20 cursor-pointer flex items-center justify-center"
           aria-label="关闭徽章馆"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-12 h-12 rounded-2xl bg-linear-to-tr from-amber-300 to-yellow-200 text-amber-900 flex items-center justify-center shadow-inner text-2xl">
-            🏅
+        <div className="flex items-center gap-3 mb-5 pr-14">
+          <div className="w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] text-[var(--qy-ochre-ink)] flex items-center justify-center shadow-inner shrink-0">
+            <Award className="w-6 h-6 text-[#A66E2E]" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xl font-black text-stone-900">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xl font-black text-[var(--qy-pebble-ink)]">
                 晴雨印记徽章馆
               </h3>
-              <span className="text-xs bg-amber-200/80 text-amber-900 px-2.5 py-0.5 rounded-full font-bold">
+              <span className="text-xs bg-[var(--qy-ochre-bg)]/80 text-[var(--qy-ochre-ink)] px-2.5 py-0.5 rounded-full font-bold">
                 阳光与雨滴的脚印
               </span>
             </div>
-            <p className="text-xs text-stone-500 mt-0.5">
+            <p className="text-xs text-[var(--qy-pebble-ink)] mt-0.5">
               没有竞争与排名。阳光记录你的思考行动，雨滴赞美你接纳情绪的真实勇气！
             </p>
           </div>
         </div>
 
+        <div className="flex gap-2 mb-4">
+          <button type="button" data-testid="medals-tab-wall-btn" aria-pressed={deckPage === 0} onClick={() => changePage(0)} className={`flex-1 min-h-[56px] min-w-[56px] rounded-xl p-2 font-bold text-sm border-2 ${deckPage === 0 ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]' : 'qy-glass-wood border-[var(--qy-pebble-border)]'}`}>晴雨徽章墙</button>
+          <button type="button" data-testid="medals-tab-pacts-btn" aria-pressed={deckPage === 1} onClick={() => changePage(1)} className={`flex-1 min-h-[56px] min-w-[56px] rounded-xl p-2 font-bold text-sm border-2 ${deckPage === 1 ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]' : 'qy-glass-wood border-[var(--qy-pebble-border)]'}`}>现实小约定</button>
+        </div>
+        {deckPage === 0 ? <div>
         {/* Counter Summary Bar */}
         <div className="grid grid-cols-2 gap-3 mb-5">
-          <div className="bg-white p-3.5 rounded-2xl border-2 border-amber-200 shadow-xs flex items-center justify-between">
+          <div className="bg-[var(--qy-paper-cream-0)] p-3.5 rounded-2xl border-2 border-[var(--qy-ochre-border)] shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-xl">
+              <div className="w-9 h-9 rounded-xl bg-[var(--qy-ochre-bg)] flex items-center justify-center text-xl">
                 ☀️
               </div>
               <div>
-                <span className="text-xs font-bold text-stone-800 block">阳光勋章</span>
-                <span className="text-[10px] text-stone-500">照亮想法与行动</span>
+                <span className="text-xs font-bold text-[var(--qy-pebble-ink)] block">阳光勋章</span>
+                <span className="text-xs text-[var(--qy-pebble-ink)]">照亮想法与行动</span>
               </div>
             </div>
-            <span className="text-lg font-black text-amber-600">
+            <span className="text-lg font-black text-[var(--qy-ochre-ink)]">
               {sunCount} 枚
             </span>
           </div>
 
-          <div className="bg-white p-3.5 rounded-2xl border-2 border-blue-200 shadow-xs flex items-center justify-between">
+          <div className="bg-[var(--qy-paper-cream-0)] p-3.5 rounded-2xl border-2 border-[var(--qy-twilight-border)] shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center text-xl">
+              <div className="w-9 h-9 rounded-xl bg-[var(--qy-twilight-bg)] flex items-center justify-center text-xl">
                 💧
               </div>
               <div>
-                <span className="text-xs font-bold text-stone-800 block">雨滴勋章</span>
-                <span className="text-[10px] text-stone-500">诚实接纳与温柔陪伴</span>
+                <span className="text-xs font-bold text-[var(--qy-pebble-ink)] block">雨滴勋章</span>
+                <span className="text-xs text-[var(--qy-pebble-ink)]">诚实接纳与温柔陪伴</span>
               </div>
             </div>
-            <span className="text-lg font-black text-blue-600">
+            <span className="text-lg font-black text-[var(--qy-twilight-ink)]">
               {rainCount} 枚
             </span>
           </div>
         </div>
 
-        {/* Filter Tabs - min-h-[50px] */}
-        <div className="flex gap-2 p-1.5 bg-amber-100/70 rounded-2xl mb-5 text-sm sm:text-base font-black">
+        {/* Filter Tabs - min-h-[56px] */}
+        <div className="flex gap-2 p-1.5 bg-[var(--qy-ochre-bg)]/70 rounded-2xl mb-5 text-sm sm:text-base font-black">
           <button
             onClick={() => {
               sounds.playClick();
               setFilterType('all');
             }}
-            className={`flex-1 min-h-[48px] py-2 rounded-xl transition-all cursor-pointer ${
+            className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all cursor-pointer ${
               filterType === 'all'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] shadow-xs'
+                : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
             }`}
             aria-label="查看全部徽章"
           >
@@ -130,10 +173,10 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               sounds.playClick();
               setFilterType('sun');
             }}
-            className={`flex-1 min-h-[48px] py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               filterType === 'sun'
-                ? 'bg-amber-500 text-white shadow-xs'
-                : 'text-amber-800 hover:text-amber-900'
+                ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
+                : 'text-[var(--qy-ochre-ink)] hover:text-[var(--qy-ochre-ink)]'
             }`}
             aria-label="查看阳光勋章"
           >
@@ -145,10 +188,10 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               sounds.playClick();
               setFilterType('rain');
             }}
-            className={`flex-1 min-h-[48px] py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               filterType === 'rain'
-                ? 'bg-blue-500 text-white shadow-xs'
-                : 'text-blue-800 hover:text-blue-900'
+                ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
+                : 'text-[var(--qy-twilight-ink)] hover:text-[var(--qy-twilight-ink)]'
             }`}
             aria-label="查看雨滴勋章"
           >
@@ -165,40 +208,43 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 key={m.id}
                 onClick={() => {
                   sounds.playClick();
-                  if (m.unlocked) {
-                    setSelectedMedal(m);
-                  } else {
+                  setSelectedMedal(m);
+                  if (!m.unlocked) {
                     handleSpeakMedal(m);
                   }
                 }}
-                className={`min-h-[110px] p-4 rounded-3xl border-2 flex flex-col justify-between text-center transition-all cursor-pointer ${
+                className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 min-h-[118px] p-3.5 rounded-3xl border-2 flex flex-col justify-between text-center transition-all cursor-pointer qy-tactile-press ${
                   m.unlocked
                     ? isSun
-                      ? 'bg-white border-amber-300 hover:border-amber-500 shadow-xs hover:shadow-md active:scale-98'
-                      : 'bg-white border-blue-300 hover:border-blue-500 shadow-xs hover:shadow-md active:scale-98'
-                    : 'bg-stone-50/70 border-stone-200 opacity-60'
-                }`}
+                      ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-xs'
+                      : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-xs'
+                    : 'bg-[var(--qy-pebble-bg)]/75 border-[var(--qy-pebble-border)] opacity-85'
+                } ${activeSelectedMedal?.id === m.id ? 'ring-2 ring-[#CFA66B]' : ''}`}
                 aria-label={`${m.title}：${m.unlocked ? '已点亮' : '待探索'}`}
               >
                 <div>
-                  <div className="text-4xl my-1">
-                    {m.unlocked ? m.emoji : '🔒'}
+                  <div className="w-12 h-12 mx-auto my-1 rounded-full flex items-center justify-center bg-[#F8F0DF]/70 border border-[#CBBBA0]/80">
+                    {m.unlocked ? (
+                      <span className="text-2xl">{m.emoji}</span>
+                    ) : (
+                      <Lock className="w-5 h-5 text-[#6C6359]" aria-hidden="true" />
+                    )}
                   </div>
-                  <h4 className="text-base font-black text-stone-900 mt-1">
+                  <h4 className="text-base font-black text-[var(--qy-pebble-ink)] mt-1">
                     {m.title}
                   </h4>
-                  <p className="text-xs text-stone-500 mt-1 line-clamp-2 leading-snug font-medium">
+                  <p className="text-xs text-[var(--qy-pebble-ink)] mt-1 line-clamp-2 leading-snug font-medium">
                     {m.unlocked ? m.description : '在探索中发现它'}
                   </p>
                 </div>
 
-                <div className="mt-2 pt-2 border-t border-stone-100 flex items-center justify-center text-xs font-bold">
+                <div className="mt-2 pt-2 border-t border-[var(--qy-pebble-border)] flex items-center justify-center text-xs font-bold">
                   {m.unlocked ? (
-                    <span className={isSun ? 'text-amber-700' : 'text-blue-700'}>
+                    <span className={isSun ? 'text-[var(--qy-ochre-ink)]' : 'text-[var(--qy-twilight-ink)]'}>
                       ✓ 已点亮 · 点击看
                     </span>
                   ) : (
-                    <span className="text-stone-400">待解锁</span>
+                    <span className="text-[var(--qy-pebble-ink)]">待解锁</span>
                   )}
                 </div>
               </button>
@@ -206,82 +252,117 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
           })}
         </div>
 
-        {/* Details Card Modal if a medal is clicked */}
-        {selectedMedal && (
-          <div className="mt-5 p-5 bg-white rounded-3xl border-2 border-amber-300 shadow-lg animate-in fade-in space-y-3.5">
+        {/* Details Card Showcase (always visible 3D interactive showcase for activeSelectedMedal) */}
+        {activeSelectedMedal ? (
+          <div className="mt-5 p-5 qy-glass-wood rounded-3xl border-2 border-[var(--qy-ochre-border)] shadow-lg animate-in fade-in motion-reduce:animate-none space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="text-5xl">{selectedMedal.emoji}</span>
+                <span className="text-4xl">{activeSelectedMedal.emoji}</span>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-xl font-black text-stone-900">
-                      {selectedMedal.title}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="text-xl font-black text-[var(--qy-pebble-ink)]">
+                      {activeSelectedMedal.title}
                     </h4>
                     <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                      selectedMedal.type === 'sun'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-blue-100 text-blue-800'
+                      activeSelectedMedal.type === 'sun'
+                        ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)]'
+                        : 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)]'
                     }`}>
-                      {selectedMedal.type === 'sun' ? '☀️ 阳光勋章' : '💧 雨滴勋章'}
+                      {activeSelectedMedal.type === 'sun' ? '☀️ 阳光勋章' : '💧 雨滴勋章'}
                     </span>
                   </div>
-                  <p className="text-sm sm:text-base text-stone-700 mt-1 font-medium">
-                    {selectedMedal.description}
+                  <p className="text-sm sm:text-base text-[var(--qy-pebble-ink)] mt-1 font-medium">
+                    {activeSelectedMedal.description}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
-                  onClick={() => handleSpeakMedal(selectedMedal)}
-                  className="p-2 rounded-xl text-amber-700 hover:bg-amber-100 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors cursor-pointer"
-                  title="朗读伴伴的话"
-                  aria-label="朗读伴伴的话"
+                  onClick={() => handleSpeakMedal(activeSelectedMedal)}
+                  className="motion-reduce:transition-none focus-visible:ring-4 p-2 rounded-xl text-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-bg)] min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer"
+                  title={`朗读${companion.name}的话`}
+                  aria-label={`朗读${companion.name}的话`}
                 >
                   <Volume2 className="w-5 h-5" />
                 </button>
-                <button
-                  onClick={() => setSelectedMedal(null)}
-                  className="p-2 text-stone-400 hover:text-stone-600 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
-                  title="收起详情"
-                  aria-label="收起详情"
-                >
-                  ✕
-                </button>
+                {selectedMedal ? (
+                  <button
+                    onClick={() => setSelectedMedal(null)}
+                    className="focus-visible:ring-4 p-2 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
+                    title="收起详情"
+                    aria-label="收起详情"
+                  >
+                    ✕
+                  </button>
+                ) : null}
               </div>
             </div>
 
             {/* 3D 物理触感印记观察台 */}
-            <div className="py-3 flex flex-col items-center justify-center bg-stone-50/80 rounded-2xl border border-stone-200/80 p-3">
+            <div
+              data-testid="medal-3d-token-showcase"
+              className="py-4 flex flex-col items-center justify-center bg-[var(--qy-paper-cream-0)]/90 rounded-2xl border border-[var(--qy-pebble-border)]/80 p-3 space-y-1.5"
+            >
+              <span className="text-xs font-black text-[#6C6359]">
+                ✨ 点击或拖动徽章可翻转把玩
+              </span>
               <Interactive3DMedalToken
-                frontIcon={selectedMedal.emoji}
-                frontTitle={selectedMedal.title}
-                frontSubtitle={selectedMedal.type === 'sun' ? '☀️ 阳光思考印记' : '💧 雨滴接纳印记'}
-                backDescription={selectedMedal.meaning}
-                backAffirmation={selectedMedal.offscreenAction}
+                frontIcon={activeSelectedMedal.emoji}
+                frontTitle={activeSelectedMedal.title}
+                frontSubtitle={activeSelectedMedal.type === 'sun' ? '☀️ 阳光思考印记' : '💧 雨滴接纳印记'}
+                backDescription={activeSelectedMedal.meaning}
+                backAffirmation={activeSelectedMedal.offscreenAction}
                 size="md"
-                variant={selectedMedal.type === 'sun' ? 'gold' : 'sky'}
-                isUnlocked={selectedMedal.unlocked}
+                variant={activeSelectedMedal.type === 'sun' ? 'gold' : 'sky'}
+                isUnlocked={activeSelectedMedal.unlocked}
                 interactiveInspect={true}
               />
             </div>
 
-            <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-sm sm:text-base text-stone-800 space-y-1">
-              <span className="font-black text-amber-950 block">🦉 伴伴悄悄话：</span>
-              <p className="leading-relaxed font-medium">{selectedMedal.meaning}</p>
+            <div className="p-4 bg-[var(--qy-ochre-bg)] rounded-2xl border border-[var(--qy-ochre-border)] text-sm sm:text-base text-[var(--qy-pebble-ink)] space-y-1">
+              <span className="font-black text-[var(--qy-ochre-ink)] block">🌿 {companion.name}悄悄话：</span>
+              <p className="leading-relaxed font-medium">{activeSelectedMedal.meaning}</p>
             </div>
 
-            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-sm sm:text-base text-emerald-950 flex items-start gap-2.5">
-              <Footprints className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-4 bg-[var(--qy-moss-bg)] rounded-2xl border border-[var(--qy-moss-border)] text-sm sm:text-base text-[var(--qy-moss-ink)] flex items-start gap-2.5">
+              <Footprints className="w-5 h-5 text-[var(--qy-moss-ink)] shrink-0 mt-0.5" />
               <div>
-                <strong className="block font-black text-emerald-900">离屏生活小尝试：</strong>
-                <p className="font-medium mt-0.5">{selectedMedal.offscreenAction}</p>
+                <strong className="block font-black text-[var(--qy-moss-ink)]">离屏生活小尝试：</strong>
+                <p className="font-medium mt-0.5">{activeSelectedMedal.offscreenAction}</p>
               </div>
             </div>
           </div>
-        )}
+        ) : null}
 
-        <div className="mt-5 pt-3 border-t border-amber-200 text-center text-xs text-stone-500 font-medium">
+        </div> : (
+          <section data-testid="medals-offscreen-pact-deck" className="space-y-3 mb-5">
+            <h4 className="text-lg font-black text-[var(--qy-moss-ink)]">现实小约定</h4>
+            <p className="text-sm">{companion.name}陪你挑一个想在现实里试试的小动作。想试就试，不盖章也没关系。</p>
+            {pactItems.length === 0 ? (
+              <p data-testid="medals-pacts-empty" className="qy-glass-wood rounded-2xl p-4 text-sm">这里还没有小约定。等你探索完一片故事叶子，或者点亮一枚徽章，再来看看吧。</p>
+            ) : pactItems.map((item) => {
+              const stamped = stampedIds.includes(item.id);
+              return (
+                <article key={item.id} className="qy-glass-wood rounded-2xl p-4 space-y-2 border border-[var(--qy-moss-border)]">
+                  <h5 className="text-base font-bold">{item.icon} {item.title}</h5>
+                  <p className="text-sm leading-relaxed">{item.actionText}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" aria-label={`听${companion.name}读${item.title}`} className="qy-glass-wood rounded-xl px-3 min-h-[56px] min-w-[56px]" onClick={() => {
+                      if (!app.isMuted) speechNarrator.speak(item.actionText, undefined, undefined, { speakerId: companion.id, sceneId: 'starlight_medals' });
+                    }}><Volume2 className="w-5 h-5" /></button>
+                    <button type="button" data-testid={`pact-stamp-btn-${item.id}`} aria-pressed={stamped} className="flex-1 min-h-[56px] min-w-[56px] rounded-xl p-3 text-sm font-bold bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)]" onClick={() => {
+                      setStampedIds(toggleStampedPactId(item.id, canPersist));
+                      if (!app.isMuted) sounds.playPaperFold();
+                    }}>{stamped ? '已盖上小树叶印章 🌿' : '我今天去现实里试一试'}</button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+        {renderStorybookPageFooter({ pageIndex: deckPage, pageCount: 2, onPrev: () => changePage(0), onNext: () => changePage(1), prevAriaLabel: '上一页 · 晴雨徽章墙', nextAriaLabel: '下一页 · 现实小约定', pageDotLabels: ['第 1 页：晴雨徽章墙', '第 2 页：现实小约定'] })}
+        <div className="mt-5 pt-3 border-t border-[var(--qy-ochre-border)] text-center text-xs text-[var(--qy-pebble-ink)] font-medium">
           🌱 每一天你的感受都被温柔接纳，每一个小行动都是你在认真长大。
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Sparkles,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Compass,
 } from 'lucide-react';
+import { recordLandmarkCompanionEcho } from '../../../domain/companions/companionEchoHelper';
 import { sounds } from '../../../utils/sound';
 import {
   speechNarrator,
@@ -25,7 +26,21 @@ import {
 } from '../../../utils/speech';
 import { useApp } from '../../../context/AppContext';
 import { ANIMAL_COMPANIONS } from '../../../domain/personalization';
+import { COMPANION_AURA_CLASS_MAP } from '../../../domain/companions/CompanionIdentity';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { LANDMARK_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 import { CompanionAvatarSvg } from '../CompanionIcons';
+import {
+  useModalReliability,
+  renderStorybookPageFooter,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../../common/StorybookPageDeck';
+import { CompanionStagePresence } from '../../common/StorybookStageShell';
+
+const BREAKER_STEPS = ['pick', 'fen', 'tong', 'ze', 'complete'] as const;
+
+const BREAKER_RIVER_HOP_CELEBRATE_LINE =
+  '一步一步踩着发光踏脚石，我们稳稳跳过小溪到对岸啦！';
 
 const BREAKER_COMPANION_ORDER: CompanionVoiceId[] = [
   'guoguo_squirrel',
@@ -471,6 +486,15 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   const [lastSpokenText, setLastSpokenText] = useState<string>(
     BREAKER_FIXED_VOICE_LINES.ENTRY_GREETING
   );
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [riverHopStage, setRiverHopStage] = useState<0 | 1 | 2 | 3 | 4>(0);
+
+  useModalReliability({
+    isOpen,
+    onClose,
+    scrollRef,
+    pageKey: currentStep
+  });
 
   const activeCompanion =
     ANIMAL_COMPANIONS[personalization.companionId] || ANIMAL_COMPANIONS.guoguo_squirrel;
@@ -495,7 +519,10 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setRiverHopStage(0);
+      return;
+    }
     speechNarrator.syncWithCompanion(activeCompanion.id);
     setLastSpokenText(BREAKER_FIXED_VOICE_LINES.ENTRY_GREETING);
     speechNarrator.speak(BREAKER_FIXED_VOICE_LINES.ENTRY_GREETING, undefined, undefined, {
@@ -529,6 +556,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     setIsCoinFlipped(false);
     setSteppingStones([null, null, null]);
     setPausedVoluntarily(false);
+    setRiverHopStage(0);
     setCurrentStep('fen');
   };
 
@@ -565,7 +593,8 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   };
 
   const handleToggleFenPiece = (piece: 'fact' | 'feeling' | 'guess') => {
-    sounds.playBell();
+    sounds.playWoodLatch?.();
+    sounds.playBell?.();
     setFenRevealed((prev) => {
       const nextVal = !prev[piece];
       if (nextVal) {
@@ -576,6 +605,199 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
       }
       return { ...prev, [piece]: nextVal };
     });
+  };
+
+  const crackedCrystalCount = [fenRevealed.fact, fenRevealed.feeling, fenRevealed.guess].filter(
+    Boolean
+  ).length;
+
+  const handleHopRiverStep = (targetStage?: 0 | 1 | 2 | 3 | 4) => {
+    sounds.playWoodLatch?.();
+    const nextStage: 0 | 1 | 2 | 3 | 4 =
+      typeof targetStage === 'number'
+        ? targetStage
+        : riverHopStage >= 4
+          ? 0
+          : ((riverHopStage + 1) as 0 | 1 | 2 | 3 | 4);
+    setRiverHopStage(nextStage);
+    if (nextStage > 0) recordLandmarkCompanionEcho({
+      placeId: 'breaker',
+      childChoiceSummary: nextStage === 4 ? '在拆解台跳到了绘本小溪对岸' : `在拆解台踩上了第${nextStage}块踏脚石`,
+      companionReactionText: nextStage === 4 ? '刚才我们跳到了小溪对岸。现实里的小步子也可以慢慢来。' : '刚才我们踩上了一块踏脚石，下一步可以慢慢来。',
+      eventStage: nextStage === 4 ? 'COMPLETED_OBSERVED' : 'ARRANGED_OR_STARTED',
+    });
+    if (nextStage === 4) {
+      sounds.playLanternGlow?.();
+      speakWithCompanion(BREAKER_RIVER_HOP_CELEBRATE_LINE, 'light-everyday');
+    }
+  };
+
+  const renderRiverHopStage = () => {
+    const hopPercents = [9, 30, 50, 70, 91] as const;
+    return (
+      <div
+        data-testid="breaker-river-hop-stage"
+        data-hop-position={String(riverHopStage)}
+        data-reached-bank={riverHopStage === 4 ? 'true' : 'false'}
+        className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] space-y-3 text-left shadow-2xs"
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h4 className="text-xs sm:text-sm font-black text-[#254A33] flex items-center gap-1.5">
+              <Footprints className="w-4 h-4 text-[#3B6E4C] shrink-0" />
+              <span>小溪发光踏脚石 · 一步步跳过河</span>
+            </h4>
+            <p className="text-xs text-[#5B5248] font-medium mt-0.5">
+              点按钮陪{activeCompanion.name}从左岸踩过三块发光踏脚石，稳稳跳上对岸草坡
+            </p>
+          </div>
+
+          <button
+            type="button"
+            data-testid="breaker-river-hop-btn"
+            onClick={() => handleHopRiverStep()}
+            className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] border border-[#254A33] text-xs sm:text-sm font-black cursor-pointer transition-colors motion-reduce:transition-none shrink-0"
+          >
+            {riverHopStage < 4
+              ? `🐾 跳下一步踏脚石（${riverHopStage}/4）`
+              : '🎉 已跳到对岸 · 再跳一次踏脚石'}
+          </button>
+        </div>
+
+        {/* 小溪左岸 → 溪流木闸门与三块发光踏脚石 → 右岸庆贺草坡 */}
+        <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
+          <div className="w-24 sm:w-28 rounded-2xl bg-[#FAF7F0] border border-[#8AAEC3]/75 p-1.5 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+            <img
+              src="/visual-v2/storybook-v4/props/river_sluice_gate.webp"
+              alt="溪流木闸门"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.fallbackApplied === 'true') return;
+                img.dataset.fallbackApplied = 'true';
+                img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+              }}
+              className="w-16 h-16 object-contain"
+            />
+            <span className="text-xs font-black text-[#234358] mt-0.5">溪畔木闸门</span>
+          </div>
+          <div className="relative flex-1 h-24 rounded-2xl overflow-hidden bg-linear-to-r from-[#EBF2EA] via-[#DCEBF2] to-[#F8F0DF] border border-[#8AAEC3]/80 px-2">
+          <svg
+            viewBox="0 0 360 96"
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full select-none pointer-events-none"
+          >
+            {/* 左岸草坡 */}
+            <path d="M 0 38 Q 42 34 56 96 L 0 96 Z" fill="#CDE3D0" stroke="#3B6E4C" strokeWidth="1.8" />
+            {/* 溪流波纹 */}
+            <path d="M 64 72 Q 120 64 180 72 T 296 72" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+            {/* 三块发光踏脚石 */}
+            {[1, 2, 3].map((stoneNum) => {
+              const cx = stoneNum === 1 ? 108 : stoneNum === 2 ? 180 : 252;
+              const isLit = riverHopStage >= stoneNum;
+              return (
+                <g key={stoneNum}>
+                  {isLit ? (
+                    <ellipse cx={cx} cy="68" rx="40" ry="16" fill="#F0D59B" opacity="0.55" />
+                  ) : null}
+                  <ellipse
+                    cx={cx}
+                    cy="68"
+                    rx="34"
+                    ry="15"
+                    fill={isLit ? '#F8F0DF' : '#EFECE5'}
+                    stroke={isLit ? '#C2813B' : '#8AAEC3'}
+                    strokeWidth="2.4"
+                  />
+                  <text
+                    x={cx}
+                    y="74"
+                    textAnchor="middle"
+                    fontSize="16"
+                    fontWeight="900"
+                    fill={isLit ? '#5A3F1B' : '#463E35'}
+                  >
+                    石 {stoneNum}
+                  </text>
+                </g>
+              );
+            })}
+            {/* 右岸庆贺草坡 */}
+            <path d="M 360 34 Q 318 32 304 96 L 360 96 Z" fill="#F3DFB4" stroke="#C2813B" strokeWidth="1.8" />
+          </svg>
+
+          {/* 当前陪伴角色真实头像跳跃定位 */}
+          <img
+            data-testid="breaker-river-hop-avatar"
+            src={`/visual-v2/storybook-v3/companions/avatar_${activeCompanion.id}.webp`}
+            alt={`${activeCompanion.name}跳过发光踏脚石`}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (img.dataset.fallbackApplied === 'true') return;
+              img.dataset.fallbackApplied = 'true';
+              img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
+            }}
+            style={{ left: `${hopPercents[riverHopStage]}%` }}
+            className="absolute top-2 -translate-x-1/2 w-12 h-12 rounded-full object-contain bg-[#FAF7F0] border-2 border-[#C2813B] p-0.5 shadow-sm transition-all duration-300 motion-reduce:transition-none z-10"
+          />
+
+          <div className="absolute bottom-1.5 inset-x-3 flex items-center justify-between text-xs font-black pointer-events-none">
+            <span className="text-[#254A33]">🌿 左岸出发</span>
+            <span className="text-[#5A3F1B]">
+              {riverHopStage === 4 ? '🌟 对岸欢呼岸' : '🌻 对岸草坡'}
+            </span>
+          </div>
+          </div>
+        </div>
+
+        {/* 可直接点选任一踏脚石或对岸的 56px+ 触控按钮栏 */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {([1, 2, 3] as const).map((stoneNum) => {
+            const isVisited = riverHopStage >= stoneNum;
+            const slotStone = steppingStones[stoneNum - 1];
+            return (
+              <button
+                key={stoneNum}
+                type="button"
+                data-testid={`breaker-hop-stone-${stoneNum}`}
+                aria-pressed={riverHopStage === stoneNum}
+                onClick={() => handleHopRiverStep(stoneNum)}
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors motion-reduce:transition-none ${
+                  isVisited
+                    ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]'
+                    : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#8EB296]'
+                }`}
+              >
+                ✨ 踏脚石 {stoneNum}
+                {slotStone ? ` · ${slotStone.badge}` : ''}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            data-testid="breaker-hop-bank-btn"
+            aria-pressed={riverHopStage === 4}
+            onClick={() => handleHopRiverStep(4)}
+            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors motion-reduce:transition-none ${
+              riverHopStage === 4
+                ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
+                : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#3B6E4C]'
+            }`}
+          >
+            🎉 跳上对岸庆贺
+          </button>
+        </div>
+
+        {riverHopStage === 4 ? (
+          <div
+            data-testid="breaker-river-hop-celebration"
+            role="status"
+            className="p-3 rounded-xl bg-[#EBF2EA] border border-[#8EB296] text-xs sm:text-sm font-black text-[#254A33]"
+          >
+            🎉 {activeCompanion.name}陪你踩着发光踏脚石稳稳过河啦！按自己舒服的小步子前进真棒！
+          </div>
+        ) : null}
+      </div>
+    );
   };
 
   const handlePlaceAction = (action: BreakerActionItem, slotIndex?: number) => {
@@ -619,24 +841,30 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="大困难拆解台"
       data-testid="difficulty-breaker-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
     >
-      <div className="bg-amber-50/98 border-2 border-amber-300 rounded-3xl p-3 sm:p-5 max-w-3xl w-full shadow-2xl relative my-auto text-stone-800 max-h-[95dvh] overflow-y-auto space-y-2.5">
+      <div
+        ref={scrollRef}
+        className="qy-paper-cream border-2 border-[#8EB296] rounded-[32px] p-3.5 sm:p-5 max-w-3xl w-full shadow-2xl relative my-auto text-[#2A2622] max-h-[95dvh] overflow-y-auto space-y-3"
+      >
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-12 h-12 min-w-[48px] min-h-[48px] flex items-center justify-center text-stone-500 hover:text-stone-800 rounded-full hover:bg-amber-100 transition-colors z-20 cursor-pointer"
+          className="motion-reduce:transition-none absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/70 transition-colors z-20 cursor-pointer"
           aria-label="关闭拆解台"
         >
           <X className="w-6 h-6" />
         </button>
 
-        {/* ================= 顶部标题与原创矢量徽章（零裸 Emoji 豆腐块） ================= */}
-        <div className="flex items-center gap-3 pr-12">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center shadow-inner shrink-0 p-1.5">
+        {/* ================= 顶部标题与原创矢量徽章 ================= */}
+        <div className="flex items-center gap-3 pr-14">
+          <div className="w-12 h-12 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] flex items-center justify-center shadow-inner shrink-0 p-1.5">
             <svg viewBox="0 0 56 56" className="w-full h-full" aria-hidden="true">
-              {/* 魔法木槌与三颗发光小晶石 */}
+              {/* 魔法木槌与三颗发光踏脚晶石 */}
               <rect
                 x="24"
                 y="22"
@@ -644,7 +872,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 height="26"
                 rx="3.5"
                 transform="rotate(-35 27 35)"
-                fill="#B45309"
+                fill="#7A5423"
               />
               <rect
                 x="10"
@@ -653,56 +881,104 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 height="14"
                 rx="4"
                 transform="rotate(-35 23 17)"
-                fill="#F59E0B"
-                stroke="#78350F"
+                fill="#E2B96F"
+                stroke="#5A3F1B"
                 strokeWidth="2.2"
               />
-              <circle cx="14" cy="44" r="5" fill="#34D399" stroke="#065F46" strokeWidth="1.8" />
-              <circle cx="28" cy="46" r="5" fill="#FB7185" stroke="#881337" strokeWidth="1.8" />
-              <circle cx="42" cy="42" r="5" fill="#38BDF8" stroke="#0C4A6E" strokeWidth="1.8" />
+              <circle cx="14" cy="44" r="5" fill="#8EB296" stroke="#254A33" strokeWidth="1.8" />
+              <circle cx="28" cy="46" r="5" fill="#C98E80" stroke="#6D342B" strokeWidth="1.8" />
+              <circle cx="42" cy="42" r="5" fill="#8AAEC3" stroke="#234358" strokeWidth="1.8" />
             </svg>
           </div>
           <div className="flex-1 min-w-0">
+            <span
+              data-testid="v2-breaker-header-pinyin"
+              className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-none mb-0.5"
+            >
+              {LANDMARK_PINYIN_LEXICON.breaker.pinyin}
+            </span>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base sm:text-xl font-black text-stone-900">
-                大困难变小魔法拆解台
+              <h3 className="text-base sm:text-xl font-black text-[#2A2622]">
+                大困难拆解台
               </h3>
-              <span className="text-xs bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-full font-extrabold border border-amber-300">
-                分 · 通 · 择
+              <span className="text-xs bg-[#EBF2EA] text-[#254A33] px-2.5 py-0.5 rounded-full font-extrabold border border-[#8EB296]">
+                看清 · 换招 · 小步走
               </span>
             </div>
-            <p className="text-xs text-stone-600 font-medium mt-0.5">
-              遇到头绪多或心里打结的事，先看清事实与感受，换个镜头看，再挑一两步小踏脚石。
+            <p className="text-xs text-[#5B5248] font-medium mt-0.5">
+              遇到头绪多或心里打结的事，先看清事实与感受，换个镜头看，再挑几块发光踏脚石慢慢过溪。
             </p>
           </div>
         </div>
+
+        {/* 大困难拆解台专属 2.5D 溪畔水车工坊与三块发光踏脚石动态绘本舞台 */}
+        <div
+          data-testid="v2-modal-scene-stage-breaker"
+          className="relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: "url('/visual-v2/scene-stage/scene_difficulty_breaker.webp')",
+              backgroundSize: 'cover',
+              backgroundPosition: 'center center',
+            }}
+            className="absolute inset-0 qy-scene-breathe"
+          />
+          <LivingStorybookStageOverlay theme="difficulty_breaker" compact={true} mode="ambient-only" />
+          <div className="absolute bottom-2 inset-x-3 z-25 flex items-center justify-between text-xs font-black text-[#2A2622]">
+            <span className="px-3 py-0.5 rounded-full qy-glass-wood border border-[#8EB296]/80 text-[#254A33] shadow-2xs">
+              🔨 橡木巧手工坊：大青苔石拆成三块发光踏脚石
+            </span>
+            <span className="hidden sm:inline px-3 py-0.5 rounded-full qy-glass-wood border border-[#CFA66B]/80 text-[#5A3F1B] shadow-2xs">
+              第一块踏脚石 → 第二块踏脚石 → 轻松跨过小溪
+            </span>
+          </div>
+        </div>
+
+        <CompanionStagePresence
+          sceneKey="difficulty_breaker"
+          mood={pausedVoluntarily ? 'comforting' : currentStep === 'complete' ? 'cheering' : 'thinking'}
+          compact
+          bubbleText={
+            pausedVoluntarily
+              ? '先停下来歇一歇完全没关系，等你准备好了我们再选最小的一步。'
+              : currentStep === 'ze'
+                ? '只选一块让你觉得不那么难的踏脚石就够了，我陪你踩上去！'
+                : currentStep === 'tong'
+                  ? '把铜透镜转一转，从另一个方向看这件大事情，压力就会变小。'
+                  : '别被一大块石头吓到，我们拿小木槌轻轻敲成三小块看清楚。'
+          }
+          onReplaySpeech={() => speakWithCompanion(lastSpokenText, 'gentle-inquiry')}
+        />
 
         {/* ================= 四伙伴全域声音与字幕同步栏 ================= */}
         <div
           data-testid="breaker-companion-bar"
           data-companion-id={activeCompanion.id}
           data-voice-profile={activeVoiceProfileId}
-          className={`p-2 sm:p-2.5 rounded-2xl border-2 bg-white/95 shadow-2xs space-y-1.5 ${activeCompanion.themeColorBorder}`}
+          className={`qy-glass-wood p-2.5 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
               <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center border shrink-0 ${activeCompanion.themeColorBg} ${activeCompanion.themeColorBorder}`}
+                className="w-10 h-10 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
               >
-                <CompanionAvatarSvg companionId={activeCompanion.id} className="w-6 h-6" />
+                <CompanionAvatarSvg companionId={activeCompanion.id} className="w-8 h-8" />
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   data-testid="breaker-companion-name"
-                  className="text-xs sm:text-sm font-black text-stone-900"
+                  className="text-xs sm:text-sm font-black text-[#2A2622]"
                 >
                   {activeCompanion.name}陪你拆解
                 </span>
                 <span
                   data-testid="breaker-voice-badge"
-                  className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300"
+                  className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]"
                 >
-                  {activeVoiceCfg.companionName} · {activeVoiceCfg.neuralVoiceId}
+                  {activeVoiceCfg.companionName} · 温柔伴读
+                  <span className="sr-only"> {activeVoiceCfg.neuralVoiceId}</span>
                 </span>
               </div>
             </div>
@@ -717,10 +993,10 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     type="button"
                     data-testid={`breaker-companion-switch-${compId}`}
                     onClick={() => handleSwitchCompanionInline(compId)}
-                    className={`min-h-[44px] min-w-[44px] px-3 py-1 rounded-xl text-xs font-black border cursor-pointer ${
+                    className={`min-h-[56px] min-w-[56px] px-3 py-1 rounded-xl text-xs font-black border cursor-pointer ${
                       isSelected
-                        ? 'bg-amber-200 text-amber-950 border-amber-600 shadow-2xs'
-                        : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'
+                        ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33] shadow-2xs'
+                        : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EBF2EA]'
                     }`}
                   >
                     {comp.name}
@@ -732,14 +1008,14 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
 
           <div
             data-testid="breaker-companion-subtitle"
-            className="px-2.5 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-xs font-bold text-stone-800 leading-snug flex items-center justify-between gap-2"
+            className="px-3 py-2 rounded-xl bg-[#FAF7F0]/90 border border-[#CBBBA0]/75 text-xs font-bold text-[#2A2622] leading-snug flex items-center justify-between gap-2"
           >
             <span className="flex-1">{activeSubtitleText}</span>
             <button
               type="button"
               data-testid="breaker-replay-speech"
               onClick={() => speakWithCompanion(lastSpokenText)}
-              className="min-h-[44px] min-w-[44px] px-3 py-1 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+              className="min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
               aria-label="重听拆解台语音"
             >
               <Volume2 className="w-3.5 h-3.5" />
@@ -751,45 +1027,45 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         {/* ================= 步骤进度导航栏（高对比度即时切换） ================= */}
         {currentStep !== 'pick' && (
           <div className="space-y-2">
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-amber-100/80 rounded-2xl border-2 border-amber-200">
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[var(--qy-ochre-bg)] rounded-2xl border-2 border-[var(--qy-ochre-border)]">
               <button
                 type="button"
                 data-testid="breaker-step-tab-fen"
                 onClick={() => setCurrentStep('fen')}
-                className={`min-h-[44px] px-2 py-1.5 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
+                className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
                   currentStep === 'fen'
-                    ? 'bg-sky-100 text-sky-950 border-sky-600 shadow-xs'
-                    : 'bg-white/80 text-stone-700 border-transparent hover:border-amber-300'
+                    ? 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-transparent hover:border-[var(--qy-ochre-border)]'
                 }`}
-                aria-label="第一步：看清大石头"
+                aria-label="第一步：看清哪件事"
               >
-                1. 看清石头 (分)
+                1. 看清哪件事
               </button>
               <button
                 type="button"
                 data-testid="breaker-step-tab-tong"
                 onClick={() => setCurrentStep('tong')}
-                className={`min-h-[44px] px-2 py-1.5 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
+                className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
                   currentStep === 'tong'
-                    ? 'bg-emerald-100 text-emerald-950 border-emerald-600 shadow-xs'
-                    : 'bg-white/80 text-stone-700 border-transparent hover:border-amber-300'
+                    ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-transparent hover:border-[var(--qy-ochre-border)]'
                 }`}
-                aria-label="第二步：换个位置看"
+                aria-label="第二步：换个小办法"
               >
-                2. 换位置看 (通)
+                2. 换个小办法
               </button>
               <button
                 type="button"
                 data-testid="breaker-step-tab-ze"
                 onClick={() => setCurrentStep('ze')}
-                className={`min-h-[44px] px-2 py-1.5 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
+                className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
                   currentStep === 'ze'
-                    ? 'bg-amber-100 text-amber-950 border-amber-600 shadow-xs'
-                    : 'bg-white/80 text-stone-700 border-transparent hover:border-amber-300'
+                    ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[#C2813B] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-transparent hover:border-[var(--qy-ochre-border)]'
                 }`}
-                aria-label="第三步：选踏脚石"
+                aria-label="第三步：迈出一小步"
               >
-                3. 选踏脚石 (择)
+                3. 迈出一小步
               </button>
             </div>
 
@@ -797,14 +1073,14 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
             {selectedPresetId === 'diff-two-homes' && (
               <div
                 data-testid="breaker-transition-sub-selector"
-                className="bg-white/95 p-2 rounded-2xl border-2 border-teal-200 space-y-1.5"
+                className="bg-[var(--qy-paper-cream-0)] p-2 rounded-2xl border-2 border-[var(--qy-moss-border)] space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-black text-teal-950 flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 text-teal-700 shrink-0" />
+                  <span className="text-xs font-black text-[var(--qy-moss-ink)] flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 text-[var(--qy-moss-ink)] shrink-0" />
                     <span>换地方住时，你现在更像哪一种情况？（点选切换，不预设害怕）：</span>
                   </span>
-                  <span className="text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
+                  <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-2 py-0.5 rounded-full border border-[var(--qy-moss-border)]">
                     支持复杂心意与日常轻松过渡
                   </span>
                 </div>
@@ -821,16 +1097,16 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         data-testid={`breaker-sub-${subKey}`}
                         aria-pressed={isSubActive}
                         onClick={() => handleSwitchTransitionSubBranch(subKey)}
-                        className={`min-h-[46px] px-2.5 py-1.5 rounded-xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                        className={`min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                           isSubActive
-                            ? 'bg-teal-100 text-teal-950 border-teal-600 shadow-2xs'
-                            : 'bg-stone-50 text-stone-700 border-stone-200 hover:border-teal-300'
+                            ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] shadow-2xs'
+                            : 'bg-[var(--qy-paper-cream-1)] text-[#463E35] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)]'
                         }`}
                       >
                         <span className="text-xs font-black">{branch.shortLabel}</span>
                         <span
-                          className={`text-[11px] leading-tight ${
-                            isSubActive ? 'text-teal-900 font-bold' : 'text-stone-600'
+                          className={`text-xs leading-tight ${
+                            isSubActive ? 'text-[var(--qy-moss-ink)] font-bold' : 'text-[#5B5248]'
                           }`}
                         >
                           {branch.subtitle}
@@ -847,9 +1123,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         {/* ================= STEP 0: 挑选大石头困难 (PICK) ================= */}
         {currentStep === 'pick' && (
           <div data-testid="breaker-step-pick" className="space-y-2.5">
-            <div className="bg-white p-3 rounded-2xl border-2 border-amber-200 flex items-center justify-between gap-2">
+            <div className="bg-[var(--qy-paper-cream-0)] p-3 rounded-2xl border-2 border-[var(--qy-ochre-border)] flex items-center justify-between gap-2">
               <div>
-                <h4 className="text-sm font-black text-stone-900">
+                <h4 className="text-sm font-black text-[#2A2622]">
                   选一块你想拆解的生活情况：
                 </h4>
                 <p className="text-xs text-stone-600 mt-0.5">
@@ -859,70 +1135,70 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => speakWithCompanion(BREAKER_FIXED_VOICE_LINES.ENTRY_GREETING)}
-                className="min-w-[48px] min-h-[48px] p-2 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 flex items-center justify-center cursor-pointer shrink-0 border border-amber-300"
+                className="qy-tactile-press min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#F8F0DF] text-[#5A3F1B] hover:bg-[#F0DFBE] flex items-center justify-center cursor-pointer shrink-0 border border-[#CFA66B]"
                 aria-label="听一听挑选困难提示"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid gap-2.5">
               {PRESET_DIFFICULTIES.map((p) => (
                 <div
                   key={p.id}
                   data-testid={`breaker-preset-card-${p.id}`}
-                  className="p-3 rounded-2xl bg-white border-2 border-amber-200 hover:border-amber-500 transition-all shadow-2xs space-y-2"
+                  className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#CFA66B]/85 hover:border-[#C2813B] transition-all shadow-2xs space-y-2.5"
                 >
                   <button
                     type="button"
                     data-testid={`breaker-pick-${p.id}`}
                     onClick={() => handlePickPreset(p.id)}
-                    className="w-full text-left flex items-start gap-3 group cursor-pointer"
+                    className="min-w-[56px] w-full min-h-[56px] text-left flex items-start gap-3 group cursor-pointer"
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center shrink-0 p-2">
+                    <div className="w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] flex items-center justify-center shrink-0 p-2">
                       {p.id === 'diff-two-homes' && (
                         <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
-                          <path d="M4 28 Q20 14 36 28" stroke="#0D9488" strokeWidth="4" fill="none" strokeLinecap="round" />
-                          <polygon points="4,18 11,11 18,18" fill="#F59E0B" />
-                          <rect x="6" y="18" width="10" height="8" rx="1.5" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.5" />
-                          <polygon points="22,18 29,11 36,18" fill="#0284C7" />
-                          <rect x="24" y="18" width="10" height="8" rx="1.5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
+                          <path d="M4 28 Q20 14 36 28" stroke="#3B6E4C" strokeWidth="4" fill="none" strokeLinecap="round" />
+                          <polygon points="4,18 11,11 18,18" fill="#DFB468" />
+                          <rect x="6" y="18" width="10" height="8" rx="1.5" fill="#F8F0DF" stroke="#C2813B" strokeWidth="1.5" />
+                          <polygon points="22,18 29,11 36,18" fill="#7EA6BF" />
+                          <rect x="24" y="18" width="10" height="8" rx="1.5" fill="#EAF1F5" stroke="#3A6D8C" strokeWidth="1.5" />
                         </svg>
                       )}
                       {p.id === 'diff-blocks-broken' && (
                         <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
-                          <rect x="6" y="22" width="12" height="10" rx="2" fill="#F87171" stroke="#991B1B" strokeWidth="1.5" />
-                          <rect x="21" y="24" width="13" height="8" rx="2" fill="#60A5FA" stroke="#1E3A8A" strokeWidth="1.5" />
-                          <polygon points="14,10 24,18 10,20" fill="#FBBF24" stroke="#92400E" strokeWidth="1.5" />
+                          <rect x="6" y="22" width="12" height="10" rx="2" fill="#E9A497" stroke="#8E4337" strokeWidth="1.5" />
+                          <rect x="21" y="24" width="13" height="8" rx="2" fill="#8AAEC3" stroke="#234358" strokeWidth="1.5" />
+                          <polygon points="14,10 24,18 10,20" fill="#F0D59B" stroke="#7A5423" strokeWidth="1.5" />
                         </svg>
                       )}
                       {p.id === 'diff-friend-ask' && (
                         <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
-                          <path d="M20 6 L33 12 V21 C33 28 27 33 20 35 C13 33 7 28 7 21 V12 Z" fill="#A7F3D0" stroke="#047857" strokeWidth="2" />
-                          <circle cx="20" cy="20" r="5" fill="#047857" />
+                          <path d="M20 6 L33 12 V21 C33 28 27 33 20 35 C13 33 7 28 7 21 V12 Z" fill="#DCEBD9" stroke="#3B6E4C" strokeWidth="2" />
+                          <circle cx="20" cy="20" r="5" fill="#3B6E4C" />
                         </svg>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-black text-stone-900">
+                        <span className="text-sm sm:text-base font-black text-[#2A2622]">
                           {p.title}
                         </span>
-                        <span className="text-xs bg-amber-100 text-amber-950 border border-amber-300 px-2.5 py-0.5 rounded-full font-black flex items-center gap-1">
+                        <span className="text-xs bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] px-2.5 py-0.5 rounded-full font-black flex items-center gap-1">
                           <span>开始拆解</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
-                      <span className="inline-block text-[11px] font-bold text-teal-900 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md mt-1">
+                      <span className="inline-block text-xs font-bold text-[#254A33] bg-[#EBF2EA] border border-[#8EB296] px-2 py-0.5 rounded-md mt-1">
                         {p.tag}
                       </span>
-                      <p className="text-xs text-stone-600 mt-1 leading-relaxed">{p.desc}</p>
+                      <p className="text-xs text-[#5B5248] mt-1 leading-relaxed">{p.desc}</p>
                     </div>
                   </button>
 
                   {/* 换家主题卡片内直接展示 4 个子情境快捷入口 */}
                   {p.id === 'diff-two-homes' && (
-                    <div className="pt-2 border-t border-amber-100 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <div className="pt-2 border-t border-[#CFA66B]/40 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                       {(
                         Object.keys(TRANSITION_SUB_BRANCHES) as BreakerTransitionSubBranchId[]
                       ).map((subKey) => {
@@ -933,10 +1209,10 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                             type="button"
                             data-testid={`breaker-pick-sub-${subKey}`}
                             onClick={() => handlePickPreset('diff-two-homes', subKey)}
-                            className="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-teal-50/80 hover:bg-teal-100 border border-teal-200 text-left cursor-pointer"
+                            className="min-w-[56px] qy-tactile-press min-h-[56px] px-2.5 py-1.5 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-left cursor-pointer"
                           >
-                            <div className="text-xs font-black text-teal-950">{sub.shortLabel}</div>
-                            <div className="text-[11px] text-teal-800">{sub.subtitle}</div>
+                            <div className="text-xs font-black text-[#254A33]">{sub.shortLabel}</div>
+                            <div className="text-xs text-[#3B6E4C]">{sub.subtitle}</div>
                           </button>
                         );
                       })}
@@ -954,21 +1230,21 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
             {/* 2.5D 交互式拆分大石头 SVG 舞台 */}
             <div
               data-testid="breaker-svg-stage-fen"
-              className="bg-white rounded-2xl border-2 border-sky-200 p-2.5 shadow-2xs space-y-1.5"
+              className="qy-glass-wood rounded-2xl border-2 border-[#8AAEC3] p-3 shadow-2xs space-y-2"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-black text-sky-950 bg-sky-100 px-2.5 py-0.5 rounded-full border border-sky-300">
-                    第 1 步 · 分：看清事实、感受与脑中想法
+                  <span className="text-xs font-black text-[#234358] bg-[#EAF1F5] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
+                    第 1 步 · 看清事实、感受与脑中想法
                   </span>
                   <h4
                     data-testid="breaker-active-headline"
-                    className="text-sm sm:text-base font-black text-stone-900"
+                    className="text-sm sm:text-base font-black text-[#2A2622]"
                   >
                     “{activeContent.stoneHeadline}”
                   </h4>
                 </div>
-                <span className="text-xs font-black text-sky-900 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">
+                <span className="text-xs font-black text-[#234358] bg-[#FAF7F0] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
                   已敲开{' '}
                   {[fenRevealed.fact, fenRevealed.feeling, fenRevealed.guess].filter(Boolean)
                     .length}{' '}
@@ -976,147 +1252,89 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 </span>
               </div>
 
-              <div className="rounded-2xl overflow-hidden bg-linear-to-b from-sky-50 via-amber-50/50 to-stone-100 border border-stone-200">
-                <svg
-                  viewBox="0 0 640 126"
-                  className="w-full h-28 sm:h-30 block select-none"
-                  role="img"
-                  aria-label="可敲开的三块原石拆解舞台"
-                >
-                  {/* 木工拆解台立体桌面 */}
-                  <polygon points="36,98 604,98 620,108 20,108" fill="#F59E0B" opacity="0.35" />
-                  <rect
-                    x="20"
-                    y="102"
-                    width="600"
-                    height="16"
-                    rx="6"
-                    fill="#D97706"
-                    stroke="#92400E"
-                    strokeWidth="2.2"
+              <div className="rounded-2xl overflow-hidden bg-[#FAF7F0] border border-[#CBBBA0] p-3 space-y-2.5">
+                <div className="w-full aspect-[2/1] max-h-40 rounded-xl overflow-hidden bg-[#F5EFE4] border border-[#CFA66B]/50 flex items-center justify-center">
+                  <img
+                    src="/visual-v2/storybook-v5/props/breaker_amber_crystal_stones.webp"
+                    alt="橡木工作台上的三块琥珀色晶石与小木槌"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied === 'true') return;
+                      img.dataset.fallbackApplied = 'true';
+                      img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                    }}
+                    className="w-full h-full object-contain pointer-events-none select-none"
                   />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    { key: 'fact' as const, title: '1. 已知事实', doneText: '✓ 看清真事', activeCls: 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]' },
+                    { key: 'feeling' as const, title: '2. 真实感受', doneText: '✓ 接纳感受', activeCls: 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B]' },
+                    { key: 'guess' as const, title: '3. 想法猜测', doneText: '✓ 分清边界', activeCls: 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]' },
+                  ].map((stone) => {
+                    const isOpenPiece = fenRevealed[stone.key];
+                    return (
+                      <button
+                        key={stone.key}
+                        type="button"
+                        aria-pressed={isOpenPiece}
+                        onClick={() => handleToggleFenPiece(stone.key)}
+                        className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl border-2 text-xs font-black transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                          isOpenPiece
+                            ? stone.activeCls
+                            : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F5EFE4]'
+                        }`}
+                      >
+                        <span>{stone.title}</span>
+                        <span>{isOpenPiece ? stone.doneText : '● 轻敲打开'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                  {/* 左块：已知事实晶石 (可点击) */}
-                  <g
-                    onClick={() => handleToggleFenPiece('fact')}
-                    className="cursor-pointer"
-                    transform={fenRevealed.fact ? 'translate(-10, -5)' : 'translate(0, 0)'}
-                  >
-                    <polygon
-                      points="75,100 98,28 210,22 225,100"
-                      fill={fenRevealed.fact ? '#A7F3D0' : '#E7E5E4'}
-                      stroke={fenRevealed.fact ? '#059669' : '#78716C'}
-                      strokeWidth="2.8"
-                      strokeLinejoin="round"
-                    />
-                    {/* 顶部高光切面 */}
-                    <polygon
-                      points="98,28 210,22 198,42 108,44"
-                      fill={fenRevealed.fact ? '#D1FAE5' : '#F5F5F4'}
-                      opacity="0.85"
-                    />
-                    <text
-                      x="152"
-                      y="64"
-                      textAnchor="middle"
-                      fontSize="13"
-                      fontWeight="bold"
-                      fill={fenRevealed.fact ? '#064E3B' : '#44403C'}
-                    >
-                      1. 已知事实
-                    </text>
-                    <text
-                      x="152"
-                      y="85"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight="bold"
-                      fill={fenRevealed.fact ? '#047857' : '#57534E'}
-                    >
-                      {fenRevealed.fact ? '✓ 已看清真事' : '● 点我敲开'}
-                    </text>
-                  </g>
+              {/* 木槌敲击晶石裂纹进度条与快捷轻敲按钮 */}
+              <div
+                data-testid="breaker-crystal-crack-progress"
+                data-cracked-count={String(crackedCrystalCount)}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1"
+              >
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-[#463E35]">
+                    <span>🔨 木槌轻敲原石透光裂纹进度</span>
+                    <span>{crackedCrystalCount} / 3 块已透出微光</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['fact', 'feeling', 'guess'] as const).map((pieceKey) => (
+                      <div
+                        key={pieceKey}
+                        className={`h-2.5 rounded-full border transition-all motion-reduce:transition-none ${
+                          fenRevealed[pieceKey]
+                            ? 'bg-[#3B6E4C] border-[#254A33]'
+                            : 'bg-[#EFECE5] border-[#CBBBA0]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
 
-                  {/* 中块：身体与心里感受晶石 (可点击) */}
-                  <g
-                    onClick={() => handleToggleFenPiece('feeling')}
-                    className="cursor-pointer"
-                    transform={fenRevealed.feeling ? 'translate(0, -8)' : 'translate(0, 0)'}
+                {crackedCrystalCount < 3 ? (
+                  <button
+                    type="button"
+                    data-testid="breaker-tap-next-crystal-btn"
+                    onClick={() => {
+                      const nextPiece = !fenRevealed.fact
+                        ? 'fact'
+                        : !fenRevealed.feeling
+                          ? 'feeling'
+                          : 'guess';
+                      handleToggleFenPiece(nextPiece);
+                    }}
+                    className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#C2813B] text-[#5A3F1B] text-xs font-black cursor-pointer shrink-0 transition-colors motion-reduce:transition-none"
                   >
-                    <polygon
-                      points="242,100 258,20 382,20 398,100"
-                      fill={fenRevealed.feeling ? '#FECDD3' : '#D6D3D1'}
-                      stroke={fenRevealed.feeling ? '#E11D48' : '#78716C'}
-                      strokeWidth="2.8"
-                      strokeLinejoin="round"
-                    />
-                    <polygon
-                      points="258,20 382,20 370,38 270,38"
-                      fill={fenRevealed.feeling ? '#FFE4E6' : '#E7E5E4'}
-                      opacity="0.85"
-                    />
-                    <text
-                      x="320"
-                      y="62"
-                      textAnchor="middle"
-                      fontSize="13"
-                      fontWeight="bold"
-                      fill={fenRevealed.feeling ? '#881337' : '#44403C'}
-                    >
-                      2. 真实感受
-                    </text>
-                    <text
-                      x="320"
-                      y="83"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight="bold"
-                      fill={fenRevealed.feeling ? '#BE123C' : '#57534E'}
-                    >
-                      {fenRevealed.feeling ? '✓ 已接纳感受' : '● 点我敲开'}
-                    </text>
-                  </g>
-
-                  {/* 右块：脑中想法或未证实猜测晶石 (可点击) */}
-                  <g
-                    onClick={() => handleToggleFenPiece('guess')}
-                    className="cursor-pointer"
-                    transform={fenRevealed.guess ? 'translate(10, -5)' : 'translate(0, 0)'}
-                  >
-                    <polygon
-                      points="415,100 430,22 542,28 565,100"
-                      fill={fenRevealed.guess ? '#FDE68A' : '#E7E5E4'}
-                      stroke={fenRevealed.guess ? '#D97706' : '#78716C'}
-                      strokeWidth="2.8"
-                      strokeLinejoin="round"
-                    />
-                    <polygon
-                      points="430,22 542,28 532,44 442,42"
-                      fill={fenRevealed.guess ? '#FEF3C7' : '#F5F5F4'}
-                      opacity="0.85"
-                    />
-                    <text
-                      x="488"
-                      y="64"
-                      textAnchor="middle"
-                      fontSize="13"
-                      fontWeight="bold"
-                      fill={fenRevealed.guess ? '#78350F' : '#44403C'}
-                    >
-                      3. 想法/猜测
-                    </text>
-                    <text
-                      x="488"
-                      y="85"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight="bold"
-                      fill={fenRevealed.guess ? '#B45309' : '#57534E'}
-                    >
-                      {fenRevealed.guess ? '✓ 已分清边界' : '● 点我敲开'}
-                    </text>
-                  </g>
-                </svg>
+                    🔨 轻敲下一块晶石
+                  </button>
+                ) : null}
               </div>
             </div>
 
@@ -1128,27 +1346,27 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-fen-fact"
                 aria-pressed={fenRevealed.fact}
                 onClick={() => handleToggleFenPiece('fact')}
-                className={`p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   fenRevealed.fact
-                    ? 'bg-emerald-100/90 border-emerald-600 text-emerald-950 shadow-xs'
-                    : 'bg-white border-emerald-300 hover:border-emerald-500 text-stone-800'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] hover:bg-[var(--qy-moss-bg)] text-[#2A2622]'
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-6 h-6 rounded-lg bg-emerald-100 border border-emerald-500 text-emerald-950 flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-lg bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] flex items-center justify-center shrink-0">
                         <Eye className="w-3.5 h-3.5" />
                       </span>
-                      <span className="text-xs font-black text-emerald-950">
+                      <span className="text-xs font-black text-[var(--qy-moss-ink)]">
                         1. 分出事实
                       </span>
                     </div>
                     <span
-                      className={`text-[11px] font-black px-2 py-0.5 rounded-lg shrink-0 border ${
+                      className={`text-xs font-black px-2 py-0.5 rounded-lg shrink-0 border ${
                         fenRevealed.fact
-                          ? 'bg-emerald-200 text-emerald-950 border-emerald-600'
-                          : 'bg-amber-100 text-amber-950 border-amber-300'
+                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
+                          : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
                       }`}
                     >
                       {fenRevealed.fact ? '✓ 已看清' : '点我敲开'}
@@ -1156,7 +1374,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   </div>
                   <p
                     className={`text-xs leading-relaxed ${
-                      fenRevealed.fact ? 'text-emerald-950 font-bold' : 'text-stone-500 font-medium'
+                      fenRevealed.fact ? 'text-[var(--qy-moss-ink)] font-bold' : 'text-[#5B5248] font-medium'
                     }`}
                   >
                     {fenRevealed.fact
@@ -1172,27 +1390,27 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-fen-feeling"
                 aria-pressed={fenRevealed.feeling}
                 onClick={() => handleToggleFenPiece('feeling')}
-                className={`p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   fenRevealed.feeling
-                    ? 'bg-rose-100/90 border-rose-600 text-rose-950 shadow-xs'
-                    : 'bg-white border-rose-300 hover:border-rose-500 text-stone-800'
+                    ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)] hover:bg-[var(--qy-hibiscus-bg)] text-[#2A2622]'
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-6 h-6 rounded-lg bg-rose-100 border border-rose-500 text-rose-950 flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-lg bg-[var(--qy-hibiscus-bg)] border border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] flex items-center justify-center shrink-0">
                         <Heart className="w-3.5 h-3.5" />
                       </span>
-                      <span className="text-xs font-black text-rose-950">
+                      <span className="text-xs font-black text-[var(--qy-hibiscus-ink)]">
                         2. 分出感受
                       </span>
                     </div>
                     <span
-                      className={`text-[11px] font-black px-2 py-0.5 rounded-lg shrink-0 border ${
+                      className={`text-xs font-black px-2 py-0.5 rounded-lg shrink-0 border ${
                         fenRevealed.feeling
-                          ? 'bg-rose-200 text-rose-950 border-rose-600'
-                          : 'bg-amber-100 text-amber-950 border-amber-300'
+                          ? 'bg-[var(--qy-hibiscus-ink)] text-[#FAF7F0] border-[var(--qy-hibiscus-border)]'
+                          : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
                       }`}
                     >
                       {fenRevealed.feeling ? '✓ 已接纳' : '点我敲开'}
@@ -1200,7 +1418,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   </div>
                   <p
                     className={`text-xs leading-relaxed ${
-                      fenRevealed.feeling ? 'text-rose-950 font-bold' : 'text-stone-500 font-medium'
+                      fenRevealed.feeling ? 'text-[var(--qy-hibiscus-ink)] font-bold' : 'text-[#5B5248] font-medium'
                     }`}
                   >
                     {fenRevealed.feeling
@@ -1216,27 +1434,27 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-fen-guess"
                 aria-pressed={fenRevealed.guess}
                 onClick={() => handleToggleFenPiece('guess')}
-                className={`p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   fenRevealed.guess
-                    ? 'bg-amber-100/90 border-amber-600 text-amber-950 shadow-xs'
-                    : 'bg-white border-amber-300 hover:border-amber-500 text-stone-800'
+                    ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs'
+                    : 'qy-glass-wood border-[#CFA66B] hover:border-[#C2813B] text-[#2A2622]'
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-6 h-6 rounded-lg bg-amber-100 border border-amber-500 text-amber-950 flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-lg bg-[#F8F0DF] border border-[#C2813B] text-[#5A3F1B] flex items-center justify-center shrink-0">
                         <Compass className="w-3.5 h-3.5" />
                       </span>
-                      <span className="text-xs font-black text-amber-950 truncate">
+                      <span className="text-xs font-black text-[#5A3F1B] truncate">
                         3. {activeContent.fenItems.guessCategoryLabel}
                       </span>
                     </div>
                     <span
-                      className={`text-[11px] font-black px-2 py-0.5 rounded-lg shrink-0 border ${
+                      className={`text-xs font-black px-2 py-0.5 rounded-lg shrink-0 border ${
                         fenRevealed.guess
-                          ? 'bg-amber-200 text-amber-950 border-amber-600'
-                          : 'bg-amber-100 text-amber-950 border-amber-300'
+                          ? 'bg-[#F0DFBE] text-[#5A3F1B] border-[#C2813B]'
+                          : 'bg-[#FAF7F0] text-[#5A3F1B] border-[#CFA66B]'
                       }`}
                     >
                       {fenRevealed.guess ? '✓ 已分清' : '点我敲开'}
@@ -1244,7 +1462,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   </div>
                   <p
                     className={`text-xs leading-relaxed ${
-                      fenRevealed.guess ? 'text-amber-950 font-bold' : 'text-stone-500 font-medium'
+                      fenRevealed.guess ? 'text-[#5A3F1B] font-bold' : 'text-[#5B5248] font-medium'
                     }`}
                   >
                     {fenRevealed.guess
@@ -1260,7 +1478,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 type="button"
                 data-testid="breaker-back-to-pick"
                 onClick={() => setCurrentStep('pick')}
-                className="min-h-[48px] px-3.5 py-2 text-xs sm:text-sm font-black text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 flex items-center gap-1.5 rounded-xl cursor-pointer"
+                className="min-w-[56px] qy-tactile-press min-h-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> 换个生活情况
               </button>
@@ -1272,9 +1490,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   setCurrentStep('tong');
                   speakWithCompanion(activeContent.tongPerspective.tongSpeech, 'warm-dual-empathy');
                 }}
-                className="min-h-[48px] px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="min-w-[56px] qy-tactile-press min-h-[56px] px-5 py-2 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
-                <span>分清楚了，去换镜头（通）</span>
+                <span>看清楚了，去换个角度看看</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -1286,19 +1504,19 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           <div data-testid="breaker-step-tong" className="space-y-4">
             <div
               data-testid="breaker-svg-stage-tong"
-              className="bg-emerald-50/90 p-3.5 rounded-2xl border-2 border-emerald-300 space-y-2.5"
+              className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-black text-emerald-950 bg-emerald-200/80 px-2.5 py-0.5 rounded-full">
-                  第 2 步 · 通：转动双面透镜，换个角度看看
+                <span className="text-xs font-black text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 px-2.5 py-0.5 rounded-full">
+                  第 2 步 · 转动双面透镜，换个角度看看
                 </span>
-                <span className="text-xs font-bold text-emerald-900">
+                <span className="text-xs font-bold text-[#254A33]">
                   当前镜头：{activeContent.tongPerspective.lensName}
                 </span>
               </div>
 
-              {/* 2.5D 双面透镜 SVG 交互区 */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 bg-white p-3 rounded-2xl border border-emerald-200">
+              {/* 2.5D 双面透镜黄铜镜框交互区 */}
+              <div className="flex flex-col sm:flex-row items-center gap-3 bg-[#FAF7F0] p-3.5 rounded-2xl border border-[#CFA66B]/80">
                 <button
                   type="button"
                   data-testid="breaker-flip-lens-btn"
@@ -1313,24 +1531,33 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       'warm-dual-empathy'
                     );
                   }}
-                  className="w-28 h-28 rounded-2xl bg-linear-to-b from-amber-100 to-emerald-100 border-2 border-emerald-500 shadow-xs flex flex-col items-center justify-center p-2 text-center cursor-pointer shrink-0"
+                  className="min-w-[56px] min-h-[56px] qy-tactile-press w-28 h-28 rounded-2xl bg-linear-to-b from-[#F8F0DF] to-[#EBF2EA] border-2 border-[#CFA66B] ring-2 ring-[#FAF7F0] shadow-xs flex flex-col items-center justify-center p-2 text-center cursor-pointer shrink-0"
                 >
                   <svg viewBox="0 0 64 64" className="w-12 h-12" aria-hidden="true">
                     <circle
                       cx="32"
                       cy="32"
-                      r="26"
-                      fill={isCoinFlipped ? '#FEF3C7' : '#D1FAE5'}
-                      stroke="#059669"
-                      strokeWidth="3.5"
+                      r="27"
+                      fill="none"
+                      stroke="#8C6239"
+                      strokeWidth="2"
+                      strokeDasharray="3 2"
+                    />
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="23"
+                      fill={isCoinFlipped ? '#F8F0DF' : '#EBF2EA'}
+                      stroke="#3B6E4C"
+                      strokeWidth="3"
                     />
                     {isCoinFlipped ? (
                       <>
-                        <circle cx="24" cy="28" r="5" fill="#F59E0B" />
-                        <circle cx="40" cy="28" r="5" fill="#0284C7" />
+                        <circle cx="24" cy="28" r="5" fill="#C2813B" />
+                        <circle cx="40" cy="28" r="5" fill="#3A6D8C" />
                         <path
                           d="M20 42 Q32 50 44 42"
-                          stroke="#065F46"
+                          stroke="#254A33"
                           strokeWidth="3"
                           fill="none"
                           strokeLinecap="round"
@@ -1338,47 +1565,47 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       </>
                     ) : (
                       <>
-                        <circle cx="32" cy="32" r="12" fill="#34D399" opacity="0.35" />
+                        <circle cx="32" cy="32" r="12" fill="#8EB296" opacity="0.4" />
                         <path
                           d="M20 32 H44 M32 20 V44"
-                          stroke="#065F46"
+                          stroke="#254A33"
                           strokeWidth="3"
                           strokeLinecap="round"
                         />
                       </>
                     )}
                   </svg>
-                  <span className="text-[11px] font-black text-emerald-950 mt-1">
+                  <span className="text-xs font-black text-[#254A33] mt-1">
                     {isCoinFlipped ? '已翻转 · 新发现' : '点我翻转透镜'}
                   </span>
                 </button>
 
                 <div className="flex-1 space-y-2 text-xs sm:text-sm">
-                  <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                    <div className="font-black text-stone-700 text-xs">
+                  <div className="p-2.5 rounded-xl bg-[#EFECE5]/80 border border-[#CBBBA0]">
+                    <div className="font-black text-[#463E35] text-xs">
                       原本容易卡住的想法：
                     </div>
-                    <p className="text-stone-600 mt-0.5 leading-snug">
+                    <p className="text-[#5B5248] mt-0.5 leading-snug">
                       {activeContent.tongPerspective.frontStuckPoint}
                     </p>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300">
-                    <div className="font-black text-emerald-950 flex items-center gap-1.5 text-xs">
-                      <Eye className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <div className="p-2.5 rounded-xl bg-[#EBF2EA] border border-[#8EB296]">
+                    <div className="font-black text-[#254A33] flex items-center gap-1.5 text-xs">
+                      <Eye className="w-4 h-4 text-[#3B6E4C] shrink-0" />
                       <span>换到【{activeContent.tongPerspective.lensName}】看：</span>
                     </div>
-                    <p className="text-emerald-950 font-bold mt-1 leading-relaxed">
+                    <p className="text-[#254A33] font-bold mt-1 leading-relaxed">
                       {activeContent.tongPerspective.shiftContent}
                     </p>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300">
-                    <div className="font-black text-amber-950 flex items-center gap-1.5 text-xs">
-                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div className="p-2.5 rounded-xl bg-[#F8F0DF] border border-[#CFA66B]">
+                    <div className="font-black text-[#5A3F1B] flex items-center gap-1.5 text-xs">
+                      <Sparkles className="w-4 h-4 text-[#C2813B] shrink-0" />
                       <span>解开纠结的小发现：</span>
                     </div>
-                    <p className="text-amber-950 font-bold mt-1 leading-relaxed">
+                    <p className="text-[#5A3F1B] font-bold mt-1 leading-relaxed">
                       {activeContent.tongPerspective.silverLining}
                     </p>
                   </div>
@@ -1390,9 +1617,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => setCurrentStep('fen')}
-                className="min-h-[48px] px-3.5 py-2 text-xs sm:text-sm font-black text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 flex items-center gap-1.5 rounded-xl cursor-pointer"
+                className="min-w-[56px] qy-tactile-press min-h-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" /> 上一步：分一分
+                <ArrowLeft className="w-4 h-4" /> 上一步：看清哪件事
               </button>
               <button
                 type="button"
@@ -1401,9 +1628,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   sounds.playBell();
                   setCurrentStep('ze');
                 }}
-                className="min-h-[52px] px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="min-w-[56px] qy-tactile-press min-h-[56px] px-5 py-2.5 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
-                <span>去挑舒服的小踏脚石（择）</span>
+                <span>去挑舒服的小踏脚石</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -1413,12 +1640,12 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         {/* ================= STEP 3: 择 (踏脚石小路 + 允许选 1~3 步或主动暂停) ================= */}
         {currentStep === 'ze' && (
           <div data-testid="breaker-step-ze" className="space-y-3.5">
-            <div className="bg-amber-100/80 p-3 rounded-2xl border-2 border-amber-300 flex items-center justify-between gap-2 flex-wrap">
+            <div className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#CFA66B] flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <span className="text-xs sm:text-sm font-black text-amber-950">
-                  第 3 步 · 择：挑 1~3 块你觉得舒服的小踏脚石（也可以先休息）
+                <span className="text-xs sm:text-sm font-black text-[#5A3F1B]">
+                  第 3 步 · 挑 1~3 块你觉得舒服的小踏脚石（也可以先休息）
                 </span>
-                <p className="text-xs text-stone-700 mt-0.5">
+                <p className="text-xs text-[#5B5248] mt-0.5">
                   点选下方你愿意尝试的小动作放进溪流踏脚石，哪怕只选 1 步也可以出发！
                 </p>
               </div>
@@ -1430,7 +1657,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   setPausedVoluntarily(true);
                   speakWithCompanion(BREAKER_FIXED_VOICE_LINES.PAUSE_SPEECH, 'gentle-inquiry');
                 }}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 text-xs font-black flex items-center gap-1 cursor-pointer shrink-0"
+                className="min-w-[56px] qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <PauseCircle className="w-4 h-4" />
                 <span>先停下休息/暂不选</span>
@@ -1440,7 +1667,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
             {pausedVoluntarily && (
               <div
                 data-testid="breaker-paused-banner"
-                className="p-3 rounded-2xl bg-teal-50 border-2 border-teal-300 text-xs font-bold text-teal-950 flex items-center justify-between gap-2"
+                className="p-3 rounded-2xl bg-[#EBF2EA] border-2 border-[#8EB296] text-xs font-bold text-[#254A33] flex items-center justify-between gap-2"
               >
                 <span>
                   你选择了先停下来休息一会儿。不用勉强马上做决定，随时可以继续或直接离开拆解台。
@@ -1448,10 +1675,10 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               </div>
             )}
 
-            {/* 三块踏脚石插槽 */}
+            {/* 三块溪流踏脚石插槽 */}
             <div
               data-testid="breaker-svg-stage-ze"
-              className="grid grid-cols-3 gap-2"
+              className="p-3 rounded-2xl bg-[#EAF1F5]/75 border border-[#8AAEC3]/70 grid grid-cols-3 gap-2"
             >
               {[0, 1, 2].map((slotIdx) => {
                 const stone = steppingStones[slotIdx];
@@ -1459,24 +1686,24 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   <div
                     key={slotIdx}
                     data-testid={`breaker-stone-slot-${slotIdx}`}
-                    className={`min-h-[92px] p-2.5 rounded-2xl border-2 flex flex-col justify-between text-center ${
+                    className={`min-h-[92px] p-2.5 rounded-[22px] border-2 flex flex-col justify-between text-center ${
                       stone
                         ? stone.isSafetyAction
-                          ? 'bg-rose-100 border-rose-600 text-rose-950 shadow-xs'
-                          : 'bg-amber-100/90 border-amber-600 text-amber-950 shadow-xs'
-                        : 'bg-white/70 border-dashed border-amber-300 text-stone-400'
+                          ? 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B] shadow-xs'
+                          : 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs'
+                        : 'bg-[#FAF7F0]/85 border-dashed border-[#CFA66B] text-[#6C6359]'
                     }`}
                   >
                     {stone ? (
                       <>
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-black px-1.5 py-0.5 rounded-md bg-white/90">
+                        <div className="flex items-center justify-between text-xs gap-1">
+                          <span className="font-black px-1.5 py-0.5 rounded-md bg-[#FAF7F0]/90">
                             第 {slotIdx + 1} 步 · {stone.badge}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleRemoveStone(slotIdx)}
-                            className="text-stone-500 hover:text-rose-700 font-black px-1 cursor-pointer"
+                            className="min-h-[56px] min-w-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#6D342B] font-black px-2 rounded-xl cursor-pointer"
                             aria-label={`移除第${slotIdx + 1}步`}
                           >
                             ✕
@@ -1489,10 +1716,10 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     ) : (
                       <div className="my-auto flex flex-col items-center justify-center">
                         <Footprints className="w-5 h-5 mb-1 opacity-60" />
-                        <span className="text-xs font-black text-stone-600">
+                        <span className="text-xs font-black text-[#463E35]">
                           踏脚石 {slotIdx + 1}
                         </span>
-                        <span className="text-[10px] text-stone-500">点下方卡片放入</span>
+                        <span className="text-xs text-[#6C6359]">点下方卡片放入</span>
                       </div>
                     )}
                   </div>
@@ -1512,20 +1739,18 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     aria-pressed={isUsed}
                     onClick={() => handlePlaceAction(act)}
                     disabled={isUsed}
-                    className={`min-h-[54px] p-3 rounded-2xl border-2 text-left flex items-center justify-between gap-2 cursor-pointer ${
+                    className={`min-w-[56px] qy-tactile-press min-h-[56px] p-3 rounded-2xl border-2 text-left flex items-center justify-between gap-2 cursor-pointer ${
                       isUsed
-                        ? 'bg-teal-100 border-teal-600 text-teal-950'
+                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
                         : act.isSafetyAction
-                          ? 'bg-rose-50 hover:bg-rose-100 border-rose-400 text-rose-950'
-                          : 'bg-white hover:bg-amber-50 border-stone-200 hover:border-amber-400 text-stone-800'
+                          ? 'bg-[#F6ECE8] hover:bg-[#EDD8D0] border-[#C98E80] text-[#6D342B]'
+                          : 'qy-glass-wood hover:bg-[#F8F0DF] border-[#CBBBA0] hover:border-[#C2813B] text-[#2A2622]'
                     }`}
                   >
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {act.isSafetyAction && (
-                          <ShieldAlert className="w-4 h-4 text-rose-700 shrink-0" />
-                        )}
-                        <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300">
+                        {act.isSafetyAction ? (<ShieldAlert className="w-4 h-4 text-[#B85F52] shrink-0" />) : null}
+                        <span className="text-xs font-black px-2 py-0.5 rounded-md bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]">
                           {act.badge}
                         </span>
                       </div>
@@ -1534,8 +1759,8 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     <span
                       className={`text-xs font-black px-2.5 py-1 rounded-xl shrink-0 border ${
                         isUsed
-                          ? 'bg-teal-200 text-teal-950 border-teal-600'
-                          : 'bg-amber-100 text-amber-950 border-amber-300'
+                          ? 'bg-[#DCEBD9] text-[#254A33] border-[#3B6E4C]'
+                          : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B]'
                       }`}
                     >
                       {isUsed ? '✓ 已放入' : '+ 放入'}
@@ -1549,9 +1774,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => setCurrentStep('tong')}
-                className="min-h-[48px] px-3.5 py-2 text-xs sm:text-sm font-black text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 flex items-center gap-1.5 rounded-xl cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" /> 上一步：通一通
+                <ArrowLeft className="w-4 h-4" /> 上一步：换个角度看看
               </button>
 
               <button
@@ -1565,38 +1790,40 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   setCurrentStep('complete');
                   speakWithCompanion(BREAKER_FIXED_VOICE_LINES.COMPLETE_SPEECH, 'light-everyday');
                 }}
-                className="min-h-[52px] px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] disabled:opacity-50 text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>选好踏脚石啦（已选 {placedStonesCount} 步）</span>
               </button>
             </div>
+
+            {renderRiverHopStage()}
           </div>
         )}
 
         {/* ================= STEP 4: 拆解完成总结（当前伙伴同步鼓励） ================= */}
         {currentStep === 'complete' && (
           <div data-testid="breaker-step-complete" className="text-center py-3 space-y-4">
-            <div className="w-16 h-16 bg-amber-100 border-2 border-amber-400 rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
+            <div className="w-16 h-16 bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
               <CompanionAvatarSvg companionId={activeCompanion.id} className="w-12 h-12" />
             </div>
 
             <div>
-              <h3 className="text-lg sm:text-xl font-black text-stone-900">
+              <h3 className="text-lg sm:text-xl font-black text-[#2A2622]">
                 踏脚石铺好啦！你可以按自己的节奏迈步
               </h3>
-              <p className="text-xs text-stone-600 mt-1 max-w-md mx-auto">
+              <p className="text-xs text-[#5B5248] mt-1 max-w-md mx-auto">
                 刚才在「{activeContent.stoneHeadline}」里，你选出的小踏脚石是：
               </p>
             </div>
 
-            <div className="bg-white p-3.5 rounded-2xl border-2 border-emerald-400 text-left space-y-2 max-w-md mx-auto shadow-2xs">
+            <div className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] text-left space-y-2 max-w-md mx-auto shadow-2xs">
               {steppingStones.filter(Boolean).map((st, idx) => (
-                <div key={st!.id} className="flex items-center gap-2.5 text-xs text-stone-900">
-                  <span className="w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center font-black text-xs shrink-0">
+                <div key={st!.id} className="flex items-center gap-2.5 text-xs text-[#2A2622]">
+                  <span className="w-6 h-6 rounded-full bg-[#3B6E4C] text-[#FAF7F0] flex items-center justify-center font-black text-xs shrink-0">
                     {idx + 1}
                   </span>
-                  <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300 shrink-0">
+                  <span className="text-xs font-black px-2 py-0.5 rounded-md bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] shrink-0">
                     {st!.badge}
                   </span>
                   <span className="font-bold">{st!.text}</span>
@@ -1604,7 +1831,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               ))}
             </div>
 
-            <div className="p-3 bg-amber-100/80 rounded-2xl border border-amber-300 text-xs font-bold text-amber-950 max-w-md mx-auto">
+            <div className="max-w-xl mx-auto">{renderRiverHopStage()}</div>
+
+            <div className="p-3 bg-[#F8F0DF] rounded-2xl border border-[#CFA66B] text-xs font-bold text-[#5A3F1B] max-w-md mx-auto">
               {activeCompanion.name}：“{BREAKER_FIXED_VOICE_LINES.COMPLETE_SPEECH}”
             </div>
 
@@ -1616,7 +1845,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   sounds.playClick();
                   setCurrentStep('pick');
                 }}
-                className="flex-1 min-h-[48px] py-2.5 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 font-black rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
+                className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>拆解另一个情况</span>
@@ -1624,13 +1853,33 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 min-h-[48px] py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-black rounded-xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
+                className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
               >
                 完成拆解，回小岛
               </button>
             </div>
           </div>
         )}
+
+        <div className="pt-1">
+          {renderStorybookPageFooter({
+            pageIndex: BREAKER_STEPS.indexOf(currentStep),
+            pageCount: BREAKER_STEPS.length,
+            onPrev: () => {
+              sounds.playClick();
+              const idx = BREAKER_STEPS.indexOf(currentStep);
+              setCurrentStep(BREAKER_STEPS[Math.max(0, idx - 1)]);
+            },
+            onNext: () => {
+              sounds.playClick();
+              const idx = BREAKER_STEPS.indexOf(currentStep);
+              setCurrentStep(BREAKER_STEPS[Math.min(BREAKER_STEPS.length - 1, idx + 1)]);
+            },
+            prevAriaLabel: '上一页 · 大困难拆解台',
+            nextAriaLabel: '下一页 · 大困难拆解台',
+            pageDotLabels: ['第 1 步', '第 2 步', '第 3 步', '第 4 步', '第 5 步']
+          })}
+        </div>
       </div>
     </div>
   );

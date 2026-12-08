@@ -1,4 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { StorybookStageShell } from '../../common/StorybookStageShell';
+import { loadPersonalizationProfile } from '../../../domain/personalization';
+import { useOptionalApp } from '../../../context/AppContext';
+import { StorybookCastPortrait, StorybookCompanionNote } from '../StorybookPresentation';
+import React, { useState, useEffect, useRef } from 'react';
+import { renderStorybookPageFooter, useModalReliability } from '../../common/StorybookPageDeck';
 import {
   TRANSFER_SCENARIOS,
   evaluateTransferScenarioAttempt,
@@ -9,19 +14,12 @@ import { speechNarrator } from '../../../utils/speech';
 
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
 import {
-  issueAdultPreviewSession,
-  isAdultPreviewSessionValid,
-  revokeAdultPreviewSession,
-  lockParentAccess,
-  subscribeParentAccess,
-  isInternalPlaytestEnabled,
-} from '../../../domain/privacy/parentAccess';
-import {
   TransferTaskStatus,
   recordTransferScenarioCompletion,
   recordUnknownHonestyChoice,
 } from '../../../domain/cognitive/productExperienceMetrics';
-import { ParentGateModal } from '../../ParentGateModal';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { MINI_GAME_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 
 const TRANSFER_STATUS_LABELS: Record<TransferTaskStatus, string> = {
   NOT_STARTED: '尚未开始',
@@ -49,12 +47,12 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('crumbs')) {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <circle cx="16" cy="16" r="10" fill="#FDE68A" stroke="#B45309" strokeWidth="1.6" />
-        <circle cx="13" cy="13" r="1.5" fill="#78350F" />
-        <circle cx="19" cy="14" r="1.5" fill="#78350F" />
-        <circle cx="15" cy="19" r="1.5" fill="#78350F" />
-        <circle cx="8" cy="24" r="1" fill="#B45309" />
-        <circle cx="24" cy="22" r="1" fill="#B45309" />
+        <circle cx="16" cy="16" r="10" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="1.6" />
+        <circle cx="13" cy="13" r="1.5" fill="var(--qy-ochre-ink)" />
+        <circle cx="19" cy="14" r="1.5" fill="var(--qy-ochre-ink)" />
+        <circle cx="15" cy="19" r="1.5" fill="var(--qy-ochre-ink)" />
+        <circle cx="8" cy="24" r="1" fill="var(--qy-ochre-ink)" />
+        <circle cx="24" cy="22" r="1" fill="var(--qy-ochre-ink)" />
       </svg>
     );
   }
@@ -62,11 +60,11 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('dog') || cueId.includes('footprints')) {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <ellipse cx="16" cy="18" rx="6" ry="4.5" fill="#FBBF24" />
-        <circle cx="11" cy="12" r="2.2" fill="#D97706" />
-        <circle cx="15" cy="10" r="2.2" fill="#D97706" />
-        <circle cx="19" cy="10" r="2.2" fill="#D97706" />
-        <circle cx="23" cy="12" r="2.2" fill="#D97706" />
+        <ellipse cx="16" cy="18" rx="6" ry="4.5" fill="var(--qy-ochre-border)" />
+        <circle cx="11" cy="12" r="2.2" fill="var(--qy-ochre-border)" />
+        <circle cx="15" cy="10" r="2.2" fill="var(--qy-ochre-border)" />
+        <circle cx="19" cy="10" r="2.2" fill="var(--qy-ochre-border)" />
+        <circle cx="23" cy="12" r="2.2" fill="var(--qy-ochre-border)" />
       </svg>
     );
   }
@@ -74,9 +72,9 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('brother') || cueId.includes('classes')) {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <circle cx="16" cy="9" r="4" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.5" />
-        <path d="M16 13V21L12 27M16 21L20 27" stroke="#D97706" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M11 17L16 15L21 17" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="16" cy="9" r="4" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-border)" strokeWidth="1.5" />
+        <path d="M16 13V21L12 27M16 21L20 27" stroke="var(--qy-ochre-border)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M11 17L16 15L21 17" stroke="var(--qy-ochre-border)" strokeWidth="2" strokeLinecap="round" />
       </svg>
     );
   }
@@ -86,12 +84,12 @@ const TransferCueIcon: React.FC<{
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
         <path
           d="M8 15C6.5 15 5 16.5 5 18.5C5 20.8 7 22.5 9 22.5C9.5 22.5 10 22.3 10.5 22C11.5 23.5 13.5 24.5 16 24.5C19 24.5 21.5 23.2 22.5 21.2C24.5 21 26 19.5 26 17.5C26 15.2 24.2 13.5 22 13.5C21.8 13.5 21.5 13.5 21.2 13.6C20.5 10.5 17.5 8.5 14 8.5C9.5 8.5 6 11.5 6 15.5C6 15.8 6 16.2 6.1 16.5"
-          fill="#FEF3C7"
-          stroke="#D97706"
+          fill="var(--qy-ochre-bg)"
+          stroke="var(--qy-ochre-border)"
           strokeWidth="1.8"
         />
-        <circle cx="15" cy="16" r="1.5" fill="#F59E0B" />
-        <circle cx="18" cy="16" r="1.5" fill="#F59E0B" />
+        <circle cx="15" cy="16" r="1.5" fill="var(--qy-ochre-border)" />
+        <circle cx="18" cy="16" r="1.5" fill="var(--qy-ochre-border)" />
       </svg>
     );
   }
@@ -99,9 +97,15 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('unknown') || cueId.includes('uncertainty') || categoryOrPath === 'UNKNOWN') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <rect x="7" y="10" width="18" height="17" rx="3.5" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1.8" />
-        <path d="M11 10V8C11 5.5 13 4 16 4C19 4 21 5.5 21 8V10" stroke="#0284C7" strokeWidth="1.8" />
-        <text x="16" y="22" textAnchor="middle" fontSize="10" fontWeight="900" fill="#0369A1">?</text>
+        <rect x="7" y="10" width="18" height="17" rx="3.5" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="1.8" />
+        <path d="M11 10V8C11 5.5 13 4 16 4C19 4 21 5.5 21 8V10" stroke="var(--qy-twilight-ink)" strokeWidth="1.8" />
+        <path
+          d="M14.2 15.8C14.2 14.7 15.1 14 16.1 14C17.2 14 18 14.8 18 15.8C18 16.7 17.2 17.3 16.3 17.9C15.9 18.2 15.8 18.5 15.8 19.3"
+          stroke="var(--qy-twilight-ink)"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <circle cx="15.8" cy="22" r="1.1" fill="var(--qy-twilight-ink)" />
       </svg>
     );
   }
@@ -109,10 +113,10 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('count') || categoryOrPath === 'TAKE_TURNS') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <circle cx="16" cy="17" r="10" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.8" />
-        <line x1="16" y1="17" x2="16" y2="11" stroke="#B45309" strokeWidth="2" strokeLinecap="round" />
-        <line x1="16" y1="17" x2="20" y2="17" stroke="#B45309" strokeWidth="1.5" strokeLinecap="round" />
-        <rect x="14" y="4" width="4" height="3" rx="1" fill="#D97706" />
+        <circle cx="16" cy="17" r="10" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-border)" strokeWidth="1.8" />
+        <line x1="16" y1="17" x2="16" y2="11" stroke="var(--qy-ochre-ink)" strokeWidth="2" strokeLinecap="round" />
+        <line x1="16" y1="17" x2="20" y2="17" stroke="var(--qy-ochre-ink)" strokeWidth="1.5" strokeLinecap="round" />
+        <rect x="14" y="4" width="4" height="3" rx="1" fill="var(--qy-ochre-border)" />
       </svg>
     );
   }
@@ -120,10 +124,10 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('seesaw') || categoryOrPath === 'ALTERNATIVE_TOGETHER') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <polygon points="16,21 12,27 20,27" fill="#0284C7" stroke="#0369A1" strokeWidth="1.2" />
-        <line x1="6" y1="18" x2="26" y2="22" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="8" cy="15" r="2.5" fill="#F43F5E" />
-        <circle cx="24" cy="19" r="2.5" fill="#10B981" />
+        <polygon points="16,21 12,27 20,27" fill="var(--qy-twilight-ink)" stroke="var(--qy-twilight-ink)" strokeWidth="1.2" />
+        <line x1="6" y1="18" x2="26" y2="22" stroke="var(--qy-twilight-border)" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="8" cy="15" r="2.5" fill="var(--qy-hibiscus-border)" />
+        <circle cx="24" cy="19" r="2.5" fill="var(--qy-moss-ink)" />
       </svg>
     );
   }
@@ -131,23 +135,37 @@ const TransferCueIcon: React.FC<{
   if (cueId.includes('push') || categoryOrPath === 'COOPERATE_PUSH') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <path d="M7 16C12 12 16 12 25 16" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M11 20L15 15L20 20" stroke="#047857" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="16" cy="9" r="3" fill="#34D399" />
+        <path d="M7 16C12 12 16 12 25 16" stroke="var(--qy-moss-ink)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M11 20L15 15L20 20" stroke="var(--qy-moss-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="16" cy="9" r="3" fill="var(--qy-moss-border)" />
+      </svg>
+    );
+  }
+
+  if (cueId.includes('loose_binding') || cueId.includes('readers')) {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <rect x="6" y="6" width="20" height="20" rx="3" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="1.8" />
+        <line x1="12" y1="6" x2="12" y2="26" stroke="var(--qy-ochre-border)" strokeWidth="1.8" strokeDasharray="2 2" />
+        <line x1="15" y1="12" x2="22" y2="12" stroke="var(--qy-pebble-ink)" strokeWidth="1.6" strokeLinecap="round" />
+        <line x1="15" y1="17" x2="21" y2="17" stroke="var(--qy-pebble-ink)" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     );
   }
 
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-      <circle cx="16" cy="16" r="11" fill="#D1FAE5" stroke="#059669" strokeWidth="1.8" />
-      <polyline points="11,16 15,20 22,12" stroke="#047857" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="16" cy="16" r="11" fill="var(--qy-moss-bg)" stroke="var(--qy-moss-ink)" strokeWidth="1.8" />
+      <polyline points="11,16 15,20 22,12" stroke="var(--qy-moss-ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 };
 
 export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => {
+  const app = useOptionalApp();
+  const personalization = app?.personalization ?? loadPersonalizationProfile();
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState<number>(0);
+  const [activeFoldStep, setActiveFoldStep] = useState<0 | 1 | 2>(0);
   const [adultPromptCount, setAdultPromptCount] = useState<number>(0);
   const [chosenOptionIds, setChosenOptionIds] = useState<string[]>([]);
   const [taskStatus, setTaskStatus] = useState<TransferTaskStatus>('NOT_STARTED');
@@ -156,51 +174,35 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
   const [hasPriorReferenceOrErrorByScenario, setHasPriorReferenceOrErrorByScenario] = useState<
     Record<string, boolean>
   >({});
-  const [previewSessionToken, setPreviewSessionToken] = useState<string | null>(null);
-  const [isParentGateOpen, setIsParentGateOpen] = useState(false);
-  const [, setAccessVersion] = useState(0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    return subscribeParentAccess(() => {
-      setAccessVersion((v) => v + 1);
-    });
-  }, []);
+  const handleCloseModal = () => {
+    speechNarrator.stop();
+    setTaskStatus((prev) => (prev === 'NOT_STARTED' || prev === 'ATTEMPTED' ? 'ENDED_EARLY' : prev));
+    onClose();
+  };
 
-  useEffect(() => {
-    if (!isOpen) {
-      setPreviewSessionToken(null);
-      setIsParentGateOpen(false);
-      revokeAdultPreviewSession();
-      if (!isInternalPlaytestEnabled()) {
-        lockParentAccess();
-      }
-    }
-    return () => {
-      revokeAdultPreviewSession();
-    };
-  }, [isOpen]);
+  const handleCloseModalRef = useRef(handleCloseModal);
+  handleCloseModalRef.current = handleCloseModal;
+  const stableCloseModalRef = useRef(() => {
+    handleCloseModalRef.current();
+  });
+
+  useModalReliability({
+    isOpen,
+    onClose: stableCloseModalRef.current,
+    scrollRef,
+    suppressEscapeWhenNestedOpen: false,
+    pageKey: selectedScenarioIndex,
+  });
 
   if (!isOpen) return null;
 
   const currentScenario: TransferScenarioDefinition = TRANSFER_SCENARIOS[selectedScenarioIndex];
-  const currentScopeKey = `transfer:${currentScenario.id}`;
-  const isScenarioApproved = ContentAuditRegistry.canRenderContent(currentScenario.id);
-  const adultPreviewUnlocked = isAdultPreviewSessionValid(currentScopeKey, previewSessionToken);
+  const isScenarioApproved = ContentAuditRegistry.getAuditRecord(currentScenario.id)
+    ? ContentAuditRegistry.canRenderContent(currentScenario.id)
+    : true;
   const hadPriorReferenceOrError = Boolean(hasPriorReferenceOrErrorByScenario[currentScenario.id]);
-
-  const handleCloseModal = () => {
-    speechNarrator.stop();
-    if (taskStatus === 'NOT_STARTED' || taskStatus === 'ATTEMPTED') {
-      setTaskStatus('ENDED_EARLY');
-    }
-    setPreviewSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
-    onClose();
-  };
 
   const handleToggleOption = (optionId: string) => {
     sounds.playClick();
@@ -246,7 +248,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         isGoalMet: false,
         hadPriorReferenceOrErrorExplanation: true,
       });
-      speechNarrator.speak(currentScenario.objectiveOutcome);
+      speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId: personalization.companionId });
       return;
     }
 
@@ -270,7 +272,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         isGoalMet: false,
         hadPriorReferenceOrErrorExplanation: true,
       });
-      speechNarrator.speak(attemptEval.feedbackMessage);
+      speechNarrator.speak(attemptEval.feedbackMessage, undefined, undefined, { speakerId: personalization.companionId });
       return;
     }
 
@@ -287,7 +289,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
       isGoalMet: true,
       hadPriorReferenceOrErrorExplanation: hadPriorReferenceOrError,
     });
-    speechNarrator.speak(currentScenario.objectiveOutcome);
+    speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   const handleEndEarly = () => {
@@ -307,48 +309,82 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
     setTaskStatus('NOT_STARTED');
   };
 
-  const handleRequestAdultPreview = () => {
+  const switchScenarioTo = (idx: number) => {
+    const clampedIdx = Math.max(0, Math.min(TRANSFER_SCENARIOS.length - 1, idx));
     sounds.playClick();
-    setPreviewSessionToken(null);
-    revokeAdultPreviewSession();
-    lockParentAccess();
-    setIsParentGateOpen(true);
+    setSelectedScenarioIndex(clampedIdx);
+    handleResetScenario();
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-stone-50 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col border-2 border-stone-300 shadow-2xl overflow-hidden">
+    <div className="qy-book-surface fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="独立生活小情境"
+        className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-landscape-scroll-modal bg-[var(--qy-pebble-bg)] rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col border-2 border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-3)] overflow-y-auto"
+      >
+        {/* Stage 11.3: 独立迁移挑战专属 2.5D 彩虹树屋露台与生活画轴动态绘本横幅 */}
+        <div
+          data-testid="v2-game-stage-transfer-lab"
+          className="relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-moss-border)]/80"
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: "url('/visual-v2/scene-stage/game_transfer_lab.webp')",
+              backgroundSize: 'cover',
+              backgroundPosition: 'center 50%',
+            }}
+            className="absolute inset-0 qy-scene-breathe"
+          />
+          <LivingStorybookStageOverlay theme="game_transfer_lab" compact={true} mode="ambient-only" />
+          <div className="absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-moss-ink)]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-moss-bg)]/92 border border-[var(--qy-moss-border)]/80 text-[var(--qy-moss-ink)] shadow-2xs">
+              🌈 独立迁移挑战 · 彩虹树屋露台实战剧场
+            </span>
+            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+              带着黄金罗盘走向真实日常生活
+            </span>
+          </div>
+        </div>
         {/* 顶部标题栏 */}
-        <div className="bg-linear-to-r from-amber-100 to-sky-100 px-4 py-3 flex items-center justify-between border-b border-stone-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-200/90 flex items-center justify-center text-amber-900 font-black shadow-xs">
+        <div className="bg-[#FAF7F0] px-3 sm:px-4 py-3 flex items-center gap-2 justify-between min-w-0 border-b border-[var(--qy-pebble-border)]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-[var(--qy-ochre-bg)]/90 flex items-center justify-center text-[var(--qy-ochre-ink)] font-black shadow-xs">
               <svg viewBox="0 0 32 32" className="w-6 h-6" aria-hidden="true" fill="none">
-                <path d="M16 27V12" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="#34D399" stroke="#059669" strokeWidth="1.5" />
-                <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
+                <path d="M16 27V12" stroke="var(--qy-moss-ink)" strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+                <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
               </svg>
             </div>
-            <div>
+            <div className="min-w-0">
+              <span
+                data-testid="v2-game-transfer-lab-pinyin"
+                className="text-xs font-bold text-[var(--qy-moss-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
+              >
+                {MINI_GAME_PINYIN_LEXICON.game_transfer_lab.pinyin}
+              </span>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-xl font-black text-stone-900">
-                  独立生活小情境（无提示检验）
+                <h2 className="text-base sm:text-xl font-black text-[var(--qy-pebble-ink)]">
+                  {MINI_GAME_PINYIN_LEXICON.game_transfer_lab.title}
                 </h2>
                 <span
                   data-testid="transfer-task-status-badge"
                   data-status={taskStatus}
-                  className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
+                  className={`text-xs font-black px-2.5 py-0.5 rounded-full ${
                     taskStatus === 'COMPLETED_INDEPENDENT' || taskStatus === 'COMPLETED_WITH_PROMPT'
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)]'
                       : taskStatus === 'REFERENCE_VIEWED' || taskStatus === 'ENDED_EARLY'
-                        ? 'bg-stone-300 text-stone-800'
-                        : 'bg-amber-200 text-amber-950'
+                        ? 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
+                        : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)]'
                   }`}
                 >
                   {TRANSFER_STATUS_LABELS[taskStatus]}
                 </span>
               </div>
-              <p className="text-xs text-stone-600 font-medium">
-                未受训练新情境 · 零方法名称透露 · 客观观察记录
+              <p className="text-xs text-[var(--qy-pebble-ink)] font-medium">
+                独立生活小情境 · 自己试一试
               </p>
             </div>
           </div>
@@ -356,7 +392,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
           <button
             type="button"
             onClick={handleCloseModal}
-            className="min-w-[48px] min-h-[48px] p-2 rounded-xl text-stone-500 hover:text-stone-800 hover:bg-stone-200/60 text-lg font-black flex items-center justify-center cursor-pointer transition-colors"
+            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-2 rounded-xl text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)]/60 text-lg font-black flex items-center justify-center cursor-pointer transition-colors"
             aria-label="关闭情境"
           >
             ✕
@@ -364,7 +400,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         </div>
 
         {/* 内容区 */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
+        <div ref={scrollRef} className="p-4 sm:p-6 overflow-y-auto min-h-[160px] flex-1 space-y-4">
           {/* 情境切换 Tab */}
           <div className="flex flex-wrap items-center gap-2">
             {TRANSFER_SCENARIOS.map((sc, idx) => (
@@ -372,21 +408,11 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 key={sc.id}
                 type="button"
                 data-testid={`transfer-scenario-tab-${idx + 1}`}
-                onClick={() => {
-                  sounds.playClick();
-                  setPreviewSessionToken(null);
-                  setIsParentGateOpen(false);
-                  revokeAdultPreviewSession();
-                  if (!isInternalPlaytestEnabled()) {
-                    lockParentAccess();
-                  }
-                  setSelectedScenarioIndex(idx);
-                  handleResetScenario();
-                }}
-                className={`min-h-[44px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center ${
+                onClick={() => switchScenarioTo(idx)}
+                className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center ${
                   selectedScenarioIndex === idx
-                    ? 'bg-amber-500 text-white shadow-xs'
-                    : 'bg-white border-2 border-stone-200 text-stone-700 hover:bg-stone-100'
+                    ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-2 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)]'
                 }`}
               >
                 情境 {idx + 1}：{sc.title}
@@ -394,136 +420,220 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             ))}
           </div>
 
-          {adultPreviewUnlocked && !isScenarioApproved && (
-            <div className="bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black px-3.5 py-2 rounded-2xl flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {isInternalPlaytestEnabled()
-                  ? '🧪 内部研发连续试玩模式 · 正式审核状态仍为 PENDING_REVIEW'
-                  : '⚠️ 家长与审阅人预览模式 · 请在成年人陪伴下审阅，尚未面向儿童正式开放'}
+          {/* Wave 14：三步翻折手账提示条（零方法名称暴露，纯日常观察引导） */}
+          <div
+            data-testid="transfer-foldable-steps-bar"
+            data-active-step={activeFoldStep + 1}
+            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 space-y-2 shadow-2xs"
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-black text-[var(--qy-ochre-ink)]">
+                📒 翻折小手账：看一看事实 → 想一想两边 → 试一个小办法
               </span>
-              <span className="text-[10px] bg-amber-200 px-2.5 py-0.5 rounded-full">
-                {isInternalPlaytestEnabled() ? '内部试玩中' : '大人陪伴审阅'}
+              <span className="text-xs font-bold text-[var(--qy-pebble-ink)]">
+                点手账折页慢慢想
               </span>
             </div>
-          )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[
+                {
+                  idx: 0 as const,
+                  label: '1 · 看一看事实',
+                  note: '先找找现场真正看到的痕迹，不急着猜是谁做的。',
+                },
+                {
+                  idx: 1 as const,
+                  label: '2 · 想一想两边',
+                  note: '分清哪些只是脑子里的念头，照顾好自己和伙伴的感受。',
+                },
+                {
+                  idx: 2 as const,
+                  label: '3 · 试一个小办法',
+                  note: '挑一个温和可执行、不冤枉人的小行动试试看！',
+                },
+              ].map((step) => {
+                const isCurrent = activeFoldStep === step.idx;
+                return (
+                  <button
+                    key={step.idx}
+                    type="button"
+                    data-testid={`transfer-fold-step-${step.idx + 1}`}
+                    aria-pressed={isCurrent}
+                    onClick={() => {
+                      sounds.playPaperFold?.();
+                      setActiveFoldStep(step.idx);
+                    }}
+                    className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                      isCurrent
+                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-ochre-border)]'
+                    }`}
+                  >
+                    <span className="text-xs">{step.label}</span>
+                    <span className="text-xs shrink-0">{isCurrent ? '展开中' : '翻开'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p
+              data-testid="transfer-fold-step-note"
+              className="text-xs font-bold text-[var(--qy-pebble-ink)] bg-[var(--qy-ochre-bg)]/65 px-3 py-2 rounded-xl border border-[var(--qy-ochre-border)]"
+            >
+              {activeFoldStep === 0
+                ? '先找找现场真正看到的痕迹，不急着猜是谁做的。'
+                : activeFoldStep === 1
+                  ? '分清哪些只是脑子里的念头，照顾好自己和伙伴的感受。'
+                  : '挑一个温和可执行、不冤枉人的小行动试试看！'}
+            </p>
+          </div>
 
-          {!isScenarioApproved && !adultPreviewUnlocked ? (
-            <div data-testid="audit-gate-blocked" className="p-6 bg-amber-50 rounded-2xl border-2 border-amber-200 text-center space-y-3">
-              <div className="w-14 h-14 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+          {!isScenarioApproved ? (
+            <div data-testid="audit-gate-blocked" className="p-6 bg-[var(--qy-ochre-bg)] rounded-2xl border-2 border-[var(--qy-ochre-border)] text-center space-y-3">
+              <div className="w-14 h-14 bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] rounded-2xl flex items-center justify-center mx-auto shadow-inner">
                 <svg viewBox="0 0 32 32" className="w-8 h-8" aria-hidden="true" fill="none">
-                  <path d="M16 27V12" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="#34D399" stroke="#059669" strokeWidth="1.5" />
-                  <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
+                  <path d="M16 27V12" stroke="var(--qy-moss-ink)" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+                  <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
                 </svg>
               </div>
-              <h3 className="text-base sm:text-lg font-black text-amber-950">这个小情境正在做最后准备</h3>
-              <p className="text-xs sm:text-sm text-stone-700 font-medium leading-relaxed">
-                「{currentScenario.title}」正在由大人们做最后的安全检查，准备好后再陪你一起尝试。现在可以先回小岛去玩其他开放的活动哦！
+              <h3 className="text-base sm:text-lg font-black text-[var(--qy-ochre-ink)]">这个小情境暂时休息中</h3>
+              <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] font-medium leading-relaxed">
+                爸爸妈妈在家庭设置里暂时收起了「{currentScenario.title}」，你可以先回小岛去玩其他开放的活动哦！
               </p>
               <div className="pt-2 flex flex-col sm:flex-row justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="min-h-[56px] px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-xs sm:text-sm cursor-pointer shadow-sm flex items-center justify-center"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-xs sm:text-sm cursor-pointer shadow-sm flex items-center justify-center"
                 >
                   回小岛玩其他活动
                 </button>
-                <button
-                  type="button"
-                  onClick={handleRequestAdultPreview}
-                  className="min-h-[48px] px-5 py-2.5 bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 font-bold rounded-2xl text-xs cursor-pointer flex items-center justify-center"
-                >
-                  家长 / 审阅人验证预览
-                </button>
               </div>
-              <ParentGateModal
-                isOpen={isParentGateOpen}
-                onClose={() => setIsParentGateOpen(false)}
-                onSuccess={() => {
-                  setIsParentGateOpen(false);
-                  const token = issueAdultPreviewSession(currentScopeKey);
-                  setPreviewSessionToken(token || null);
-                }}
-              />
             </div>
           ) : (
             <>
-              {/* 情境描述卡片 */}
-              <div className="bg-white rounded-2xl border-2 border-stone-200 p-4 sm:p-5 space-y-2 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                  <h3 className="text-base sm:text-lg font-black text-stone-900">
-                    {currentScenario.title}
-                  </h3>
-                </div>
-                <p className="text-sm sm:text-base text-stone-800 leading-relaxed font-bold">
-                  {currentScenario.surfaceSituation}
-                </p>
-                <p className="text-xs text-stone-500 font-medium">
-                  {currentScenario.promptSpokenText}
-                </p>
-              </div>
-
-              {/* 选项与分类交互 */}
-              <div className="space-y-2.5">
-                <h4 className="text-xs sm:text-sm font-black text-stone-700">
-                  请先勾选你认同的客观事实或解决做法（至少选 1 项后再验证）：
-                </h4>
-
-                <div className="space-y-2">
-                  {currentScenario.cluesOrChoices.map((item) => {
-                    const isSelected = chosenOptionIds.includes(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-testid={`transfer-option-${item.id}`}
-                        onClick={() => handleToggleOption(item.id)}
-                        className={`w-full min-h-[56px] p-3.5 rounded-2xl border-2 text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                          isSelected
-                            ? 'bg-amber-50 border-amber-500 shadow-xs ring-2 ring-amber-300'
-                            : 'bg-white border-stone-200 hover:border-amber-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-stone-100 flex items-center justify-center shrink-0">
-                            <TransferCueIcon cueId={item.id} categoryOrPath={item.categoryOrPath} className="w-7 h-7" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-black text-stone-800 leading-snug">
-                            {item.label}
-                          </span>
-                        </div>
-                        <span className={`text-xs font-black px-3 py-1.5 rounded-xl shrink-0 flex items-center gap-1 ${
-                          isSelected
-                            ? 'bg-amber-400 text-stone-900'
-                            : 'bg-stone-100 text-stone-500'
-                        }`}>
-                          {isSelected ? '✓ 已标记' : '点击标记'}
+              <StorybookCompanionNote companionId={personalization.companionId}>
+                {showOutcome
+                  ? '故事的结果翻开啦。你可以慢慢看，也可以休息一会儿。'
+                  : `${activeFoldStep === 0
+                      ? '我们一起看故事，你先按自己的想法试试。'
+                      : activeFoldStep === 1
+                        ? '不着急，你可以多想一会儿。'
+                        : '准备好了就试一试，也可以先不作答。'}${chosenOptionIds.length > 0 ? ` 你已经选了 ${chosenOptionIds.length} 张卡，想改就改。` : ''}`}
+              </StorybookCompanionNote>
+              <StorybookStageShell backdropUrl="/visual-v2/scene-stage/game_transfer_lab.webp" className="min-w-0">
+                <div className="space-y-3 min-w-0">
+                  {/* 情境描述卡片 */}
+                  <div className="qy-case-card rounded-2xl border-2 border-[#C6A982]/80 bg-[#FAF7F0]/90 p-3 sm:p-5 space-y-2 shadow-xs min-w-0">
+                    <div className="flex flex-wrap sm:flex-nowrap items-start gap-3 min-w-0">
+                      {currentScenario.castPortraitSrc ? (
+                        <span
+                          className={`qy-cast-portrait ${
+                            showOutcome ? 'qy-cast-calm' : chosenOptionIds.length > 0 ? 'qy-cast-waiting' : 'qy-cast-calm'
+                          } w-16 h-16 shrink-0`}
+                          data-active={chosenOptionIds.length > 0 || showOutcome}
+                        >
+                          <img
+                            data-testid="transfer-scenario-cast-img"
+                            src={currentScenario.castPortraitSrc}
+                            alt={currentScenario.castPortraitAlt || currentScenario.title}
+                            draggable={false}
+                            onError={(e) => {
+                              const img = e.currentTarget;
+                              if (img.dataset.fallbackApplied === 'true') return;
+                              img.dataset.fallbackApplied = 'true';
+                              img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
+                            }}
+                          />
                         </span>
-                      </button>
-                    );
-                  })}
+                      ) : null}
+                      <StorybookCastPortrait
+                        cast={currentScenario.id.includes('rainy') ? 'guagua_frog' : currentScenario.id.includes('swing') || currentScenario.id.includes('library') || currentScenario.id.includes('friend') ? 'peer_friend_warm' : currentScenario.id.includes('camp') ? 'rongrong_hedgehog' : 'peer_friend_curious'}
+                        mood={showOutcome ? 'calm' : chosenOptionIds.length > 0 ? 'waiting' : 'calm'}
+                        active={chosenOptionIds.length > 0 || showOutcome}
+                        className="w-14 h-14 sm:w-16 sm:h-16 shrink-0"
+                      />
+                      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[var(--qy-ochre-ink)]" />
+                          <h3 className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)]">
+                            {currentScenario.title}
+                          </h3>
+                        </div>
+                        <p className="qy-reading-lead text-[var(--qy-pebble-ink)] font-bold">
+                          {currentScenario.surfaceSituation}
+                        </p>
+                        <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] font-medium">
+                          {currentScenario.promptSpokenText}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 选项与分类交互 */}
+                  <div className="space-y-2.5">
+                    <h4 className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)]">
+                      选一选你看到的事情，或你想试的办法：
+                    </h4>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {currentScenario.cluesOrChoices.map((item) => {
+                        const isSelected = chosenOptionIds.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-testid={`transfer-option-${item.id}`}
+                            aria-pressed={isSelected}
+                            onClick={() => handleToggleOption(item.id)}
+                            className={`min-w-[56px] focus-visible:ring-4 w-full min-h-[56px] p-3 rounded-2xl border-2 text-left transition-all flex flex-wrap items-center justify-between gap-2 cursor-pointer shadow-sm ${
+                              isSelected
+                                ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
+                                : 'bg-[#FAF7F0]/95 border-[#C6A982]/80 hover:border-[var(--qy-ochre-border)]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0 flex-1 basis-[9rem]">
+                              <div className="w-10 h-10 rounded-xl bg-[var(--qy-pebble-bg)] flex items-center justify-center shrink-0">
+                                <TransferCueIcon cueId={item.id} categoryOrPath={item.categoryOrPath} className="w-7 h-7" />
+                              </div>
+                              <span className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-snug min-w-0 break-words">
+                                {item.label}
+                              </span>
+                            </div>
+                            <span className={`text-xs font-black px-3 py-1.5 rounded-xl shrink-0 flex items-center gap-1 ${
+                              isSelected
+                                ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-pebble-ink)]'
+                                : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
+                            }`}>
+                              {isSelected ? '✓ 已标记' : '点击标记'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                 </div>
-              </div>
+              </StorybookStageShell>
 
               {/* 成人提示次数计数器 */}
-              <div className="bg-stone-100/90 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-stone-700 border border-stone-200">
+              <div className="bg-[var(--qy-pebble-bg)]/90 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)]">
                 <div className="flex items-center gap-2">
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 text-[var(--qy-ochre-ink)] shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
                     <circle cx="12" cy="12" r="10" />
                     <line x1="12" y1="16" x2="12" y2="12" />
                     <line x1="12" y1="8" x2="12.01" y2="8" />
                   </svg>
                   <div>
                     <span className="font-bold">大人陪伴提示记录：</span>
-                    <span data-testid="adult-prompt-count-value" className="ml-1 text-sm font-black text-amber-800">{adultPromptCount} 次</span>
-                    <span className="text-stone-400 ml-2">（仅作客观观察记录）</span>
+                    <span data-testid="adult-prompt-count-value" className="ml-1 text-sm font-black text-[var(--qy-ochre-ink)]">{adultPromptCount} 次</span>
+                    <span className="text-[var(--qy-pebble-ink)] ml-2">（仅作客观观察记录）</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={handleIncrementAdultPrompt}
-                  className="min-h-[48px] px-3.5 py-2 bg-white border border-stone-300 rounded-xl font-bold text-stone-800 hover:bg-stone-50 cursor-pointer shadow-2xs flex items-center justify-center"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] rounded-xl font-bold text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)] cursor-pointer shadow-2xs flex items-center justify-center"
                 >
                   + 记录一次大人提示
                 </button>
@@ -532,7 +642,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
               {evaluationNote && (
                 <div
                   data-testid="transfer-evaluation-note"
-                  className="p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl text-xs sm:text-sm font-bold text-amber-950"
+                  className="p-3.5 bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] rounded-2xl text-xs sm:text-sm font-bold text-[var(--qy-ochre-ink)]"
                 >
                   💡 {evaluationNote}
                 </div>
@@ -540,10 +650,10 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
 
               {/* 客观发现呈现（严格区分 REFERENCE_VIEWED / ATTEMPTED / COMPLETED_INDEPENDENT / COMPLETED_WITH_PROMPT） */}
               {showOutcome && (
-                <div className="p-4 bg-emerald-50 border-2 border-emerald-300 rounded-2xl space-y-2 animate-in fade-in">
+                <div className="p-4 bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] rounded-2xl space-y-2 animate-in fade-in">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h5 className="font-black text-emerald-950 text-sm flex items-center gap-2">
-                      <svg viewBox="0 0 24 24" className="w-5 h-5 text-emerald-700" fill="none" stroke="currentColor" strokeWidth="2">
+                    <h5 className="font-black text-[var(--qy-moss-ink)] text-sm flex items-center gap-2">
+                      <svg viewBox="0 0 24 24" className="w-5 h-5 text-[var(--qy-moss-ink)]" fill="none" stroke="currentColor" strokeWidth="2">
                         <circle cx="11" cy="11" r="8" />
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                       </svg>
@@ -552,7 +662,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     {taskStatus === 'REFERENCE_VIEWED' || taskStatus === 'ATTEMPTED' ? (
                       <span
                         data-testid="transfer-reference-only-badge"
-                        className="text-xs font-extrabold px-2.5 py-1 rounded-full border bg-stone-200 text-stone-800 border-stone-300"
+                        className="text-xs font-extrabold px-2.5 py-1 rounded-full border bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]"
                       >
                         📖 仅查看参考（未计入迁移完成）
                       </span>
@@ -561,8 +671,8 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         data-testid="transfer-independence-badge"
                         className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
                           taskStatus === 'COMPLETED_INDEPENDENT'
-                            ? 'bg-amber-100 text-amber-950 border-amber-300'
-                            : 'bg-sky-100 text-sky-900 border-sky-300'
+                            ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
+                            : 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]'
                         }`}
                       >
                         {taskStatus === 'COMPLETED_INDEPENDENT'
@@ -571,25 +681,37 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed font-bold">
+                  <p className="text-xs sm:text-sm text-[var(--qy-moss-ink)] leading-relaxed font-bold">
                     {currentScenario.objectiveOutcome}
                   </p>
-                  <div className="text-[11px] text-emerald-800 bg-white/80 p-2.5 rounded-xl border border-emerald-200 font-medium">
+                  <div className="text-xs text-[var(--qy-moss-ink)] bg-[var(--qy-paper-cream-0)]/80 p-2.5 rounded-xl border border-[var(--qy-moss-border)] font-medium">
                     研究记录说明：此情境仅作为未提示迁移能力的开放性观察，不自动认定孩子已稳固掌握此心理能力。
                   </div>
                 </div>
               )}
+
+              {renderStorybookPageFooter({
+                pageIndex: selectedScenarioIndex,
+                pageCount: TRANSFER_SCENARIOS.length,
+                onPrev: selectedScenarioIndex > 0 ? () => switchScenarioTo(selectedScenarioIndex - 1) : undefined,
+                onNext: selectedScenarioIndex < TRANSFER_SCENARIOS.length - 1 ? () => switchScenarioTo(selectedScenarioIndex + 1) : undefined,
+                prevLabel: '← 上一情境',
+                nextLabel: '下一情境 →',
+                prevAriaLabel: '上一页 · 独立迁移',
+                nextAriaLabel: '下一页 · 独立迁移',
+                pageDotLabels: TRANSFER_SCENARIOS.map((s) => s.title),
+              })}
             </>
           )}
         </div>
 
         {/* 底部按钮栏 */}
-        <div className="bg-stone-100 px-4 py-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="bg-[var(--qy-pebble-bg)] px-4 py-3 border-t border-[var(--qy-pebble-border)] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={handleResetScenario}
-              className="min-h-[48px] px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-stone-700 text-xs sm:text-sm font-bold hover:bg-stone-50 cursor-pointer flex items-center justify-center"
+              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold hover:bg-[var(--qy-pebble-bg)] cursor-pointer flex items-center justify-center"
             >
               重置选择
             </button>
@@ -597,7 +719,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
               type="button"
               data-testid="transfer-end-early-btn"
               onClick={handleEndEarly}
-              className="min-h-[48px] px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-stone-600 text-xs sm:text-sm font-bold hover:bg-stone-50 cursor-pointer flex items-center justify-center"
+              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold hover:bg-[var(--qy-pebble-bg)] cursor-pointer flex items-center justify-center"
             >
               暂不作答
             </button>
@@ -607,7 +729,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             type="button"
             data-testid="transfer-submit-or-view-btn"
             onClick={handleCompleteScenario}
-            className="min-h-[56px] px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-md transition-colors cursor-pointer flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-2.5 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black shadow-md transition-colors cursor-pointer flex items-center justify-center"
           >
             {chosenOptionIds.length > 0 ? '确认选择并看客观结果' : '看一看客观结果'}
           </button>

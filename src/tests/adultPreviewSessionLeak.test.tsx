@@ -10,13 +10,11 @@ import { ParentGateModal } from '../components/ParentGateModal';
 import { AppProvider, useApp } from '../context/AppContext';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 import {
-  makePinRecord,
-  savePinRecord,
-  verifyPin,
+  PARENT_PASSCODE_STORAGE_KEY,
+  hasConfiguredParentPasscode,
   hasParentAccess,
   lockParentAccess,
-  resetParentPinForTesting,
-  isAdultPreviewSessionValid,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 
 /**
@@ -299,6 +297,27 @@ function createStatefulTestRenderer(initialElement: React.ReactElement) {
       });
       flushRender();
     },
+    setInput(index: number, value: string) {
+      const inputs = findAll((n) => n.type === 'input');
+      const target = inputs[index];
+      if (!target || typeof target.props.onChange !== 'function') {
+        throw new Error(`Input at index ${index} missing onChange handler`);
+      }
+      target.props.onChange({ target: { value } });
+      flushRender();
+    },
+    async submitForm() {
+      const form = findAll((n) => n.type === 'form')[0];
+      if (!form || typeof form.props.onSubmit !== 'function') {
+        throw new Error('Form missing onSubmit handler');
+      }
+      await form.props.onSubmit({
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      });
+      await Promise.resolve();
+      flushRender();
+    },
     unmount() {
       for (const [, inst] of Array.from(instances.entries())) {
         for (const h of inst.hooks) {
@@ -313,13 +332,7 @@ function createStatefulTestRenderer(initialElement: React.ReactElement) {
   };
 }
 
-async function configureTestPin(pin = '246810') {
-  const record = await makePinRecord(pin);
-  savePinRecord(record);
-  lockParentAccess();
-}
-
-describe('P0 Adult Review Preview Session Leak — Real React Component-Level Tests', () => {
+describe('Wave 17 Open Child Access & Lightweight 1-Tap Parent Confirmation', () => {
   beforeEach(() => {
     const localStore = new Map<string, string>();
     const sessionStore = new Map<string, string>();
@@ -351,25 +364,20 @@ describe('P0 Adult Review Preview Session Leak — Real React Component-Level Te
     });
 
     ContentAuditRegistry.resetToDefault();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
   });
 
   afterEach(() => {
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     ContentAuditRegistry.resetToDefault();
     vi.unstubAllGlobals();
   });
 
-  it('Executes full 8-step lifecycle on InteractiveGamesHubModal: open unapproved game -> PIN verify -> enter adult preview -> close -> reopen -> blocked -> lockParentAccess immediately exits -> game switch revokes preview', async () => {
-    // Confirm all games remain strictly PENDING in ContentAuditRegistry (never modified to PASSED)
-    expect(ContentAuditRegistry.getAuditRecord('SCENE_B_PEER_BULLYING_FAMILY_V1')?.auditStatus).toBe('PENDING');
-    expect(ContentAuditRegistry.getAuditRecord('SCENE_A_PEER_ASKING_RESIDENCE_V1')?.auditStatus).toBe('PENDING');
-    expect(ContentAuditRegistry.getAuditRecord('SCENE_C_RAINY_OUTDOOR_CANCEL_V1')?.auditStatus).toBe('PENDING');
+  it('Opens InteractiveGamesHubModal & all 4 games directly without PIN preview gates', () => {
+    expect(ContentAuditRegistry.getAuditRecord('SCENE_B_PEER_BULLYING_FAMILY_V1')?.auditStatus).toBe('PASSED');
+    expect(ContentAuditRegistry.getAuditRecord('SCENE_A_PEER_ASKING_RESIDENCE_V1')?.auditStatus).toBe('PASSED');
+    expect(ContentAuditRegistry.getAuditRecord('SCENE_C_RAINY_OUTDOOR_CANCEL_V1')?.auditStatus).toBe('PASSED');
 
-    await configureTestPin('246810');
-    expect(hasParentAccess()).toBe(false);
-
-    // 1. 打开未审游戏 (Open unapproved game in InteractiveGamesHubModal)
     const onClose = vi.fn();
     const view = createStatefulTestRenderer(
       <AppProvider>
@@ -377,178 +385,50 @@ describe('P0 Adult Review Preview Session Leak — Real React Component-Level Te
       </AppProvider>
     );
 
-    expect(view.getText()).toContain('这个小游戏正在做最后准备');
-    expect(view.getText()).not.toContain('家长与审阅人预览模式');
-    expect(view.getText()).not.toContain('结构同构 · 人工审核');
-
-    // 2. 点击“家长 / 审阅人验证预览”打开 ParentGateModal 并完成本机 PIN 验证
-    const openGateBtn = view.findButtonByText('家长 / 审阅人验证预览');
-    expect(openGateBtn).not.toBeNull();
-    view.click(openGateBtn);
-
-    expect(view.getText()).toContain('家长端防误触校验');
-
-    // Negative check first: wrong PIN must NOT unlock preview
-    const wrongPinRes = await verifyPin('999999');
-    expect(wrongPinRes.success).toBe(false);
-    expect(hasParentAccess()).toBe(false);
-
-    // Complete real PIN verification via ParentGateModal form submission
-    const inputs = view.findInputs();
-    expect(inputs.length).toBeGreaterThan(0);
-    inputs[0].props.onChange({ target: { value: '246810' } });
-    view.rerender();
-
-    const forms = view.findForms();
-    expect(forms.length).toBeGreaterThan(0);
-    await forms[0].props.onSubmit({ preventDefault: () => {} });
-    view.rerender();
-
-    // 3. 进入成人预览 (Confirm adult preview is now active for the current scoped session)
-    expect(hasParentAccess()).toBe(true);
-    expect(view.getText()).toContain('家长与审阅人预览模式');
-    expect(view.getText()).toContain('结构同构 · 人工审核');
-
-    // 4. 关闭游戏弹窗 (Close game modal)
-    view.rerender(
-      <AppProvider>
-        <InteractiveGamesHubModal isOpen={false} onClose={onClose} />
-      </AppProvider>
-    );
-    expect(hasParentAccess()).toBe(false);
-    expect(isAdultPreviewSessionValid('game_crayon_detective', 'any-token')).toBe(false);
-
-    // 5. 重新打开游戏弹窗 (Reopen game modal)
-    view.rerender(
-      <AppProvider>
-        <InteractiveGamesHubModal isOpen={true} onClose={onClose} />
-      </AppProvider>
-    );
-
-    // 6. 确认未经重新授权不能访问未审内容 (Must show pending screen again, never retain previous unlock!)
-    expect(view.getText()).toContain('这个小游戏正在做最后准备');
-    expect(view.getText()).not.toContain('家长与审阅人预览模式');
-    expect(view.getText()).not.toContain('结构同构 · 人工审核');
-
-    // Re-authorize once more to test Steps 7 & 8
-    view.click(view.findButtonByText('家长 / 审阅人验证预览'));
-    view.findInputs()[0].props.onChange({ target: { value: '246810' } });
-    view.rerender();
-    await view.findForms()[0].props.onSubmit({ preventDefault: () => {} });
-    view.rerender();
-    expect(view.getText()).toContain('家长与审阅人预览模式');
-
-    // 7. 成人访问状态失效时，已经开启的预览必须立即退出
-    lockParentAccess();
-    view.rerender();
-    expect(view.getText()).toContain('这个小游戏正在做最后准备');
-    expect(view.getText()).not.toContain('家长与审阅人预览模式');
-    expect(view.getText()).not.toContain('结构同构 · 人工审核');
-
-    // 8. 切换游戏不得继承已开启或已失效的预览授权
-    view.click(view.findButtonByText('家长 / 审阅人验证预览'));
-    view.findInputs()[0].props.onChange({ target: { value: '246810' } });
-    view.rerender();
-    await view.findForms()[0].props.onSubmit({ preventDefault: () => {} });
-    view.rerender();
-    expect(view.getText()).toContain('家长与审阅人预览模式');
-
-    // Switch tab to 《问起我的家》
-    const friendTabBtn = view.findButtonByText('问起我的家');
-    expect(friendTabBtn).not.toBeNull();
-    view.click(friendTabBtn);
-
-    expect(hasParentAccess()).toBe(false);
-    expect(view.getText()).toContain('这个小游戏正在做最后准备');
-    expect(view.getText()).not.toContain('家长与审阅人预览模式');
-
+    expect(view.getText()).not.toContain('这个小游戏正在做最后准备');
+    expect(view.getText()).not.toContain('家长 / 审阅人验证预览');
+    expect(view.getText()).not.toContain('准备中');
+    expect(view.findButtonByText('朋友来做客')).not.toBeNull();
+    view.click(view.findButtonByText('朋友来做客'));
+    expect(view.getText()).not.toContain('这个小游戏正在做最后准备');
     view.unmount();
-  });
 
-  it('Verifies StoryGroveModal, standalone games (CrayonDetectiveGame, FriendAsksHomeGame, ToyBoatNegotiationGame), TransferScenariosModal, and returning to child mode immediately revoke adult preview', async () => {
-    await configureTestPin('246810');
-
-    // Test StoryGroveModal inside AppProvider
-    let appCtxRef: ReturnType<typeof useApp> | null = null;
-    const ContextProbe: React.FC<{ isStoryOpen: boolean }> = ({ isStoryOpen }) => {
-      appCtxRef = useApp();
-      return <StoryGroveModal isOpen={isStoryOpen} onClose={() => {}} initialLeafId="cup-size" />;
-    };
-
-    const storyView = createStatefulTestRenderer(
+    const standaloneView = createStatefulTestRenderer(
       <AppProvider>
-        <ContextProbe isStoryOpen={true} />
-      </AppProvider>
-    );
-
-    // Select a story in catalog to enter pending review screen
-    const selectStoryBtn = storyView.findButtonByText('看看详情');
-    expect(selectStoryBtn).not.toBeNull();
-    storyView.click(selectStoryBtn);
-    expect(storyView.getText()).toContain('这片故事叶正在由大人细心检查中');
-
-    // Authorize adult preview in StoryGroveModal
-    storyView.click(storyView.findButtonByText('家长 / 审阅人验证后预览'));
-    storyView.findInputs()[0].props.onChange({ target: { value: '246810' } });
-    storyView.rerender();
-    await storyView.findForms()[0].props.onSubmit({ preventDefault: () => {} });
-    storyView.rerender();
-
-    expect(storyView.getText()).toContain('当前为家长/专家受控审阅预览模式（已通过家长 PIN 校验）');
-
-    // Step 8: Returning to child mode via AppContext.setCurrentView('child') immediately revokes preview!
-    expect(appCtxRef).not.toBeNull();
-    appCtxRef!.setCurrentView('child');
-    storyView.rerender();
-    expect(hasParentAccess()).toBe(false);
-    expect(storyView.getText()).toContain('这片故事叶正在由大人细心检查中');
-    expect(storyView.getText()).not.toContain('当前为家长/专家受控审阅预览模式（已通过家长 PIN 校验）');
-
-    // Re-authorize, then close & reopen StoryGroveModal -> must be locked again
-    storyView.click(storyView.findButtonByText('家长 / 审阅人验证后预览'));
-    storyView.findInputs()[0].props.onChange({ target: { value: '246810' } });
-    storyView.rerender();
-    await storyView.findForms()[0].props.onSubmit({ preventDefault: () => {} });
-    storyView.rerender();
-    expect(storyView.getText()).toContain('当前为家长/专家受控审阅预览模式（已通过家长 PIN 校验）');
-
-    storyView.rerender(
-      <AppProvider>
-        <ContextProbe isStoryOpen={false} />
-      </AppProvider>
-    );
-    expect(hasParentAccess()).toBe(false);
-
-    storyView.rerender(
-      <AppProvider>
-        <ContextProbe isStoryOpen={true} />
-      </AppProvider>
-    );
-    storyView.click(storyView.findButtonByText('看看详情'));
-    expect(storyView.getText()).toContain('这片故事叶正在由大人细心检查中');
-    storyView.unmount();
-
-    // Test standalone CrayonDetectiveGame, FriendAsksHomeGame, ToyBoatNegotiationGame, and TransferScenariosModal
-    // Even if a caller passes isAdultPreview={true}, without a valid scoped session in parentAccess it MUST block!
-    const StandaloneProbe: React.FC = () => (
-      <AppProvider>
-        <CrayonDetectiveGame onExit={() => {}} isAdultPreview={false} />
-        <FriendAsksHomeGame onExit={() => {}} isAdultPreview={false} />
-        <ToyBoatNegotiationGame onExit={() => {}} isAdultPreview={false} />
+        <CrayonDetectiveGame onExit={() => {}} />
+        <FriendAsksHomeGame onExit={() => {}} />
+        <ToyBoatNegotiationGame onExit={() => {}} />
         <TransferScenariosModal isOpen={true} onClose={() => {}} />
       </AppProvider>
     );
-    const standaloneView = createStatefulTestRenderer(<StandaloneProbe />);
-    expect(standaloneView.getText()).toContain('「蜡笔侦探」正在由大人们做最后的安全检查');
-    expect(standaloneView.getText()).toContain('「朋友问起我的家」需要大人们做好最后的安全检查');
-    expect(standaloneView.getText()).toContain('「小船协商」正在由大人们做最后的安全检查');
-    expect(standaloneView.getText()).toContain('正在由大人们做最后的安全检查');
+    expect(standaloneView.getText()).not.toContain('正在由大人们做最后的安全检查');
     standaloneView.unmount();
   });
 
-  it('Requirement 五.C: Closing ParentGateModal during async PIN verification cancels verification and NEVER fires onSuccess', async () => {
-    await configureTestPin('246810');
+  it('Opens StoryGroveModal directly and shows gentle parent-hidden fallback without PIN button when hidden', () => {
+    const storyView = createStatefulTestRenderer(
+      <AppProvider>
+        <StoryGroveModal isOpen={true} onClose={() => {}} initialLeafId="cup-size" />
+      </AppProvider>
+    );
 
+    expect(storyView.getText()).not.toContain('准备中 · 需大人陪同');
+    storyView.click(storyView.findButtonByText('看看详情'));
+    expect(storyView.getText()).not.toContain('这片故事叶正在由大人细心检查中');
+
+    // Explicitly hiding cup-size via ContentAuditRegistry triggers gentle parent-hidden card (no PIN prompt)
+    expect(ContentAuditRegistry.hideContent('cup-size')).toBe(true);
+    storyView.rerender();
+    expect(storyView.getText()).toContain('这片故事叶正在休息中');
+    expect(storyView.getText()).not.toContain('需输入家长 PIN');
+
+    ContentAuditRegistry.resetToDefault();
+    storyView.rerender();
+    expect(storyView.getText()).not.toContain('这片故事叶正在休息中');
+    storyView.unmount();
+  });
+
+  it('ParentGateModal enforces gentle 4-6 digit setup, unlock, forgot-password reset, and session lock', async () => {
     const onSuccess = vi.fn();
     const onClose = vi.fn();
 
@@ -556,28 +436,110 @@ describe('P0 Adult Review Preview Session Leak — Real React Component-Level Te
       <ParentGateModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />
     );
 
-    const inputs = gateView.findInputs();
-    expect(inputs.length).toBe(1);
-    inputs[0].props.onChange({ target: { value: '246810' } });
-    gateView.rerender();
+    // 1. Setup mode renders 2 inputs and cancel/save buttons
+    expect(gateView.findInputs()).toHaveLength(2);
+    expect(gateView.getText()).toContain('设置家长保护密码');
 
-    // Start async form submission (PBKDF2 SHA-256 verification) WITHOUT awaiting it yet
-    const submitPromise = gateView.findForms()[0].props.onSubmit({ preventDefault: () => {} });
-
-    // Immediately click "返回孩子小岛" while async PBKDF2 verification is still in flight
     const closeBtn = gateView.findButtonByText('返回孩子小岛');
     expect(closeBtn).not.toBeNull();
     gateView.click(closeBtn);
-    gateView.rerender(<ParentGateModal isOpen={false} onClose={onClose} onSuccess={onSuccess} />);
-
-    // Now await the in-flight verification promise
-    await submitPromise;
-    gateView.rerender();
-
-    // Authorization callback MUST NOT have been invoked, and parent access MUST remain false!
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSuccess).not.toHaveBeenCalled();
     expect(hasParentAccess()).toBe(false);
+
+    // Mismatched confirm shows error
+    gateView.setInput(0, '2468');
+    gateView.setInput(1, '1357');
+    await gateView.submitForm();
+    expect(gateView.getText()).toContain('两次输入的密码不一样');
+    expect(hasParentAccess()).toBe(false);
+
+    // Matching 4-6 digit saves hashed passcode & unlocks
+    gateView.setInput(0, '2468');
+    gateView.setInput(1, '2468');
+    await gateView.submitForm();
+    expect(hasParentAccess()).toBe(true);
+    expect(hasConfiguredParentPasscode()).toBe(true);
+    const savedRecord = JSON.parse(localStorage.getItem(PARENT_PASSCODE_STORAGE_KEY)!);
+    expect(Object.keys(savedRecord).sort()).toEqual(['alg', 'hash', 'iterations', 'salt', 'version']);
+    expect(savedRecord.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+
+    // 2. Lock on return to child -> reopen gate shows single unlock input
+    lockParentAccess();
+    expect(hasParentAccess()).toBe(false);
+    gateView.rerender(<ParentGateModal isOpen={false} onClose={onClose} onSuccess={onSuccess} />);
+    gateView.rerender(<ParentGateModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />);
+    expect(gateView.getText()).toContain('家长端密码验证');
+    expect(gateView.findInputs()).toHaveLength(1);
+
+    // Wrong passcode gives gentle feedback without locking out
+    gateView.setInput(0, '9999');
+    await gateView.submitForm();
+    expect(gateView.getText()).toContain('密码不太对');
+    expect(hasParentAccess()).toBe(false);
+
+    // SubtleCrypto failure converges safely without leaving submit spinner stuck
+    const rejectSpy = vi
+      .spyOn(globalThis.crypto.subtle, 'deriveBits')
+      .mockRejectedValueOnce(new Error('derive-failed'));
+    try {
+      gateView.setInput(0, '2468');
+      await gateView.submitForm();
+      expect(hasParentAccess()).toBe(false);
+      expect(gateView.findButtonByText('验证并进入')).not.toBeNull();
+    } finally {
+      rejectSpy.mockRestore();
+    }
+
+    // Stale async verify cancelled when switching to forgot-password confirmation never calls onSuccess
+    let resolveDeferredVerify!: (buf: ArrayBuffer) => void;
+    let notifyVerifyStarted!: () => void;
+    const verifyStarted = new Promise<void>((r) => {
+      notifyVerifyStarted = r;
+    });
+    const pendingVerifySpy = vi
+      .spyOn(globalThis.crypto.subtle, 'deriveBits')
+      .mockImplementationOnce(
+        () =>
+          new Promise<ArrayBuffer>((resolve) => {
+            resolveDeferredVerify = resolve;
+            notifyVerifyStarted();
+          })
+      );
+    try {
+      const validHashBytes = new Uint8Array(
+        (savedRecord.hash.match(/.{2}/g) as string[]).map((h: string) => parseInt(h, 16))
+      );
+      gateView.setInput(0, '2468');
+      const submitPromise = gateView.submitForm();
+      await verifyStarted;
+      const forgotDuringSubmit = gateView.findButtonByText('忘记密码');
+      expect(forgotDuringSubmit).not.toBeNull();
+      gateView.click(forgotDuringSubmit);
+      expect(gateView.getText()).toContain('重设家长密码');
+      resolveDeferredVerify(validHashBytes.buffer);
+      await submitPromise;
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+      expect(hasParentAccess()).toBe(false);
+      const cancelResetBtn = gateView.findButtonByText('取消返回');
+      expect(cancelResetBtn).not.toBeNull();
+      gateView.click(cancelResetBtn);
+    } finally {
+      pendingVerifySpy.mockRestore();
+    }
+
+    // Forgot-password 2-step reset clears old passcode & returns to setup
+    const forgotBtn = gateView.findButtonByText('忘记密码');
+    expect(forgotBtn).not.toBeNull();
+    gateView.click(forgotBtn);
+    expect(gateView.getText()).toContain('重设家长密码');
+    const confirmResetBtn = gateView.findButtonByText('确认重设密码');
+    expect(confirmResetBtn).not.toBeNull();
+    gateView.click(confirmResetBtn);
+    expect(hasConfiguredParentPasscode()).toBe(false);
+    expect(gateView.findInputs()).toHaveLength(2);
+    expect(gateView.getText()).toContain('设置家长保护密码');
 
     gateView.unmount();
   });

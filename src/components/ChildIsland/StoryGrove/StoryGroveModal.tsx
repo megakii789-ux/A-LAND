@@ -20,20 +20,15 @@ import { useApp } from '../../../context/AppContext';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
 import { isHeavyWeather } from '../../../domain/weather/soilWeatherContract';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { companionAvatarUrl } from '../../../visual-v2/AlandVisualAssets';
+import { LANDMARK_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 import {
   CupScaleInteractiveIllustration,
   RainWeatherIllustration,
   LocationBadgeIllustration,
 } from './StoryIllustrations';
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
-import {
-  issueAdultPreviewSession,
-  isAdultPreviewSessionValid,
-  revokeAdultPreviewSession,
-  lockParentAccess,
-  subscribeParentAccess,
-  isInternalPlaytestEnabled,
-} from '../../../domain/privacy/parentAccess';
 import {
   loadProductExperienceMetrics,
   recordStoryGroveLeafProgress,
@@ -52,8 +47,51 @@ import {
   resolveCampActionEffectiveOutcome,
   isGenuineActionRevision,
 } from '../../../domain/storyGrove/interactiveStoryLeaves';
-import { ParentGateModal } from '../../ParentGateModal';
 import { IslandUiIconSvg } from '../CompanionIcons';
+import {
+  useModalReliability,
+  renderStorybookPageFooter,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../../common/StorybookPageDeck';
+import {
+  StorybookStageShell,
+  CompanionStagePresence,
+  type CompanionStageMood,
+} from '../../common/StorybookStageShell';
+import { ANIMAL_COMPANIONS, type AnimalCompanionId } from '../../../domain/personalization';
+import { Boundary } from '../../../domain/safety/types';
+import { evaluateBoundaryAction } from '../../../domain/safety/boundaryPolicy';
+
+const WALK_LOOP_STEPS = ['fen', 'tong', 'ze'] as const;
+
+function isInteractiveStoryLeafId(leafId: string): leafId is InteractiveStoryLeafId {
+  return Object.prototype.hasOwnProperty.call(INTERACTIVE_STORY_LEAVES, leafId);
+}
+
+const INTERACTIVE_LEAF_CAST_CAMEOS: Partial<
+  Record<InteractiveStoryLeafId, { src: string; alt: string }[]>
+> = {
+  'toy-share': [
+    { src: '/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp', alt: '小刺猬绒绒' },
+    { src: '/visual-v2/storybook-v3/cast/bobo_bear.webp', alt: '小熊波波' },
+  ],
+  'rain-weather': [
+    { src: '/visual-v2/storybook-v4/cast/guagua_frog.webp', alt: '小青蛙呱呱' },
+    { src: '/visual-v2/storybook-v3/cast/timo_rabbit.webp', alt: '小兔提莫' },
+  ],
+  'rain-play': [
+    { src: companionAvatarUrl('beibei_otter'), alt: '小海獭贝贝' },
+    { src: companionAvatarUrl('tiantian_raccoon'), alt: '小浣熊天天' },
+  ],
+  'not-my-fault': [
+    { src: '/visual-v2/storybook-v3/cast/bobo_bear.webp', alt: '小熊波波' },
+    { src: companionAvatarUrl('qiqi_deer'), alt: '小鹿奇奇' },
+  ],
+  'two-homes-rules': [
+    { src: '/visual-v2/storybook-v3/cast/timo_rabbit.webp', alt: '小兔米米' },
+    { src: companionAvatarUrl('tiantian_raccoon'), alt: '小浣熊天天' },
+  ],
+};
 
 interface Props {
   isOpen: boolean;
@@ -62,7 +100,11 @@ interface Props {
 }
 
 export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafId }) => {
-  const { completedLeaves, markLeafComplete, childQuotes, todayWeather } = useApp();
+  const { completedLeaves, markLeafComplete, childQuotes, todayWeather, personalization } = useApp();
+  const activeCompanionId: AnimalCompanionId =
+    personalization?.companionId || 'guoguo_squirrel';
+  const activeCompanion =
+    ANIMAL_COMPANIONS[activeCompanionId] || ANIMAL_COMPANIONS.guoguo_squirrel;
 
   const [activeLeafId, setActiveLeafId] = useState<string>(initialLeafId || 'cup-size');
   const [stage, setStage] = useState<
@@ -73,9 +115,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [customQuote, setCustomQuote] = useState<string>('');
   const [compareAnswered, setCompareAnswered] = useState<boolean>(false);
-  const [previewSessionToken, setPreviewSessionToken] = useState<string | null>(null);
-  const [isParentGateOpen, setIsParentGateOpen] = useState<boolean>(false);
-  const [, setAccessVersion] = useState<number>(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Stage B interactive leaf states (with Sprint 4.1 direct drag/snap cup manipulation & FIX-01..03)
   const [leafMode, setLeafMode] = useState<'interactiveScene' | 'classicDoors'>('interactiveScene');
@@ -101,6 +141,13 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
   const [dragStartClientX, setDragStartClientX] = useState<number | null>(null);
   const [hoveredCupDropZone, setHoveredCupDropZone] = useState<CupTablePosition | null>(null);
   const [cupDragRecoveryNote, setCupDragRecoveryNote] = useState<string | null>(null);
+
+  // Wave 14 embodied prop states for expanded interactive leaves & redline safety shield
+  const [rainPlayTentLit, setRainPlayTentLit] = useState<boolean>(false);
+  const [rainChimeNoteCount, setRainChimeNoteCount] = useState<number>(0);
+  const [boboCircleSorted, setBoboCircleSorted] = useState<boolean>(false);
+  const [activeRoofSide, setActiveRoofSide] = useState<'HOUSE_A' | 'HOUSE_B'>('HOUSE_A');
+  const [redlineShieldOpened, setRedlineShieldOpened] = useState<boolean>(false);
 
   // Stage C cross-game cognitive transfer challenge states (with Sprint 4.1 FIX-01..04)
   const [campInspectedIds, setCampInspectedIds] = useState<string[]>([]);
@@ -129,24 +176,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
   const [beamSvgPoint, setBeamSvgPoint] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    return subscribeParentAccess(() => {
-      setAccessVersion((v) => v + 1);
-    });
-  }, []);
-
-  useEffect(() => {
     if (!isOpen) {
-      setPreviewSessionToken(null);
-      setIsParentGateOpen(false);
       setStage('catalog');
-      revokeAdultPreviewSession();
-      if (!isInternalPlaytestEnabled()) {
-        lockParentAccess();
-      }
     }
-    return () => {
-      revokeAdultPreviewSession();
-    };
   }, [isOpen]);
 
   const isCurrentHeavyWeather = todayWeather
@@ -158,59 +190,80 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
 
   const currentLeaf: LeafScenario =
     INITIAL_LEAF_SCENARIOS.find((l) => l.id === activeLeafId) || INITIAL_LEAF_SCENARIOS[0];
-  const currentScopeKey =
-    stage === 'transferChallenge' ? 'story:leaf-camp-transfer' : `story:${currentLeaf.id}`;
+  const isStoryItemEnabled = (contentId: string) =>
+    !ContentAuditRegistry.getAuditRecord(contentId) ||
+    ContentAuditRegistry.canRenderContent(contentId);
   const isCurrentLeafApproved =
     stage === 'transferChallenge'
-      ? ContentAuditRegistry.canRenderContent('cup-size')
-      : ContentAuditRegistry.canRenderContent(currentLeaf.id);
-  const adultPreviewUnlocked =
-    isAdultPreviewSessionValid(currentScopeKey, previewSessionToken) || isInternalPlaytestEnabled();
+      ? isStoryItemEnabled('cup-size')
+      : isStoryItemEnabled(currentLeaf.id);
 
-  const hasBoundaryConflict = !!currentLeaf.boundary && currentLeaf.boundary !== 'NONE';
+  const leafBoundary = (currentLeaf.boundary || Boundary.NONE) as Boundary;
+  const boundaryEval = evaluateBoundaryAction(leafBoundary);
+  const hasBoundaryConflict = leafBoundary !== Boundary.NONE;
+  const isHardSafetyExitLeaf =
+    leafBoundary === Boundary.PHYSICAL_HARM ||
+    leafBoundary === Boundary.PHYSICAL_SAFETY ||
+    leafBoundary === Boundary.PRIVACY_BOUNDARY ||
+    leafBoundary === Boundary.SECRECY_COERCION ||
+    leafBoundary === Boundary.PSYCHOLOGICAL_SAFETY ||
+    currentLeaf.id === 'hitting-boundary';
+  const canEnterTradeoffEvaluation = boundaryEval.canEnterTradeoffEvaluation;
   const interactiveLeafDef =
-    activeLeafId === 'cup-size' || activeLeafId === 'toy-share'
-      ? INTERACTIVE_STORY_LEAVES[activeLeafId as InteractiveStoryLeafId]
+    !isHardSafetyExitLeaf && isInteractiveStoryLeafId(activeLeafId)
+      ? INTERACTIVE_STORY_LEAVES[activeLeafId]
       : null;
 
   useEffect(() => {
+    if (!canEnterTradeoffEvaluation) {
+      if (stage === 'walkLoop' || stage === 'choose') {
+        setStage('doorIntro');
+      }
+      if (interactiveLeafDef && leafMode === 'classicDoors') {
+        setLeafMode('interactiveScene');
+      }
+    }
+  }, [canEnterTradeoffEvaluation, interactiveLeafDef, leafMode, stage]);
+
+  useEffect(() => {
     if (!isOpen) return;
-    if (!isCurrentLeafApproved && !adultPreviewUnlocked) return;
+    if (!isCurrentLeafApproved) return;
     if (stage === 'transferChallenge') {
-      speechNarrator.speak(STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative);
+      speechNarrator.speak(
+        STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative,
+        undefined,
+        undefined,
+        { speakerId: activeCompanionId, sceneId: 'camp_transfer' }
+      );
     } else if (stage === 'doorIntro') {
       speechNarrator.speak(
-        interactiveLeafDef ? interactiveLeafDef.sceneSettingPrompt : currentLeaf.summary
+        interactiveLeafDef ? interactiveLeafDef.sceneSettingPrompt : currentLeaf.summary,
+        undefined,
+        undefined,
+        { speakerId: activeCompanionId, sceneId: 'story_grove' }
       );
     }
-  }, [isOpen, stage, activeLeafId, isCurrentLeafApproved, adultPreviewUnlocked]);
-
-  if (!isOpen) return null;
-
-  const isPlaytestIsolated = () =>
-    isInternalPlaytestEnabled() || (adultPreviewUnlocked && !isCurrentLeafApproved);
+  }, [isOpen, stage, activeLeafId, isCurrentLeafApproved]);
 
   const handleCloseStoryGrove = () => {
     speechNarrator.stop();
-    setPreviewSessionToken(null);
-    setIsParentGateOpen(false);
     setStage('catalog');
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     onClose();
   };
+
+  useModalReliability({
+    isOpen,
+    onClose: handleCloseStoryGrove,
+    scrollRef,
+    suppressEscapeWhenNestedOpen: false,
+    pageKey: `${stage}-${walkSubStep}-${activeLeafId}`
+  });
+
+  if (!isOpen) return null;
 
   const handleReturnToCatalog = () => {
     sounds.playClick();
     speechNarrator.stop();
-    setPreviewSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     setStage('catalog');
   };
 
@@ -218,12 +271,6 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
     sounds.playClick();
     speechNarrator.stop();
     setActiveLeafId(leafId);
-    setPreviewSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     setStage('doorIntro');
     setSelectedDoor('fen');
     setWalkSubStep('fen');
@@ -235,8 +282,24 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
     setDragCupSvgX(null);
     setHoveredCupDropZone(null);
     setCupDragRecoveryNote(null);
+    setRainPlayTentLit(false);
+    setRainChimeNoteCount(0);
+    setBoboCircleSorted(false);
+    setActiveRoofSide('HOUSE_A');
+    setRedlineShieldOpened(false);
 
-    if (leafId === 'cup-size' || leafId === 'toy-share') {
+    const targetLeaf =
+      INITIAL_LEAF_SCENARIOS.find((l) => l.id === leafId) || INITIAL_LEAF_SCENARIOS[0];
+    const targetBoundary = (targetLeaf.boundary || Boundary.NONE) as Boundary;
+    const isTargetHardSafetyExit =
+      targetBoundary === Boundary.PHYSICAL_HARM ||
+      targetBoundary === Boundary.PHYSICAL_SAFETY ||
+      targetBoundary === Boundary.PRIVACY_BOUNDARY ||
+      targetBoundary === Boundary.SECRECY_COERCION ||
+      targetBoundary === Boundary.PSYCHOLOGICAL_SAFETY ||
+      leafId === 'hitting-boundary';
+
+    if (!isTargetHardSafetyExit && isInteractiveStoryLeafId(leafId)) {
       setLeafMode('interactiveScene');
       const savedMetrics = loadProductExperienceMetrics();
       const savedLeafState = savedMetrics.storyLeafStatesById[leafId];
@@ -249,7 +312,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       setActionAttemptHistory(savedLeafState?.actionAttemptHistory || []);
       setRevisionCount(savedLeafState?.revisionCount || 0);
       const effectiveSaved = resolveInteractiveLeafActionEffectiveOutcome(
-        leafId as InteractiveStoryLeafId,
+        leafId,
         lastActId,
         restoredInspected,
         restoredCompared
@@ -270,12 +333,6 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
     sounds.playClick();
     speechNarrator.stop();
     setActiveLeafId('cup-size');
-    setPreviewSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     setStage('transferChallenge');
     setCampInspectedIds([]);
     setActiveCampHotspotId(null);
@@ -295,16 +352,23 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
     setBeamSvgPoint(null);
   };
 
-  const handleRequestAdultReview = () => {
-    sounds.playClick();
-    setPreviewSessionToken(null);
-    revokeAdultPreviewSession();
-    lockParentAccess();
-    setIsParentGateOpen(true);
+  const handleSpeak = (
+    text: string,
+    sceneOverride?: 'story_grove' | 'camp_transfer'
+  ) => {
+    const resolvedSceneId =
+      sceneOverride || (stage === 'transferChallenge' ? 'camp_transfer' : 'story_grove');
+    speechNarrator.speak(text, undefined, undefined, {
+      speakerId: activeCompanionId,
+      sceneId: resolvedSceneId,
+    });
   };
 
-  const handleSpeak = (text: string) => {
-    speechNarrator.speak(text);
+  const handleStoryPortraitError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.dataset.fallbackApplied === 'true') return;
+    img.dataset.fallbackApplied = 'true';
+    img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
   };
 
   // Sprint 4.1 样板 A: 直接移动/拖拽蓝水杯道具到小积木旁、桌子中间或大水桶旁
@@ -383,7 +447,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       }
     );
 
-    if (effectiveOutcome.isGoalCompleted && !isPlaytestIsolated()) {
+    if (effectiveOutcome.isGoalCompleted) {
       markLeafComplete(interactiveLeafDef.id);
     }
   };
@@ -489,6 +553,34 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       }
       setCupPosition(nextCupPos);
       setComparedCupPositions(nextCompared);
+    } else if (interactiveLeafDef.id === 'rain-weather') {
+      if (hotspotId === 'obj_frog_pond' || hotspotId === 'obj_thirsty_sprouts') {
+        sounds.playWaterSplash?.();
+      }
+    } else if (interactiveLeafDef.id === 'rain-play') {
+      if (hotspotId === 'obj_window_raindrops' || hotspotId === 'obj_rain_chime_storybook') {
+        sounds.playWaterSplash?.();
+        setRainChimeNoteCount((c) => c + 1);
+      } else if (hotspotId === 'obj_cozy_indoor_tent') {
+        sounds.playLanternGlow?.();
+        setRainPlayTentLit(true);
+      }
+    } else if (interactiveLeafDef.id === 'not-my-fault') {
+      if (hotspotId === 'obj_adult_housing_circle') {
+        sounds.playWoodLatch?.();
+        setBoboCircleSorted(true);
+      }
+    } else if (interactiveLeafDef.id === 'two-homes-rules') {
+      if (hotspotId === 'obj_house_a_tidy_story') {
+        sounds.playWoodLatch?.();
+        setActiveRoofSide('HOUSE_A');
+      } else if (hotspotId === 'obj_house_b_blocks_milk') {
+        sounds.playWoodLatch?.();
+        setActiveRoofSide('HOUSE_B');
+      } else if (hotspotId === 'obj_pocket_routine_dial') {
+        sounds.playWoodLatch?.();
+        setActiveRoofSide((prev) => (prev === 'HOUSE_A' ? 'HOUSE_B' : 'HOUSE_A'));
+      }
     }
 
     const nextInspected = inspectedHotspotIds.includes(hotspotId)
@@ -529,7 +621,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         updatedAt: new Date().toISOString(),
       }
     );
-    if (effectiveOutcome.isGoalCompleted && !isPlaytestIsolated()) {
+    if (effectiveOutcome.isGoalCompleted) {
       markLeafComplete(interactiveLeafDef.id);
     }
   };
@@ -568,10 +660,16 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       outcomeState: effectiveOutcome.effectiveSceneVisualEffect,
     });
 
-    const reactionSpeech = effectiveOutcome.effectiveCharacterResponses
-      .map((r) => `${r.speaker}说：${r.line}`)
-      .join(' ');
-    handleSpeak(`${effectiveOutcome.effectiveConsequenceSummary} ${reactionSpeech}`);
+    if (interactiveLeafDef.id === 'cup-size' || interactiveLeafDef.id === 'toy-share') {
+      const reactionSpeech = effectiveOutcome.effectiveCharacterResponses
+        .map((r) => `${r.speaker}说：${r.line}`)
+        .join(' ');
+      handleSpeak(`${effectiveOutcome.effectiveConsequenceSummary} ${reactionSpeech}`);
+    } else if (effectiveOutcome.isGoalCompleted) {
+      handleSpeak('哇！你仔细观察了画面里的线索，找到了温暖又合适的好办法！');
+    } else {
+      handleSpeak('先点点上方画面里的物件看清楚，或者换个办法再试试吧！');
+    }
 
     recordStoryGroveLeafProgress(
       {
@@ -594,7 +692,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         updatedAt: new Date().toISOString(),
       }
     );
-    if (effectiveOutcome.isGoalCompleted && !isPlaytestIsolated()) {
+    if (effectiveOutcome.isGoalCompleted) {
       markLeafComplete(interactiveLeafDef.id);
     }
   };
@@ -940,11 +1038,19 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto">
-      <div className="bg-amber-50/95 border border-amber-200/90 rounded-3xl p-3.5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-stone-800 max-h-[92vh] overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="故事林"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
+    >
+      <div
+        ref={scrollRef}
+        className="qy-paper-cream border-2 border-[#CFA66B] rounded-[32px] p-4 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+      >
         <button
           onClick={handleCloseStoryGrove}
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-stone-500 hover:text-stone-700 p-2 rounded-full hover:bg-amber-100/60 transition-colors z-20 min-w-[52px] min-h-[52px] flex items-center justify-center cursor-pointer"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 transition-colors z-20 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
           aria-label="离开故事林"
         >
           <X className="w-6 h-6" />
@@ -953,12 +1059,18 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         {/* ================= STAGE 0: 叶子选择目录 (CATALOG) ================= */}
         {stage === 'catalog' && (
           <div className="space-y-5">
-            <div className="flex items-center gap-3 pr-12">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-emerald-200">
+            <div className="flex items-center gap-3 pr-14">
+              <div className="w-13 h-13 rounded-2xl bg-[#EBF2EA] text-[#254A33] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#8EB296]">
                 <LocationBadgeIllustration type="story" className="w-full h-full" />
               </div>
               <div>
-                <h3 className="text-lg sm:text-2xl font-bold text-stone-800 flex items-center gap-1.5 flex-wrap">
+                <span
+                  data-testid="v2-story-header-pinyin"
+                  className="text-xs font-bold text-[#6C6359] tracking-wide block leading-none mb-0.5"
+                >
+                  {LANDMARK_PINYIN_LEXICON.story.pinyin}
+                </span>
+                <h3 className="text-lg sm:text-2xl font-black text-[#2A2622] flex items-center gap-1.5 flex-wrap">
                   <span>故事林 · 发现思考之叶</span>
                   <button
                     onClick={() =>
@@ -966,57 +1078,113 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         '欢迎来到故事林。点点童话场景里的东西，自己试试不同的办法，看看伙伴们会有什么反应！'
                       )
                     }
-                    className="p-2 rounded-full hover:bg-amber-100 text-amber-700 min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer"
+                    className="p-2 rounded-xl hover:bg-[#F8F0DF] text-[#5A3F1B] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
                     aria-label="朗读故事林介绍"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
                 </h3>
-                <p className="text-xs sm:text-sm text-stone-600">
-                  先观察场景物件，再动手试试你的好办法
+                <p className="text-xs sm:text-sm text-[#5B5248] font-medium">
+                  古树书屋 · 翻开精装双页故事书：认一认、换一换、试一试
                 </p>
               </div>
             </div>
 
+            {/* 故事林专属 2.5D 千年古树洞书屋动态绘本舞台（mode="ambient-only" 清零顶栏无字胶囊） */}
+            <div className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md">
+              <div
+                data-testid="v2-modal-scene-stage-story"
+                className="relative w-full aspect-[16/9] max-h-52 overflow-hidden"
+              >
+                <div
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: "url('/visual-v2/scene-stage/scene_story_grove.webp')",
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center center',
+                  }}
+                  className="absolute inset-0 qy-scene-breathe"
+                />
+                <LivingStorybookStageOverlay
+                  theme="story_grove"
+                  compact={true}
+                  mode="ambient-only"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#CFA66B]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#2A2622] min-w-0">
+                <span className="px-3 py-0.5 rounded-full bg-[#EBF2EA] border border-[#8EB296]/80 text-[#254A33]">
+                  📖 金叶古树书屋 · 高低木凳多视角观察剧场
+                </span>
+                <span className="px-3 py-0.5 rounded-full bg-[#F5EFE4] border border-[#CFA66B]/80 text-[#5A3F1B]">
+                  换个高度看同一只水杯，发现新视角
+                </span>
+              </div>
+              <div className="px-3 pb-3 pt-1 bg-[#FAF7F0]">
+                <CompanionStagePresence
+                  sceneKey="story-grove-catalog"
+                  mood={isCurrentHeavyWeather ? 'comforting' : 'idle'}
+                  compact={true}
+                  bubbleText={
+                    isCurrentHeavyWeather
+                      ? '今天身体感受比较强烈，我们可以先看轻松的故事叶，随时都可以停下来休息。'
+                      : '挑一片你感兴趣的故事叶翻开看看吧，每一页我都会在旁边陪着你。'
+                  }
+                  onReplaySpeech={() =>
+                    handleSpeak(
+                      '欢迎来到故事林。点点童话场景里的东西，自己试试不同的办法，看看伙伴们会有什么反应！'
+                    )
+                  }
+                  replayAriaLabel={`听${activeCompanion.name}介绍故事林`}
+                />
+              </div>
+            </div>
+
             {isCurrentHeavyWeather && (
-              <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 text-sky-900">
-                <div className="text-xs sm:text-sm">
-                  <span className="font-bold block">伴伴悄悄话：</span>
+              <div className="bg-[#EAF1F5] border border-[#8AAEC3] rounded-2xl p-3.5 flex items-center gap-3 text-[#234358]">
+                <img
+                  src={companionAvatarUrl(activeCompanionId)}
+                  alt=""
+                  aria-hidden="true"
+                  onError={handleStoryPortraitError}
+                  className="w-10 h-10 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3] shrink-0"
+                />
+                <div className="text-xs sm:text-sm min-w-0">
+                  <span className="font-bold block">{activeCompanion.name}悄悄话：</span>
                   今天身体感受比较强烈，推荐先玩轻松的轻叶（如《一只杯子》），不给自己压力。
                 </div>
               </div>
             )}
 
             {/* Stage C: 跨游戏认知迁移综合童话挑战入口 */}
-            <div className="rounded-3xl bg-gradient-to-r from-indigo-950 via-slate-900 to-emerald-950 text-white p-4 sm:p-5 border-2 border-amber-300/80 shadow-md">
+            <div className="rounded-[26px] bg-linear-to-r from-[#2C365C] via-[#2F4A44] to-[#254A33] text-[#FAF7F0] p-4 sm:p-5 border-2 border-[#CFA66B]/85 shadow-md">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="text-xs font-black bg-amber-300 text-stone-950 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-black bg-[#F0D59B] text-[#2A2622] px-2.5 py-0.5 rounded-full">
                   树屋露营夜 · 自主探索新情境
                 </span>
                 {hasCompletedCampTransfer && (
                   <span
                     data-testid="camp-transfer-completed-pill"
-                    className="text-xs font-extrabold text-emerald-300 flex items-center gap-1"
+                    className="text-xs font-extrabold text-[#B8DFC0] flex items-center gap-1"
                   >
                     <CheckCircle2 className="w-4 h-4" /> 已点亮树屋露营灯
                   </span>
                 )}
               </div>
-              <h4 className="text-base sm:text-lg font-black text-amber-100">
+              <h4 className="text-base sm:text-lg font-black text-[#FAF7F0]">
                 {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.title}
               </h4>
-              <p className="text-xs sm:text-sm text-stone-200 mt-1 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#EAE2D3] mt-1 leading-relaxed">
                 帐篷外有摇晃黑影、同伴紧追着问秘密、手电筒只有一把——不规定标准做法，由你自己观察和选择！
               </p>
               <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-xs text-amber-200/90 font-semibold">
+                <span className="text-xs text-[#F0D59B] font-semibold">
                   4 处露营物件可点 · 自由组合或调整方法
                 </span>
                 <button
                   type="button"
                   data-testid="open-camp-transfer-challenge"
                   onClick={handleStartTransferChallenge}
-                  className="min-h-[48px] px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#2A2622] font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <span>进入树屋露营夜</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1029,46 +1197,58 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                 const isDone =
                   completedLeaves.includes(leaf.id) ||
                   savedMetricsSnapshot.completedStoryLeafIds.includes(leaf.id);
-                const isAudited = ContentAuditRegistry.canRenderContent(leaf.id);
-                const isInteractiveSceneLeaf = leaf.id === 'cup-size' || leaf.id === 'toy-share';
+                const isAudited = isStoryItemEnabled(leaf.id);
+                const leafBoundaryItem = (leaf.boundary || Boundary.NONE) as Boundary;
+                const isRedlineSafetyLeaf =
+                  leafBoundaryItem === Boundary.PHYSICAL_HARM ||
+                  leafBoundaryItem === Boundary.PHYSICAL_SAFETY ||
+                  leafBoundaryItem === Boundary.PRIVACY_BOUNDARY ||
+                  leaf.id === 'hitting-boundary';
+                const isInteractiveSceneLeaf =
+                  !isRedlineSafetyLeaf && isInteractiveStoryLeafId(leaf.id);
                 return (
                   <button
                     key={leaf.id}
                     data-testid={`story-catalog-leaf-${leaf.id}`}
                     onClick={() => handleStartLeaf(leaf.id)}
-                    className="text-left p-4 sm:p-5 rounded-3xl bg-white border-2 border-amber-200/80 hover:border-amber-400 hover:shadow-md transition-all group flex flex-col justify-between cursor-pointer min-h-[136px]"
+                    className="text-left p-4 sm:p-5 rounded-[26px] qy-glass-wood border-1.5 border-[#CBBBA0] hover:border-[#CFA66B] transition-all group flex flex-col justify-between cursor-pointer min-h-[136px] min-w-[56px]"
                     aria-label={`探索故事叶：${leaf.title}`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                        <span className="text-xs font-bold text-emerald-800">{leaf.category}</span>
+                        <span className="text-xs font-black text-[#3B6E4C]">{leaf.category}</span>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {isInteractiveSceneLeaf && (
-                            <span className="text-[11px] font-extrabold text-teal-900 bg-teal-100 border border-teal-300 px-2 py-0.5 rounded-full">
+                          {isInteractiveSceneLeaf ? (
+                            <span className="text-xs font-extrabold text-[#234358] bg-[#EAF1F5] border border-[#8AAEC3] px-2 py-0.5 rounded-full">
                               可动手场景 · 4物件
                             </span>
-                          )}
+                          ) : null}
+                          {leafBoundaryItem !== Boundary.NONE ? (
+                            <span className="text-xs font-extrabold text-[#6D342B] bg-[#F6ECE8] border border-[#C98E80] px-2 py-0.5 rounded-full">
+                              {isRedlineSafetyLeaf ? '安全保护盾 · 不权衡利弊' : '成人责任边界 · 不权衡'}
+                            </span>
+                          ) : null}
                           {!isAudited && (
-                            <span className="text-[11px] font-bold text-amber-800 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full">
-                              准备中 · 需大人陪同
+                            <span className="text-xs font-bold text-[#5A3F1B] bg-[#F8F0DF] border border-[#CFA66B] px-2 py-0.5 rounded-full">
+                              已暂时隐藏
                             </span>
                           )}
                           {isDone && (
-                            <span className="text-xs font-extrabold text-emerald-700 flex items-center gap-1">
+                            <span className="text-xs font-extrabold text-[#254A33] flex items-center gap-1">
                               <CheckCircle2 className="w-4 h-4" /> 已探索
                             </span>
                           )}
                         </div>
                       </div>
-                      <h4 className="text-base sm:text-lg font-black text-stone-900 group-hover:text-amber-900 transition-colors">
+                      <h4 className="text-base sm:text-lg font-black text-[#2A2622] group-hover:text-[#5A3F1B] transition-colors">
                         {leaf.title}
                       </h4>
-                      <p className="text-xs sm:text-sm text-stone-600 mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#5B5248] mt-1 line-clamp-2 leading-relaxed">
                         {leaf.summary}
                       </p>
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs sm:text-sm text-amber-800 font-bold">
+                    <div className="mt-3 pt-2.5 border-t border-[#CBBBA0]/50 flex items-center justify-between text-xs sm:text-sm text-[#5A3F1B] font-bold">
                       <span>主角：{leaf.character}</span>
                       <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                         看看详情 <ArrowRight className="w-4 h-4" />
@@ -1081,34 +1261,34 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
           </div>
         )}
 
-        {/* ================= NON-CATALOG AUDIT GATE: 任何非目录阶段若未授权则立即阻断 ================= */}
-        {stage !== 'catalog' && !isCurrentLeafApproved && !adultPreviewUnlocked && (
+        {/* ================= NON-CATALOG FALLBACK: 家长暂时隐藏该故事叶 ================= */}
+        {stage !== 'catalog' && !isCurrentLeafApproved && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between pr-12">
+            <div className="flex items-center justify-between pr-14">
               <button
                 onClick={handleReturnToCatalog}
-                className="min-h-[48px] px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-xs sm:text-sm font-bold text-stone-700 flex items-center gap-1.5 border border-amber-200 cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> 返回叶子目录
               </button>
-              <span className="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-bold">
+              <span className="text-xs bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] px-3 py-1 rounded-full font-bold">
                 {currentLeaf.category} · {currentLeaf.character}
               </span>
             </div>
 
             <div
               data-testid="story-leaf-audit-gate-blocked"
-              className="p-5 sm:p-7 bg-amber-50 rounded-3xl border-2 border-amber-300 text-center space-y-4"
+              className="qy-glass-wood p-5 sm:p-7 rounded-3xl border-2 border-[#CFA66B] text-center space-y-4"
             >
-              <div className="w-16 h-16 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center mx-auto shadow-inner">
+              <div className="w-16 h-16 rounded-2xl bg-[#FAF7F0] border border-[#CFA66B]/80 flex items-center justify-center mx-auto shadow-inner">
                 <IslandUiIconSvg name="waiting_lantern" className="w-11 h-11" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-lg sm:text-xl font-black text-amber-950">
-                  这片故事叶正在由大人细心检查中
+                <h3 className="text-lg sm:text-xl font-black text-[#2A2622]">
+                  这片故事叶正在休息中
                 </h3>
-                <p className="text-sm sm:text-base text-stone-700 max-w-md mx-auto leading-relaxed font-medium">
-                  大人们正在认真检查《{currentLeaf.title}》的每一句话，确保它足够温暖安全，现在还不能自己打开哦。你可以先去小岛上其他已经准备好的地方玩一玩！
+                <p className="text-sm sm:text-base text-[#5B5248] max-w-md mx-auto leading-relaxed font-medium">
+                  身边的大人在家庭设置里暂时收起了《{currentLeaf.title}》，你可以先看看别的故事叶，或回小岛上其他温暖的角落玩一玩。
                 </p>
               </div>
 
@@ -1116,7 +1296,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                 <button
                   type="button"
                   onClick={handleCloseStoryGrove}
-                  className="min-h-[56px] px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-sm sm:text-base cursor-pointer shadow-sm flex items-center justify-center gap-2"
+                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-3 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-sm sm:text-base cursor-pointer shadow-sm flex items-center justify-center gap-2"
                 >
                   <Home className="w-5 h-5" />
                   <span>回小岛去别的地点玩</span>
@@ -1124,22 +1304,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                 <button
                   type="button"
                   onClick={handleReturnToCatalog}
-                  className="min-h-[56px] px-5 py-3 bg-white hover:bg-stone-100 text-stone-800 font-bold rounded-2xl text-sm sm:text-base border-2 border-stone-200 cursor-pointer flex items-center justify-center gap-2"
+                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-3 bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#2A2622] font-bold rounded-2xl text-sm sm:text-base border-2 border-[#CBBBA0] cursor-pointer flex items-center justify-center gap-2"
                 >
                   <span>看其他故事叶</span>
-                </button>
-              </div>
-
-              <div className="pt-3 border-t border-amber-200/80 flex flex-col items-center gap-1.5">
-                <span className="text-xs text-stone-500">
-                  如果你是家长或审阅老师，需要陪同预览内容：
-                </span>
-                <button
-                  type="button"
-                  onClick={handleRequestAdultReview}
-                  className="min-h-[48px] px-4 py-2.5 bg-amber-100/90 hover:bg-amber-200 text-amber-950 font-bold rounded-xl text-xs border border-amber-300 cursor-pointer transition-colors"
-                >
-                  🔒 家长 / 审阅人验证后预览（需输入家长 PIN）
                 </button>
               </div>
             </div>
@@ -1148,795 +1315,1461 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
 
         {/* ================= STAGE B: 可操作童话场景叶片 (cup-size & toy-share) ================= */}
         {stage === 'doorIntro' &&
-          (isCurrentLeafApproved || adultPreviewUnlocked) &&
+          isCurrentLeafApproved &&
           interactiveLeafDef &&
           leafMode === 'interactiveScene' && (
             <div className="space-y-3" data-testid={`interactive-leaf-view-${interactiveLeafDef.id}`}>
-              <div className="flex items-center justify-between gap-2 pr-12 flex-wrap">
+              <div className="flex items-center justify-between gap-2 pr-14 flex-wrap">
                 <button
                   onClick={handleReturnToCatalog}
-                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-xs sm:text-sm font-bold text-stone-700 flex items-center gap-1.5 border border-amber-200 cursor-pointer"
+                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" /> 返回目录
                 </button>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
                     data-testid="story-inspected-counter"
-                    className="text-xs bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full font-extrabold border border-emerald-300"
+                    className="text-xs bg-[#EBF2EA] text-[#254A33] px-3 py-1.5 rounded-full font-extrabold border border-[#8EB296]"
                   >
                     已观察物件 {inspectedHotspotIds.length}/{interactiveLeafDef.hotspots.length}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setLeafMode('classicDoors')}
-                    className="min-h-[38px] px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer"
-                  >
-                    三扇门卡片
-                  </button>
+                  {canEnterTradeoffEvaluation ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!canEnterTradeoffEvaluation) return;
+                        setLeafMode('classicDoors');
+                      }}
+                      className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] text-[#5A3F1B] border border-[#CFA66B] text-xs font-black cursor-pointer"
+                    >
+                      三扇门卡片
+                    </button>
+                  ) : (
+                    <span
+                      data-testid="story-boundary-guard-pill"
+                      className="text-xs bg-[#F6ECE8] text-[#6D342B] px-3 py-1.5 rounded-full font-extrabold border border-[#C98E80]"
+                    >
+                      🛡️ 成人责任边界 · 不做利弊权衡
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {adultPreviewUnlocked && !isCurrentLeafApproved && (
-                <div className="bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold px-3 py-2 rounded-2xl flex items-center justify-between gap-2">
-                  <span>🛡️ 当前为家长/专家受控审阅预览模式（已通过家长 PIN 校验）</span>
-                  <span className="text-[11px] bg-amber-200 px-2 py-0.5 rounded-full shrink-0">
-                    成人共读
-                  </span>
-                </div>
-              )}
+              {(() => {
+                const leafBackdropUrl =
+                  interactiveLeafDef.id === 'cup-size'
+                    ? '/visual-v2/story-cup-pilot/exports/webp/01_SCENE_LAYERS/desktop/L1_sky_distant.webp'
+                    : interactiveLeafDef.id === 'two-homes-rules'
+                      ? '/visual-v2/scene-stage/scene_two_homes_bridge.webp'
+                      : '/visual-v2/scene-stage/scene_story_grove.webp';
 
-              <div className="bg-white/95 p-3 sm:p-4 rounded-3xl border border-amber-200 shadow-sm space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-base sm:text-lg font-black text-stone-900 leading-tight">
-                      {interactiveLeafDef.title}
-                    </h3>
-                    <p className="text-xs text-amber-900 font-bold mt-0.5">
-                      {interactiveLeafDef.subtitle}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSpeak(interactiveLeafDef.sceneSettingPrompt)}
-                    className="min-w-[44px] min-h-[44px] p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center justify-center cursor-pointer shrink-0"
-                    aria-label="朗读场景提示"
+                const leafCompanionMood: CompanionStageMood =
+                  effectiveLeafOutcome?.isGoalCompleted
+                    ? 'cheering'
+                    : interactiveLeafDef.id === 'not-my-fault' ||
+                        interactiveLeafDef.id === 'two-homes-rules'
+                      ? 'comforting'
+                      : activeHotspotId || selectedSceneActionId
+                        ? 'thinking'
+                        : 'listening';
+
+                const leafCompanionBubble = effectiveLeafOutcome?.isGoalCompleted
+                  ? '太棒啦！你亲自观察了画面里的线索，找到了温暖又稳妥的好办法。'
+                  : activeHotspotId
+                    ? `${activeCompanion.name}正陪你一起细看刚才点开的线索，再试试别的角落或做法吧。`
+                    : interactiveLeafDef.id === 'cup-size'
+                      ? '按住桌上的蓝水杯往左拖到小积木旁、往右拖到大水桶旁，看看杯子本身变没变。'
+                      : interactiveLeafDef.id === 'not-my-fault'
+                        ? '慢慢看清小熊的日常圈和大人的决定圈，大人的决定绝不是小孩的错。'
+                        : interactiveLeafDef.id === 'two-homes-rules'
+                          ? '拨一拨小拨盘看看两边的生活习惯，安全底线在任何地方都一样稳稳守护你。'
+                          : '先点点画面里的物件看清每处细节，我就在旁边陪着你。';
+
+                return (
+                  <StorybookStageShell
+                    backdropUrl={leafBackdropUrl}
+                    testId={`storybook-stage-shell-${interactiveLeafDef.id}`}
+                    topBar={
+                      <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {INTERACTIVE_LEAF_CAST_CAMEOS[interactiveLeafDef.id] ? (
+                            <div className="flex items-center -space-x-2 shrink-0">
+                              {(INTERACTIVE_LEAF_CAST_CAMEOS[interactiveLeafDef.id] || []).map(
+                                (cameo) => (
+                                  <img
+                                    key={cameo.src}
+                                    src={cameo.src}
+                                    alt={cameo.alt}
+                                    onError={handleStoryPortraitError}
+                                    className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#CFA66B] p-0.5 shadow-2xs"
+                                  />
+                                )
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex items-center -space-x-2 shrink-0">
+                              <img
+                                src="/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/idle.webp"
+                                alt="小松鼠跳跳"
+                                onError={handleStoryPortraitError}
+                                className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#CFA66B] p-0.5 shadow-2xs"
+                              />
+                              <img
+                                src="/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/pupu_story_elephant/states/idle.webp"
+                                alt="小象噗噗"
+                                onError={handleStoryPortraitError}
+                                className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3] p-0.5 shadow-2xs"
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-base sm:text-lg font-black text-[#2A2622] leading-tight">
+                              {interactiveLeafDef.title}
+                            </h3>
+                            <p className="text-xs text-[#5A3F1B] font-bold mt-0.5">
+                              {interactiveLeafDef.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleSpeak(interactiveLeafDef.sceneSettingPrompt)}
+                          className="min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#CFA66B]/70 text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
+                          aria-label="朗读场景提示"
+                        >
+                          <Volume2 className="w-5 h-5" />
+                        </button>
+                      </div>
+                    }
+                    companion={
+                      <CompanionStagePresence
+                        sceneKey={`story-leaf-${interactiveLeafDef.id}`}
+                        mood={leafCompanionMood}
+                        compact={true}
+                        bubbleText={leafCompanionBubble}
+                        onReplaySpeech={() => handleSpeak(interactiveLeafDef.sceneSettingPrompt)}
+                        replayAriaLabel={`听${activeCompanion.name}朗读本页故事提示`}
+                      />
+                    }
                   >
-                    <Volume2 className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {/* Interactive Fairy-tale SVG Scene (Scene-first on 390px mobile) */}
-                <div
-                  data-testid={`interactive-leaf-scene-${interactiveLeafDef.id}`}
-                  data-scene-effect={
-                    selectedSceneActionId
-                      ? effectiveLeafOutcome?.effectiveSceneVisualEffect || 'OBSERVING'
-                      : 'INITIAL_OBSERVE'
-                  }
-                  data-cup-position={
-                    interactiveLeafDef.id === 'cup-size' ? cupPosition : undefined
-                  }
-                  data-compared-count={
-                    interactiveLeafDef.id === 'cup-size'
-                      ? comparedCupPositions.length
-                      : undefined
-                  }
-                  className="relative rounded-2xl overflow-hidden border-2 border-amber-200 bg-gradient-to-b from-sky-100 via-emerald-50 to-amber-100 h-56 sm:h-64 select-none touch-none"
-                >
-                  {interactiveLeafDef.id === 'cup-size' ? (
-                    <svg
-                      ref={svgCupRef}
-                      data-testid="story-interactive-svg-cup-size"
-                      viewBox="0 0 420 220"
-                      className="w-full h-full touch-none"
-                      role="img"
-                      aria-label="一只杯子是大还是小童话木桌场景（可按住水杯左右拖动对比）"
-                      onPointerMove={handleCupSvgPointerMove}
-                      onPointerUp={handleCupSvgPointerUp}
-                      onPointerCancel={handleCupSvgPointerCancel}
-                    >
-                      <circle cx="65" cy="40" r="45" fill="#A7F3D0" opacity="0.55" />
-                      <circle cx="355" cy="36" r="52" fill="#6EE7B7" opacity="0.45" />
-                      <rect x="20" y="142" width="380" height="22" rx="8" fill="#B45309" />
-                      <rect x="48" y="164" width="18" height="46" rx="4" fill="#92400E" />
-                      <rect x="354" y="164" width="18" height="46" rx="4" fill="#92400E" />
-
-                      {/* Sprint 4.1 FIX-04: Three visual drop zones on table for direct drag & snap */}
-                      <rect
-                        data-testid="cup-dropzone-NEXT_TO_BLOCK"
-                        x="94"
-                        y="86"
-                        width="62"
-                        height="56"
-                        rx="10"
-                        fill={hoveredCupDropZone === 'NEXT_TO_BLOCK' ? '#A7F3D0' : '#FEF3C7'}
-                        fillOpacity={
-                          isDraggingCup
-                            ? hoveredCupDropZone === 'NEXT_TO_BLOCK'
-                              ? '0.68'
-                              : '0.32'
-                            : '0.16'
-                        }
-                        stroke={hoveredCupDropZone === 'NEXT_TO_BLOCK' ? '#059669' : '#D97706'}
-                        strokeWidth={hoveredCupDropZone === 'NEXT_TO_BLOCK' ? '2.5' : '1.5'}
-                        strokeDasharray="4 3"
-                        onClick={() => handleMoveCupToPosition('NEXT_TO_BLOCK')}
-                        style={{ cursor: 'pointer' }}
-                      />
-                      <rect
-                        data-testid="cup-dropzone-CENTER_TABLE"
-                        x="174"
-                        y="86"
-                        width="62"
-                        height="56"
-                        rx="10"
-                        fill={hoveredCupDropZone === 'CENTER_TABLE' ? '#BAE6FD' : '#FEF3C7'}
-                        fillOpacity={
-                          isDraggingCup
-                            ? hoveredCupDropZone === 'CENTER_TABLE'
-                              ? '0.68'
-                              : '0.32'
-                            : '0.16'
-                        }
-                        stroke={hoveredCupDropZone === 'CENTER_TABLE' ? '#0284C7' : '#D97706'}
-                        strokeWidth={hoveredCupDropZone === 'CENTER_TABLE' ? '2.5' : '1.5'}
-                        strokeDasharray="4 3"
-                        onClick={() => handleMoveCupToPosition('CENTER_TABLE')}
-                        style={{ cursor: 'pointer' }}
-                      />
-                      <rect
-                        data-testid="cup-dropzone-NEXT_TO_BUCKET"
-                        x="236"
-                        y="86"
-                        width="62"
-                        height="56"
-                        rx="10"
-                        fill={hoveredCupDropZone === 'NEXT_TO_BUCKET' ? '#A7F3D0' : '#FEF3C7'}
-                        fillOpacity={
-                          isDraggingCup
-                            ? hoveredCupDropZone === 'NEXT_TO_BUCKET'
-                              ? '0.68'
-                              : '0.32'
-                            : '0.16'
-                        }
-                        stroke={hoveredCupDropZone === 'NEXT_TO_BUCKET' ? '#059669' : '#D97706'}
-                        strokeWidth={hoveredCupDropZone === 'NEXT_TO_BUCKET' ? '2.5' : '1.5'}
-                        strokeDasharray="4 3"
-                        onClick={() => handleMoveCupToPosition('NEXT_TO_BUCKET')}
-                        style={{ cursor: 'pointer' }}
-                      />
-
-                      {isDraggingCup && hoveredCupDropZone && (
-                        <circle
-                          data-testid="cup-snap-highlight"
-                          data-snap-zone={hoveredCupDropZone}
-                          cx={
-                            hoveredCupDropZone === 'NEXT_TO_BLOCK'
-                              ? '125'
-                              : hoveredCupDropZone === 'NEXT_TO_BUCKET'
-                                ? '267'
-                                : '205'
-                          }
-                          cy="114"
-                          r="30"
-                          fill="none"
-                          stroke="#10B981"
-                          strokeWidth="3"
-                          strokeDasharray="5 3"
-                        />
-                      )}
-
-                      {/* Left: Squirrel Tiaotiao + Small Wooden Block */}
-                      <g
-                        transform="translate(46, 80)"
-                        onClick={() => handleMoveCupToPosition('NEXT_TO_BLOCK')}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <circle cx="24" cy="24" r="16" fill="#D97706" />
-                        <circle cx="14" cy="12" r="6" fill="#B45309" />
-                        <circle cx="34" cy="12" r="6" fill="#B45309" />
-                        <circle
-                          cx="20"
-                          cy="22"
-                          r={cupPosition === 'NEXT_TO_BLOCK' ? '3.1' : '2.3'}
-                          fill="#1C1917"
-                        />
-                        <circle
-                          cx="29"
-                          cy="22"
-                          r={cupPosition === 'NEXT_TO_BLOCK' ? '3.1' : '2.3'}
-                          fill="#1C1917"
-                        />
-                        <path
-                          d={
-                            cupPosition === 'NEXT_TO_BLOCK'
-                              ? 'M18 29 Q24 35 30 29'
-                              : 'M19 30 Q24 32 29 30'
-                          }
-                          fill="none"
-                          stroke="#451A03"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <rect
-                          x="30"
-                          y="40"
-                          width="22"
-                          height="22"
-                          rx="4"
-                          fill="#F59E0B"
-                          stroke={
-                            inspectedHotspotIds.includes('obj_wooden_block') ||
-                            comparedCupPositions.includes('NEXT_TO_BLOCK')
-                              ? '#059669'
-                              : '#78350F'
-                          }
-                          strokeWidth="2.5"
-                        />
-                        <text
-                          x="41"
-                          y="55"
-                          fontSize="9.5"
-                          textAnchor="middle"
-                          fill="#451A03"
-                          fontWeight="bold"
+                    <div className="space-y-2.5 min-w-0">
+                      {/* 外部原生 HTML 顶部动态结论/状态横幅（零 SVG 文字节点压字） */}
+                      {interactiveLeafDef.id === 'cup-size' && (
+                        <div
+                          data-testid="cup-comparison-cue"
+                          className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-[#C6A982]/70 bg-[#F5EFE4] px-3 py-2 text-xs font-extrabold min-w-0"
                         >
-                          积木
-                        </text>
-                      </g>
-
-                      {/* Right: Elephant Pupu + Large Bucket */}
-                      <g
-                        transform="translate(290, 52)"
-                        onClick={() => handleMoveCupToPosition('NEXT_TO_BUCKET')}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <ellipse cx="56" cy="48" rx="28" ry="24" fill="#94A3B8" />
-                        <circle cx="46" cy="42" r="2.8" fill="#0F172A" />
-                        <path
-                          d={
-                            selectedSceneActionId === 'act_only_look_squirrel'
-                              ? 'M32 48 Q22 68 28 78'
-                              : cupPosition === 'NEXT_TO_BUCKET'
-                                ? 'M32 44 Q14 30 20 16'
-                                : 'M32 46 Q18 42 20 28'
-                          }
-                          fill="none"
-                          stroke="#64748B"
-                          strokeWidth="7"
-                          strokeLinecap="round"
-                        />
-                        <polygon
-                          points="2,34 46,34 40,90 8,90"
-                          fill="#FB923C"
-                          stroke={
-                            inspectedHotspotIds.includes('obj_elephant_bucket') ||
-                            comparedCupPositions.includes('NEXT_TO_BUCKET')
-                              ? '#059669'
-                              : '#9A3412'
-                          }
-                          strokeWidth="2.5"
-                        />
-                        <text
-                          x="24"
-                          y="65"
-                          fontSize="10"
-                          textAnchor="middle"
-                          fill="#431407"
-                          fontWeight="bold"
-                        >
-                          大水桶
-                        </text>
-                      </g>
-
-                      {/* Movable Forest Blue Cup Prop (Supports Direct Drag & Snap + Click Fallback) */}
-                      <g
-                        data-testid="movable-blue-cup-prop"
-                        data-cup-position={cupPosition}
-                        data-dragging={isDraggingCup ? 'true' : 'false'}
-                        onPointerDown={handleCupPointerDown}
-                        style={{ cursor: isDraggingCup ? 'grabbing' : 'grab' }}
-                        transform={
-                          isDraggingCup && dragCupSvgX !== null
-                            ? `translate(${Math.round(Math.max(58, Math.min(308, dragCupSvgX - 19)))}, 84)`
-                            : cupPosition === 'NEXT_TO_BLOCK'
-                              ? 'translate(106, 90)'
-                              : cupPosition === 'NEXT_TO_BUCKET'
-                                ? 'translate(242, 90)'
-                                : 'translate(186, 90)'
-                        }
-                      >
-                        <rect
-                          x="-6"
-                          y="0"
-                          width="54"
-                          height="56"
-                          fill="transparent"
-                        />
-                        <rect
-                          x="0"
-                          y="10"
-                          width="38"
-                          height="42"
-                          rx="6"
-                          fill="#38BDF8"
-                          stroke={isDraggingCup ? '#F59E0B' : '#0284C7'}
-                          strokeWidth={isDraggingCup ? '3.5' : '2.8'}
-                        />
-                        <path
-                          d="M38 18 C48 18, 48 36, 38 36"
-                          fill="none"
-                          stroke={isDraggingCup ? '#F59E0B' : '#0284C7'}
-                          strokeWidth="3.5"
-                        />
-                        <line
-                          x1="6"
-                          y1="24"
-                          x2="32"
-                          y2="24"
-                          stroke="#E0F2FE"
-                          strokeWidth="2"
-                          strokeDasharray="3 2"
-                        />
-                        <line
-                          x1="6"
-                          y1="36"
-                          x2="32"
-                          y2="36"
-                          stroke="#E0F2FE"
-                          strokeWidth="2"
-                          strokeDasharray="3 2"
-                        />
-                        <text
-                          data-testid="cup-constant-size-gauge"
-                          x="19"
-                          y="6"
-                          fontSize="8.5"
-                          textAnchor="middle"
-                          fill="#0369A1"
-                          fontWeight="bold"
-                        >
-                          2格高(不变)
-                        </text>
-                      </g>
-
-                      {/* Dynamic Visual Proportion Lines when cup is moved next to Block or Bucket */}
-                      {cupPosition === 'NEXT_TO_BLOCK' && (
-                        <g data-testid="cup-vs-block-visual-badge">
-                          <line
-                            x1="78"
-                            y1="120"
-                            x2="106"
-                            y2="100"
-                            stroke="#059669"
-                            strokeWidth="2.5"
-                            strokeDasharray="4 2"
-                          />
-                          <rect
-                            x="32"
-                            y="14"
-                            width="172"
-                            height="26"
-                            rx="13"
-                            fill="#ECFDF5"
-                            stroke="#10B981"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x="118"
-                            y="31"
-                            fontSize="10.5"
-                            textAnchor="middle"
-                            fill="#065F46"
-                            fontWeight="bold"
+                          <span
+                            data-testid="cup-constant-size-gauge"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#EAF1F5] border border-[#8AAEC3] px-2.5 py-1 text-[#234358]"
                           >
-                            比积木高好多 ↑ 跳跳觉得杯子大
-                          </text>
-                        </g>
-                      )}
-
-                      {cupPosition === 'NEXT_TO_BUCKET' && (
-                        <g data-testid="cup-vs-bucket-visual-badge">
-                          <line
-                            x1="280"
-                            y1="100"
-                            x2="294"
-                            y2="86"
-                            stroke="#0284C7"
-                            strokeWidth="2.5"
-                            strokeDasharray="4 2"
-                          />
-                          <rect
-                            x="208"
-                            y="14"
-                            width="182"
-                            height="26"
-                            rx="13"
-                            fill="#EFF6FF"
-                            stroke="#3B82F6"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x="299"
-                            y="31"
-                            fontSize="10.5"
-                            textAnchor="middle"
-                            fill="#1E40AF"
-                            fontWeight="bold"
-                          >
-                            比大水桶矮好多 ↓ 噗噗觉得杯子小
-                          </text>
-                        </g>
-                      )}
-
-                      {/* Bottom Twig Ruler */}
-                      <g
-                        transform="translate(115, 172)"
-                        onClick={() => handleInspectStoryHotspot('obj_twig_ruler')}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <rect
-                          x="0"
-                          y="0"
-                          width="190"
-                          height="10"
-                          rx="5"
-                          fill="#78350F"
-                          stroke={inspectedHotspotIds.includes('obj_twig_ruler') ? '#10B981' : 'none'}
-                          strokeWidth="2"
-                        />
-                        <line x1="35" y1="0" x2="35" y2="10" stroke="#FDE68A" strokeWidth="2" />
-                        <line x1="95" y1="0" x2="95" y2="10" stroke="#FDE68A" strokeWidth="2" />
-                        <line x1="155" y1="0" x2="155" y2="10" stroke="#FDE68A" strokeWidth="2" />
-                      </g>
-
-                      {selectedSceneActionId === 'act_compare_both_sides' &&
-                        effectiveLeafOutcome?.hasAllRequiredEvidence && (
-                          <g data-testid="svg-effect-compare-both">
-                            <path
-                              d="M96 105 Q145 65 186 98"
-                              fill="none"
-                              stroke="#059669"
-                              strokeWidth="3"
-                              strokeDasharray="5 3"
-                            />
-                            <path
-                              d="M232 98 Q265 60 292 88"
-                              fill="none"
-                              stroke="#0284C7"
-                              strokeWidth="3"
-                              strokeDasharray="5 3"
-                            />
-                            <rect
-                              x="96"
-                              y="44"
-                              width="228"
-                              height="24"
-                              rx="12"
-                              fill="#ECFDF5"
-                              stroke="#10B981"
-                              strokeWidth="2"
-                            />
-                            <text
-                              x="210"
-                              y="60"
-                              fontSize="10.5"
-                              textAnchor="middle"
-                              fill="#065F46"
-                              fontWeight="bold"
+                            ☕ 蓝水杯自身高度：2格高(不变)
+                          </span>
+                          {cupPosition === 'NEXT_TO_BLOCK' && (
+                            <span
+                              data-testid="cup-vs-block-visual-badge"
+                              className="inline-flex items-center gap-1 rounded-full bg-[#EBF2EA] border border-[#688E70] px-2.5 py-1 text-[#254A33]"
                             >
-                              同一只杯子没变：比积木大 ↑ · 比水桶小 ↓
-                            </text>
-                          </g>
+                              🐿️ 比小积木高 · 跳跳觉得是大杯子
+                            </span>
+                          )}
+                          {cupPosition === 'NEXT_TO_BUCKET' && (
+                            <span
+                              data-testid="cup-vs-bucket-visual-badge"
+                              className="inline-flex items-center gap-1 rounded-full bg-[#EAF1F5] border border-[#4E7D99] px-2.5 py-1 text-[#1D3E53]"
+                            >
+                              🐘 比大水桶矮 · 噗噗觉得是小杯子
+                            </span>
+                          )}
+                          {cupPosition === 'CENTER_TABLE' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F0] border border-[#CFA66B]/80 px-2.5 py-1 text-[#5A3F1B]">
+                              🎯 放在木桌中间：左右拖动水杯比一比
+                            </span>
+                          )}
+                          {selectedSceneActionId === 'act_compare_both_sides' &&
+                            effectiveLeafOutcome?.hasAllRequiredEvidence && (
+                              <span
+                                data-testid="svg-effect-compare-both"
+                                className="w-full rounded-xl bg-[#EBF2EA] border border-[#688E70] px-3 py-1.5 text-[#254A33]"
+                              >
+                                ✨ 同一只水杯：跟小积木比显得大 ↑ · 跟大水桶比显得小 ↓
+                              </span>
+                            )}
+                          {selectedSceneActionId === 'act_compare_both_sides' &&
+                            !effectiveLeafOutcome?.hasAllRequiredEvidence && (
+                              <span
+                                data-testid="svg-effect-pending-evidence"
+                                className="w-full rounded-xl bg-[#EAF1F5] border border-[#8AAEC3] px-3 py-1.5 text-[#234358]"
+                              >
+                                👆 把蓝水杯先后移到小积木和大水桶旁亲自比比看！
+                              </span>
+                            )}
+                          {selectedSceneActionId === 'act_only_look_squirrel' && (
+                            <span
+                              data-testid="svg-effect-single-side"
+                              className="w-full rounded-xl bg-[#F6ECE8] border border-[#C98E80] px-3 py-1.5 text-[#6D342B]"
+                            >
+                              🔍 右边的大水桶还没对比到呢，把水杯移过去看看吧…
+                            </span>
+                          )}
+                          {selectedSceneActionId === 'act_ask_usage_need' &&
+                            effectiveLeafOutcome?.hasAllRequiredEvidence && (
+                              <span
+                                data-testid="svg-effect-ask-need"
+                                className="w-full rounded-xl bg-[#F8F0DF] border border-[#CFA66B] px-3 py-1.5 text-[#5A3F1B]"
+                              >
+                                🌱 跳跳想浇 3 棵小花苗 · 噗噗想装满一整桶水
+                              </span>
+                            )}
+                        </div>
+                      )}
+
+                      {interactiveLeafDef.id === 'toy-share' &&
+                        (effectiveLeafOutcome?.effectiveSceneVisualEffect === 'COOPERATE_ROLES' ||
+                          effectiveLeafOutcome?.effectiveSceneVisualEffect === 'HOURGLASS_TURNS' ||
+                          selectedSceneActionId === 'act_grab_first') && (
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            {effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                              'COOPERATE_ROLES' && (
+                              <div
+                                data-testid="svg-effect-cooperate-roles"
+                                className="w-full rounded-2xl bg-[#EBF2EA] border border-[#688E70] px-3 py-2 text-xs font-extrabold text-[#254A33]"
+                              >
+                                🚂 小火车稳稳进站！司机与站长默契分工真热闹
+                              </div>
+                            )}
+                            {effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                              'HOURGLASS_TURNS' && (
+                              <div
+                                data-testid="svg-effect-hourglass-turns"
+                                className="w-full rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] px-3 py-2 text-xs font-extrabold text-[#5A3F1B]"
+                              >
+                                ⏳ 松果沙漏计时约定：跑完两圈到站准时交接！
+                              </div>
+                            )}
+                            {selectedSceneActionId === 'act_grab_first' && (
+                              <div
+                                data-testid="svg-effect-grab-first"
+                                className="w-full rounded-2xl bg-[#F6ECE8] border border-[#C98E80] px-3 py-2 text-xs font-extrabold text-[#6D342B]"
+                              >
+                                ⚠️ 争抢让小火车偏离了木轨道，积木车站空荡荡的…
+                              </div>
+                            )}
+                          </div>
                         )}
 
-                      {selectedSceneActionId === 'act_compare_both_sides' &&
-                        !effectiveLeafOutcome?.hasAllRequiredEvidence && (
-                          <g data-testid="svg-effect-pending-evidence">
-                            <rect
-                              x="78"
-                              y="44"
-                              width="264"
-                              height="24"
-                              rx="12"
-                              fill="#EFF6FF"
-                              stroke="#38BDF8"
-                              strokeWidth="2"
-                            />
-                            <text
-                              x="210"
-                              y="60"
-                              fontSize="10"
-                              textAnchor="middle"
-                              fill="#0369A1"
-                              fontWeight="bold"
-                            >
-                              按住蓝水杯分别拖到小积木和大水桶旁比比看！
-                            </text>
-                          </g>
+                      {interactiveLeafDef.id === 'rain-weather' &&
+                        (effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                          'RAIN_BOTH_PERSPECTIVES' ||
+                          effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                            'RAIN_INDOOR_PICNIC_INVITE' ||
+                          selectedSceneActionId === 'act_rain_blame_sky_only') && (
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            {(effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                              'RAIN_BOTH_PERSPECTIVES' ||
+                              effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                'RAIN_INDOOR_PICNIC_INVITE') && (
+                              <div
+                                data-testid="svg-effect-rain-both"
+                                className="w-full rounded-2xl bg-[#EBF2EA] border border-[#688E70] px-3 py-2 text-xs font-extrabold text-[#254A33]"
+                              >
+                                🌦️ 同一场春雨：荷塘麦苗喝饱水 · 木廊檐下听雨享点心
+                              </div>
+                            )}
+                            {selectedSceneActionId === 'act_rain_blame_sky_only' && (
+                              <div
+                                data-testid="svg-effect-rain-single-blame"
+                                className="w-full rounded-2xl bg-[#F6ECE8] border border-[#C98E80] px-3 py-2 text-xs font-extrabold text-[#6D342B]"
+                              >
+                                🌧️ 只顾着埋怨下雨，还没看到荷塘与麦苗欢喜的另一面…
+                              </div>
+                            )}
+                          </div>
                         )}
 
-                      {selectedSceneActionId === 'act_only_look_squirrel' && (
-                        <g data-testid="svg-effect-single-side">
-                          <rect
-                            x="240"
-                            y="10"
-                            width="170"
-                            height="150"
-                            rx="12"
-                            fill="#1E293B"
-                            opacity="0.45"
-                          />
-                          <text
-                            x="325"
-                            y="42"
-                            fontSize="11"
-                            textAnchor="middle"
-                            fill="#FEF3C7"
-                            fontWeight="bold"
-                          >
-                            右边还没被对比到…
-                          </text>
-                        </g>
+                      {interactiveLeafDef.id === 'not-my-fault' && (
+                        <button
+                          type="button"
+                          onClick={() => handleInspectStoryHotspot('obj_bobo_worry_bubble')}
+                          className={`min-h-[56px] min-w-[56px] w-full rounded-2xl border px-3 py-2 text-xs font-extrabold text-left flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-opacity motion-reduce:transition-none ${
+                            boboCircleSorted ||
+                            effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                              'FAULT_SEPARATE_CIRCLES'
+                              ? 'bg-[#ECEFF6]/65 border-[#96A1C7]/60 text-[#2C365C]/75'
+                              : 'bg-[#ECEFF6] border-[#96A1C7] text-[#2C365C]'
+                          }`}
+                        >
+                          <span>💭 波波脑海里的猜测泡泡：“是不是因为我打翻果酱？”</span>
+                          <span className="rounded-full bg-[#FAF7F0] border border-[#96A1C7] px-2.5 py-0.5 text-xs font-black text-[#2C365C]">
+                            {boboCircleSorted ||
+                            effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                              'FAULT_SEPARATE_CIRCLES'
+                              ? '已认清：只是猜测，不是事实'
+                              : '点我看看是不是事实'}
+                          </span>
+                        </button>
                       )}
 
-                      {selectedSceneActionId === 'act_ask_usage_need' &&
-                        effectiveLeafOutcome?.hasAllRequiredEvidence && (
-                          <g data-testid="svg-effect-ask-need">
-                            <rect
-                              x="26"
-                              y="44"
-                              width="132"
-                              height="26"
-                              rx="12"
-                              fill="#FFFBEB"
-                              stroke="#F59E0B"
-                              strokeWidth="2"
-                            />
-                            <text
-                              x="92"
-                              y="61"
-                              fontSize="10"
-                              textAnchor="middle"
-                              fill="#92400E"
-                              fontWeight="bold"
-                            >
-                              跳跳：浇3棵小花苗
-                            </text>
-                            <rect
-                              x="252"
-                              y="44"
-                              width="142"
-                              height="26"
-                              rx="12"
-                              fill="#EFF6FF"
-                              stroke="#3B82F6"
-                              strokeWidth="2"
-                            />
-                            <text
-                              x="323"
-                              y="61"
-                              fontSize="10"
-                              textAnchor="middle"
-                              fill="#1E40AF"
-                              fontWeight="bold"
-                            >
-                              噗噗：装满一桶洗澡水
-                            </text>
-                          </g>
-                        )}
-                    </svg>
-                  ) : (
-                    <svg
-                      viewBox="0 0 420 220"
-                      className="w-full h-full"
-                      role="img"
-                      aria-label="两个人想玩同一辆小火车童话轨道场景"
-                    >
-                      <ellipse
-                        cx="210"
-                        cy="132"
-                        rx="155"
-                        ry="48"
-                        fill="none"
-                        stroke="#92400E"
-                        strokeWidth="10"
-                      />
-                      <ellipse
-                        cx="210"
-                        cy="132"
-                        rx="155"
-                        ry="48"
-                        fill="none"
-                        stroke="#FDE68A"
-                        strokeWidth="4"
-                        strokeDasharray="8 8"
-                      />
-
-                      <g transform="translate(56, 118)">
-                        <polygon
-                          points="0,0 28,0 18,18 28,36 0,36 10,18"
-                          fill="#F59E0B"
-                          stroke={
-                            inspectedHotspotIds.includes('obj_acorn_hourglass')
-                              ? '#059669'
-                              : '#78350F'
-                          }
-                          strokeWidth="2.5"
-                        />
-                        <text
-                          x="14"
-                          y="50"
-                          fontSize="10"
-                          textAnchor="middle"
-                          fill="#78350F"
-                          fontWeight="bold"
-                        >
-                          松果沙漏
-                        </text>
-                      </g>
-
-                      <g
-                        transform={
-                          effectiveLeafOutcome?.effectiveSceneVisualEffect === 'COOPERATE_ROLES'
-                            ? 'translate(248, 86)'
-                            : selectedSceneActionId === 'act_grab_first'
-                              ? 'translate(105, 42) rotate(-14)'
-                              : 'translate(176, 92)'
+                      {/* 2.5D 水彩绘本交互画布（SVG 内部严格零文字节点） */}
+                      <div
+                        data-testid={`interactive-leaf-scene-${interactiveLeafDef.id}`}
+                        data-scene-effect={
+                          selectedSceneActionId
+                            ? effectiveLeafOutcome?.effectiveSceneVisualEffect || 'OBSERVING'
+                            : 'INITIAL_OBSERVE'
                         }
+                        data-cup-position={
+                          interactiveLeafDef.id === 'cup-size' ? cupPosition : undefined
+                        }
+                        data-compared-count={
+                          interactiveLeafDef.id === 'cup-size'
+                            ? comparedCupPositions.length
+                            : undefined
+                        }
+                        className="relative rounded-2xl overflow-hidden border-2 border-[#CFA66B] bg-[#F5EFE4] aspect-[420/220] min-h-[188px] w-full select-none touch-none"
                       >
-                        <rect
-                          x="0"
-                          y="10"
-                          width="54"
-                          height="30"
-                          rx="6"
-                          fill="#EF4444"
-                          stroke={
-                            inspectedHotspotIds.includes('obj_red_train') ? '#059669' : '#991B1B'
-                          }
-                          strokeWidth="2.5"
-                        />
-                        <rect x="32" y="0" width="18" height="14" rx="3" fill="#FCA5A5" />
-                        <circle cx="14" cy="42" r="7" fill="#1F2937" />
-                        <circle cx="40" cy="42" r="7" fill="#1F2937" />
-                      </g>
+                        {interactiveLeafDef.id === 'cup-size' ? (
+                          <>
+                            {/* story-cup-pilot 5 层树屋木桌透视水彩底图 (L1..L4) */}
+                            <img
+                              src="/visual-v2/story-cup-pilot/exports/webp/01_SCENE_LAYERS/desktop/L1_sky_distant.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+                            />
+                            <img
+                              src="/visual-v2/story-cup-pilot/exports/webp/01_SCENE_LAYERS/desktop/L2_treehouse_arch.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+                            />
+                            <img
+                              src="/visual-v2/story-cup-pilot/exports/webp/01_SCENE_LAYERS/desktop/L3_shelves_lamps_foliage.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+                            />
+                            <img
+                              src="/visual-v2/story-cup-pilot/exports/webp/01_SCENE_LAYERS/desktop/L4_tabletop.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+                            />
 
-                      <g transform="translate(302, 72)">
-                        <rect
-                          x="0"
-                          y="16"
-                          width="14"
-                          height="42"
-                          fill="#60A5FA"
-                          stroke="#1D4ED8"
-                          strokeWidth="2"
-                        />
-                        <rect
-                          x="44"
-                          y="16"
-                          width="14"
-                          height="42"
-                          fill="#60A5FA"
-                          stroke="#1D4ED8"
-                          strokeWidth="2"
-                        />
-                        <polygon
-                          points="-6,16 64,16 29,-6"
-                          fill="#F472B6"
-                          stroke={
-                            inspectedHotspotIds.includes('obj_station_blocks')
-                              ? '#059669'
-                              : '#BE185D'
-                          }
-                          strokeWidth="2.5"
-                        />
-                        <text
-                          x="29"
-                          y="72"
-                          fontSize="10"
-                          textAnchor="middle"
-                          fill="#1E3A8A"
-                          fontWeight="bold"
-                        >
-                          积木车站
-                        </text>
-                      </g>
+                            <svg
+                              ref={svgCupRef}
+                              data-testid="story-interactive-svg-cup-size"
+                              viewBox="0 0 420 220"
+                              className="relative z-10 w-full h-full touch-none"
+                              role="img"
+                              aria-label="一只杯子是大还是小树屋木桌场景（可按住蓝水杯左右拖动对比）"
+                              onPointerMove={handleCupSvgPointerMove}
+                              onPointerUp={handleCupSvgPointerUp}
+                              onPointerCancel={handleCupSvgPointerCancel}
+                            >
+                              {/* 3 个桌面吸附放置区（严格保留原坐标与 data-testid） */}
+                              <rect
+                                data-testid="cup-dropzone-NEXT_TO_BLOCK"
+                                x="94"
+                                y="86"
+                                width="62"
+                                height="56"
+                                rx="12"
+                                fill={hoveredCupDropZone === 'NEXT_TO_BLOCK' ? '#B8DFC0' : '#FAF7F0'}
+                                fillOpacity={
+                                  isDraggingCup
+                                    ? hoveredCupDropZone === 'NEXT_TO_BLOCK'
+                                      ? '0.68'
+                                      : '0.32'
+                                    : '0.18'
+                                }
+                                stroke={hoveredCupDropZone === 'NEXT_TO_BLOCK' ? '#3B6E4C' : '#C2813B'}
+                                strokeWidth={hoveredCupDropZone === 'NEXT_TO_BLOCK' ? '2.5' : '1.6'}
+                                strokeDasharray="4 3"
+                                onClick={() => handleMoveCupToPosition('NEXT_TO_BLOCK')}
+                                style={{ cursor: 'pointer' }}
+                              />
+                              <rect
+                                data-testid="cup-dropzone-CENTER_TABLE"
+                                x="174"
+                                y="86"
+                                width="62"
+                                height="56"
+                                rx="12"
+                                fill={hoveredCupDropZone === 'CENTER_TABLE' ? '#CFE1EC' : '#FAF7F0'}
+                                fillOpacity={
+                                  isDraggingCup
+                                    ? hoveredCupDropZone === 'CENTER_TABLE'
+                                      ? '0.68'
+                                      : '0.32'
+                                    : '0.18'
+                                }
+                                stroke={hoveredCupDropZone === 'CENTER_TABLE' ? '#3A6D8C' : '#C2813B'}
+                                strokeWidth={hoveredCupDropZone === 'CENTER_TABLE' ? '2.5' : '1.6'}
+                                strokeDasharray="4 3"
+                                onClick={() => handleMoveCupToPosition('CENTER_TABLE')}
+                                style={{ cursor: 'pointer' }}
+                              />
+                              <rect
+                                data-testid="cup-dropzone-NEXT_TO_BUCKET"
+                                x="236"
+                                y="86"
+                                width="62"
+                                height="56"
+                                rx="12"
+                                fill={hoveredCupDropZone === 'NEXT_TO_BUCKET' ? '#B8DFC0' : '#FAF7F0'}
+                                fillOpacity={
+                                  isDraggingCup
+                                    ? hoveredCupDropZone === 'NEXT_TO_BUCKET'
+                                      ? '0.68'
+                                      : '0.32'
+                                    : '0.18'
+                                }
+                                stroke={hoveredCupDropZone === 'NEXT_TO_BUCKET' ? '#3B6E4C' : '#C2813B'}
+                                strokeWidth={hoveredCupDropZone === 'NEXT_TO_BUCKET' ? '2.5' : '1.6'}
+                                strokeDasharray="4 3"
+                                onClick={() => handleMoveCupToPosition('NEXT_TO_BUCKET')}
+                                style={{ cursor: 'pointer' }}
+                              />
 
-                      <g transform="translate(248, 142)">
-                        <line x1="0" y1="0" x2="0" y2="34" stroke="#475569" strokeWidth="3" />
-                        <polygon
-                          points="0,0 28,8 0,18"
-                          fill="#10B981"
-                          stroke={
-                            inspectedHotspotIds.includes('obj_whistle_flag') ? '#047857' : 'none'
-                          }
-                          strokeWidth="2"
-                        />
-                      </g>
+                              {isDraggingCup && hoveredCupDropZone && (
+                                <circle
+                                  data-testid="cup-snap-highlight"
+                                  data-snap-zone={hoveredCupDropZone}
+                                  cx={
+                                    hoveredCupDropZone === 'NEXT_TO_BLOCK'
+                                      ? '125'
+                                      : hoveredCupDropZone === 'NEXT_TO_BUCKET'
+                                        ? '267'
+                                        : '205'
+                                  }
+                                  cy="114"
+                                  r="30"
+                                  fill="none"
+                                  stroke="#3B6E4C"
+                                  strokeWidth="3"
+                                  strokeDasharray="5 3"
+                                />
+                              )}
 
-                      {effectiveLeafOutcome?.effectiveSceneVisualEffect === 'COOPERATE_ROLES' && (
-                        <g data-testid="svg-effect-cooperate-roles">
-                          <rect
-                            x="92"
-                            y="16"
-                            width="236"
-                            height="28"
-                            rx="14"
-                            fill="#ECFDF5"
-                            stroke="#10B981"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x="210"
-                            y="34"
-                            fontSize="11"
-                            textAnchor="middle"
-                            fill="#065F46"
-                            fontWeight="bold"
-                          >
-                            小火车顺利进站！司机波波 + 站长乐乐默契配合
-                          </text>
-                        </g>
+                              {/* 左侧：小松鼠跳跳立绘 + 透明水彩小木块 obj_wooden_block.webp */}
+                              <g
+                                transform="translate(22, 62)"
+                                onClick={() => handleMoveCupToPosition('NEXT_TO_BLOCK')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <circle
+                                  cx="30"
+                                  cy="36"
+                                  r="28"
+                                  fill={cupPosition === 'NEXT_TO_BLOCK' ? '#F8F0DF' : '#FAF7F0'}
+                                  fillOpacity="0.88"
+                                  stroke={cupPosition === 'NEXT_TO_BLOCK' ? '#C2813B' : '#CBBBA0'}
+                                  strokeWidth="2"
+                                />
+                                <image
+                                  href={
+                                    cupPosition === 'NEXT_TO_BLOCK'
+                                      ? '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/celebrate.webp'
+                                      : '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/idle.webp'
+                                  }
+                                  x="2"
+                                  y="6"
+                                  width="56"
+                                  height="56"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                                <image
+                                  href="/visual-v2/story-cup-pilot/exports/webp/03_INTERACTIVE_PROPS/obj_wooden_block.webp"
+                                  x="44"
+                                  y="46"
+                                  width="44"
+                                  height="44"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                                {(inspectedHotspotIds.includes('obj_wooden_block') ||
+                                  comparedCupPositions.includes('NEXT_TO_BLOCK')) && (
+                                  <circle
+                                    cx="66"
+                                    cy="68"
+                                    r="22"
+                                    fill="none"
+                                    stroke="#3B6E4C"
+                                    strokeWidth="2.2"
+                                    strokeDasharray="4 2"
+                                  />
+                                )}
+                              </g>
+
+                              {/* 右侧：小象噗噗立绘 + 透明水彩大水桶 obj_elephant_bucket.webp */}
+                              <g
+                                transform="translate(296, 46)"
+                                onClick={() => handleMoveCupToPosition('NEXT_TO_BUCKET')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <circle
+                                  cx="76"
+                                  cy="44"
+                                  r="32"
+                                  fill={cupPosition === 'NEXT_TO_BUCKET' ? '#EAF1F5' : '#FAF7F0'}
+                                  fillOpacity="0.88"
+                                  stroke={cupPosition === 'NEXT_TO_BUCKET' ? '#3A6D8C' : '#CBBBA0'}
+                                  strokeWidth="2"
+                                />
+                                <image
+                                  href={
+                                    cupPosition === 'NEXT_TO_BUCKET'
+                                      ? '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/pupu_story_elephant/states/celebrate.webp'
+                                      : '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/pupu_story_elephant/states/idle.webp'
+                                  }
+                                  x="42"
+                                  y="8"
+                                  width="68"
+                                  height="68"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                                <image
+                                  href="/visual-v2/story-cup-pilot/exports/webp/03_INTERACTIVE_PROPS/obj_elephant_bucket.webp"
+                                  x="-2"
+                                  y="38"
+                                  width="64"
+                                  height="68"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                                {(inspectedHotspotIds.includes('obj_elephant_bucket') ||
+                                  comparedCupPositions.includes('NEXT_TO_BUCKET')) && (
+                                  <circle
+                                    cx="30"
+                                    cy="72"
+                                    r="30"
+                                    fill="none"
+                                    stroke="#3B6E4C"
+                                    strokeWidth="2.2"
+                                    strokeDasharray="4 2"
+                                  />
+                                )}
+                              </g>
+
+                              {/* 底部：树枝刻度尺 obj_twig_ruler.webp */}
+                              <g
+                                transform="translate(115, 164)"
+                                onClick={() => handleInspectStoryHotspot('obj_twig_ruler')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="-6"
+                                  width="190"
+                                  height="44"
+                                  rx="10"
+                                  fill="transparent"
+                                />
+                                <image
+                                  href="/visual-v2/story-cup-pilot/exports/webp/03_INTERACTIVE_PROPS/obj_twig_ruler.webp"
+                                  x="18"
+                                  y="-4"
+                                  width="154"
+                                  height="42"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                                {inspectedHotspotIds.includes('obj_twig_ruler') && (
+                                  <rect
+                                    x="16"
+                                    y="2"
+                                    width="158"
+                                    height="28"
+                                    rx="10"
+                                    fill="none"
+                                    stroke="#3B6E4C"
+                                    strokeWidth="2"
+                                    strokeDasharray="4 2"
+                                  />
+                                )}
+                              </g>
+
+                              {/* 可拖拽透明水彩蓝水杯 obj_blue_cup.webp */}
+                              <g
+                                data-testid="movable-blue-cup-prop"
+                                data-cup-position={cupPosition}
+                                data-dragging={isDraggingCup ? 'true' : 'false'}
+                                onPointerDown={handleCupPointerDown}
+                                style={{ cursor: isDraggingCup ? 'grabbing' : 'grab' }}
+                                transform={
+                                  isDraggingCup && dragCupSvgX !== null
+                                    ? `translate(${Math.round(Math.max(58, Math.min(308, dragCupSvgX - 24)))}, 82)`
+                                    : cupPosition === 'NEXT_TO_BLOCK'
+                                      ? 'translate(102, 88)'
+                                      : cupPosition === 'NEXT_TO_BUCKET'
+                                        ? 'translate(242, 88)'
+                                        : 'translate(182, 88)'
+                                }
+                              >
+                                <rect
+                                  x="-10"
+                                  y="-8"
+                                  width="72"
+                                  height="72"
+                                  fill="transparent"
+                                />
+                                {isDraggingCup && (
+                                  <ellipse
+                                    cx="26"
+                                    cy="52"
+                                    rx="24"
+                                    ry="8"
+                                    fill="#F0D59B"
+                                    opacity="0.7"
+                                  />
+                                )}
+                                <image
+                                  href="/visual-v2/story-cup-pilot/exports/webp/03_INTERACTIVE_PROPS/obj_blue_cup.webp"
+                                  x="-2"
+                                  y="0"
+                                  width="56"
+                                  height="56"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+
+                              {/* 纯几何比例对比弧线与单边未看柔化暗角（无任何文字遮挡） */}
+                              {cupPosition === 'NEXT_TO_BLOCK' && (
+                                <path
+                                  d="M 88 124 Q 104 94 122 104"
+                                  fill="none"
+                                  stroke="#3B6E4C"
+                                  strokeWidth="2.5"
+                                  strokeDasharray="4 2"
+                                  pointerEvents="none"
+                                />
+                              )}
+                              {cupPosition === 'NEXT_TO_BUCKET' && (
+                                <path
+                                  d="M 278 106 Q 294 84 316 94"
+                                  fill="none"
+                                  stroke="#3A6D8C"
+                                  strokeWidth="2.5"
+                                  strokeDasharray="4 2"
+                                  pointerEvents="none"
+                                />
+                              )}
+                              {selectedSceneActionId === 'act_compare_both_sides' &&
+                                effectiveLeafOutcome?.hasAllRequiredEvidence && (
+                                  <g pointerEvents="none">
+                                    <path
+                                      d="M 92 114 Q 146 66 196 98"
+                                      fill="none"
+                                      stroke="#3B6E4C"
+                                      strokeWidth="2.8"
+                                      strokeDasharray="5 3"
+                                    />
+                                    <path
+                                      d="M 224 98 Q 272 62 318 92"
+                                      fill="none"
+                                      stroke="#3A6D8C"
+                                      strokeWidth="2.8"
+                                      strokeDasharray="5 3"
+                                    />
+                                  </g>
+                                )}
+                              {selectedSceneActionId === 'act_only_look_squirrel' && (
+                                <rect
+                                  x="252"
+                                  y="16"
+                                  width="158"
+                                  height="148"
+                                  rx="14"
+                                  fill="#2C365C"
+                                  opacity="0.26"
+                                  pointerEvents="none"
+                                />
+                              )}
+                            </svg>
+
+                            {/* L5 前景树叶层（pointer-events-none 营造 2.5D 景深） */}
+                            <img
+                              src="/visual-v2/story-cup-pilot/exports/webp/01_SCENE_LAYERS/desktop/L5_foreground_foliage.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover opacity-85 select-none"
+                            />
+                          </>
+                        ) : interactiveLeafDef.id === 'toy-share' ? (
+                          <>
+                            <img
+                              src="/visual-v2/storybook-v5/props/story_red_wooden_train_set.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-92 select-none"
+                            />
+                            <svg
+                              data-testid="story-interactive-svg-toy-share"
+                              viewBox="0 0 420 220"
+                              className="relative z-10 w-full h-full"
+                              role="img"
+                              aria-label="两个人想玩同一辆小火车水彩木轨道剧场"
+                            >
+                              {/* 左侧：小熊波波立绘与松果沙漏热区 */}
+                              <g
+                                transform="translate(14, 30)"
+                                onClick={() => handleInspectStoryHotspot('obj_acorn_hourglass')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect x="0" y="0" width="96" height="156" rx="16" fill="transparent" />
+                                <circle
+                                  cx="42"
+                                  cy="44"
+                                  r="32"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.9"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_acorn_hourglass')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.4"
+                                />
+                                <image
+                                  href="/visual-v2/storybook-v3/cast/bobo_bear.webp"
+                                  x="12"
+                                  y="14"
+                                  width="60"
+                                  height="60"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+
+                              {/* 中央：红色木火车热区（随行动产生柔和位移反馈，绝不撞上角色） */}
+                              <g
+                                transform={
+                                  effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                  'COOPERATE_ROLES'
+                                    ? 'translate(178, 66)'
+                                    : selectedSceneActionId === 'act_grab_first'
+                                      ? 'translate(148, 72) rotate(-6 56 44)'
+                                      : 'translate(162, 68)'
+                                }
+                                onClick={() => handleInspectStoryHotspot('obj_red_train')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="108"
+                                  height="96"
+                                  rx="18"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.16"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_red_train')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.4"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 右上：积木车站热区 */}
+                              <g
+                                transform="translate(278, 22)"
+                                onClick={() => handleInspectStoryHotspot('obj_station_blocks')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="124"
+                                  height="84"
+                                  rx="16"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.18"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_station_blocks')
+                                      ? '#3B6E4C'
+                                      : '#8AAEC3'
+                                  }
+                                  strokeWidth="2.2"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 右下：小刺猬绒绒立绘与发车铃旗热区 */}
+                              <g
+                                transform="translate(316, 108)"
+                                onClick={() => handleInspectStoryHotspot('obj_whistle_flag')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect x="-12" y="-6" width="98" height="96" rx="16" fill="transparent" />
+                                <circle
+                                  cx="42"
+                                  cy="42"
+                                  r="32"
+                                  fill="#EBF2EA"
+                                  fillOpacity="0.92"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_whistle_flag')
+                                      ? '#3B6E4C'
+                                      : '#8EB296'
+                                  }
+                                  strokeWidth="2.4"
+                                />
+                                <image
+                                  href="/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp"
+                                  x="12"
+                                  y="12"
+                                  width="60"
+                                  height="60"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+                            </svg>
+                          </>
+                        ) : interactiveLeafDef.id === 'rain-weather' ? (
+                          <>
+                            <img
+                              src="/visual-v2/scene-stage/scene_story_grove.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 select-none"
+                            />
+                            <img
+                              src="/visual-v2/storybook-v5/props/story_sprouts_and_paper_kite.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-92 select-none"
+                            />
+                            <svg
+                              data-testid="story-interactive-svg-rain-weather"
+                              viewBox="0 0 420 220"
+                              className="relative z-10 w-full h-full"
+                              role="img"
+                              aria-label="下雨了对谁好对谁不好荷塘麦苗与木廊纸风筝水彩场景"
+                            >
+                              {/* 左岸：小青蛙呱呱与荷叶池塘 */}
+                              <g
+                                transform="translate(18, 86)"
+                                onClick={() => handleInspectStoryHotspot('obj_frog_pond')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect x="0" y="0" width="108" height="114" rx="18" fill="transparent" />
+                                <circle
+                                  cx="48"
+                                  cy="52"
+                                  r="34"
+                                  fill="#EBF2EA"
+                                  fillOpacity="0.9"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_frog_pond')
+                                      ? '#3B6E4C'
+                                      : '#688E70'
+                                  }
+                                  strokeWidth="2.5"
+                                />
+                                <image
+                                  href="/visual-v2/storybook-v4/cast/guagua_frog.webp"
+                                  x="16"
+                                  y="20"
+                                  width="64"
+                                  height="64"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+
+                              {/* 中部：喝饱水的小麦苗水彩热区 */}
+                              <g
+                                transform="translate(142, 92)"
+                                onClick={() => handleInspectStoryHotspot('obj_thirsty_sprouts')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="124"
+                                  height="104"
+                                  rx="18"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.16"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_thirsty_sprouts')
+                                      ? '#3B6E4C'
+                                      : '#8EB296'
+                                  }
+                                  strokeWidth="2.2"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 右上：干爽木屋廊檐热区 */}
+                              <g
+                                transform="translate(278, 16)"
+                                onClick={() => handleInspectStoryHotspot('obj_wooden_porch')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="126"
+                                  height="70"
+                                  rx="16"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.2"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_wooden_porch')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.2"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 右下：小兔提莫与收起的纸风筝 */}
+                              <g
+                                transform="translate(298, 92)"
+                                onClick={() => handleInspectStoryHotspot('obj_rabbit_kite')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect x="-12" y="0" width="114" height="112" rx="18" fill="transparent" />
+                                <circle
+                                  cx="52"
+                                  cy="52"
+                                  r="34"
+                                  fill="#F8F0DF"
+                                  fillOpacity="0.92"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_rabbit_kite')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.5"
+                                />
+                                <image
+                                  href="/visual-v2/storybook-v3/cast/timo_rabbit.webp"
+                                  x="20"
+                                  y="20"
+                                  width="64"
+                                  height="64"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+                            </svg>
+                          </>
+                        ) : interactiveLeafDef.id === 'rain-play' ? (
+                          <>
+                            <img
+                              src="/visual-v2/storybook-v5/props/story_cozy_blanket_tent_chime.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-95 select-none"
+                            />
+                            <svg
+                              data-testid="story-interactive-svg-rain-play"
+                              viewBox="0 0 420 220"
+                              className="relative z-10 w-full h-full"
+                              role="img"
+                              aria-label="下雨天出不了门窗边雨滴风铃与毛毯暖光小帐篷水彩场景"
+                            >
+                              {/* 左窗雨滴热区 */}
+                              <g
+                                transform="translate(18, 18)"
+                                onClick={() => handleInspectStoryHotspot('obj_window_raindrops')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="126"
+                                  height="112"
+                                  rx="16"
+                                  fill="#EAF1F5"
+                                  fillOpacity={rainChimeNoteCount > 0 ? '0.28' : '0.14'}
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_window_raindrops')
+                                      ? '#3B6E4C'
+                                      : '#8AAEC3'
+                                  }
+                                  strokeWidth="2.4"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 窗沿贝壳风铃与绘本热区 */}
+                              <g
+                                transform="translate(152, 20)"
+                                onClick={() => handleInspectStoryHotspot('obj_rain_chime_storybook')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="84"
+                                  height="96"
+                                  rx="16"
+                                  fill="#F8F0DF"
+                                  fillOpacity="0.18"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_rain_chime_storybook')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.2"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 左下等待的小皮球热区 */}
+                              <g
+                                transform="translate(34, 138)"
+                                onClick={() => handleInspectStoryHotspot('obj_waiting_soccer_ball')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="104"
+                                  height="68"
+                                  rx="16"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.2"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_waiting_soccer_ball')
+                                      ? '#3B6E4C'
+                                      : '#CBBBA0'
+                                  }
+                                  strokeWidth="2.2"
+                                  strokeDasharray="4 3"
+                                />
+                              </g>
+
+                              {/* 右侧毛毯小帐篷与可点亮暖灯（保留 rain-play-tent-lamp-bulb） */}
+                              <g
+                                transform="translate(244, 28)"
+                                onClick={() => handleInspectStoryHotspot('obj_cozy_indoor_tent')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="160"
+                                  height="172"
+                                  rx="20"
+                                  fill={
+                                    rainPlayTentLit ||
+                                    effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                      'RAIN_TENT_LANTERN_COZY'
+                                      ? '#F8E7BF'
+                                      : '#FAF7F0'
+                                  }
+                                  fillOpacity={
+                                    rainPlayTentLit ||
+                                    effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                      'RAIN_TENT_LANTERN_COZY'
+                                      ? '0.32'
+                                      : '0.14'
+                                  }
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_cozy_indoor_tent')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.5"
+                                  strokeDasharray="5 3"
+                                />
+                                <circle
+                                  data-testid="rain-play-tent-lamp-bulb"
+                                  cx="82"
+                                  cy="66"
+                                  r={
+                                    rainPlayTentLit ||
+                                    effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                      'RAIN_TENT_LANTERN_COZY'
+                                      ? '18'
+                                      : '9'
+                                  }
+                                  fill={
+                                    rainPlayTentLit ||
+                                    effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                      'RAIN_TENT_LANTERN_COZY'
+                                      ? '#F5B841'
+                                      : '#CBBBA0'
+                                  }
+                                  fillOpacity={
+                                    rainPlayTentLit ||
+                                    effectiveLeafOutcome?.effectiveSceneVisualEffect ===
+                                      'RAIN_TENT_LANTERN_COZY'
+                                      ? '0.78'
+                                      : '0.45'
+                                  }
+                                />
+                              </g>
+                            </svg>
+                          </>
+                        ) : interactiveLeafDef.id === 'not-my-fault' ? (
+                          <>
+                            <img
+                              src="/visual-v2/storybook-v5/props/story_jam_toast_and_cushion.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90 select-none"
+                            />
+                            <svg
+                              data-testid="story-interactive-svg-not-my-fault"
+                              viewBox="0 0 420 220"
+                              className="relative z-10 w-full h-full"
+                              role="img"
+                              aria-label="小熊波波日常小事圈与大人住处决定圈清晰分离水彩场景"
+                            >
+                              {/* 左侧：小熊波波与日常果酱吐司圈（互不碰撞） */}
+                              <g
+                                transform="translate(18, 28)"
+                                onClick={() => handleInspectStoryHotspot('obj_jam_toast_child_circle')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <circle
+                                  cx="66"
+                                  cy="82"
+                                  r="58"
+                                  fill="#EBF2EA"
+                                  fillOpacity="0.45"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_jam_toast_child_circle')
+                                      ? '#3B6E4C'
+                                      : '#688E70'
+                                  }
+                                  strokeWidth="3"
+                                />
+                                <image
+                                  href="/visual-v2/storybook-v3/cast/bobo_bear.webp"
+                                  x="28"
+                                  y="44"
+                                  width="76"
+                                  height="76"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+
+                              {/* 中央：柔软安心抱枕与画纸独立热区（预留充足净距） */}
+                              <g
+                                transform="translate(166, 62)"
+                                onClick={() => handleInspectStoryHotspot('obj_warm_plush_hug')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="88"
+                                  height="96"
+                                  rx="20"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.22"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_warm_plush_hug')
+                                      ? '#3B6E4C'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="2.4"
+                                  strokeDasharray="5 3"
+                                />
+                              </g>
+
+                              {/* 右侧：大人住处决定圈（清晰独立边界） */}
+                              <g
+                                transform="translate(272, 28)"
+                                onClick={() => handleInspectStoryHotspot('obj_adult_housing_circle')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <circle
+                                  cx="66"
+                                  cy="82"
+                                  r="58"
+                                  fill="#F8F0DF"
+                                  fillOpacity="0.62"
+                                  stroke={
+                                    boboCircleSorted ||
+                                    inspectedHotspotIds.includes('obj_adult_housing_circle')
+                                      ? '#C2813B'
+                                      : '#CFA66B'
+                                  }
+                                  strokeWidth="3"
+                                />
+                                <polygon
+                                  points="34,82 54,62 74,82"
+                                  fill="#8AAEC3"
+                                  stroke="#3A6D8C"
+                                  strokeWidth="2"
+                                />
+                                <rect
+                                  x="40"
+                                  y="82"
+                                  width="28"
+                                  height="22"
+                                  rx="4"
+                                  fill="#FAF7F0"
+                                  stroke="#3A6D8C"
+                                  strokeWidth="2"
+                                />
+                                <polygon
+                                  points="64,82 84,62 104,82"
+                                  fill="#CFA66B"
+                                  stroke="#8C6239"
+                                  strokeWidth="2"
+                                />
+                                <rect
+                                  x="70"
+                                  y="82"
+                                  width="28"
+                                  height="22"
+                                  rx="4"
+                                  fill="#FAF7F0"
+                                  stroke="#8C6239"
+                                  strokeWidth="2"
+                                />
+                              </g>
+                            </svg>
+                          </>
+                        ) : (
+                          <>
+                            <img
+                              src="/visual-v2/scene-stage/scene_two_homes_bridge.webp"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-82 select-none"
+                            />
+                            <svg
+                              data-testid="story-interactive-svg-two-homes-rules"
+                              data-active-roof={activeRoofSide}
+                              viewBox="0 0 420 220"
+                              className="relative z-10 w-full h-full"
+                              role="img"
+                              aria-label="两个地方的规则不一样双岸暖屋与作息小拨盘水彩场景"
+                            >
+                              {/* 左岸绿屋顶暖屋热区 */}
+                              <g
+                                transform="translate(18, 34)"
+                                onClick={() => handleInspectStoryHotspot('obj_house_a_tidy_story')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="126"
+                                  height="128"
+                                  rx="18"
+                                  fill={activeRoofSide === 'HOUSE_A' ? '#EBF2EA' : '#FAF7F0'}
+                                  fillOpacity={activeRoofSide === 'HOUSE_A' ? '0.52' : '0.18'}
+                                  stroke={activeRoofSide === 'HOUSE_A' ? '#254A33' : '#8EB296'}
+                                  strokeWidth={activeRoofSide === 'HOUSE_A' ? '3.2' : '2'}
+                                />
+                              </g>
+
+                              {/* 中央双屋檐圆木拨盘 + 小兔米米立绘（timo_rabbit.webp） */}
+                              <g
+                                transform="translate(162, 18)"
+                                onClick={() => handleInspectStoryHotspot('obj_pocket_routine_dial')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <circle
+                                  cx="48"
+                                  cy="42"
+                                  r="32"
+                                  fill="#F8F0DF"
+                                  fillOpacity="0.94"
+                                  stroke="#C2813B"
+                                  strokeWidth="3"
+                                />
+                                <line
+                                  x1="48"
+                                  y1="42"
+                                  x2={activeRoofSide === 'HOUSE_A' ? '22' : '74'}
+                                  y2="28"
+                                  stroke="#5A3F1B"
+                                  strokeWidth="3.5"
+                                  strokeLinecap="round"
+                                />
+                                <circle cx="48" cy="42" r="5" fill="#C2813B" />
+                                <circle
+                                  cx="48"
+                                  cy="118"
+                                  r="34"
+                                  fill="#FAF7F0"
+                                  fillOpacity="0.92"
+                                  stroke="#CFA66B"
+                                  strokeWidth="2.4"
+                                />
+                                <image
+                                  href="/visual-v2/storybook-v3/cast/timo_rabbit.webp"
+                                  x="18"
+                                  y="88"
+                                  width="60"
+                                  height="60"
+                                  preserveAspectRatio="xMidYMid meet"
+                                />
+                              </g>
+
+                              {/* 右岸暖橙屋顶暖屋热区 */}
+                              <g
+                                transform="translate(276, 34)"
+                                onClick={() => handleInspectStoryHotspot('obj_house_b_blocks_milk')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="126"
+                                  height="128"
+                                  rx="18"
+                                  fill={activeRoofSide === 'HOUSE_B' ? '#F8F0DF' : '#FAF7F0'}
+                                  fillOpacity={activeRoofSide === 'HOUSE_B' ? '0.52' : '0.18'}
+                                  stroke={activeRoofSide === 'HOUSE_B' ? '#7A5423' : '#CFA66B'}
+                                  strokeWidth={activeRoofSide === 'HOUSE_B' ? '3.2' : '2'}
+                                />
+                              </g>
+
+                              {/* 底部共同安全护栏光带热区（文字迁至下方响应式 HTML 护栏条） */}
+                              <g
+                                transform="translate(18, 174)"
+                                onClick={() => handleInspectStoryHotspot('obj_shared_safety_fence')}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x="0"
+                                  y="0"
+                                  width="384"
+                                  height="34"
+                                  rx="14"
+                                  fill="#EAF1F5"
+                                  fillOpacity="0.46"
+                                  stroke={
+                                    inspectedHotspotIds.includes('obj_shared_safety_fence')
+                                      ? '#3B6E4C'
+                                      : '#8AAEC3'
+                                  }
+                                  strokeWidth="2.4"
+                                  strokeDasharray="6 3"
+                                />
+                              </g>
+                            </svg>
+                          </>
+                        )}
+                      </div>
+
+                      {/* 外部原生 HTML 角色与道具绘本纸签栏（按故事叶定制，彻底根除 SVG 压字与越界） */}
+                      {interactiveLeafDef.id === 'cup-size' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs font-bold min-w-0">
+                          <div className="rounded-xl bg-[#FAF7F0] border border-[#C6A982]/75 px-3 py-1.5 text-[#5A3F1B]">
+                            🐿️ 小松鼠跳跳：拿小积木比，水杯像小高塔
+                          </div>
+                          <div className="rounded-xl bg-[#F5EFE4] border border-[#C6A982]/75 px-3 py-1.5 text-[#3D2C1E]">
+                            📏 树枝小尺子：量一量水杯一直是 2 格高
+                          </div>
+                          <div className="rounded-xl bg-[#FAF7F0] border border-[#8AAEC3]/80 px-3 py-1.5 text-[#234358]">
+                            🐘 小象噗噗：拿大水桶比，水杯显得小小巧巧
+                          </div>
+                        </div>
                       )}
 
-                      {effectiveLeafOutcome?.effectiveSceneVisualEffect === 'HOURGLASS_TURNS' && (
-                        <g data-testid="svg-effect-hourglass-turns">
-                          <rect
-                            x="96"
-                            y="16"
-                            width="228"
-                            height="28"
-                            rx="14"
-                            fill="#FFFBEB"
-                            stroke="#F59E0B"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x="210"
-                            y="34"
-                            fontSize="11"
-                            textAnchor="middle"
-                            fill="#92400E"
-                            fontWeight="bold"
-                          >
-                            松果沙漏计时中：2圈到站准时交接！
-                          </text>
-                        </g>
+                      {interactiveLeafDef.id === 'toy-share' && (
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl bg-[#F5EFE4] border border-[#C6A982]/70 px-3 py-2 text-xs font-bold text-[#3D2C1E] min-w-0">
+                          <span className="rounded-full bg-[#FAF7F0] border border-[#CFA66B] px-2.5 py-0.5 text-[#5A3F1B]">
+                            🐻 小熊波波：想推红色火车头跑长轨
+                          </span>
+                          <span className="rounded-full bg-[#FAF7F0] border border-[#CFA66B] px-2.5 py-0.5 text-[#5A3F1B]">
+                            ⏳ 松果沙漏 · 🚂 红木火车 · 🏠 积木车站与铃旗
+                          </span>
+                          <span className="rounded-full bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-0.5 text-[#254A33]">
+                            🦔 小刺猬绒绒：搭好车站等火车进站
+                          </span>
+                        </div>
                       )}
 
-                      {selectedSceneActionId === 'act_grab_first' && (
-                        <g data-testid="svg-effect-grab-first">
-                          <rect
-                            x="92"
-                            y="16"
-                            width="236"
-                            height="28"
-                            rx="14"
-                            fill="#FEF2F2"
-                            stroke="#EF4444"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x="210"
-                            y="34"
-                            fontSize="11"
-                            textAnchor="middle"
-                            fill="#991B1B"
-                            fontWeight="bold"
-                          >
-                            火车离开了轨道，积木车站冷冷清清…
-                          </text>
-                        </g>
+                      {interactiveLeafDef.id === 'rain-weather' && (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold min-w-0">
+                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-1.5 text-[#254A33]">
+                            🐸 呱呱 · 荷叶池塘
+                          </div>
+                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-1.5 text-[#254A33]">
+                            🌱 喝饱水的小麦苗
+                          </div>
+                          <div className="rounded-xl bg-[#F8F0DF] border border-[#CFA66B] px-2.5 py-1.5 text-[#5A3F1B]">
+                            🏡 干爽木屋廊檐
+                          </div>
+                          <div className="rounded-xl bg-[#F6ECE8] border border-[#C98E80] px-2.5 py-1.5 text-[#6D342B]">
+                            🐰 提莫 · 收起的纸风筝
+                          </div>
+                        </div>
                       )}
-                    </svg>
-                  )}
-                </div>
 
-                {cupDragRecoveryNote && (
+                      {interactiveLeafDef.id === 'rain-play' && (
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl bg-[#F5EFE4] border border-[#C6A982]/70 px-3 py-2 text-xs font-bold text-[#3D2C1E] min-w-0">
+                          <span className="rounded-full bg-[#EAF1F5] border border-[#8AAEC3] px-2.5 py-0.5 text-[#234358]">
+                            💧 窗玻璃雨滴{rainChimeNoteCount > 0 ? ` · ♪ 叮咚 ×${rainChimeNoteCount}` : ''}
+                          </span>
+                          <span className="rounded-full bg-[#FAF7F0] border border-[#CFA66B] px-2.5 py-0.5 text-[#5A3F1B]">
+                            🎐 贝壳风铃与绘本 · ⚽ 休息的小皮球
+                          </span>
+                          <span className="rounded-full bg-[#F8F0DF] border border-[#CFA66B] px-2.5 py-0.5 text-[#5A3F1B]">
+                            ⛺ {rainPlayTentLit ? '毛毯小帐篷暖灯亮起' : '暖光毛毯小帐篷'}
+                          </span>
+                        </div>
+                      )}
+
+                      {interactiveLeafDef.id === 'not-my-fault' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs font-bold min-w-0">
+                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-3 py-2 text-[#254A33]">
+                            🐻 小熊日常圈：打翻果酱擦干净就好
+                          </div>
+                          <div className="rounded-xl bg-[#FAF7F0] border border-[#CFA66B] px-3 py-2 text-[#5A3F1B]">
+                            🧸 安心软抱枕与画纸：可以先抱抱休息
+                          </div>
+                          <div className="rounded-xl bg-[#F8F0DF] border border-[#C2813B] px-3 py-2 text-[#5A3F1B]">
+                            🏡 大人决定圈：住处安排由大人负责，不是我的错
+                          </div>
+                        </div>
+                      )}
+
+                      {interactiveLeafDef.id === 'two-homes-rules' && (
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-bold">
+                            <div
+                              className={`rounded-xl border px-3 py-2 ${
+                                activeRoofSide === 'HOUSE_A'
+                                  ? 'bg-[#EBF2EA] border-[#254A33] text-[#254A33]'
+                                  : 'bg-[#FAF7F0] border-[#8EB296] text-[#3D2C1E]'
+                              }`}
+                            >
+                              🏡 绿屋顶日常作息：收好玩具 · 8:30 读绘本
+                            </div>
+                            <div
+                              className={`rounded-xl border px-3 py-2 ${
+                                activeRoofSide === 'HOUSE_B'
+                                  ? 'bg-[#F8F0DF] border-[#7A5423] text-[#5A3F1B]'
+                                  : 'bg-[#FAF7F0] border-[#CFA66B] text-[#3D2C1E]'
+                              }`}
+                            >
+                              🏠 暖橙屋顶日常作息：保留积木作品 · 9:00 喝温奶
+                            </div>
+                          </div>
+                          <div className="rounded-xl bg-[#EAF1F5] border border-[#8AAEC3] px-3 py-2 text-xs font-extrabold text-[#234358]">
+                            🛡️ 两边一致的安全护栏：身体保护与安全底线永远一致，日常习惯不用小孩判谁对谁错
+                          </div>
+                        </div>
+                      )}
+
+                                      {cupDragRecoveryNote && (
                   <div
                     data-testid="cup-drag-recovery-hint"
-                    className="p-2 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-bold text-center"
+                    className="p-2 rounded-xl bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)] text-xs text-[var(--qy-twilight-ink)] font-bold text-center"
                   >
                     {cupDragRecoveryNote}
                   </div>
@@ -1953,12 +2786,12 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         type="button"
                         data-testid={`story-hotspot-${hotspot.id}`}
                         onClick={() => handleInspectStoryHotspot(hotspot.id)}
-                        className={`min-h-[44px] px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 border-2 ${
+                        className={`min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 border-2 ${
                           isCurrent
-                            ? 'bg-amber-400 text-stone-950 border-stone-900 shadow-sm'
+                            ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B] shadow-sm'
                             : isInspected
-                              ? 'bg-emerald-600 text-white border-emerald-700'
-                              : 'bg-white text-stone-900 border-amber-300 hover:bg-amber-50'
+                              ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
+                              : 'bg-[var(--qy-paper-cream-0)] text-[#2A2622] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
                         }`}
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
@@ -1978,10 +2811,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="move-cup-to-block"
                       onClick={() => handleMoveCupToPosition('NEXT_TO_BLOCK')}
-                      className={`min-h-[46px] px-2 py-1.5 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
                         cupPosition === 'NEXT_TO_BLOCK'
-                          ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-                          : 'bg-amber-50 hover:bg-amber-100 text-stone-900 border-amber-300'
+                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)] shadow-sm'
+                          : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
                       }`}
                     >
                       <span>👈 移到小积木旁</span>
@@ -1990,10 +2823,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="move-cup-to-center"
                       onClick={() => handleMoveCupToPosition('CENTER_TABLE')}
-                      className={`min-h-[46px] px-2 py-1.5 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
                         cupPosition === 'CENTER_TABLE'
-                          ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
-                          : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-300'
+                          ? 'bg-[var(--qy-twilight-ink)] text-[#FAF7F0] border-[var(--qy-twilight-border)] shadow-sm'
+                          : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-paper-cream-2)] text-[#463E35] border-[var(--qy-pebble-border)]'
                       }`}
                     >
                       <span>🎯 放回木桌中间</span>
@@ -2002,16 +2835,95 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="move-cup-to-bucket"
                       onClick={() => handleMoveCupToPosition('NEXT_TO_BUCKET')}
-                      className={`min-h-[46px] px-2 py-1.5 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
                         cupPosition === 'NEXT_TO_BUCKET'
-                          ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-                          : 'bg-amber-50 hover:bg-amber-100 text-stone-900 border-amber-300'
+                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)] shadow-sm'
+                          : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
                       }`}
                     >
-                      <span>移到大水桶旁 👉</span>
+                       <span>移到大水桶旁 👉</span>
                     </button>
                   </div>
                 )}
+
+                {interactiveLeafDef.id === 'rain-play' ? (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      data-testid="rain-play-chime-btn"
+                      onClick={() => handleInspectStoryHotspot('obj_window_raindrops')}
+                      className="min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 bg-[var(--qy-twilight-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <span>💧 轻拨窗边雨滴风铃</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="rain-play-tent-lamp-btn"
+                      onClick={() => handleInspectStoryHotspot('obj_cozy_indoor_tent')}
+                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                        rainPlayTentLit
+                          ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8C6239]'
+                          : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
+                      }`}
+                    >
+                      <span>{rainPlayTentLit ? '⛺ 帐篷暖灯已点亮' : '⛺ 点亮毛毯帐篷暖灯'}</span>
+                    </button>
+                  </div>
+                ) : null}
+
+                {interactiveLeafDef.id === 'not-my-fault' ? (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      data-testid="not-my-fault-child-circle-btn"
+                      onClick={() => handleInspectStoryHotspot('obj_jam_toast_child_circle')}
+                      className="min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 bg-[var(--qy-moss-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <span>🍞 擦干净果酱（日常小事圈）</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="not-my-fault-adult-circle-btn"
+                      onClick={() => handleInspectStoryHotspot('obj_adult_housing_circle')}
+                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                        boboCircleSorted
+                          ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8C6239]'
+                          : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
+                      }`}
+                    >
+                      <span>{boboCircleSorted ? '🛡️ 已放回大人决定圈' : '🫧 把大人决定放回大人圈'}</span>
+                    </button>
+                  </div>
+                ) : null}
+
+                {interactiveLeafDef.id === 'two-homes-rules' ? (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      data-testid="two-homes-dial-house-a"
+                      onClick={() => handleInspectStoryHotspot('obj_house_a_tidy_story')}
+                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                        activeRoofSide === 'HOUSE_A'
+                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
+                          : 'bg-[var(--qy-paper-cream-1)] text-[#2A2622] border-[var(--qy-pebble-border)]'
+                      }`}
+                    >
+                      <span>🏡 拨到绿屋顶作息</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="two-homes-dial-house-b"
+                      onClick={() => handleInspectStoryHotspot('obj_house_b_blocks_milk')}
+                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                        activeRoofSide === 'HOUSE_B'
+                          ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[var(--qy-ochre-border)]'
+                          : 'bg-[var(--qy-paper-cream-1)] text-[#2A2622] border-[var(--qy-pebble-border)]'
+                      }`}
+                    >
+                      <span>🏠 拨到暖橙屋顶作息</span>
+                    </button>
+                  </div>
+                ) : null}
 
                 {activeHotspotId ? (
                   (() => {
@@ -2020,39 +2932,42 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     return (
                       <div
                         data-testid="story-hotspot-observation-card"
-                        className="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-1 animate-in fade-in"
+                        className="p-2.5 rounded-2xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] space-y-1 animate-in fade-in"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-black text-amber-950">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-xs font-black text-[var(--qy-ochre-ink)]">
                             你观察了：{h.label}
                           </span>
-                          <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] px-2 py-0.5 rounded-full">
                             {h.speakerName}
                           </span>
                         </div>
-                        <p className="text-xs text-stone-800 font-medium">{h.inspectObservation}</p>
-                        <p className="text-xs text-amber-900 font-bold">{h.inspectCharacterLine}</p>
+                        <p className="text-xs sm:text-sm text-[#2A2622] font-medium">{h.inspectObservation}</p>
+                        <p className="text-xs sm:text-sm text-[var(--qy-ochre-ink)] font-bold">{h.inspectCharacterLine}</p>
                       </div>
                     );
                   })()
                 ) : (
-                  <div className="p-2 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-600 text-center font-bold">
+                  <div className="p-2.5 rounded-2xl bg-[var(--qy-paper-cream-1)] border border-[var(--qy-pebble-border)] text-xs text-[#463E35] text-center font-bold">
                     {interactiveLeafDef.id === 'cup-size'
                       ? '👆 按住画面里的蓝水杯直接拖到小积木或大水桶旁（也可点按钮），亲自比一比！'
                       : '👆 先点点上方画面里的物件，看看每个角色遇到了什么情况吧！'}
                   </div>
                 )}
-              </div>
+                    </div>
+                  </StorybookStageShell>
+                );
+              })()}
 
-              <div className="bg-white/95 p-3 sm:p-4 rounded-3xl border border-amber-200 shadow-sm space-y-2.5">
+              <div className="qy-glass-wood p-3 sm:p-4 rounded-3xl border border-[var(--qy-ochre-border)] shadow-sm space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm sm:text-base font-black text-stone-900">
+                  <h4 className="text-sm sm:text-base font-black text-[#2A2622]">
                     试试你的做法（会直接改变场景）
                   </h4>
                   {revisionCount > 0 && (
                     <span
                       data-testid="story-revised-badge"
-                      className="text-[11px] font-extrabold bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full border border-teal-300"
+                      className="text-xs font-extrabold bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moss-border)]"
                     >
                       已根据后果调整做法 ({revisionCount})
                     </span>
@@ -2068,19 +2983,19 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         type="button"
                         data-testid={`story-action-${action.id}`}
                         onClick={() => handleSelectStoryAction(action.id)}
-                        className={`min-h-[50px] p-2.5 sm:p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                        className={`min-h-[56px] min-w-[56px] p-2.5 sm:p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                           isSelected
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm'
-                            : 'bg-stone-50/90 hover:bg-amber-50/60 border-stone-200 text-stone-800'
+                            ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-sm'
+                            : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] border-[var(--qy-pebble-border)] text-[#2A2622]'
                         }`}
                       >
                         <div className="space-y-0.5">
-                          <span className="inline-block text-[11px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full mr-1.5">
+                          <span className="inline-block text-xs font-extrabold text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] px-2 py-0.5 rounded-full mr-1.5">
                             {action.shortTag}
                           </span>
                           <span className="text-xs sm:text-sm font-bold">{action.label}</span>
                         </div>
-                        <ArrowRight className="w-4 h-4 shrink-0 text-stone-500" />
+                        <ArrowRight className="w-4 h-4 shrink-0 text-[#5B5248]" />
                       </button>
                     );
                   })}
@@ -2107,9 +3022,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         data-has-required-evidence={
                           effectiveLeafOutcome.hasAllRequiredEvidence ? 'true' : 'false'
                         }
-                        className="mt-2.5 p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2.5 animate-in fade-in"
+                        className="mt-2.5 p-3 rounded-2xl bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] space-y-2.5 animate-in fade-in"
                       >
-                        <div className="text-xs sm:text-sm font-black text-stone-900">
+                        <div className="text-xs sm:text-sm font-black text-[#2A2622]">
                           画面变化：{effectiveLeafOutcome.effectiveConsequenceSummary}
                         </div>
 
@@ -2122,11 +3037,11 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                               key={idx}
                               className={`p-2.5 rounded-xl border text-xs sm:text-sm ${
                                 resp.mood === 'UPSET'
-                                  ? 'bg-rose-50 border-rose-200 text-rose-950'
-                                  : 'bg-white border-emerald-200 text-stone-800'
+                                  ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)]'
+                                  : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] text-[#2A2622]'
                               }`}
                             >
-                              <div className="font-black text-emerald-900 mb-0.5">
+                              <div className="font-black text-[var(--qy-moss-ink)] mb-0.5">
                                 {resp.speaker}：
                               </div>
                               <div className="font-medium leading-snug">“{resp.line}”</div>
@@ -2136,14 +3051,14 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
 
                         {selectedAction.encouragesRevision && (
                           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
-                            <span className="text-xs font-bold text-rose-800">
+                            <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)]">
                               {selectedAction.revisionPrompt}
                             </span>
                             <button
                               type="button"
                               data-testid="story-revise-action-btn"
                               onClick={handleReturnToSceneObserve}
-                              className="min-h-[46px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                              className="min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl bg-[var(--qy-ochre-ink)] hover:bg-[#493215] text-[#FAF7F0] font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                             >
                               <RefreshCw className="w-4 h-4" />
                               <span>回到场景换个办法试试</span>
@@ -2154,7 +3069,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         {!selectedAction.encouragesRevision && !isLeafCompleted && (
                           <div
                             data-testid="story-missing-evidence-prompt"
-                            className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-bold"
+                            className="p-2.5 rounded-xl bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)] text-xs text-[var(--qy-twilight-ink)] font-bold"
                           >
                             再去上方画面亲自观察或拖动水杯对比「{missingLabels}」，就能完整验证这个办法并点亮小岛果子啦！
                           </div>
@@ -2163,14 +3078,14 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         {isLeafCompleted && (
                           <div
                             data-testid="story-island-linkage-banner"
-                            className="p-3 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-emerald-950 text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2"
+                            className="p-3 rounded-2xl bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2"
                           >
                             <span>🌱 {selectedAction.islandLinkNote}</span>
                             <button
                               type="button"
                               data-testid="story-complete-return-island-btn"
                               onClick={handleCloseStoryGrove}
-                              className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs cursor-pointer shrink-0"
+                              className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[var(--qy-moss-ink)] hover:bg-[#1C3826] text-[#FAF7F0] font-black text-xs cursor-pointer shrink-0"
                             >
                               回小岛看变化
                             </button>
@@ -2178,12 +3093,12 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         )}
 
                         {/* Collapsible Parent Co-Read Explanation */}
-                        <div className="pt-1 border-t border-amber-200/80">
+                        <div className="pt-1 border-t border-[var(--qy-ochre-border)]/70">
                           <button
                             type="button"
                             data-testid="parent-co-read-drawer-toggle"
                             onClick={() => setShowParentCoReadDrawer((v) => !v)}
-                            className="text-xs font-bold text-amber-900 hover:text-amber-700 cursor-pointer flex items-center gap-1"
+                            className="min-h-[56px] min-w-[56px] px-2 text-xs font-bold text-[var(--qy-ochre-ink)] hover:opacity-80 cursor-pointer flex items-center gap-1"
                           >
                             <span>
                               {showParentCoReadDrawer
@@ -2194,7 +3109,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                           {showParentCoReadDrawer && (
                             <div
                               data-testid="parent-co-read-drawer-content"
-                              className="mt-1.5 p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs text-stone-700 font-medium"
+                              className="mt-1.5 p-2.5 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] text-xs text-[#463E35] font-medium"
                             >
                               思考小发现：{selectedAction.cognitiveTakeaway}
                             </div>
@@ -2208,19 +3123,19 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
           )}
 
         {/* ================= STAGE C: 跨游戏认知迁移综合童话挑战 (leaf-camp-transfer) ================= */}
-        {stage === 'transferChallenge' && (isCurrentLeafApproved || adultPreviewUnlocked) && (
+        {stage === 'transferChallenge' && isCurrentLeafApproved && (
           <div className="space-y-3" data-testid="story-grove-transfer-challenge-view">
-            <div className="flex items-center justify-between gap-2 pr-12 flex-wrap">
+            <div className="flex items-center justify-between gap-2 pr-14 flex-wrap">
               <button
                 onClick={handleReturnToCatalog}
-                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-xs sm:text-sm font-bold text-stone-700 flex items-center gap-1.5 border border-amber-200 cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> 返回目录
               </button>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   data-testid="camp-transfer-clue-counter"
-                  className="text-xs bg-indigo-100 text-indigo-950 px-2.5 py-1 rounded-full font-extrabold border border-indigo-300"
+                  className="text-xs bg-[#ECEFF6] text-[#2C365C] px-3 py-1 rounded-full font-extrabold border border-[#96A1C7]"
                 >
                   已观察 {campInspectedIds.length}/
                   {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.hotspots.length}
@@ -2228,7 +3143,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                 {hasCompletedCampTransfer ? (
                   <span
                     data-testid="camp-historical-lantern-badge"
-                    className="text-xs bg-amber-100 text-amber-950 px-2.5 py-1 rounded-full font-extrabold border border-amber-300"
+                    className="text-xs bg-[#F8F0DF] text-[#5A3F1B] px-3 py-1 rounded-full font-extrabold border border-[#CFA66B]"
                   >
                     🏮 小岛历史暖灯常亮中
                   </span>
@@ -2236,7 +3151,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   savedMetricsSnapshot.historicalCompletedCampGoals.length > 0 && (
                     <span
                       data-testid="camp-historical-partial-badge"
-                      className="text-xs bg-sky-100 text-sky-950 px-2.5 py-1 rounded-full font-extrabold border border-sky-300"
+                      className="text-xs bg-[#EAF1F5] text-[#234358] px-3 py-1 rounded-full font-extrabold border border-[#8AAEC3]"
                     >
                       ✨ 历史累计探索 {savedMetricsSnapshot.historicalCompletedCampGoals.length}/3 项
                     </span>
@@ -2245,25 +3160,66 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               </div>
             </div>
 
-            <div className="bg-white/95 p-3 sm:p-4 rounded-3xl border border-amber-200 shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base sm:text-lg font-black text-stone-900 leading-tight">
-                    {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.title}
-                  </h3>
-                  <p className="text-xs text-indigo-900 font-bold mt-0.5">
-                    {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.subtitle}
-                  </p>
+            <StorybookStageShell
+              backdropUrl="/visual-v2/scene-stage/scene_story_grove.webp"
+              testId="storybook-stage-shell-camp-transfer"
+              topBar={
+                <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base sm:text-lg font-black text-[#2A2622] leading-tight">
+                      {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.title}
+                    </h3>
+                    <p className="text-xs text-[#2C365C] font-bold mt-0.5">
+                      {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.subtitle}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSpeak(
+                        STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative,
+                        'camp_transfer'
+                      )
+                    }
+                    className="min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#ECEFF6] hover:bg-[#DDE3F0] border border-[#96A1C7]/70 text-[#2C365C] flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="朗读露营夜情境"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleSpeak(STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative)}
-                  className="min-w-[44px] min-h-[44px] p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center justify-center cursor-pointer shrink-0"
-                  aria-label="朗读露营夜情境"
-                >
-                  <Volume2 className="w-5 h-5" />
-                </button>
-              </div>
+              }
+              companion={
+                <CompanionStagePresence
+                  sceneKey="camp-transfer"
+                  mood={
+                    currentCampGoalProgress.isCurrentActionConflict
+                      ? 'comforting'
+                      : currentCampGoalProgress.isAllGoalsCompleted
+                        ? 'cheering'
+                        : campInspectedIds.length > 0
+                          ? 'thinking'
+                          : 'listening'
+                  }
+                  compact={true}
+                  bubbleText={
+                    currentCampGoalProgress.isAllGoalsCompleted &&
+                    !currentCampGoalProgress.isCurrentActionConflict
+                      ? '今晚的三件小事都被你稳稳照顾到了，树屋帐篷里暖洋洋的！'
+                      : currentCampGoalProgress.isCurrentActionConflict
+                        ? '别着急，深呼吸一下，我们可以重新转动手电筒照清楚再换个办法。'
+                        : '先滑动手电筒光束照一照四周的动静与身边的伙伴，想按什么顺序试都由你决定。'
+                  }
+                  onReplaySpeech={() =>
+                    handleSpeak(
+                      STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative,
+                      'camp_transfer'
+                    )
+                  }
+                  replayAriaLabel={`听${activeCompanion.name}朗读露营夜开场`}
+                />
+              }
+            >
+              <div className="space-y-2.5 min-w-0">
 
               {/* Sprint 4 FIX-01: 3 Observable Sub-Goal Progress Badges */}
               <div
@@ -2280,12 +3236,12 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       data-testid={`camp-goal-badge-${goal.id}`}
                       data-completed={isMetNow ? 'true' : 'false'}
                       data-historical-completed={isMetHistorically ? 'true' : 'false'}
-                      className={`px-2 py-1.5 rounded-xl border text-[11px] font-black flex items-center justify-between gap-1 ${
+                      className={`px-2 py-1.5 rounded-xl border text-xs font-black flex items-center justify-between gap-1 ${
                         isMetNow
-                          ? 'bg-emerald-100 border-emerald-400 text-emerald-950'
+                          ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
                           : isMetHistorically
-                            ? 'bg-amber-50 border-amber-300 text-amber-950'
-                            : 'bg-stone-50 border-stone-200 text-stone-600'
+                            ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
+                            : 'bg-[var(--qy-paper-cream-1)] border-[var(--qy-pebble-border)] text-[#5B5248]'
                       }`}
                     >
                       <span className="truncate">{goal.title}</span>
@@ -2301,7 +3257,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                 data-camp-outcome={effectiveCampOutcome.effectiveVisualOutcomeState}
                 data-beam-target={campBeamTarget}
                 data-beam-steering={isSteeringBeam ? 'true' : 'false'}
-                className="relative rounded-2xl overflow-hidden border-2 border-indigo-300 bg-gradient-to-b from-slate-900 via-indigo-950 to-amber-950 h-56 sm:h-64 select-none touch-none"
+                className="relative rounded-2xl overflow-hidden border-2 border-[#96A1C7] bg-linear-to-b from-[#172133] via-[#212A48] to-[#3B2A1E] h-56 sm:h-64 select-none touch-none"
               >
                 <svg
                   ref={svgCampRef}
@@ -2316,9 +3272,37 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   onPointerCancel={handleCampScenePointerUpOrCancel}
                   style={{ cursor: isSteeringBeam ? 'grabbing' : 'crosshair' }}
                 >
-                  <circle cx="48" cy="28" r="2" fill="#FDE68A" />
+                  <defs>
+                    <radialGradient id="qy-camp-moon-glow" cx="85%" cy="18%" r="45%">
+                      <stop offset="0%" stopColor="#F8E7BF" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#1E293B" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  {/* 水彩露营夜光影底图（未照亮前保持月夜暗调，照亮后清晰显影，零文字防剧透） */}
+                  <image
+                    href="/visual-v2/storybook-v5/props/story_camp_flashlight_pinecone.webp"
+                    x="0"
+                    y="0"
+                    width="420"
+                    height="220"
+                    preserveAspectRatio="xMidYMid slice"
+                    opacity={
+                      campBeamTarget === 'OUTSIDE_BRANCH' ||
+                      campIlluminatedTargets.includes('OUTSIDE_BRANCH') ||
+                      campInspectedIds.includes('camp_obj_pinecone_branch')
+                        ? '0.78'
+                        : '0.28'
+                    }
+                    pointerEvents="none"
+                  />
+                  <rect x="0" y="0" width="420" height="220" fill="url(#qy-camp-moon-glow)" pointerEvents="none" />
+                  <path d="M 358 14 A 16 16 0 1 0 374 36 A 12 12 0 1 1 358 14 Z" fill="#FDE68A" opacity="0.88" />
+                  <circle cx="48" cy="28" r="2.2" fill="#FDE68A" />
+                  <circle cx="94" cy="18" r="1.4" fill="#FAF7F0" opacity="0.7" />
                   <circle cx="145" cy="22" r="2.5" fill="#FDE68A" />
-                  <circle cx="360" cy="30" r="2" fill="#FDE68A" />
+                  <circle cx="294" cy="20" r="1.8" fill="#FAF7F0" opacity="0.75" />
+                  <circle cx="332" cy="40" r="1.5" fill="#FDE68A" opacity="0.8" />
+                  <path d="M 0 184 Q 70 158 135 178 Q 210 150 285 176 Q 355 156 420 180 L 420 220 L 0 220 Z" fill="#172133" opacity="0.65" />
 
                   {/* Outside Window Area */}
                   <rect
@@ -2472,21 +3456,28 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     />
                   </g>
 
-                  {/* Right Peer Hedgehog Diandian */}
+                  {/* Right Peer Hedgehog Diandian (真实水彩立绘替换原灰圆黑点) */}
                   <g
                     data-testid="camp-region-TENT_INSIDE"
-                    transform="translate(306, 112)"
+                    transform="translate(298, 98)"
                   >
                     <circle
-                      cx="28"
-                      cy="26"
-                      r="20"
-                      fill={campBeamTarget === 'TENT_INSIDE' ? '#FDE68A' : '#A8A29E'}
-                      stroke={campBeamTarget === 'TENT_INSIDE' ? '#F59E0B' : 'none'}
+                      cx="38"
+                      cy="40"
+                      r="32"
+                      fill={campBeamTarget === 'TENT_INSIDE' ? '#F8F0DF' : '#2C365C'}
+                      fillOpacity={campBeamTarget === 'TENT_INSIDE' ? '0.94' : '0.68'}
+                      stroke={campBeamTarget === 'TENT_INSIDE' ? '#F5B841' : '#96A1C7'}
                       strokeWidth="2.5"
                     />
-                    <circle cx="22" cy="22" r="2.5" fill="#1C1917" />
-                    <circle cx="34" cy="22" r="2.5" fill="#1C1917" />
+                    <image
+                      href="/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp"
+                      x="8"
+                      y="10"
+                      width="60"
+                      height="60"
+                      preserveAspectRatio="xMidYMid meet"
+                    />
                   </g>
                 </svg>
               </div>
@@ -2504,12 +3495,12 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid={`camp-hotspot-${hotspot.id}`}
                       onClick={() => handleInspectCampHotspot(hotspot.id)}
-                      className={`min-h-[44px] px-2.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 border-2 ${
+                      className={`min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 border-2 ${
                         isCurrent
-                          ? 'bg-amber-300 text-stone-950 border-stone-900 shadow-sm'
+                          ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B] shadow-sm'
                           : isInspected
-                            ? 'bg-emerald-600 text-white border-emerald-700'
-                            : 'bg-white text-stone-900 border-amber-300 hover:bg-amber-50'
+                            ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
+                            : 'bg-[var(--qy-paper-cream-0)] text-[#2A2622] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
                       }`}
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
@@ -2528,10 +3519,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-SHADOW_CURTAIN"
                   onClick={() => handleAimFlashlight('SHADOW_CURTAIN')}
-                  className={`min-h-[44px] px-2 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
                     campBeamTarget === 'SHADOW_CURTAIN'
-                      ? 'bg-amber-400 text-stone-950 border-stone-900 shadow-sm'
-                      : 'bg-slate-100 hover:bg-amber-50 text-stone-800 border-slate-300'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
                   🔦 照向窗外影子
@@ -2540,10 +3531,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-OUTSIDE_BRANCH"
                   onClick={() => handleAimFlashlight('OUTSIDE_BRANCH')}
-                  className={`min-h-[44px] px-2 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
                     campBeamTarget === 'OUTSIDE_BRANCH'
-                      ? 'bg-amber-400 text-stone-950 border-stone-900 shadow-sm'
-                      : 'bg-slate-100 hover:bg-amber-50 text-stone-800 border-slate-300'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
                   🔦 照向帐篷旁的东西
@@ -2552,10 +3543,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-LANTERN_DIFFUSER"
                   onClick={() => handleAimFlashlight('LANTERN_DIFFUSER')}
-                  className={`min-h-[44px] px-2 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
                     campBeamTarget === 'LANTERN_DIFFUSER'
-                      ? 'bg-amber-400 text-stone-950 border-stone-900 shadow-sm'
-                      : 'bg-slate-100 hover:bg-amber-50 text-stone-800 border-slate-300'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
                   🔦 照向地上照明工具
@@ -2564,10 +3555,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-TENT_INSIDE"
                   onClick={() => handleAimFlashlight('TENT_INSIDE')}
-                  className={`min-h-[44px] px-2 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
                     campBeamTarget === 'TENT_INSIDE'
-                      ? 'bg-amber-400 text-stone-950 border-stone-900 shadow-sm'
-                      : 'bg-slate-100 hover:bg-amber-50 text-stone-800 border-slate-300'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
                   🔦 照向身旁同伴
@@ -2583,39 +3574,40 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   return (
                     <div
                       data-testid="camp-hotspot-observation-card"
-                      className="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1"
+                      className="p-2.5 rounded-2xl bg-[var(--qy-moonlit-bg)] border border-[var(--qy-moonlit-border)] space-y-1"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-indigo-950">
+                        <span className="text-xs font-black text-[var(--qy-moonlit-ink)]">
                           光束照亮：{h.revealedLabel}
                         </span>
-                        <span className="text-[11px] font-bold text-indigo-800">
+                        <span className="text-xs font-bold text-[var(--qy-moonlit-ink)]">
                           {h.speakerName}
                         </span>
                       </div>
-                      <p className="text-xs text-stone-800 font-medium">{h.observationDetail}</p>
-                      <p className="text-xs text-indigo-900 font-bold">“{h.speakerLine}”</p>
+                      <p className="text-xs text-[#2A2622] font-medium">{h.observationDetail}</p>
+                      <p className="text-xs text-[var(--qy-moonlit-ink)] font-bold">“{h.speakerLine}”</p>
                     </div>
                   );
                 })()
               ) : (
-                <div className="p-2 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-600 text-center font-bold">
+                <div className="p-2.5 rounded-2xl bg-[var(--qy-paper-cream-1)] border border-[var(--qy-pebble-border)] text-xs text-[#463E35] text-center font-bold">
                   👆 按住画面里的手电光束直接滑动照亮四周（或点击下方按钮），看看发现了什么！
                 </div>
               )}
-            </div>
+              </div>
+            </StorybookStageShell>
 
             {/* Action Choices across 3 Independent Problem Lines */}
-            <div className="bg-white/95 p-3 sm:p-4 rounded-3xl border border-amber-200 shadow-sm space-y-2.5">
+            <div className="qy-glass-wood p-3 sm:p-4 rounded-3xl border border-[var(--qy-ochre-border)] shadow-sm space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h4 className="text-sm sm:text-base font-black text-stone-900">
+                <h4 className="text-sm sm:text-base font-black text-[#2A2622]">
                   你想先处理哪件事？（可按任意顺序尝试）
                 </h4>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {campRevisedMethod && campRevisionCount > 0 && (
                     <span
                       data-testid="camp-method-revised-badge"
-                      className="text-[11px] font-extrabold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full border border-emerald-300"
+                      className="text-xs font-extrabold bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moss-border)]"
                     >
                       已观察后果并调整方法 ({campRevisionCount})
                     </span>
@@ -2624,7 +3616,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     type="button"
                     data-testid="camp-request-external-hint-btn"
                     onClick={handleRequestCampExternalHint}
-                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer"
+                    className="min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-bold cursor-pointer"
                   >
                     💡 看一点提示
                   </button>
@@ -2632,7 +3624,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     type="button"
                     data-testid="camp-unknown-wait-btn"
                     onClick={handleCampUnknownPause}
-                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer"
+                    className="min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] text-xs font-bold cursor-pointer"
                   >
                     我还不知道 / 先看看
                   </button>
@@ -2642,7 +3634,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               {campUsedExternalHint && (
                 <div
                   data-testid="camp-external-hint-banner"
-                  className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-bold"
+                  className="p-2.5 rounded-xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] text-xs text-[var(--qy-ochre-ink)] font-bold"
                 >
                   💡 提示引导：先转动手电筒照亮窗外黑影和树枝，再对同伴说出你的边界想法，最后把光罩放在软布灯罩上共享照明。
                 </div>
@@ -2651,13 +3643,13 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               {campUnknownAcknowledged && (
                 <div
                   data-testid="camp-unknown-acknowledged-banner"
-                  className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-bold flex items-center justify-between gap-2"
+                  className="p-2.5 rounded-xl bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)] text-xs text-[var(--qy-twilight-ink)] font-bold flex items-center justify-between gap-2"
                 >
                   <span>暂时不知道也没关系！你可以继续用手电筒照一照，或者先保存当前发现回小岛。</span>
                   <button
                     type="button"
                     onClick={handleCloseStoryGrove}
-                    className="min-h-[38px] px-3 py-1 rounded-lg bg-sky-700 text-white font-black text-xs shrink-0 cursor-pointer"
+                    className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[var(--qy-twilight-ink)] text-[#FAF7F0] font-black text-xs shrink-0 cursor-pointer"
                   >
                     先回小岛
                   </button>
@@ -2677,31 +3669,31 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid={`camp-action-${act.id}`}
                       onClick={() => handleSelectCampAction(act.id)}
-                      className={`min-h-[50px] p-2.5 sm:p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      className={`min-h-[56px] min-w-[56px] p-2.5 sm:p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'bg-indigo-50 border-indigo-500 text-indigo-950 shadow-sm'
+                          ? 'bg-[var(--qy-moonlit-bg)] border-[var(--qy-moonlit-border)] text-[var(--qy-moonlit-ink)] shadow-sm'
                           : isGoalDone
-                            ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
-                            : 'bg-stone-50 hover:bg-amber-50/60 border-stone-200 text-stone-800'
+                            ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                            : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] border-[var(--qy-pebble-border)] text-[#2A2622]'
                       }`}
                     >
                       <div className="text-xs sm:text-sm font-bold leading-snug">
-                        <span className="inline-block text-[11px] font-extrabold bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded-full mr-1.5">
+                        <span className="inline-block text-xs font-extrabold bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border border-[var(--qy-moonlit-border)] px-2 py-0.5 rounded-full mr-1.5">
                           {act.shortTag}
                         </span>
                         {act.label}
                         {isGoalDone && (
-                          <span className="ml-1.5 text-[11px] font-extrabold text-emerald-700">
+                          <span className="ml-1.5 text-xs font-extrabold text-[var(--qy-moss-ink)]">
                             ✓ 已达成
                           </span>
                         )}
                         {wasTried && !isSelected && !isGoalDone && (
-                          <span className="ml-1.5 text-[11px] font-semibold text-stone-500">
+                          <span className="ml-1.5 text-xs font-semibold text-[#6C6359]">
                             （试过）
                           </span>
                         )}
                       </div>
-                      <ArrowRight className="w-4 h-4 shrink-0 text-stone-500" />
+                      <ArrowRight className="w-4 h-4 shrink-0 text-[#5B5248]" />
                     </button>
                   );
                 })}
@@ -2725,9 +3717,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       data-current-conflict={
                         currentCampGoalProgress.isCurrentActionConflict ? 'true' : 'false'
                       }
-                      className="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-2.5 animate-in fade-in"
+                      className="p-3 rounded-2xl bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] space-y-2.5 animate-in fade-in"
                     >
-                      <div className="text-xs sm:text-sm font-black text-stone-900">
+                      <div className="text-xs sm:text-sm font-black text-[#2A2622]">
                         结果观察：{effectiveCampOutcome.effectiveConsequenceNarrative}
                       </div>
 
@@ -2737,11 +3729,11 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                             key={i}
                             className={`p-2.5 rounded-xl border text-xs sm:text-sm ${
                               r.mood === 'SCARED' || r.mood === 'UPSET'
-                                ? 'bg-rose-50 border-rose-200 text-rose-950'
-                                : 'bg-white border-emerald-200 text-stone-800'
+                                ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)]'
+                                : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] text-[#2A2622]'
                             }`}
                           >
-                            <div className="font-black text-indigo-950 mb-0.5">{r.speaker}：</div>
+                            <div className="font-black text-[var(--qy-moonlit-ink)] mb-0.5">{r.speaker}：</div>
                             <div className="font-medium">“{r.line}”</div>
                           </div>
                         ))}
@@ -2750,7 +3742,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       {currentAct.resolvesProblem && !isThisGoalMet && missingForThisAction.length > 0 && (
                         <div
                           data-testid="camp-missing-observation-prompt"
-                          className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-bold"
+                          className="p-2.5 rounded-xl bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)] text-xs text-[var(--qy-twilight-ink)] font-bold"
                         >
                           先用上方手电筒照一照对应的位置，亲自看清事实后就能完成这项小目标啦！
                         </div>
@@ -2759,14 +3751,14 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       {currentCampGoalProgress.isCurrentActionConflict && (
                         <div
                           data-testid="camp-current-conflict-status"
-                          className="p-2.5 rounded-xl bg-rose-100 border border-rose-300 text-xs text-rose-950 font-bold"
+                          className="p-2.5 rounded-xl bg-[var(--qy-hibiscus-bg)] border border-[var(--qy-hibiscus-border)] text-xs text-[var(--qy-hibiscus-ink)] font-bold"
                         >
                           当前场景状态：刚刚的做法引发了帐篷里的紧张或争抢，当前挑战尚未处于解决状态（即使之前曾完成过其他目标，也需要重新选择合适的方法化解当前局面）。
                         </div>
                       )}
 
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
-                        <span className="text-xs font-bold text-stone-700">
+                        <span className="text-xs font-bold text-[#463E35]">
                           {currentCampGoalProgress.isAllGoalsCompleted &&
                           !currentCampGoalProgress.isCurrentActionConflict
                             ? '🎉 太棒啦！窗外黑影、个人边界与共享照明三件事都解决了，树屋露营暖灯已点亮！'
@@ -2777,7 +3769,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                             type="button"
                             data-testid="camp-revise-method-btn"
                             onClick={handleReviseCampMethod}
-                            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-800 font-bold text-xs border border-stone-300 flex items-center gap-1 cursor-pointer"
+                            className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] font-bold text-xs border border-[var(--qy-pebble-border)] flex items-center gap-1 cursor-pointer"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />
                             <span>换个方法再试</span>
@@ -2787,7 +3779,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                               type="button"
                               data-testid="camp-return-island-btn"
                               onClick={handleCloseStoryGrove}
-                              className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer shadow-sm"
+                              className="min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl bg-[var(--qy-moss-ink)] hover:bg-[#1C3826] text-[#FAF7F0] font-black text-xs cursor-pointer shadow-sm"
                             >
                               {currentCampGoalProgress.isAllGoalsCompleted
                                 ? '带着全部发现回小岛'
@@ -2797,7 +3789,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         </div>
                       </div>
 
-                      <div className="pt-1 border-t border-amber-200/80">
+                      <div className="pt-1 border-t border-[var(--qy-ochre-border)]/70">
                         <button
                           type="button"
                           data-testid="camp-parent-co-read-toggle"
@@ -2807,12 +3799,12 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                             }
                             setShowCampParentDrawer((v) => !v);
                           }}
-                          className="text-xs font-bold text-amber-900 hover:text-amber-700 cursor-pointer"
+                          className="min-h-[56px] min-w-[56px] px-2 text-xs font-bold text-[var(--qy-ochre-ink)] hover:opacity-80 cursor-pointer flex items-center"
                         >
                           {showCampParentDrawer ? '收起家长共读说明 ▲' : '展开家长共读说明 ▼'}
                         </button>
                         {showCampParentDrawer && (
-                          <div className="mt-1.5 p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs text-stone-700 font-medium">
+                          <div className="mt-1.5 p-2.5 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] text-xs text-[#463E35] font-medium">
                             本露营夜包含三项独立可观察目标：核实黑影、表达个人边界、安排共享照明。孩子可以自由决定先后顺序，也可以只完成一部分后休息。
                           </div>
                         )}
@@ -2826,183 +3818,308 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
 
         {/* ================= CLASSIC STAGE 1: 三扇门进入 (DOORS INTRO) ================= */}
         {stage === 'doorIntro' &&
-          (isCurrentLeafApproved || adultPreviewUnlocked) &&
+          isCurrentLeafApproved &&
           (!interactiveLeafDef || leafMode === 'classicDoors') && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between pr-12">
+              <div className="flex items-center justify-between pr-14 flex-wrap gap-2">
                 <button
                   onClick={handleReturnToCatalog}
-                  className="min-h-[48px] px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-xs sm:text-sm font-bold text-stone-700 flex items-center gap-1.5 border border-amber-200 cursor-pointer"
+                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" /> 返回叶子目录
                 </button>
                 <div className="flex items-center gap-2">
-                  {interactiveLeafDef && (
+                  {interactiveLeafDef && canEnterTradeoffEvaluation && (
                     <button
                       type="button"
                       onClick={() => setLeafMode('interactiveScene')}
-                      className="min-h-[40px] px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold cursor-pointer"
+                      className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-[#254A33] text-xs font-black cursor-pointer"
                     >
                       切换到动手场景
                     </button>
                   )}
-                  <span className="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-bold">
+                  <span className="text-xs bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] px-3 py-1 rounded-full font-bold">
                     {currentLeaf.category} · {currentLeaf.character}
                   </span>
                 </div>
               </div>
 
-              <div className="bg-white/90 p-4 rounded-3xl border border-amber-200 overflow-hidden shadow-sm space-y-3">
-                {adultPreviewUnlocked && !isCurrentLeafApproved && (
-                  <div className="bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2">
-                    <span>
-                      🛡️ 当前为家长/专家受控审阅预览模式（已通过家长 PIN 校验），本故事尚未向儿童独立开放。
-                    </span>
-                    <span className="text-[11px] bg-amber-200 px-2 py-0.5 rounded-full shrink-0">
-                      成人共读审阅
-                    </span>
-                  </div>
-                )}
-                <div className="mb-3 rounded-2xl overflow-hidden border border-stone-200/80 bg-slate-50">
+              <div className="qy-glass-wood p-4 rounded-3xl border border-[#CFA66B]/85 overflow-hidden shadow-sm space-y-3">
+                <div className="mb-3">
                   {currentLeaf.id === 'cup-size' ? (
                     <CupScaleInteractiveIllustration
                       perspective="neutral"
-                      className="w-full h-40 sm:h-48"
+                      className="w-full"
                     />
                   ) : currentLeaf.id === 'rain-weather' ? (
-                    <RainWeatherIllustration focusSide="both" className="w-full h-40 sm:h-48" />
+                    <RainWeatherIllustration focusSide="both" className="w-full" />
+                  ) : isHardSafetyExitLeaf ? (
+                    <StorybookStageShell
+                      backdropUrl="/visual-v2/scene-stage/scene_courage_house.webp"
+                      testId="storybook-stage-shell-hitting-boundary"
+                      bottomCaption={
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-[#F6ECE8] border border-[#C98E80] px-3 py-2 text-xs font-extrabold text-[#6D342B] min-w-0">
+                          <span>🛡️ 身体安全保护盾 · 不衡量伤害身体的利弊</span>
+                          <span>1 后退护住身体 → 2 大声说停 → 3 立刻找信任的大人</span>
+                        </div>
+                      }
+                      companion={
+                        <CompanionStagePresence
+                          sceneKey="hitting-boundary"
+                          mood="comforting"
+                          bubbleText="生气的感觉可以有，但任何人都绝对不可以动手打人。先保护好自己的身体，我们一起去找身边信任的大人！"
+                          onReplaySpeech={() => handleSpeak(boundaryEval.spokenGuidance)}
+                          replayAriaLabel={`听${activeCompanion.name}朗读安全保护指引`}
+                        />
+                      }
+                    >
+                      <div className="relative aspect-[16/9] min-h-[168px] w-full overflow-hidden rounded-2xl border-2 border-[#C98E80] bg-[#F5EFE4]">
+                        <img
+                          src="/visual-v2/storybook-v5/props/story_safety_shield_hearth.webp"
+                          alt="温暖壁炉与身体安全木盾水彩插画"
+                          onError={handleStoryPortraitError}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    </StorybookStageShell>
                   ) : (
-                    <div className="h-32 bg-amber-100/50 flex items-center justify-center">
-                      <LocationBadgeIllustration type="story" className="w-16 h-16" />
-                    </div>
+                    <StorybookStageShell
+                      backdropUrl="/visual-v2/scene-stage/scene_story_grove.webp"
+                      testId={`storybook-stage-shell-classic-${currentLeaf.id}`}
+                      companion={
+                        <CompanionStagePresence
+                          sceneKey={`classic-${currentLeaf.id}`}
+                          mood="listening"
+                          compact={true}
+                          bubbleText="先听听发生了什么事，再任选一扇思考小门走进去看看吧。"
+                          onReplaySpeech={() => handleSpeak(currentLeaf.summary)}
+                          replayAriaLabel={`听${activeCompanion.name}朗读故事概述`}
+                        />
+                      }
+                    >
+                      <div className="relative aspect-[16/9] min-h-[160px] w-full overflow-hidden rounded-2xl border border-[#CFA66B]/80 bg-[#F5EFE4]">
+                        <img
+                          src={
+                            currentLeaf.id === 'toy-share'
+                              ? '/visual-v2/storybook-v5/props/story_red_wooden_train_set.webp'
+                              : currentLeaf.id === 'rain-play'
+                                ? '/visual-v2/storybook-v5/props/story_cozy_blanket_tent_chime.webp'
+                                : '/visual-v2/scene-stage/scene_story_grove.webp'
+                          }
+                          alt={currentLeaf.title}
+                          onError={handleStoryPortraitError}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    </StorybookStageShell>
                   )}
                 </div>
 
-                <h3 className="text-lg sm:text-xl font-black text-stone-800 mb-1 flex items-center gap-2">
+                <h3 className="text-lg sm:text-xl font-black text-[#2A2622] mb-1 flex items-center gap-2">
                   <span>{currentLeaf.title}</span>
                   <button
                     onClick={() => handleSpeak(currentLeaf.summary)}
-                    className="p-2 rounded-xl text-amber-700 hover:bg-amber-100 min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer"
+                    className="p-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#CFA66B]/70 text-[#5A3F1B] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
                     aria-label="朗读故事概述"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
                 </h3>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed mt-2 font-medium">
+                <p className="text-xs sm:text-sm text-[#5B5248] leading-relaxed mt-2 font-medium">
                   {currentLeaf.summary}
                 </p>
-              </div>
 
-              <div className="space-y-3">
-                <div className="text-xs font-bold text-stone-600 flex items-center gap-1.5">
-                  <DoorOpen className="w-4 h-4 text-amber-700" />
-                  <span>我们可以从三扇小门走进这件事（任选一扇开始，最终都会走完完整回路）：</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                  {(['fen', 'tong', 'ze'] as DoorType[]).map((doorKey) => {
-                    const door = currentLeaf.doors[doorKey];
-                    const active = selectedDoor === doorKey;
-                    const doorLabels: Record<DoorType, string> = {
-                      fen: '分 · 看事实猜测',
-                      tong: '通 · 换位置看',
-                      ze: '择 · 想办法选',
-                    };
-                    const badgeColors: Record<DoorType, string> = {
-                      fen: 'bg-sky-100 text-sky-900 border-sky-300',
-                      tong: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-                      ze: 'bg-amber-100 text-amber-900 border-amber-300',
-                    };
-                    return (
-                      <button
-                        key={doorKey}
-                        onClick={() => {
-                          sounds.playClick();
-                          setSelectedDoor(doorKey);
-                          setWalkSubStep(doorKey);
-                        }}
-                        className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          active
-                            ? 'bg-white border-amber-500 shadow-md scale-[1.01]'
-                            : 'bg-white/60 border-stone-200/80 hover:bg-white'
+                {!canEnterTradeoffEvaluation ? (
+                  <div
+                    data-testid="story-redline-safety-shield-card"
+                    data-shield-active={redlineShieldOpened ? 'true' : 'false'}
+                    data-can-enter-tradeoff="false"
+                    data-boundary={leafBoundary}
+                    className="mt-3 p-4 rounded-2xl bg-[#F6ECE8] border-2 border-[#C98E80] space-y-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shrink-0 transition-transform duration-300 motion-reduce:transition-none ${
+                          redlineShieldOpened
+                            ? 'bg-[#F8F0DF] border-[#C2813B] scale-105'
+                            : 'bg-[#FAF7F0] border-[#C98E80]'
                         }`}
                       >
-                        <div>
-                          <span
-                            className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-md border mb-1.5 ${badgeColors[doorKey]}`}
-                          >
-                            {doorLabels[doorKey]}
-                          </span>
-                          <div className="text-xs font-bold text-stone-800 line-clamp-2">
-                            {door.description}
-                          </div>
-                        </div>
-                        <div className="text-[11px] text-amber-800 font-semibold mt-2">
-                          {active ? '● 已选这扇门' : '点我试试'}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <ShieldCheck className="w-7 h-7 text-[#8E4337]" />
+                      </div>
+                      <div className="space-y-1 min-w-0">
+                        <span className="inline-block text-xs font-black bg-[#FAF7F0] text-[#6D342B] border border-[#C98E80] px-2.5 py-0.5 rounded-full">
+                          身体安全围栏 · 不衡量打人的好处
+                        </span>
+                        <h4 className="text-sm sm:text-base font-black text-[#2A2622]">
+                          生气的感觉可以有，但动手打人永远不可以
+                        </h4>
+                        <p className="text-xs sm:text-sm text-[#463E35] leading-relaxed font-medium">
+                          {boundaryEval.objectiveReason}
+                        </p>
+                      </div>
+                    </div>
 
-                <div className="p-4 rounded-2xl bg-amber-100/70 border border-amber-200/90 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-amber-900">🚪 伴伴提问：</span>
                     <button
-                      onClick={() => handleSpeak(currentLeaf.doors[selectedDoor].question)}
-                      className="p-2 rounded-full hover:bg-amber-200/60 text-amber-800 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
-                      aria-label="朗读伴伴提问"
+                      type="button"
+                      data-testid="story-redline-shield-trigger"
+                      onClick={() => {
+                        sounds.playWoodLatch?.();
+                        setRedlineShieldOpened(true);
+                        handleSpeak(boundaryEval.spokenGuidance);
+                        markLeafComplete(currentLeaf.id);
+                      }}
+                      className="qy-tactile-press w-full min-h-[56px] min-w-[56px] px-4 py-3 rounded-2xl bg-[#8E4337] hover:bg-[#73342A] text-[#FAF7F0] font-black text-sm sm:text-base shadow-sm transition-colors motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <ShieldCheck className="w-5 h-5 shrink-0" />
+                      <span>撑开保护盾 · 去找信任的大人</span>
                     </button>
+
+                    {redlineShieldOpened ? (
+                      <div
+                        role="status"
+                        data-testid="story-redline-shield-active-note"
+                        className="p-3 rounded-xl bg-[#FAF7F0] border border-[#CFA66B] text-xs sm:text-sm font-bold text-[#5A3F1B] space-y-2"
+                      >
+                        <div>
+                          🛡️ 保护盾已稳稳撑开：{boundaryEval.safeActionRecommendations.join(' → ')}
+                        </div>
+                        <button
+                          type="button"
+                          data-testid="story-redline-go-offscreen"
+                          onClick={() => {
+                            sounds.playBell();
+                            setStage('offscreen');
+                          }}
+                          className="qy-tactile-press w-full min-h-[56px] min-w-[56px] px-4 py-2.5 rounded-xl bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <span>记下安全退场口诀，离开屏幕找大人</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
-                  <p className="text-sm font-bold text-stone-800">
-                    “{currentLeaf.doors[selectedDoor].question}”
-                  </p>
-                </div>
+                ) : null}
               </div>
 
-              <button
-                onClick={() => {
-                  sounds.playBell();
-                  setWalkSubStep(selectedDoor);
-                  setStage('walkLoop');
-                }}
-                className="w-full min-h-[56px] py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
-              >
-                <span>推开这扇门，走一走完整思考回路</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {canEnterTradeoffEvaluation ? (
+                <>
+                  <div className="space-y-3">
+                    <div className="text-xs font-bold text-[#5B5248] flex items-center gap-1.5">
+                      <DoorOpen className="w-4 h-4 text-[#C2813B]" />
+                      <span>我们可以从三扇小门走进这件事（任选一扇开始，最终都会走完完整回路）：</span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                      {(['fen', 'tong', 'ze'] as DoorType[]).map((doorKey) => {
+                        const door = currentLeaf.doors[doorKey];
+                        const active = selectedDoor === doorKey;
+                        const doorLabels: Record<DoorType, string> = {
+                          fen: '分 · 看事实猜测',
+                          tong: '通 · 换位置看',
+                          ze: '择 · 想办法选',
+                        };
+                        const badgeColors: Record<DoorType, string> = {
+                          fen: 'bg-[#EAF1F5] text-[#234358] border-[#8AAEC3]',
+                          tong: 'bg-[#EBF2EA] text-[#254A33] border-[#8EB296]',
+                          ze: 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B]',
+                        };
+                        return (
+                          <button
+                            key={doorKey}
+                            onClick={() => {
+                              sounds.playClick();
+                              setSelectedDoor(doorKey);
+                              setWalkSubStep(doorKey);
+                            }}
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              active
+                                ? 'bg-[#FAF7F0] border-[#C2813B] shadow-md scale-[1.01]'
+                                : 'qy-glass-wood border-[#CBBBA0]/80 hover:border-[#CFA66B]'
+                            }`}
+                          >
+                            <div>
+                              <span
+                                className={`inline-block text-xs font-extrabold px-2 py-0.5 rounded-md border mb-1.5 ${badgeColors[doorKey]}`}
+                              >
+                                {doorLabels[doorKey]}
+                              </span>
+                              <div className="text-xs font-bold text-[#2A2622] line-clamp-2">
+                                {door.description}
+                              </div>
+                            </div>
+                            <div className="text-xs text-[#5A3F1B] font-semibold mt-2">
+                              {active ? '● 已选这扇门' : '点我试试'}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="p-4 rounded-2xl qy-glass-wood border border-[#CFA66B]/80 space-y-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-extrabold text-[#5A3F1B]">
+                          🚪 {activeCompanion.name}提问：
+                        </span>
+                        <button
+                          onClick={() => handleSpeak(currentLeaf.doors[selectedDoor].question)}
+                          className="p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/70 text-[#5A3F1B] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
+                          aria-label={`朗读${activeCompanion.name}提问`}
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <p className="text-sm font-bold text-[#2A2622]">
+                        “{currentLeaf.doors[selectedDoor].question}”
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (!canEnterTradeoffEvaluation) return;
+                      sounds.playBell();
+                      setWalkSubStep(selectedDoor);
+                      setStage('walkLoop');
+                    }}
+                    className="w-full min-h-[56px] min-w-[56px] py-3.5 bg-[var(--qy-ochre-ink)] hover:bg-[#493215] text-[#FAF7F0] font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
+                  >
+                    <span>推开这扇门，走一走完整思考回路</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </>
+              ) : null}
             </div>
           )}
 
         {/* ================= STAGE 2: 走完 分 -> 同 -> 择 完整小回路 (WALK LOOP) ================= */}
-        {stage === 'walkLoop' && (isCurrentLeafApproved || adultPreviewUnlocked) && (
+        {stage === 'walkLoop' && isCurrentLeafApproved && canEnterTradeoffEvaluation && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between pr-12">
+            <div className="flex items-center justify-between pr-14 flex-wrap gap-2">
               <button
                 onClick={() => setStage('doorIntro')}
-                className="min-h-[48px] px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-xs font-bold text-stone-600 flex items-center gap-1 border border-amber-200 cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs font-black text-[#463E35] flex items-center gap-1 border border-[#CBBBA0] cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> 重新选门
               </button>
-              <div className="text-xs font-bold text-stone-500">
+              <div className="text-xs font-bold text-[#6C6359]">
                 完整的思考回路：先看事实 → 再看两边 → 最后做选择
               </div>
             </div>
 
             {currentLeaf.id === 'cup-size' && (
-              <div className="rounded-2xl overflow-hidden border border-amber-200 bg-white p-2">
+              <div className="rounded-2xl overflow-hidden border border-[#CFA66B]/80 qy-glass-wood p-2">
                 <CupScaleInteractiveIllustration
                   perspective={
                     walkSubStep === 'fen' ? 'squirrel' : walkSubStep === 'tong' ? 'neutral' : 'elephant'
                   }
-                  className="w-full h-36 sm:h-40"
+                  showCompanion={false}
+                  className="w-full"
                 />
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-2 bg-stone-100 p-1.5 rounded-2xl">
+            <div className="grid grid-cols-3 gap-2 bg-[#ECE7DC] border border-[#CBBBA0]/70 p-1.5 rounded-2xl">
               {(
                 [
                   { key: 'fen', label: '1. 分清事实与猜测' },
@@ -3016,10 +4133,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     sounds.playClick();
                     setWalkSubStep(tab.key);
                   }}
-                  className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] py-2 px-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     walkSubStep === tab.key
-                      ? 'bg-white text-amber-900 shadow-sm'
-                      : 'text-stone-600 hover:text-stone-800'
+                      ? 'bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B] shadow-sm'
+                      : 'text-[#5B5248] hover:text-[#2A2622]'
                   }`}
                 >
                   {tab.label}
@@ -3027,27 +4144,80 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               ))}
             </div>
 
+            {/* 伙伴与角色情绪联动条（随 3 步翻页切换，动态对齐当前自选伙伴） */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl qy-glass-wood border border-[var(--qy-ochre-border)] min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
+                <img
+                  src={
+                    walkSubStep === 'fen'
+                      ? '/visual-v2/storybook-v3/cast/timo_rabbit.webp'
+                      : walkSubStep === 'tong'
+                        ? '/visual-v2/storybook-v3/cast/bobo_bear.webp'
+                        : companionAvatarUrl(activeCompanionId)
+                  }
+                  alt={
+                    walkSubStep === 'fen'
+                      ? '小兔提莫观察'
+                      : walkSubStep === 'tong'
+                        ? '小熊波波倾听'
+                        : `${activeCompanion.name}陪伴`
+                  }
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fallbackApplied === 'true') return;
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                  }}
+                  className="w-11 h-11 rounded-2xl object-contain bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] p-0.5 shrink-0"
+                />
+                <img
+                  src={
+                    walkSubStep === 'fen'
+                      ? '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/think.webp'
+                      : walkSubStep === 'tong'
+                        ? '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/pupu_story_elephant/states/talk.webp'
+                        : '/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/celebrate.webp'
+                  }
+                  alt={walkSubStep === 'fen' ? '跳跳在想一想' : walkSubStep === 'tong' ? '噗噗在说话' : '跳跳开心试一试'}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fallbackApplied === 'true') return;
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                  }}
+                  className="w-11 h-11 rounded-2xl object-contain bg-[var(--qy-paper-cream-0)] border border-[var(--qy-moss-border)] p-0.5 shrink-0"
+                />
+                <span className="qy-reading-body font-bold text-[var(--qy-ink)] min-w-0 flex-1">
+                  {walkSubStep === 'fen'
+                    ? '先认一认：把看到的、猜到的和感受分开'
+                    : walkSubStep === 'tong'
+                      ? '再换一换：站到另一边看看对方看到了什么'
+                      : `最后试一试：${activeCompanion.name}陪你选一个温柔安全的好办法`}
+                </span>
+              </div>
+            </div>
+
             {walkSubStep === 'fen' && (
-              <div className="bg-white p-5 rounded-2xl border border-sky-200 space-y-4 animate-in fade-in duration-200">
-                <div className="text-xs font-extrabold text-sky-800 bg-sky-50 px-3 py-1 rounded-full inline-block">
+              <div className="qy-glass-wood p-5 rounded-2xl border border-[#8AAEC3]/80 space-y-4 animate-in fade-in duration-200">
+                <div className="text-xs font-extrabold text-[#234358] bg-[#EAF1F5] border border-[#8AAEC3]/70 px-3 py-1 rounded-full inline-block">
                   第一步 · 事实、猜测与感觉
                 </div>
                 <div className="grid sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100">
-                    <div className="text-xs font-bold text-sky-900 mb-1">👀 看到的事实：</div>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                  <div className="p-3.5 rounded-2xl bg-[#EAF1F5]/80 border border-[#8AAEC3]/60">
+                    <div className="text-xs font-bold text-[#234358] mb-1">👀 看到的事实：</div>
+                    <p className="text-xs sm:text-sm text-[#463E35] leading-relaxed">
                       {currentLeaf.walkSteps.fenContent.fact}
                     </p>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
-                    <div className="text-xs font-bold text-indigo-900 mb-1">💭 脑子里的猜测：</div>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                  <div className="p-3.5 rounded-2xl bg-[#ECEFF6]/85 border border-[#96A1C7]/60">
+                    <div className="text-xs font-bold text-[#2C365C] mb-1">💭 脑子里的猜测：</div>
+                    <p className="text-xs sm:text-sm text-[#463E35] leading-relaxed">
                       {currentLeaf.walkSteps.fenContent.guess}
                     </p>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100">
-                    <div className="text-xs font-bold text-rose-900 mb-1">💓 心里的感觉：</div>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                  <div className="p-3.5 rounded-2xl bg-[#F6ECE8]/85 border border-[#C98E80]/60">
+                    <div className="text-xs font-bold text-[#6D342B] mb-1">💓 心里的感觉：</div>
+                    <p className="text-xs sm:text-sm text-[#463E35] leading-relaxed">
                       {currentLeaf.walkSteps.fenContent.feeling}
                     </p>
                   </div>
@@ -3058,7 +4228,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       sounds.playClick();
                       setWalkSubStep('tong');
                     }}
-                    className="min-h-[48px] px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold rounded-xl flex items-center gap-1.5 cursor-pointer"
+                    className="qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-2.5 bg-[#3A6D8C] hover:bg-[#2F5973] text-[#FAF7F0] text-xs sm:text-sm font-black rounded-2xl flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>看清楚啦，去换个位置看看两边</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -3068,26 +4238,26 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             )}
 
             {walkSubStep === 'tong' && (
-              <div className="bg-white p-5 rounded-2xl border border-emerald-200 space-y-4 animate-in fade-in duration-200">
-                <div className="text-xs font-extrabold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full inline-block">
+              <div className="qy-glass-wood p-5 rounded-2xl border border-[#8EB296]/80 space-y-4 animate-in fade-in duration-200">
+                <div className="text-xs font-extrabold text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 px-3 py-1 rounded-full inline-block">
                   第二步 · 两边各自怎么想？
                 </div>
                 <div className="grid sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1">
-                    <div className="text-xs font-bold text-emerald-900">🌱 一边的视角：</div>
-                    <p className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium">
+                  <div className="p-4 rounded-2xl bg-[#EBF2EA]/80 border border-[#8EB296]/60 space-y-1">
+                    <div className="text-xs font-bold text-[#254A33]">🌱 一边的视角：</div>
+                    <p className="text-xs sm:text-sm text-[#2A2622] leading-relaxed font-medium">
                       {currentLeaf.walkSteps.tongContent.sideA}
                     </p>
                   </div>
-                  <div className="p-4 rounded-2xl bg-teal-50/60 border border-teal-100 space-y-1">
-                    <div className="text-xs font-bold text-teal-900">🌿 另一边的视角：</div>
-                    <p className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium">
+                  <div className="p-4 rounded-2xl bg-[#EAF1F5]/80 border border-[#8AAEC3]/60 space-y-1">
+                    <div className="text-xs font-bold text-[#234358]">🌿 另一边的视角：</div>
+                    <p className="text-xs sm:text-sm text-[#2A2622] leading-relaxed font-medium">
                       {currentLeaf.walkSteps.tongContent.sideB}
                     </p>
                   </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-100 text-xs text-stone-700">
-                  <span className="font-bold text-amber-900">💡 伴伴小发现：</span>{' '}
+                <div className="p-3.5 rounded-2xl bg-[#F8F0DF]/80 border border-[#CFA66B]/60 text-xs text-[#463E35]">
+                  <span className="font-bold text-[#5A3F1B]">💡 {activeCompanion.name}小发现：</span>{' '}
                   {currentLeaf.walkSteps.tongContent.whoseView}
                 </div>
                 <div className="flex justify-end">
@@ -3096,7 +4266,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       sounds.playClick();
                       setWalkSubStep('ze');
                     }}
-                    className="min-h-[48px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl flex items-center gap-1.5 cursor-pointer"
+                    className="qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] text-xs sm:text-sm font-black rounded-2xl flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>明白两边啦，去看看可以怎么做</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -3106,17 +4276,17 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             )}
 
             {walkSubStep === 'ze' && (
-              <div className="bg-white p-5 rounded-2xl border border-amber-200 space-y-4 animate-in fade-in duration-200">
-                <div className="text-xs font-extrabold text-amber-900 bg-amber-100 px-3 py-1 rounded-full inline-block">
+              <div className="qy-glass-wood p-5 rounded-2xl border border-[#CFA66B]/80 space-y-4 animate-in fade-in duration-200">
+                <div className="text-xs font-extrabold text-[#5A3F1B] bg-[#F8F0DF] border border-[#CFA66B]/70 px-3 py-1 rounded-full inline-block">
                   第三步 · 带着两边的发现做选择
                 </div>
-                <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#463E35] leading-relaxed">
                   {currentLeaf.doors.ze.question}
                 </p>
 
                 {hasBoundaryConflict && currentLeaf.walkSteps.zeContent.fenceReminder && (
-                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-900">
-                    <ShieldCheck className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-2xl bg-[#F6ECE8] border border-[#C98E80] flex items-start gap-2.5 text-xs text-[#6D342B]">
+                    <ShieldCheck className="w-5 h-5 text-[#B85F52] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block mb-0.5">安全与边界守护提醒：</span>
                       {currentLeaf.walkSteps.zeContent.fenceReminder}
@@ -3126,33 +4296,52 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
 
                 <button
                   onClick={() => {
+                    if (!canEnterTradeoffEvaluation) return;
                     sounds.playBell();
                     setStage('choose');
                   }}
-                  className="w-full min-h-[56px] py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+                  className="qy-tactile-press w-full min-h-[56px] min-w-[56px] py-3 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
                 >
                   <span>进入我的做法实验室</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             )}
+
+            {renderStorybookPageFooter({
+              pageIndex: WALK_LOOP_STEPS.indexOf(walkSubStep),
+              pageCount: WALK_LOOP_STEPS.length,
+              onPrev: () => {
+                sounds.playClick();
+                const idx = WALK_LOOP_STEPS.indexOf(walkSubStep);
+                setWalkSubStep(WALK_LOOP_STEPS[Math.max(0, idx - 1)]);
+              },
+              onNext: () => {
+                sounds.playClick();
+                const idx = WALK_LOOP_STEPS.indexOf(walkSubStep);
+                setWalkSubStep(WALK_LOOP_STEPS[Math.min(WALK_LOOP_STEPS.length - 1, idx + 1)]);
+              },
+              prevAriaLabel: '上一页 · 故事林',
+              nextAriaLabel: '下一页 · 故事林',
+              pageDotLabels: ['认一认', '换一换', '试一试']
+            })}
           </div>
         )}
 
         {/* ================= STAGE 3: 选择行动与我的原话 (CHOOSE & QUOTE) ================= */}
-        {stage === 'choose' && (isCurrentLeafApproved || adultPreviewUnlocked) && (
+        {stage === 'choose' && isCurrentLeafApproved && canEnterTradeoffEvaluation && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between pr-12">
+            <div className="flex items-center justify-between pr-14 flex-wrap gap-2">
               <button
                 onClick={() => setStage('walkLoop')}
-                className="min-h-[48px] px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-xs font-bold text-stone-600 flex items-center gap-1 border border-amber-200 cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs font-black text-[#463E35] flex items-center gap-1 border border-[#CBBBA0] cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> 回到思考回路
               </button>
-              <span className="text-xs font-bold text-amber-800">不追求唯一标准答案，试试你的做法</span>
+              <span className="text-xs font-bold text-[#5A3F1B]">不追求唯一标准答案，试试你的做法</span>
             </div>
 
-            <h4 className="text-base sm:text-lg font-bold text-stone-800">
+            <h4 className="text-base sm:text-lg font-bold text-[#2A2622]">
               如果这件事发生在你面前，你会选哪种做法？
             </h4>
 
@@ -3169,43 +4358,56 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         setCustomQuote(choice.description);
                       }
                     }}
-                    className={`w-full p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                    className={`qy-tactile-press w-full min-h-[56px] min-w-[56px] p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-amber-50/90 border-amber-500 shadow-sm'
-                        : 'bg-white border-stone-200 hover:border-amber-300'
+                        ? 'bg-[#F8F0DF] border-[#C2813B] shadow-sm'
+                        : 'qy-glass-wood border-[#CBBBA0] hover:border-[#CFA66B]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-stone-800">{choice.label}</span>
+                      <span className="text-sm font-bold text-[#2A2622]">{choice.label}</span>
                     </div>
-                    {isSelected && (
-                      <div className="mt-2 pt-2 border-t border-amber-200/60 text-xs text-stone-600 space-y-1">
+                    {isSelected ? (
+                      <div className="mt-2 pt-2 border-t border-[#CFA66B]/50 text-xs text-[#463E35] space-y-1">
                         <div>
-                          <span className="font-bold text-emerald-800">好处：</span>
+                          <span className="font-bold text-[#254A33]">
+                            {canEnterTradeoffEvaluation ? '好处：' : '安全保护重点：'}
+                          </span>
                           {choice.benefit}
                         </div>
                         <div>
-                          <span className="font-bold text-amber-900">需要注意：</span>
+                          <span className="font-bold text-[#5A3F1B]">
+                            {canEnterTradeoffEvaluation ? '需要注意：' : '撤离提醒：'}
+                          </span>
                           {choice.cost}
                         </div>
                       </div>
-                    )}
+                    ) : null}
                   </button>
                 );
               })}
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-amber-200 space-y-2">
-              <label className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                <MessageCircle className="w-4 h-4 text-amber-600" />
-                <span>用你自己的话说一句（伴伴会帮你在小岛上记住这句闪光的话）：</span>
+            <CompanionStagePresence
+              sceneKey={`story-choose-${currentLeaf.id}`}
+              mood="listening"
+              compact={true}
+              bubbleText="这里没有唯一标准答案，选一个你觉得舒服的做法，也可以写下你自己的话。"
+            />
+
+            <div className="qy-paper-stationary p-4 rounded-2xl border border-[#CFA66B]/80 space-y-2">
+              <label className="text-xs font-bold text-[#463E35] flex items-center gap-1.5 flex-wrap">
+                <MessageCircle className="w-4 h-4 text-[#C2813B] shrink-0" />
+                <span>
+                  用你自己的话说一句（{activeCompanion.name}会帮你在小岛上记住这句闪光的话）：
+                </span>
               </label>
               <input
                 type="text"
                 value={customQuote}
                 onChange={(e) => setCustomQuote(e.target.value)}
                 placeholder="例如：跟小蚂蚁比它很大，跟大象比它很小！"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs sm:text-sm focus:outline-none focus:border-amber-500 bg-amber-50/30"
+                className="w-full min-h-[56px] px-3.5 py-2.5 rounded-xl border border-[#CBBBA0] text-xs sm:text-sm focus:outline-none focus:border-[#C2813B] bg-[#FAF7F0] text-[#2A2622]"
               />
             </div>
 
@@ -3214,12 +4416,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               onClick={() => {
                 if (!selectedChoiceId) return;
                 sounds.playBell();
-                if (!isPlaytestIsolated()) {
-                  markLeafComplete(currentLeaf.id, customQuote.trim() || undefined);
-                }
+                markLeafComplete(currentLeaf.id, customQuote.trim() || undefined);
                 setStage('offscreen');
               }}
-              className="w-full min-h-[56px] py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-bold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+              className="qy-tactile-press w-full min-h-[56px] min-w-[56px] py-3.5 bg-[#3B6E4C] hover:bg-[#2F593D] disabled:bg-[#CBBBA0] text-[#FAF7F0] font-black rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
             >
               <span>选好啦，去现实生活里试一试</span>
               <ArrowRight className="w-4 h-4" />
@@ -3228,72 +4428,88 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         )}
 
         {/* ================= STAGE 4: 屏幕外微行动与另一片叶子比较 (OFFSCREEN & COMPARE) ================= */}
-        {stage === 'offscreen' && (isCurrentLeafApproved || adultPreviewUnlocked) && (
+        {stage === 'offscreen' && isCurrentLeafApproved && (
           <div className="space-y-5">
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 space-y-3">
+            <CompanionStagePresence
+              sceneKey={`story-offscreen-${currentLeaf.id}`}
+              mood={isHardSafetyExitLeaf ? 'comforting' : 'cheering'}
+              compact={true}
+              bubbleText={
+                isHardSafetyExitLeaf
+                  ? '记住保护身体的安全口诀，离开屏幕去找身边信任的大人，我永远站在保护你这一边。'
+                  : '带着刚才在故事里的小发现，去生活里轻松试一试吧！'
+              }
+              onReplaySpeech={() => handleSpeak(currentLeaf.offscreenTask.action)}
+              replayAriaLabel={`听${activeCompanion.name}朗读现实小任务`}
+            />
+            <div className="p-5 rounded-3xl qy-glass-wood border border-[#8EB296]/85 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full flex items-center gap-1.5">
+                <span className="text-xs font-extrabold text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 px-3 py-1 rounded-full flex items-center gap-1.5">
                   <Compass className="w-3.5 h-3.5" /> 屏幕外微行动 · 把方法带回真实世界
                 </span>
                 <button
                   onClick={() => handleSpeak(currentLeaf.offscreenTask.action)}
-                  className="p-2 rounded-full hover:bg-emerald-200/50 text-emerald-800 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+                  className="p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/60 text-[#254A33] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
                   aria-label="朗读现实小任务"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs sm:text-sm text-stone-700 leading-relaxed font-bold">
+              <p className="text-xs sm:text-sm text-[#2A2622] leading-relaxed font-bold">
                 {currentLeaf.offscreenTask.action}
               </p>
-              <div className="p-3 bg-white/80 rounded-xl border border-emerald-100 text-xs text-emerald-900 font-medium">
+              <div className="p-3 bg-[#FAF7F0]/90 rounded-xl border border-[#8EB296]/60 text-xs text-[#254A33] font-medium">
                 💬 给大人的小提示：{currentLeaf.offscreenTask.tipForAdult}
               </div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white border border-amber-200 space-y-3">
-              <div className="text-xs font-extrabold text-amber-800 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4" />
-                <span>跨情境连连看：这片叶子和另一件事有什么像的地方？</span>
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-stone-800">
-                {currentLeaf.compareWithOtherLeaf.question}
-              </p>
+            {canEnterTradeoffEvaluation && (
+              <>
+                <div className="p-5 rounded-3xl qy-glass-wood border border-[#CFA66B]/85 space-y-3">
+                  <div className="text-xs font-extrabold text-[#5A3F1B] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#C2813B]" />
+                    <span>跨情境连连看：这片叶子和另一件事有什么像的地方？</span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-bold text-[#2A2622]">
+                    {currentLeaf.compareWithOtherLeaf.question}
+                  </p>
 
-              <button
-                onClick={() => {
-                  sounds.playBell();
-                  setCompareAnswered(true);
-                }}
-                className={`w-full min-h-[48px] p-3 rounded-xl border text-xs sm:text-sm text-left transition-all cursor-pointer ${
-                  compareAnswered
-                    ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold'
-                    : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                💡 {compareAnswered ? '已发现核心相同点：' : '点一下揭秘共同的思考小秘密：'}
-                <div className="mt-1 font-semibold text-stone-800">
-                  {currentLeaf.compareWithOtherLeaf.keyAnalogy}
+                  <button
+                    onClick={() => {
+                      sounds.playBell();
+                      setCompareAnswered(true);
+                    }}
+                    className={`qy-tactile-press w-full min-h-[56px] min-w-[56px] p-3.5 rounded-2xl border text-xs sm:text-sm text-left transition-all cursor-pointer ${
+                      compareAnswered
+                        ? 'bg-[#EBF2EA] border-[#8EB296] text-[#254A33] font-bold'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F8F0DF]/70'
+                    }`}
+                  >
+                    💡 {compareAnswered ? '已发现核心相同点：' : '点一下揭秘共同的思考小秘密：'}
+                    <div className="mt-1 font-semibold text-[#2A2622]">
+                      {currentLeaf.compareWithOtherLeaf.keyAnalogy}
+                    </div>
+                  </button>
                 </div>
-              </button>
-            </div>
 
-            {compareAnswered && (
-              <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 text-center text-xs text-emerald-800 font-bold animate-in fade-in">
-                🌱 太棒啦！你已经不靠死记硬背，而是自己发现了两件事底下的同一套办法！
-              </div>
+                {compareAnswered && (
+                  <div className="p-3 bg-[#EBF2EA] rounded-2xl border border-[#8EB296] text-center text-xs text-[#254A33] font-bold animate-in fade-in">
+                    🌱 太棒啦！你已经不靠死记硬背，而是自己发现了两件事底下的同一套办法！
+                  </div>
+                )}
+              </>
             )}
 
             <div className="flex gap-3 pt-2">
               <button
                 onClick={handleReturnToCatalog}
-                className="flex-1 min-h-[48px] py-3 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-2xl text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center"
+                className="qy-tactile-press flex-1 min-h-[56px] min-w-[56px] py-3 bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CBBBA0] text-[#463E35] font-bold rounded-2xl text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center"
               >
                 看其他故事叶
               </button>
               <button
                 onClick={handleCloseStoryGrove}
-                className="flex-1 min-h-[56px] py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center"
+                className="qy-tactile-press flex-1 min-h-[56px] min-w-[56px] py-3.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center"
               >
                 完成本次探索，回小岛
               </button>
@@ -3301,16 +4517,6 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
           </div>
         )}
       </div>
-
-      <ParentGateModal
-        isOpen={isParentGateOpen}
-        onClose={() => setIsParentGateOpen(false)}
-        onSuccess={() => {
-          setIsParentGateOpen(false);
-          const token = issueAdultPreviewSession(currentScopeKey);
-          setPreviewSessionToken(token || null);
-        }}
-      />
     </div>
   );
 };

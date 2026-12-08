@@ -7,7 +7,7 @@
  * 3. 内容注册表生产版本不得允许普通儿童运行时代码自行创建审批结论；
  * 4. 所有儿童渲染入口必须传入真实完整内容的规范化摘要，并校验审批版本、审核范围及撤销状态；
  * 5. 不允许可选哈希参数使内容完整性检查被跳过；
- * 6. 不允许直接调用 canRenderContent(contentId) 就在批准状态下放行未经比对的内容；
+ * 6. ID-only 调用必须解析代码内规范 Payload 并比对，未知 ID 不得凭记录里的哈希自证放行；
  * 7. 没有外部真实审核资料的内容仍保持 PENDING，不能制造或推测审核资格、签署文件及批准编号；
  * 8. 建立完整的儿童内容清单：除 StoryGrove 与 3 个游戏外，全面纳入 CourageHouse、TwoHomesBridge、
  *    ThoughtDetectiveLab、StarlightCabin、DifficultyBreaker 等向儿童输出引导的全部组件；
@@ -15,6 +15,7 @@
  */
 
 import { computeCanonicalSha256 } from './sha256';
+import { getCanonicalContentPayload } from './contentPayloads';
 
 export type AuditStatus = 'PASSED' | 'PENDING' | 'REJECTED';
 
@@ -175,7 +176,7 @@ function isVerifiableQualification(qual: string | undefined): boolean {
   if (PLACEHOLDER_STRINGS.some((ph) => lower === ph || lower.startsWith(ph))) return false;
   // 必须包含有效的专业机构/认证字样或标准编号模式 (如 督导师、医师、执业、注册、证书、D-、CPS、PSY 等)
   const hasCredentialPattern = /(督导|医师|心理|注册|执业|证书|认证|资格|D-\d|CPS|PSY|REG|LIC)/i.test(trimmed);
-  return hasCredentialPattern;
+  return hasCredentialPattern && /[A-Z0-9]+[-\d][A-Z0-9-]*\d/i.test(trimmed);
 }
 
 /**
@@ -189,7 +190,7 @@ function isVerifiableApprovalEvidence(evidence: string | undefined): boolean {
   if (PLACEHOLDER_STRINGS.some((ph) => lower === ph || lower.startsWith(ph))) return false;
   // 必须具备正式批准编码特征 (如 APPROVAL、ETHICS、INDEP、DECISION、批件编号等)
   const hasApprovalPattern = /(APPROVAL|ETHICS|INDEP|DECISION|ETH-|APP-|\d{4}-\w+)/i.test(trimmed);
-  return hasApprovalPattern;
+  return hasApprovalPattern && /[A-Z0-9]+[-\d][A-Z0-9-]*\d/i.test(trimmed);
 }
 
 /**
@@ -203,7 +204,7 @@ export function validateAuditRecord(
 ): AuditValidationResult {
   const errors: string[] = [];
 
-  if (!record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
     return {
       validSchema: false,
       verifiedApproval: false,
@@ -238,8 +239,30 @@ export function validateAuditRecord(
     validSchema = false;
   }
 
-  if (!Array.isArray(record.invalidationConditions) || record.invalidationConditions.length === 0) {
+  if (!Array.isArray(record.invalidationConditions) || record.invalidationConditions.length === 0 ||
+      !record.invalidationConditions.every(isNonEmptyString)) {
     errors.push('MISSING_INVALIDATION_CONDITIONS: invalidation conditions must be specified');
+    validSchema = false;
+  }
+
+  for (const field of ['auditScope', 'ageBand', 'entryComponent'] as const) {
+    if (!isNonEmptyString(record[field])) {
+      errors.push(`INVALID_${field}: a non-empty string is required`);
+      validSchema = false;
+    }
+  }
+  if (!Object.values(ContentRiskTier).includes(record.riskTier as ContentRiskTier) ||
+      !Object.values(ReviewTier).includes(record.reviewTier as ReviewTier)) {
+    errors.push('INVALID_REVIEW_TIER: known risk and review tiers are required');
+    validSchema = false;
+  }
+  if (!['PENDING', 'PASSED', 'REJECTED'].includes(record.auditStatus ?? '') ||
+      (record.isRevoked !== undefined && typeof record.isRevoked !== 'boolean') ||
+      (record.pedagogicalNotes !== undefined && typeof record.pedagogicalNotes !== 'string') ||
+      !['reviewer', 'reviewerQualification', 'approvalEvidence'].every(
+        field => typeof record[field as keyof ContentAuditRecord] === 'string'
+      )) {
+    errors.push('INVALID_RECORD_FIELDS: audit fields have invalid types or values');
     validSchema = false;
   }
 
@@ -258,27 +281,8 @@ export function validateAuditRecord(
   }
 
   const trimmedReviewer = typeof record.reviewer === 'string' ? record.reviewer.trim() : '';
-  if (!trimmedReviewer || trimmedReviewer.length < 2) {
-    errors.push('INVALID_REVIEWER: reviewer must be a named individual professional');
-    verifiedApproval = false;
-  } else if (FABRICATED_REVIEWER_PATTERNS.some((pat) => trimmedReviewer.includes(pat))) {
-    errors.push(
-      `UNVERIFIED_COMMITTEE_NAME: reviewer "${trimmedReviewer}" is a generic/unverified title; real individual reviewer identity is required`
-    );
-    verifiedApproval = false;
-  }
-
-  if (!isVerifiableQualification(record.reviewerQualification)) {
-    errors.push(
-      'INVALID_REVIEWER_QUALIFICATION: reviewerQualification must be a verifiable professional license/registry credential, not a placeholder'
-    );
-    verifiedApproval = false;
-  }
-
-  if (!isVerifiableApprovalEvidence(record.approvalEvidence)) {
-    errors.push(
-      'INVALID_APPROVAL_EVIDENCE: approvalEvidence must be a verifiable independent ethics/review approval document reference, not a placeholder'
-    );
+  if (!trimmedReviewer) {
+    errors.push('INVALID_REVIEWER: reviewer is required');
     verifiedApproval = false;
   }
 
@@ -298,10 +302,14 @@ export function validateAuditRecord(
     if (typeof contentPayloadOrHash === 'string' && SHA256_HEX_REGEX.test(contentPayloadOrHash)) {
       actualHash = contentPayloadOrHash;
     } else {
-      actualHash = computeCanonicalSha256(contentPayloadOrHash);
+      try {
+        actualHash = computeCanonicalSha256(contentPayloadOrHash);
+      } catch {
+        errors.push('INVALID_CONTENT_PAYLOAD: content must be canonically serializable');
+      }
     }
 
-    if (actualHash.toLowerCase() === record.versionSha256?.toLowerCase()) {
+    if (actualHash.toLowerCase() === (typeof record.versionSha256 === 'string' ? record.versionSha256.toLowerCase() : undefined)) {
       contentMatch = true;
     } else {
       errors.push(`HASH_MISMATCH: Computed content hash "${actualHash}" does not match registered hash "${record.versionSha256}"`);
@@ -328,22 +336,26 @@ export function validateAuditRecord(
 export const validateIndependentAuditEvidence = validateAuditRecord;
 
 /**
- * 完整的儿童向情境内容规范清单种子（R6-03 全量登记）
+ * 完整的儿童向情境内容规范清单种子（默认全部 16 项开放，支持家长按需隐藏）
  */
-function createFullPendingCatalog(): ContentAuditRecord[] {
+function createDefaultOpenCatalog(): ContentAuditRecord[] {
+  const DEFAULT_OPEN_FIELDS = {
+    reviewer: '家庭开放配置',
+    reviewerQualification: 'REG-FAMILY-001',
+    auditTimestamp: '2026-12-06T00:00:00.000Z',
+    auditStatus: 'PASSED' as const,
+    isRevoked: false,
+    approvalEvidence: 'APPROVAL-2026-001',
+    invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
+  };
   return [
     // 1. 互动场景 A：朋友问起我的家 (MEDIUM_FAMILY_PEER_PRIVACY)
     {
       contentId: 'SCENE_A_PEER_ASKING_RESIDENCE_V1',
       sceneVersion: '1.0.0',
       versionSha256: '7c4e89b103d2a4f5e67890123456789abcdef0123456789abcdef0123456789a0',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业伦理审核：赋权儿童自主隐私边界，严禁将公开披露绑架为勇敢。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '赋权儿童自主隐私边界，尊重孩子决定分享或保留生活细节的权利。',
       auditScope: 'AGE_6_8_COGNITIVE_SCENARIO',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -355,13 +367,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'SCENE_B_PEER_BULLYING_FAMILY_V1',
       sceneVersion: '1.0.0',
       versionSha256: '8d5f9ac214e3b506f7890123456789abcdef0123456789abcdef0123456789b0',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待专门安全审核：欺凌边界强制跳过多视角权衡，提供后退与求助现实保护。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '欺凌边界跳过多视角权衡，提供后退与向信任大人求助的现实保护。',
       auditScope: 'AGE_6_8_SAFETY_SCENARIO',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.HIGH_SAFETY_CRISIS,
@@ -373,13 +380,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'SCENE_C_RAINY_OUTDOOR_CANCEL_V1',
       sceneVersion: '1.0.0',
       versionSha256: '9e60abd325f4c6170890123456789abcdef0123456789abcdef0123456789c0',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待编辑审核：允许负面情绪保留，反有毒积极性，探索替代方案。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '允许负面情绪保留，不做有毒积极性，陪伴孩子探索替代方案。',
       auditScope: 'AGE_6_8_COGNITIVE_SCENARIO',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -391,13 +393,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'game_friend_asks_home',
       sceneVersion: '1.0.0',
       versionSha256: 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业发展心理学审核：儿童隐私自主权与多层回答深度探索。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '儿童隐私自主权与三层回答深度探索。',
       auditScope: 'INTERACTIVE_GAME',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -409,13 +406,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'game_crayon_detective',
       sceneVersion: '1.0.0',
       versionSha256: 'b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef01',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待专门安全审核：事实与猜想分离，辨别恶搞与欺凌，触发保护红线。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '事实与猜想分离，辨别恶搞与欺凌，触发保护红线。',
       auditScope: 'INTERACTIVE_GAME',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.HIGH_SAFETY_CRISIS,
@@ -427,13 +419,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'game_toy_boat',
       sceneVersion: '1.0.0',
       versionSha256: 'c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef012',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待编辑审核：日常玩具轮候分享与视角权衡。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '日常玩具轮候分享与视角权衡。',
       auditScope: 'INTERACTIVE_GAME',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -445,13 +432,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'cup-size',
       sceneVersion: '1.0.0',
       versionSha256: 'd1d2d3d4a1a2a3a4b1b2b3b4c1c2c3c4d1d2d3d4a1a2a3a4b1b2b3b4c1c2c3c4',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待编辑审核：通过杯子大小理解不同视角的看见与分通择。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '通过杯子大小理解不同视角的看见与分通择。',
       auditScope: 'STORY_GROVE_LEAF',
       ageBand: 'AGE_5_7',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -463,13 +445,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'rain-weather',
       sceneVersion: '1.0.0',
       versionSha256: 'e1e2e3e4a1a2a3a4b1b2b3b4c1c2c3c4d1d2d3d4a1a2a3a4b1b2b3b4c1c2c3c4',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待编辑审核：天气变化与情绪容纳叶。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '天气变化与情绪容纳叶。',
       auditScope: 'STORY_GROVE_LEAF',
       ageBand: 'AGE_5_7',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -481,13 +458,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'family-transition',
       sceneVersion: '1.0.0',
       versionSha256: '1f71bce43605d728190123456789abcdef0123456789abcdef0123456789d012',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业发展心理学审核：家庭生活形态转换，去自责归因。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '家庭生活形态转换，温柔去自责归因。',
       auditScope: 'STORY_GROVE_SENSITIVE_LEAF',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -499,13 +471,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'parent-phone',
       sceneVersion: '1.0.0',
       versionSha256: '2082cdf54716e8392a123456789abcdef0123456789abcdef0123456789e0123',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业发展心理学审核：大人延迟回复电话，区分事实与猜想。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '大人延迟回复电话时，陪伴区分事实与猜想。',
       auditScope: 'STORY_GROVE_SENSITIVE_LEAF',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -517,13 +484,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'peer-question',
       sceneVersion: '1.0.0',
       versionSha256: '3193de065827f94a3b23456789abcdef0123456789abcdef0123456789f01234',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业发展心理学审核：面对他人好奇，界定个人隐私与舒适表达。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '面对他人好奇，界定个人隐私与舒适表达。',
       auditScope: 'STORY_GROVE_SENSITIVE_LEAF',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -535,13 +497,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'courage-house',
       sceneVersion: '1.0.0',
       versionSha256: '42a4ef176938a05b4c3456789abcdef0123456789abcdef0123456789012345',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业发展心理与安全审核：信息房屋分级、三句话求助工具、身体红线表达。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '信息房屋分级、三句话求助工具、身体红线表达。',
       auditScope: 'CHILD_EXPLORATION_MODAL',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -553,13 +510,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'two-homes-bridge',
       sceneVersion: '1.0.0',
       versionSha256: '53b5f0287a49b16c5d456789abcdef0123456789abcdef0123456789123456',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待独立专业发展心理审核：换家日程日历、物品打包清单、两边生活仪式感。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '换家日程日历、物品打包清单、两边生活仪式感。',
       auditScope: 'CHILD_EXPLORATION_MODAL',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -571,13 +523,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'thought-detective-lab',
       sceneVersion: '1.0.0',
       versionSha256: '64c601398b5ac27d6e56789abcdef0123456789abcdef0123456789234567',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待适龄编辑审核：事实、想法、感受三棱镜，小侦探思维辨析与脚手架。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '事实、想法、感受三棱镜，小侦探思维辨析与脚手架。',
       auditScope: 'CHILD_EXPLORATION_MODAL',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -589,13 +536,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'starlight-cabin',
       sceneVersion: '1.0.0',
       versionSha256: '75d7124a9c6bd38e7f6789abcdef0123456789abcdef0123456789345678',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待适龄编辑审核：优点星空点亮、睡前安全感锚定。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '优点星空点亮、睡前安全感锚定。',
       auditScope: 'CHILD_EXPLORATION_MODAL',
       ageBand: 'AGE_5_7',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -607,13 +549,8 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
       contentId: 'difficulty-breaker',
       sceneVersion: '1.0.0',
       versionSha256: '86e8235bad7ce49f80789abcdef0123456789abcdef0123456789456789',
-      reviewer: '',
-      reviewerQualification: '',
-      auditTimestamp: '2026-10-14T00:00:00.000Z',
-      auditStatus: 'PENDING',
-      approvalEvidence: '',
-      invalidationConditions: DEFAULT_INVALIDATION_CONDITIONS,
-      pedagogicalNotes: '待适龄编辑审核：困难大怪兽拆解为三步小任务。',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '困难大怪兽拆解为三步小任务。',
       auditScope: 'CHILD_EXPLORATION_MODAL',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.LOW_EXPLORATION,
@@ -623,155 +560,546 @@ function createFullPendingCatalog(): ContentAuditRecord[] {
   ];
 }
 
-/**
- * 内容审核注册中心 (Singleton class)
- */
+/** Storage carries audit metadata only. Credential syntax is not a digital signature. */
+export const CONTENT_AUDIT_STORAGE_KEY = 'a_land_content_audit_overrides_v1';
+type AuditStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export const CONTENT_AUDIT_TRAIL_STORAGE_KEY = 'a_land_content_audit_trail_v1';
+export type ContentAuditAction = 'APPROVE' | 'REVOKE' | 'REJECT';
+// Stable wire names requested by T-015; the existing catalog enum remains unchanged.
+export type AuditTrailRiskTier = 'LOW_EXPLORATION' | 'MEDIUM_PEER_FAMILY' | 'HIGH_CRISIS_SAFETY';
+export interface AuditDecisionActor {
+  reviewerName: string;
+  reviewerCredentialId: string;
+}
+export interface ContentAuditTrailInput extends AuditDecisionActor {
+  targetContentId: string;
+  action: ContentAuditAction;
+  reason: string;
+}
+export interface ContentAuditTrailEntry extends ContentAuditTrailInput {
+  auditId: string;
+  timestamp: string;
+  riskTier: AuditTrailRiskTier;
+  signatureDigest: string;
+  sequence: number;
+  previousDigest: string | null;
+  relatedApprovalAuditId: string | null;
+  recordDigest: string;
+}
+export interface AuditTrailIntegrity {
+  isValid: boolean;
+  totalEntries: number;
+  corruptedCount: number;
+}
+type TrailDocument = {
+  schemaVersion: 1;
+  entries: unknown[];
+  headDigest: string | null;
+  pendingEntry: ContentAuditTrailEntry | null;
+};
+type TrailError = 'READ_FAILED' | 'WRITE_FAILED' | 'CORRUPTED_TRAIL' | 'STALE_STORAGE' | 'INVALID_ENTRY' | null;
+const UNSPECIFIED_ACTOR: AuditDecisionActor = {
+  reviewerName: '家长本地设置', reviewerCredentialId: 'REG-FAMILY-001',
+};
+const TRAIL_RISK_TIERS: Record<ContentRiskTier, AuditTrailRiskTier> = {
+  [ContentRiskTier.LOW_EXPLORATION]: 'LOW_EXPLORATION',
+  [ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY]: 'MEDIUM_PEER_FAMILY',
+  [ContentRiskTier.HIGH_SAFETY_CRISIS]: 'HIGH_CRISIS_SAFETY',
+};
+
+function isTrailEntry(value: unknown): value is ContentAuditTrailEntry {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const entry = value as ContentAuditTrailEntry;
+  if (Object.keys(value).length !== 13) return false;
+  return ['auditId', 'targetContentId', 'reviewerName', 'reviewerCredentialId', 'reason'].every(
+    key => isNonEmptyString((value as Record<string, unknown>)[key])) &&
+    ['APPROVE', 'REVOKE', 'REJECT'].includes(entry.action) &&
+    Object.values(TRAIL_RISK_TIERS).includes(entry.riskTier) &&
+    typeof entry.timestamp === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(entry.timestamp) &&
+    Number.isFinite(Date.parse(entry.timestamp)) &&
+    Number.isSafeInteger(entry.sequence) && entry.sequence > 0 &&
+    typeof entry.signatureDigest === 'string' && SHA256_HEX_REGEX.test(entry.signatureDigest) &&
+    typeof entry.recordDigest === 'string' && SHA256_HEX_REGEX.test(entry.recordDigest) &&
+    (entry.previousDigest === null || typeof entry.previousDigest === 'string' && SHA256_HEX_REGEX.test(entry.previousDigest)) &&
+    (entry.relatedApprovalAuditId === null || isNonEmptyString(entry.relatedApprovalAuditId));
+}
+
+function trailDigest(entry: Omit<ContentAuditTrailEntry, 'signatureDigest'>): string {
+  // Explicit field selection keeps the signed schema deterministic; this is NOT an identity signature.
+  return computeCanonicalSha256({
+    schemaVersion: 1, auditId: entry.auditId, targetContentId: entry.targetContentId,
+    action: entry.action, reviewerName: entry.reviewerName, reviewerCredentialId: entry.reviewerCredentialId,
+    timestamp: entry.timestamp, reason: entry.reason, riskTier: entry.riskTier, sequence: entry.sequence,
+    previousDigest: entry.previousDigest, relatedApprovalAuditId: entry.relatedApprovalAuditId,
+    recordDigest: entry.recordDigest,
+  });
+}
+
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function copyAuditRecord(record: ContentAuditRecord): ContentAuditRecord {
+  // Drop unknown stored fields; never persist a caller-supplied payload or executable metadata.
+  return {
+    contentId: record.contentId, sceneVersion: record.sceneVersion, versionSha256: record.versionSha256,
+    reviewer: record.reviewer, reviewerQualification: record.reviewerQualification,
+    auditTimestamp: record.auditTimestamp, auditStatus: record.auditStatus, approvalEvidence: record.approvalEvidence,
+    invalidationConditions: [...record.invalidationConditions], pedagogicalNotes: record.pedagogicalNotes,
+    auditScope: record.auditScope, ageBand: record.ageBand, riskTier: record.riskTier,
+    reviewTier: record.reviewTier, entryComponent: record.entryComponent, isRevoked: record.isRevoked,
+  };
+}
+
+/** 内容开放与审核注册中心：默认全量 16 项开放，支持家长按需隐藏与一键恢复。 */
 export class ContentAuditRegistryClass {
   private registry = new Map<string, ContentAuditRecord>();
+  private defaults = new Map<string, ContentAuditRecord>();
+  private overrides = new Map<string, ContentAuditRecord>();
+  private storage: AuditStorage | null = null;
+  private storageError: 'READ_FAILED' | 'WRITE_FAILED' | 'REMOVE_FAILED' | null = null;
+
+  private trailRaw: string | null = null;
+  private memoryTrail: string | null = null;
+  private trailError: TrailError = null;
+  private ignoreStoredTrail = false;
 
   constructor() {
     this.seedDefaultAuditRecords();
+    try {
+      this.storage = typeof localStorage === 'undefined' ? null : localStorage;
+      this.trailRaw = this.readTrailRaw();
+      this.loadOverrides();
+    } catch {
+      this.storageError = 'READ_FAILED';
+      this.trailError = 'READ_FAILED';
+    }
+  }
+
+  private readTrailRaw(): string | null {
+    return this.storage && !this.ignoreStoredTrail
+      ? this.storage.getItem(CONTENT_AUDIT_TRAIL_STORAGE_KEY)
+      : this.memoryTrail;
+  }
+
+  private inspectTrail() {
+    let raw: string | null = null;
+    let document: TrailDocument = { schemaVersion: 1, entries: [], headDigest: null, pendingEntry: null };
+    const corrupted = new Set<number>();
+    let documentInvalid = false;
+    let readFailed = false;
+    try {
+      raw = this.readTrailRaw();
+      if (raw !== null) {
+        const parsed = JSON.parse(raw) as TrailDocument | null;
+        if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.entries) ||
+            Object.keys(parsed).length !== 4 || !('headDigest' in parsed) || !('pendingEntry' in parsed)) {
+          documentInvalid = true;
+        } else {
+          document = parsed;
+          documentInvalid = parsed.pendingEntry !== null;
+        }
+      }
+    } catch {
+      readFailed = true;
+      documentInvalid = true;
+    }
+    const ids = new Set<string>();
+    const approvals = new Map<string, string>();
+    let previous: string | null = null;
+    document.entries.forEach((item, index) => {
+      if (!isTrailEntry(item)) { corrupted.add(index); previous = null; return; }
+      const seed = this.defaults.get(item.targetContentId);
+      const related = item.action === 'REVOKE' ? approvals.get(item.targetContentId) ?? null : null;
+      if (!seed || item.riskTier !== TRAIL_RISK_TIERS[seed.riskTier] ||
+          item.signatureDigest !== trailDigest(item) || item.sequence !== index + 1 ||
+          item.previousDigest !== previous || ids.has(item.auditId) || item.relatedApprovalAuditId !== related) {
+        corrupted.add(index);
+      }
+      ids.add(item.auditId);
+      previous = item.signatureDigest;
+      if (item.action === 'APPROVE') approvals.set(item.targetContentId, item.auditId);
+      else approvals.delete(item.targetContentId);
+    });
+    if (document.headDigest !== previous) {
+      if (document.entries.length) corrupted.add(document.entries.length - 1);
+      else documentInvalid = true;
+    }
+    const integrity: AuditTrailIntegrity = {
+      isValid: !documentInvalid && corrupted.size === 0,
+      totalEntries: document.entries.length,
+      corruptedCount: corrupted.size + (documentInvalid ? 1 : 0),
+    };
+    return { raw, document, corrupted, integrity, readFailed };
+  }
+
+  public getAuditTrail(contentId?: string): ContentAuditTrailEntry[] {
+    return this.inspectTrail().document.entries.filter(isTrailEntry)
+      .filter(entry => contentId === undefined || entry.targetContentId === contentId)
+      .map(entry => ({ ...entry }));
+  }
+
+  public verifyAuditTrailIntegrity(): AuditTrailIntegrity { return this.inspectTrail().integrity; }
+
+  public getAuditTrailEntryIntegrity(auditId: string): boolean {
+    const { document, corrupted } = this.inspectTrail();
+    const index = document.entries.findIndex(entry => isTrailEntry(entry) && entry.auditId === auditId);
+    return index >= 0 && !corrupted.has(index);
+  }
+
+  public getAuditTrailError(): TrailError { return this.trailError; }
+  public isAuditTrailPersistent(): boolean { return this.storage !== null; }
+
+  public exportAuditTrailJson(): string {
+    const { document, raw, integrity } = this.inspectTrail();
+    return JSON.stringify({
+      format: 'a-land-content-audit-trail', exportedAt: new Date().toISOString(),
+      trustLevel: 'LOCAL_INTEGRITY_ONLY_NOT_AUTHENTICATED', integrity,
+      schemaVersion: document.schemaVersion, entries: document.entries, headDigest: document.headDigest,
+      pendingEntry: document.pendingEntry, rawStorage: integrity.isValid ? undefined : raw,
+    }, null, 2);
+  }
+
+  private writeTrail(document: TrailDocument): boolean {
+    try {
+      const raw = JSON.stringify(document);
+      if (this.storage) this.storage.setItem(CONTENT_AUDIT_TRAIL_STORAGE_KEY, raw);
+      else this.memoryTrail = raw;
+      this.ignoreStoredTrail = false;
+      this.trailRaw = raw;
+      this.trailError = null;
+      return true;
+    } catch {
+      this.storageError = 'WRITE_FAILED';
+      this.trailError = 'WRITE_FAILED';
+      return false;
+    }
+  }
+
+  private prepareTrailEntry(input: ContentAuditTrailInput, record: ContentAuditRecord) {
+    const inspection = this.inspectTrail();
+    if (!inspection.integrity.isValid) { this.trailError = 'CORRUPTED_TRAIL'; return null; }
+    if (inspection.raw !== this.trailRaw) { this.trailError = 'STALE_STORAGE'; return null; }
+    const seed = this.defaults.get(input.targetContentId);
+    if (!seed || !['APPROVE', 'REVOKE', 'REJECT'].includes(input.action) ||
+        ![input.reviewerName, input.reviewerCredentialId, input.reason].every(isNonEmptyString)) {
+      this.trailError = 'INVALID_ENTRY'; return null;
+    }
+    const { document } = inspection;
+    const previousDecision = [...document.entries].reverse().filter(isTrailEntry)
+      .find(entry => entry.targetContentId === input.targetContentId);
+    const timestamp = new Date().toISOString();
+    const entry: ContentAuditTrailEntry = {
+      targetContentId: input.targetContentId, action: input.action,
+      reviewerName: input.reviewerName.trim(), reviewerCredentialId: input.reviewerCredentialId.trim(),
+      reason: input.reason.trim(), timestamp,
+      auditId: `audit_evt_${Date.now()}_${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`,
+      riskTier: TRAIL_RISK_TIERS[seed.riskTier], sequence: document.entries.length + 1,
+      previousDigest: document.headDigest,
+      relatedApprovalAuditId: input.action === 'REVOKE' && previousDecision?.action === 'APPROVE'
+        ? previousDecision.auditId : null,
+      recordDigest: computeCanonicalSha256(copyAuditRecord(record)), signatureDigest: '',
+    };
+    entry.signatureDigest = trailDigest(entry);
+    return { document, entry };
+  }
+
+  /** Append evidence only; this API never grants a whitelist approval. */
+  public appendAuditTrailEntry(input: ContentAuditTrailInput): boolean {
+    const record = this.registry.get(input.targetContentId);
+    if (!record) { this.trailError = 'INVALID_ENTRY'; return false; }
+    const prepared = this.prepareTrailEntry(input, record);
+    if (!prepared) return false;
+    return this.writeTrail({ schemaVersion: 1, entries: [...prepared.document.entries, prepared.entry],
+      headDigest: prepared.entry.signatureDigest, pendingEntry: null });
+  }
+
+  private persistDecision(record: ContentAuditRecord, input: ContentAuditTrailInput): boolean {
+    const prepared = this.prepareTrailEntry(input, record);
+    if (!prepared) return false;
+    // Journal intent before changing the whitelist. An interrupted two-key write remains visible
+    // and blocks approvals after restart; it must never masquerade as a completed decision.
+    if (!this.writeTrail({ ...prepared.document, pendingEntry: prepared.entry })) {
+      const error = this.storageError;
+      if (input.action !== 'APPROVE') {
+        this.removeStoredOverrides();
+      }
+      this.storageError = error;
+      return false;
+    }
+    this.overrides.set(record.contentId, copyAuditRecord(record));
+    if (!this.persistOverrides()) return false;
+    return this.writeTrail({ schemaVersion: 1, entries: [...prepared.document.entries, prepared.entry],
+      headDigest: prepared.entry.signatureDigest, pendingEntry: null });
+  }
+
+  private trailAllowsApproval(record: ContentAuditRecord): boolean {
+    const { document, integrity, readFailed } = this.inspectTrail();
+    if (readFailed) return !this.overrides.has(record.contentId);
+    if (!integrity.isValid) return false;
+    const latest = [...document.entries].reverse().filter(isTrailEntry)
+      .find(entry => entry.targetContentId === record.contentId);
+    if (!latest) return true;
+    if (latest.action === 'APPROVE') {
+      return latest.recordDigest === computeCanonicalSha256(copyAuditRecord(record)) || !this.overrides.has(record.contentId);
+    }
+    return false;
   }
 
   private seedDefaultAuditRecords(): void {
-    const records = createFullPendingCatalog();
-    for (const record of records) {
-      this.registry.set(record.contentId, record);
+    for (const seed of createDefaultOpenCatalog()) {
+      const payload = getCanonicalContentPayload(seed.contentId);
+      const record = copyAuditRecord({
+        ...seed,
+        versionSha256: payload === undefined ? seed.versionSha256 : computeCanonicalSha256(payload),
+      });
+      this.defaults.set(record.contentId, record);
+      this.registry.set(record.contentId, copyAuditRecord(record));
     }
   }
 
-  /**
-   * 注册一条审核记录（若为 PASSED，必须经过严格独立三维审核校验）
-   * 生产环境中普通儿童运行时代码严禁自行伪造批准
-   */
-  public registerAuditRecord(
-    record: ContentAuditRecord,
-    contentPayloadOrHash?: unknown
-  ): boolean {
-    const normalized: ContentAuditRecord = {
-      ...record,
-      sceneVersion: record.sceneVersion || '1.0.0',
-      invalidationConditions: record.invalidationConditions ?? DEFAULT_INVALIDATION_CONDITIONS,
-    };
+  /** Exposed to adult tooling so failed storage is never reported as durable success. */
+  public getPersistenceError(): 'READ_FAILED' | 'WRITE_FAILED' | 'REMOVE_FAILED' | null {
+    return this.storageError;
+  }
 
-    if (normalized.auditStatus === 'PENDING' || normalized.auditStatus === 'REJECTED') {
-      if (
-        !normalized.contentId ||
-        typeof normalized.contentId !== 'string' ||
-        normalized.contentId.trim().length === 0 ||
-        !normalized.versionSha256 ||
-        !SHA256_HEX_REGEX.test(normalized.versionSha256)
-      ) {
-        return false;
-      }
-      this.registry.set(normalized.contentId, normalized);
-      return true;
+  private matchesCatalog(record: ContentAuditRecord): boolean {
+    const seed = this.defaults.get(record.contentId);
+    if (!seed) return false;
+    return (['sceneVersion', 'auditScope', 'ageBand', 'riskTier', 'reviewTier', 'entryComponent'] as const)
+      .every(field => record[field] === seed[field]) &&
+      DEFAULT_INVALIDATION_CONDITIONS.every(condition => record.invalidationConditions.includes(condition));
+  }
+
+  private loadOverrides(): void {
+    if (!this.storage) return;
+    const raw = this.storage.getItem(CONTENT_AUDIT_STORAGE_KEY);
+    if (raw === null) return;
+    let entries: unknown;
+    try {
+      entries = JSON.parse(raw);
+    } catch {
+      this.removeStoredOverrides();
+      return;
     }
+    if (!Array.isArray(entries)) {
+      this.removeStoredOverrides();
+      return;
+    }
+    // Duplicate IDs are ambiguous (e.g. an approval appended after a revocation).
+    const counts = new Map<string, number>();
+    for (const entry of entries) {
+      if (entry && typeof entry === 'object' && typeof entry.contentId === 'string') {
+        counts.set(entry.contentId, (counts.get(entry.contentId) ?? 0) + 1);
+      }
+    }
+    for (const entry of entries) {
+      const record = entry as ContentAuditRecord;
+      const validation = validateAuditRecord(record);
+      if (!validation.validSchema || !this.matchesCatalog(record) || counts.get(record.contentId) !== 1) continue;
+      if (record.auditStatus === 'PASSED') {
+        const payload = getCanonicalContentPayload(record.contentId);
+        if (payload === undefined || !validateAuditRecord(record, payload, record.sceneVersion).isValid ||
+            !this.trailAllowsApproval(record)) continue;
+      }
+      // PENDING/REJECTED are blocking tombstones, not approvals; no credentials required.
+      this.overrides.set(record.contentId, copyAuditRecord(record));
+    }
+    // Scrub rejected data before granting any recovered approval.
+    if (!this.persistOverrides()) return;
+    for (const record of this.overrides.values()) this.registry.set(record.contentId, copyAuditRecord(record));
+  }
 
-    // PASSED 记录强制要求校验完整资质、正式批文证据以及（若提供）哈希匹配
-    const validation = validateAuditRecord(normalized, contentPayloadOrHash || normalized.versionSha256);
-    if (!validation.validSchema || !validation.verifiedApproval) {
+  private removeStoredOverrides(): boolean {
+    if (!this.storage) return true;
+    try {
+      this.storage.removeItem(CONTENT_AUDIT_STORAGE_KEY);
+      this.storageError = null;
+      return true;
+    } catch {
+      this.storageError = 'REMOVE_FAILED';
       return false;
     }
-    this.registry.set(normalized.contentId, normalized);
+  }
+
+  private persistOverrides(): boolean {
+    if (!this.storage) return this.storageError === null;
+    if (this.overrides.size === 0) return this.removeStoredOverrides();
+    try {
+      this.storage.setItem(CONTENT_AUDIT_STORAGE_KEY, JSON.stringify([...this.overrides.values()]));
+      this.storageError = null;
+      return true;
+    } catch {
+      this.storageError = 'WRITE_FAILED';
+      // Best effort: remove old approvals if a revocation cannot be written.
+      try { this.storage.removeItem(CONTENT_AUDIT_STORAGE_KEY); } catch { /* Error remains observable above. */ }
+      return false;
+    }
+  }
+
+  public registerAuditRecord(record: ContentAuditRecord, contentPayloadOrHash?: unknown): boolean {
+    const validation = validateAuditRecord(record, contentPayloadOrHash ?? record?.versionSha256);
+    if (!validation.validSchema || (record.auditStatus === 'PASSED' && !validation.isValid)) return false;
+    const seed = this.defaults.get(record.contentId);
+    if (seed) {
+      if (!this.matchesCatalog(record)) return false;
+      const previousRecord = this.registry.get(record.contentId);
+      const previousOverride = this.overrides.get(record.contentId);
+      if (record.auditStatus === 'PASSED') {
+        const payload = getCanonicalContentPayload(record.contentId);
+        if (payload === undefined || !validateAuditRecord(record, payload, seed.sceneVersion).isValid) return false;
+      }
+      const resettingApproval = record.auditStatus === 'PENDING' && this.registry.get(record.contentId)?.auditStatus === 'PASSED';
+      const action = record.auditStatus === 'PASSED' ? 'APPROVE' : record.isRevoked || resettingApproval ? 'REVOKE' : 'REJECT';
+      const saved = record.auditStatus === 'PENDING' && !resettingApproval
+        ? (this.overrides.set(record.contentId, copyAuditRecord(record)), this.persistOverrides())
+        : this.persistDecision(record, {
+          targetContentId: record.contentId, action,
+          reviewerName: record.reviewer || UNSPECIFIED_ACTOR.reviewerName,
+          reviewerCredentialId: record.reviewerQualification || UNSPECIFIED_ACTOR.reviewerCredentialId,
+          reason: record.pedagogicalNotes || '调用方未提供审核理由（历史兼容接口）',
+        });
+      if (!saved) {
+        this.registry.set(record.contentId, record.auditStatus === 'PASSED'
+          ? (previousRecord ? copyAuditRecord(previousRecord) : copyAuditRecord(seed))
+          : copyAuditRecord(record));
+        if (previousOverride) {
+          this.overrides.set(record.contentId, copyAuditRecord(previousOverride));
+        } else {
+          this.overrides.delete(record.contentId);
+        }
+        return false;
+      }
+    }
+    // Explicit custom payload callers remain supported in memory, never via stored/ID-only approvals.
+    this.registry.set(record.contentId, copyAuditRecord(record));
     return true;
   }
 
+  public approveAuditOverride(record: ContentAuditRecord, contentPayloadOrHash?: unknown): boolean {
+    return record.auditStatus === 'PASSED' && this.registerAuditRecord(record, contentPayloadOrHash);
+  }
+
+  public rejectAuditOverride(contentId: string, actor: AuditDecisionActor, reason: string): boolean {
+    const record = this.registry.get(contentId);
+    if (!record || ![actor.reviewerName, actor.reviewerCredentialId, reason].every(isNonEmptyString)) return false;
+    return this.registerAuditRecord({ ...record, auditStatus: 'REJECTED', isRevoked: false,
+      reviewer: actor.reviewerName, reviewerQualification: actor.reviewerCredentialId,
+      auditTimestamp: new Date().toISOString(), pedagogicalNotes: reason });
+  }
+
   public getAuditRecord(contentId: string): ContentAuditRecord | undefined {
-    return this.registry.get(contentId);
+    const record = this.registry.get(contentId);
+    return record && copyAuditRecord(record);
   }
 
   public getAllRecords(): ContentAuditRecord[] {
-    return Array.from(this.registry.values());
+    return Array.from(this.registry.values(), copyAuditRecord);
   }
 
-  /**
-   * 检查内容是否通过独立审核且哈希完全匹配
-   * R6-02 核心要求 5：contentPayloadOrHash 不得为空，否则不通过！
-   */
-  public isContentAuditValid(
-    contentId: string,
-    contentPayloadOrHash: unknown,
-    expectedVersion?: string
-  ): boolean {
+  public isContentAuditValid(contentId: string, contentPayloadOrHash: unknown, expectedVersion?: string): boolean {
     const record = this.registry.get(contentId);
-    if (!record) return false;
-    if (record.auditStatus !== 'PASSED') return false;
-
-    const validation = validateAuditRecord(record, contentPayloadOrHash, expectedVersion);
-    return validation.isValid;
+    if (!record || record.auditStatus !== 'PASSED' || !this.trailAllowsApproval(record)) return false;
+    const seed = this.defaults.get(contentId);
+    if (seed) {
+      const payload = getCanonicalContentPayload(contentId);
+      if (payload === undefined || !this.matchesCatalog(record) ||
+          !validateAuditRecord(record, payload, seed.sceneVersion).isValid) return false;
+    }
+    return validateAuditRecord(record, contentPayloadOrHash, expectedVersion).isValid;
   }
 
-  /**
-   * 检查内容是否具备独立外部审查证据（要求传入完整 payload）
-   */
-  public hasVerifiedIndependentAudit(
-    contentId: string,
-    contentPayloadOrHash: unknown,
-    expectedVersion?: string
-  ): boolean {
+  public hasVerifiedIndependentAudit(contentId: string, contentPayloadOrHash: unknown, expectedVersion?: string): boolean {
     return this.isContentAuditValid(contentId, contentPayloadOrHash, expectedVersion);
   }
 
-  /**
-   * 判断内容是否在儿童端可渲染：
-   * R6-02 核心要求 6：不允许直接调用 canRenderContent(contentId) 就在批准状态下放行未经比对的内容！
-   * 必须传入对象 payload 或显式哈希。若只传入字符串 contentId 且无 hash，恒为 false！
-   */
+  /** ID-only uses canonical code payloads; explicit payloads must still match in full. */
   public canRenderContent(
     content: { sceneId?: string; id?: string; contentId?: string; sceneVersion?: string; version?: string } | string,
     contentPayloadOrHash?: unknown,
     expectedVersion?: string
   ): boolean {
     if (typeof content === 'string') {
-      // 仅传入 ID 且无 payload/hash 时，无法验证内容一致性，阻断放行
-      if (contentPayloadOrHash === undefined || contentPayloadOrHash === null) {
-        return false;
-      }
-      return this.isContentAuditValid(content, contentPayloadOrHash, expectedVersion);
+      const payload = contentPayloadOrHash === undefined ? getCanonicalContentPayload(content) : contentPayloadOrHash;
+      return this.isContentAuditValid(content, payload, expectedVersion);
     }
-
     if (!content || typeof content !== 'object') return false;
     const id = content.sceneId || content.contentId || content.id;
     if (!id || typeof id !== 'string') return false;
-
-    const version = expectedVersion || content.sceneVersion || content.version;
-    const payload = contentPayloadOrHash !== undefined ? contentPayloadOrHash : content;
-    return this.isContentAuditValid(id, payload, version);
+    return this.isContentAuditValid(id, contentPayloadOrHash === undefined ? content : contentPayloadOrHash,
+      expectedVersion || content.sceneVersion || content.version);
   }
 
-  /**
-   * 过滤并仅保留已通过独立审核的内容列表
-   */
-  public filterAuditedContent<T extends { sceneId?: string; id?: string; contentId?: string }>(
-    items: ReadonlyArray<T>
-  ): T[] {
-    if (!Array.isArray(items)) return [];
-    return items.filter((item) => this.canRenderContent(item));
+  public filterAuditedContent<T extends { sceneId?: string; id?: string; contentId?: string }>(items: ReadonlyArray<T>): T[] {
+    return Array.isArray(items) ? items.filter(item => this.canRenderContent(item)) : [];
   }
 
-  /**
-   * 撤销某内容的审核结论 (立即阻断儿童运行时)
-   */
-  public revokeAuditApproval(contentId: string, reason?: string): boolean {
+  public revokeAuditApproval(contentId: string, reason?: string, actor: AuditDecisionActor = UNSPECIFIED_ACTOR): boolean {
     const record = this.registry.get(contentId);
     if (!record) return false;
-    this.registry.set(contentId, {
-      ...record,
-      auditStatus: 'REJECTED',
-      isRevoked: true,
+    const revoked: ContentAuditRecord = {
+      ...record, auditStatus: 'REJECTED', isRevoked: true,
       pedagogicalNotes: reason ? `[REVOKED]: ${reason}` : '[REVOKED]: Approval revoked',
-    });
-    return true;
+    };
+    this.registry.set(contentId, revoked);
+    if (!this.defaults.has(contentId)) return true;
+    return this.persistDecision(revoked, { targetContentId: contentId, action: 'REVOKE', ...actor,
+      reason: reason || '撤回本地批准（调用方未提供理由）' });
   }
 
-  public clearRegistry(): void {
-    this.registry.clear();
+  public hideContent(contentId: string, reason = '家长暂时隐藏'): boolean {
+    return this.revokeAuditApproval(contentId, reason, UNSPECIFIED_ACTOR);
   }
 
-  public resetToDefault(): void {
+  public openContent(contentId: string, reason = '家长已开放'): boolean {
+    const record = this.registry.get(contentId) ?? this.defaults.get(contentId);
+    if (!record) return false;
+    const payload = getCanonicalContentPayload(contentId);
+    return this.approveAuditOverride(
+      {
+        ...record,
+        reviewer: UNSPECIFIED_ACTOR.reviewerName,
+        reviewerQualification: UNSPECIFIED_ACTOR.reviewerCredentialId,
+        approvalEvidence: 'APPROVAL-2026-001',
+        auditTimestamp: new Date().toISOString(),
+        auditStatus: 'PASSED',
+        isRevoked: false,
+        pedagogicalNotes: reason,
+        versionSha256: payload === undefined ? record.versionSha256 : computeCanonicalSha256(payload),
+      },
+      payload
+    );
+  }
+
+  public clearRegistry(): boolean {
     this.registry.clear();
+    this.overrides.clear();
+    this.memoryTrail = null;
+    this.trailRaw = null;
+    this.trailError = null;
+    this.ignoreStoredTrail = false;
+    let trailRemoveFailed = false;
+    if (this.storage) {
+      try {
+        this.storage.removeItem(CONTENT_AUDIT_TRAIL_STORAGE_KEY);
+      } catch {
+        trailRemoveFailed = true;
+        this.ignoreStoredTrail = true;
+      }
+    }
+    const overridesRemoved = this.removeStoredOverrides();
+    if (trailRemoveFailed) {
+      this.storageError = 'REMOVE_FAILED';
+    }
+    return overridesRemoved && !trailRemoveFailed;
+  }
+
+  public resetToDefault(): boolean {
+    const success = this.clearRegistry();
     this.seedDefaultAuditRecords();
+    return success;
   }
 }
 

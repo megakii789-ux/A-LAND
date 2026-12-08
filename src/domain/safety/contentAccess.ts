@@ -25,13 +25,8 @@ export function classifyLeafScenarioAccess(
     leaf.boundary !== Boundary.NONE &&
     (leaf.boundary as string) !== 'NONE';
 
-  if (
-    leaf.weight === 'medium' ||
-    Boolean((leaf as { requiresAdult?: boolean }).requiresAdult) ||
-    FAMILY_TRANSITION_IDS.has(leaf.id) ||
-    leaf.category.includes('家的形状') ||
-    hasBoundaryConflict
-  ) {
+  // Physical/psychological safety boundary shields are retained without adding review lockouts.
+  if (hasBoundaryConflict) {
     return 'ADULT_CO_PLAY_PENDING_REVIEW';
   }
   return 'CHILD_INDEPENDENT';
@@ -44,28 +39,28 @@ export function getLeafAccessBadgeText(leaf: LeafScenario): {
 } {
   const classification = classifyLeafScenarioAccess(leaf);
   if (classification === 'ADULT_CO_PLAY_PENDING_REVIEW') {
-    const hasBoundaryConflict =
-      Boolean(leaf.boundary) &&
-      leaf.boundary !== Boundary.NONE &&
-      (leaf.boundary as string) !== 'NONE';
-
-    if (hasBoundaryConflict) {
-      const isPhysical =
-        leaf.boundary === Boundary.PHYSICAL_SAFETY ||
-        leaf.boundary === Boundary.PHYSICAL_HARM;
-      return {
-        badge: isPhysical ? '身体安全围栏 · 需大人陪同' : '安全围栏 · 建议大人共读',
-        requiresAdultCoPlay: true,
-        reviewNotice: isPhysical
-          ? '涉及身体安全红线，严禁利弊权衡，需由信任的成年人陪同与指导。'
-          : '涉及心理安全或人际边界，建议与信任的成年人共同阅读讨论。',
-      };
-    }
+    const isPhysical =
+      leaf.boundary === Boundary.PHYSICAL_SAFETY ||
+      leaf.boundary === Boundary.PHYSICAL_HARM;
     return {
-      badge: '待独立审查 · 需大人共读',
+      badge: isPhysical ? '身体安全围栏 · 需大人陪同' : '安全围栏 · 建议大人共读',
       requiresAdultCoPlay: true,
-      reviewNotice:
-        '家庭过渡敏感场景（待独立专家内容审查完成前，仅限家长或照顾者陪同共读）。',
+      reviewNotice: isPhysical
+        ? '涉及身体安全红线，严禁利弊权衡，需由信任的成年人陪同与指导。'
+        : '涉及心理安全或人际边界，建议与信任的成年人共同阅读讨论。',
+    };
+  }
+
+  if (
+    FAMILY_TRANSITION_IDS.has(leaf.id) ||
+    leaf.category.includes('家的形状') ||
+    leaf.weight === 'medium' ||
+    Boolean((leaf as { requiresAdult?: boolean }).requiresAdult)
+  ) {
+    return {
+      badge: '亲子安心故事',
+      requiresAdultCoPlay: false,
+      reviewNotice: '贴近家庭生活转换情境，孩子可独立阅读，也很适合家长陪伴共读。',
     };
   }
 

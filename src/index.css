@@ -7,6 +7,7 @@
     margin: 0;
     padding: 0;
     -webkit-tap-highlight-color: transparent;
+    background-color: #fdf8ee;
   }
 
   /* Safe interactive defaults */
@@ -25,5 +26,453 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+
+/* ============================================================================
+ * STAGE 11.3 / 12.0 — 2.5D STORYBOOK & AE MOTION ENGINE
+ * ============================================================================ */
+
+@keyframes qy-ken-burns-breathe {
+  0% {
+    transform: scale(1) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.028) translate3d(-0.6%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1.012) translate3d(0.5%, -0.3%, 0);
+  }
+}
+
+@keyframes qy-sunbeam-sway {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(-1.5%) skewX(-2deg);
+  }
+  50% {
+    opacity: 0.88;
+    transform: translateX(1.8%) skewX(2deg);
+  }
+}
+
+@keyframes qy-cloud-drift {
+  0% {
+    transform: translateX(-24px) translateY(0px);
+  }
+  50% {
+    transform: translateX(32px) translateY(-5px);
+  }
+  100% {
+    transform: translateX(-24px) translateY(0px);
+  }
+}
+
+@keyframes qy-cloud-drift-reverse {
+  0% {
+    transform: translateX(24px) translateY(0px);
+  }
+  50% {
+    transform: translateX(-30px) translateY(4px);
+  }
+  100% {
+    transform: translateX(24px) translateY(0px);
+  }
+}
+
+@keyframes qy-fireflies-float {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translateY(0px) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+@keyframes qy-ripple-pulse {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes qy-halo-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes qy-companion-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03, 0.98);
+  }
+}
+
+.qy-scene-breathe {
+  animation: qy-ken-burns-breathe 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.qy-anim-breathe-slow {
+  animation: qy-ripple-pulse 7s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.qy-anim-sunbeam {
+  animation: qy-sunbeam-sway 9s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.qy-anim-sunbeam-delayed {
+  animation: qy-sunbeam-sway 11s ease-in-out 2.5s infinite;
+  transform-origin: top center;
+}
+
+.qy-anim-cloud-drift {
+  animation: qy-cloud-drift 18s ease-in-out infinite;
+}
+
+.qy-anim-cloud-drift-reverse {
+  animation: qy-cloud-drift-reverse 22s ease-in-out infinite;
+}
+
+.qy-anim-fireflies {
+  animation: qy-fireflies-float 5.5s ease-in-out infinite;
+}
+
+.qy-anim-ripple-pulse {
+  animation: qy-ripple-pulse 6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.qy-anim-halo-pulse {
+  animation: qy-halo-pulse 2.6s ease-in-out infinite;
+}
+
+.qy-anim-companion-float {
+  animation: qy-companion-float 3.6s ease-in-out infinite;
+}
+
+.qy-spring-bounce {
+  transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease,
+    background-color 220ms ease;
+}
+
+.qy-spring-bounce:active {
+  transform: scale(0.93, 1.05) !important;
+}
+
+/* Warm Watercolor Parchment & Carved Honey-Wood Plaque Containers */
+/* Wave 11 · Nordic & Ghibli Tactile Picture-Book Design Tokens */
+:root {
+  --qy-paper-cream-0: #FAF7F0;
+  --qy-paper-cream-1: #F3EEE3;
+  --qy-paper-cream-2: #EAE2D3;
+  --qy-paper-cream-3: #DFD4C0;
+  --qy-ink: #2A2622;
+  --qy-ink-muted: #6C6359;
+  --qy-wood-rim: rgba(154, 123, 92, 0.34);
+  --qy-wood-rim-strong: rgba(138, 108, 78, 0.56);
+
+  /* 6 Muted Mineral & Botanical Color Families */
+  --qy-moss-bg: #EBF2EA;
+  --qy-moss-border: #8EB296;
+  --qy-moss-ink: #254A33;
+
+  --qy-twilight-bg: #EAF1F5;
+  --qy-twilight-border: #8AAEC3;
+  --qy-twilight-ink: #234358;
+
+  --qy-hibiscus-bg: #F6ECE8;
+  --qy-hibiscus-border: #C98E80;
+  --qy-hibiscus-ink: #6D342B;
+
+  --qy-pebble-bg: #EFECE5;
+  --qy-pebble-border: #B5AA99;
+  --qy-pebble-ink: #463E35;
+
+  --qy-ochre-bg: #F8F0DF;
+  --qy-ochre-border: #CFA66B;
+  --qy-ochre-ink: #5A3F1B;
+
+  --qy-moonlit-bg: #ECEFF6;
+  --qy-moonlit-border: #96A1C7;
+  --qy-moonlit-ink: #2C365C;
+
+  /* 4 Elevation Tiers */
+  --qy-shadow-lift-1: 0 4px 12px -4px rgba(72, 54, 34, 0.10), 0 1px 0 rgba(138, 108, 78, 0.14);
+  --qy-shadow-lift-2: 0 10px 24px -6px rgba(72, 54, 34, 0.13), 0 3px 0 rgba(138, 108, 78, 0.16);
+  --qy-shadow-lift-3: 0 18px 36px -10px rgba(72, 54, 34, 0.16), 0 4px 0 rgba(138, 108, 78, 0.18);
+  --qy-shadow-lift-4: 0 26px 52px -14px rgba(56, 40, 24, 0.22), 0 6px 0 rgba(120, 90, 62, 0.20);
+}
+
+.qy-paper-cream {
+  background-color: var(--qy-paper-cream-0);
+  background-image:
+    radial-gradient(circle at 14% 8%, rgba(235, 242, 234, 0.65) 0%, transparent 45%),
+    radial-gradient(circle at 86% 12%, rgba(234, 241, 245, 0.6) 0%, transparent 42%),
+    linear-gradient(180deg, rgba(250, 247, 240, 0.96) 0%, rgba(243, 238, 227, 0.95) 100%);
+  color: var(--qy-ink);
+}
+
+.qy-glass-wood {
+  background: linear-gradient(180deg, rgba(253, 250, 244, 0.92) 0%, rgba(245, 239, 227, 0.88) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid var(--qy-wood-rim);
+  box-shadow:
+    var(--qy-shadow-lift-2),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+  color: var(--qy-ink);
+}
+
+.qy-storybook-parchment {
+  background: linear-gradient(180deg, rgba(252, 249, 242, 0.96) 0%, rgba(243, 236, 221, 0.94) 100%);
+  border: 1.5px solid var(--qy-wood-rim-strong);
+  box-shadow:
+    var(--qy-shadow-lift-2),
+    inset 0 2px 0 rgba(255, 255, 255, 0.88);
+  color: var(--qy-ink);
+}
+
+/* Companion Mineral Auras */
+.qy-aura-guoguo {
+  background: linear-gradient(135deg, rgba(235, 242, 234, 0.95) 0%, rgba(248, 240, 223, 0.9) 100%);
+  border-color: var(--qy-moss-border);
+}
+.qy-aura-beibei {
+  background: linear-gradient(135deg, rgba(234, 241, 245, 0.95) 0%, rgba(239, 236, 229, 0.92) 100%);
+  border-color: var(--qy-twilight-border);
+}
+.qy-aura-tiantian {
+  background: linear-gradient(135deg, rgba(248, 240, 223, 0.95) 0%, rgba(239, 236, 229, 0.92) 100%);
+  border-color: var(--qy-ochre-border);
+}
+.qy-aura-qiqi {
+  background: linear-gradient(135deg, rgba(246, 236, 232, 0.95) 0%, rgba(236, 239, 246, 0.92) 100%);
+  border-color: var(--qy-hibiscus-border);
+}
+
+/* 8 Landmark Mineral Badge Styles */
+.qy-landmark-weather { background: var(--qy-twilight-bg); border-color: var(--qy-twilight-border); color: var(--qy-twilight-ink); }
+.qy-landmark-calm { background: var(--qy-moss-bg); border-color: var(--qy-moss-border); color: var(--qy-moss-ink); }
+.qy-landmark-story { background: var(--qy-ochre-bg); border-color: var(--qy-ochre-border); color: var(--qy-ochre-ink); }
+.qy-landmark-detective { background: var(--qy-pebble-bg); border-color: var(--qy-ochre-border); color: var(--qy-ochre-ink); }
+.qy-landmark-courage { background: var(--qy-hibiscus-bg); border-color: var(--qy-hibiscus-border); color: var(--qy-hibiscus-ink); }
+.qy-landmark-bridge { background: var(--qy-twilight-bg); border-color: var(--qy-moonlit-border); color: var(--qy-moonlit-ink); }
+.qy-landmark-starlight { background: var(--qy-moonlit-bg); border-color: var(--qy-moonlit-border); color: var(--qy-moonlit-ink); }
+.qy-landmark-breaker { background: var(--qy-moss-bg); border-color: var(--qy-twilight-border); color: var(--qy-moss-ink); }
+
+@keyframes qy-scene-breathe-v2 {
+  0%, 100% { transform: scale(1) translateY(0px); }
+  50% { transform: scale(1.015) translateY(-1.5px); }
+}
+
+.qy-scene-breathe-v2 {
+  animation: qy-scene-breathe-v2 7.5s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qy-scene-breathe-v2,
+  .qy-water-ripple-ring,
+  .qy-tactile-press {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Wave 12: Tactile Picture-Book Micro-Interactions & Atmospheric Overlays */
+.qy-tactile-press {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+  box-shadow:
+    var(--qy-shadow-lift-1),
+    0 3px 0 rgba(123, 96, 68, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.qy-tactile-press:hover {
+  transform: translateY(-1px);
+}
+.qy-tactile-press:active {
+  transform: translateY(1.5px) scale(0.985);
+  box-shadow: var(--qy-shadow-lift-1);
+}
+
+.qy-wax-seal {
+  background: radial-gradient(circle at 32% 30%, #d47b6c 0%, #b85f52 62%, #8e4337 100%);
+  color: #faf7f0;
+  border: 1.5px solid rgba(250, 247, 240, 0.45);
+  box-shadow:
+    0 4px 10px -2px rgba(109, 52, 43, 0.35),
+    inset 0 1px 2px rgba(255, 255, 255, 0.42);
+}
+
+.qy-paper-stationary {
+  background-color: #fcf9f2;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(181, 170, 153, 0.28) 32px
+  );
+  background-position: 0 12px;
+}
+
+.qy-sky-tint-sunny {
+  background: radial-gradient(circle at 78% 16%, rgba(246, 210, 134, 0.24) 0%, rgba(250, 247, 240, 0.04) 52%, transparent 78%);
+}
+.qy-sky-tint-cloudy {
+  background: linear-gradient(180deg, rgba(169, 179, 189, 0.18) 0%, rgba(235, 240, 243, 0.08) 55%, transparent 100%);
+}
+.qy-sky-tint-rainy {
+  background: linear-gradient(180deg, rgba(96, 134, 160, 0.26) 0%, rgba(138, 174, 195, 0.14) 55%, transparent 100%);
+}
+.qy-sky-tint-stormy {
+  background: linear-gradient(180deg, rgba(74, 85, 128, 0.28) 0%, rgba(150, 161, 199, 0.15) 60%, transparent 100%);
+}
+.qy-sky-tint-foggy {
+  background: linear-gradient(180deg, rgba(239, 236, 229, 0.38) 0%, rgba(226, 222, 212, 0.24) 60%, rgba(250, 247, 240, 0.12) 100%);
+}
+
+@keyframes qy-water-ripple-ring {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.qy-water-ripple-ring {
+  animation: qy-water-ripple-ring 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+svg g[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+svg g[role="button"]:focus-visible {
+  outline: 2px dashed rgba(194, 129, 59, 0.85);
+  outline-offset: 2px;
+}
+
+/* ---------- Wave 13 绘本翻页排印体系 ---------- */
+
+/* 翻页展开卡（双页绘本感） */
+.qy-book-spread {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 20px 20px 24px 20px;
+  border-radius: var(--qy-radius-cloud, 20px);
+  background-color: var(--qy-paper-cream-1);
+  box-shadow: var(--qy-shadow-leaf, 0 4px 12px rgba(42, 38, 34, 0.1));
+}
+
+/* 页面翻入动效（极淡右滑 + 淡入） */
+@keyframes qyPageTurnEnter {
+  0%   { opacity: 0; transform: translateX(8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.qy-page-turn-enter {
+  animation: qyPageTurnEnter 240ms ease-out both;
+  will-change: opacity, transform;
+}
+
+/* 页码指示点（居中） */
+.qy-page-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 999px;
+  background: var(--qy-pebble-3, rgba(123, 96, 68, 0.26));
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+.qy-page-dot-active {
+  background: var(--qy-ochre-5, rgba(187, 132, 66, 0.86));
+  transform: scale(1.3);
+}
+
+/* 绘本阅读层次：lead 为短句导语、body 为常规段落 */
+.qy-reading-lead {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--qy-ink, #2A2622);
+  letter-spacing: 0.01em;
+}
+.qy-reading-body {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--qy-ink, #2A2622);
+}
+
+/* 翻页按钮（左右页脚） */
+.qy-page-turn-btn {
+  min-height: 56px;
+  min-width: 56px;
+  padding: 10px 18px;
+  border-radius: var(--qy-radius-leaf, 14px);
+  border: 1.5px solid rgba(123, 96, 68, 0.18);
+  background: rgba(254, 251, 243, 0.82);
+  color: var(--qy-ink, #2A2622);
+  font-size: 16px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+.qy-page-turn-btn:hover:not(:disabled) {
+  background: rgba(254, 251, 243, 0.94);
+  box-shadow: var(--qy-shadow-paper, 0 2px 6px rgba(42, 38, 34, 0.08));
+}
+.qy-page-turn-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 低动效退化：reduce-motion 下禁用翻页动画 */
+@media (prefers-reduced-motion: reduce) {
+  .qy-page-turn-enter { animation: none !important; }
+  .qy-page-dot { transition: none !important; }
+  .qy-page-dot-active { transform: none !important; }
+}
+
+/* 手机横屏短高视口保护：防止外层 flex-col + overflow-hidden 弹窗把内容滚动区挤压至 0px */
+@media (max-height: 520px) {
+  .qy-landscape-scroll-modal {
+    overflow-y: auto !important;
+  }
+  .qy-landscape-scroll-modal [data-testid^="v2-game-stage-"] {
+    height: 5.5rem !important;
   }
 }

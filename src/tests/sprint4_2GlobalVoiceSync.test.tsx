@@ -20,9 +20,7 @@ import { resetProductExperienceMetrics } from '../domain/cognitive/productExperi
 import {
   grantParentAccess,
   lockParentAccess,
-  resetParentPinForTesting,
-  enableInternalPlaytestMode,
-  disableInternalPlaytestMode,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 import { CompanionBanner } from '../components/ChildIsland/CompanionBanner';
@@ -464,9 +462,8 @@ describe('Sprint 4.2: Four-Character Global Voice Synchronization & Audio Archit
     });
 
     ContentAuditRegistry.resetToDefault();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     grantParentAccess();
-    enableInternalPlaytestMode();
     resetProductExperienceMetrics();
     resetPersonalizationProfile();
 
@@ -481,9 +478,8 @@ describe('Sprint 4.2: Four-Character Global Voice Synchronization & Audio Archit
 
   afterEach(() => {
     speechNarrator.stop();
-    disableInternalPlaytestMode();
     lockParentAccess();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
@@ -495,13 +491,14 @@ describe('Sprint 4.2: Four-Character Global Voice Synchronization & Audio Archit
     speechNarrator.syncWithCompanion('qiqi_deer');
     expect(speechNarrator.getProfile()).toBe('starlight-companion');
 
-    // Legacy single-profile line that was recorded only for warm-sister (Beibei)
-    const legacyBeibeiOnlyLine = '轻轻屏住呼吸……一、二。';
+    // Companion-exclusive self-introduction recorded ONLY for warm-sister (Beibei)
+    const legacyBeibeiOnlyLine = '我是贝贝。';
     const crossLookup = speechNarrator.findPrebakedEntry(
       legacyBeibeiOnlyLine,
       'starlight-companion'
     );
     expect(crossLookup).toBeNull();
+    expect(speechNarrator.findPrebakedEntry(legacyBeibeiOnlyLine, 'warm-sister')).not.toBeNull();
 
     // Shared mainline phrase must strictly resolve Qiqi's own starlight-companion (zh-CN-YunxiaNeural) recording
     const sharedLine =

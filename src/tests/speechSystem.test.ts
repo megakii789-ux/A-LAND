@@ -381,7 +381,11 @@ describe('Speech System Voice Optimization & Web Audio API Timbre Modulation Con
 
       speechNarrator.speak('你好呀！我是贝贝。我是小海獭贝贝，如果觉得累了，我们可以一起躺在水面上慢慢呼吸。');
       const karaoke = speechNarrator.getKaraokeState();
-      expect(karaoke.isPrebakedNeural).toBe(true);
+      // No browser audio/synthesis exists in this Node suite: keep captions without
+      // claiming an audio session is playing. Browser MP3 playback is covered by voiceMutex.
+      expect(karaoke.isPrebakedNeural).toBe(false);
+      expect(speechNarrator.getSpeaking()).toBe(false);
+      expect(speechNarrator.getVoiceWarning()).toBeTruthy();
       expect(karaoke.tokens.length).toBeGreaterThan(10);
       expect(karaoke.voiceSourceLabel).toContain('贝贝');
       speechNarrator.stop();

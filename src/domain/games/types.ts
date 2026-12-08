@@ -51,6 +51,76 @@ export interface SortingBasket {
   readonly borderColor: string;
 }
 
+export type CrayonDetectiveCaseId =
+  | 'case_green_crayon_studio'
+  | 'case_watering_can_trail'
+  | 'case_block_tower_breeze';
+
+export interface CrayonDetectiveHypothesis {
+  readonly id: string;
+  readonly label: string;
+  readonly isUnknownOption?: boolean;
+  readonly isSupportedByEvidence?: boolean;
+  readonly feedbackText: string;
+  readonly supportingClueIds?: ReadonlyArray<string>;
+  readonly contradictingClueIds?: ReadonlyArray<string>;
+  readonly fullTextRequiredClueIds?: ReadonlyArray<string>;
+  readonly insufficientEvidenceRequiredClueIds?: ReadonlyArray<string>;
+  readonly supportedFeedbackText?: string;
+  readonly corroboratedPartialFeedbackText?: string;
+  readonly contradictedFeedbackText?: string;
+  readonly insufficientEvidenceFeedbackText?: string;
+  readonly partialInsufficientFeedbackText?: string;
+  readonly keyOnlyInsufficientFeedbackText?: string;
+  readonly keyOnlyUnknownFeedbackText?: string;
+  readonly keyOnlySupportedFeedbackText?: string;
+  readonly unverifiedKeyClueFeedbackText?: string;
+}
+
+export interface CrayonDetectiveLead {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly targetHotspotIds: ReadonlyArray<string>;
+  readonly discoverySpokenText: string;
+  readonly unverifiedDiscoverySpokenText?: string;
+}
+
+export interface CrayonDetectiveActionChoice {
+  readonly id: string;
+  readonly label: string;
+  readonly feedbackText: string;
+  readonly isRecommended: boolean;
+  readonly requiredClueIds?: ReadonlyArray<string>;
+  readonly consequenceBenefit?: string;
+  readonly consequenceTradeoff?: string;
+  readonly worldChangeSummary?: string;
+  readonly unverifiedLabel?: string;
+  readonly unverifiedFeedbackText?: string;
+  readonly unverifiedConsequenceBenefit?: string;
+  readonly unverifiedConsequenceTradeoff?: string;
+  readonly unverifiedWorldChangeSummary?: string;
+}
+
+export interface CrayonDetectiveCaseDefinition {
+  readonly id: CrayonDetectiveCaseId;
+  readonly caseNumber: 1 | 2 | 3;
+  readonly caseBadge: string;
+  readonly title: string;
+  readonly sceneTitle: string;
+  readonly sceneDescription: string;
+  readonly spokenIntro: string;
+  readonly missingItemLabel: string;
+  readonly requiredKeyClueIds: ReadonlyArray<string>;
+  readonly hotspots: ReadonlyArray<HotspotEvidence>;
+  readonly sortingBaskets: ReadonlyArray<SortingBasket>;
+  readonly initialHypotheses: ReadonlyArray<CrayonDetectiveHypothesis>;
+  readonly investigationLeads: ReadonlyArray<CrayonDetectiveLead>;
+  readonly resolutionSummary: string;
+  readonly nextActionChoices: ReadonlyArray<CrayonDetectiveActionChoice>;
+  readonly resolutionSpokenText: string;
+}
+
 // ===================== 游戏二：《朋友问起我的家》类型 =====================
 
 export type ResponseTarget = 'ASKING_PEER' | 'CLOSE_FRIEND' | 'TRUSTED_ADULT' | 'KEEP_PRIVATE';
@@ -98,6 +168,8 @@ export interface TransferScenarioDefinition {
   readonly surfaceSituation: string;
   readonly underlyingStructure: 'FACT_VS_INFERENCE' | 'CHOICE_TRADEOFF';
   readonly promptSpokenText: string;
+  readonly castPortraitSrc?: string;
+  readonly castPortraitAlt?: string;
   readonly cluesOrChoices: ReadonlyArray<{
     readonly id: string;
     readonly label: string;

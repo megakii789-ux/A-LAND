@@ -1,4 +1,10 @@
 import { test, expect } from '@playwright/test';
+import {
+  PARENT_GATE_DIALOG_NAME,
+  PARENT_PASSCODE_STORAGE_KEY,
+  TEST_PARENT_PASSCODE,
+  unlockParentGateIfVisible,
+} from './helpers/parentGate';
 
 /**
  * Phase N & Phase 1A-FIX Hardening:
@@ -71,29 +77,58 @@ test.describe('Dual-Tab Child & Parent Lifecycle E2E Hardening', () => {
     await childPage.reload();
     await expect(childPage.locator('button[aria-label*="找大人抱抱"]')).toBeVisible();
 
-    // 7. Parent Tab: 点击顶部导航“点击切换到家长教练端”，必须弹出 PIN 安全门禁
+    // 7. Parent Tab: 首次点击切换到家长教练端，先设定 4-6 位数字家长密码（加盐哈希写入 localStorage，绝不存明文）
     const switchParentBtn = parentPage.getByRole('button', { name: /当前处于孩子端，点击切换到家长教练端/ });
     await expect(switchParentBtn).toBeVisible();
     await switchParentBtn.click();
 
-    const gateDialog = parentPage.getByRole('dialog', { name: '照顾者安全验证门禁' });
+    const gateDialog = parentPage.getByRole('dialog', { name: PARENT_GATE_DIALOG_NAME });
     await expect(gateDialog).toBeVisible();
+    await expect(gateDialog.getByTestId('parent-gate-pin-input')).toBeVisible();
+    await expect(gateDialog.getByTestId('parent-gate-pin-confirm-input')).toBeVisible();
+    await unlockParentGateIfVisible(parentPage, TEST_PARENT_PASSCODE);
+    await expect(parentPage.getByText('真正的杠杆在大人').first()).toBeVisible();
 
-    const pinInputs = gateDialog.locator('input[type="password"]');
-    await expect(pinInputs).toHaveCount(2);
-    await pinInputs.nth(0).fill('246810');
-    await pinInputs.nth(1).fill('246810');
-    await gateDialog.getByRole('button', { name: '确认并进入' }).click();
+    const storedRecordRaw = await parentPage.evaluate(
+      (k) => window.localStorage.getItem(k),
+      PARENT_PASSCODE_STORAGE_KEY
+    );
+    expect(storedRecordRaw).toBeTruthy();
+    const parsedPasscodeRecord = JSON.parse(storedRecordRaw!);
+    expect(Object.keys(parsedPasscodeRecord).sort()).toEqual([
+      'alg',
+      'hash',
+      'iterations',
+      'salt',
+      'version',
+    ]);
+    expect(parsedPasscodeRecord.hash).toMatch(/^[0-9a-f]{64}$/i);
+    expect(parsedPasscodeRecord.salt).toMatch(/^[0-9a-f]{32}$/i);
 
-    await expect(gateDialog).toHaveCount(0);
-
-    // 8. Parent Tab: 切回儿童模式（“当前处于家长端，点击返回孩子端小岛”），确认重新点击“家长教练端”仍需重新输入 PIN（不会残留授权）
+    // 8. Parent Tab: 切回儿童小岛即刻自动上锁；再次进入只需单框输入，错码提示但不罚时，忘记密码可 2 步确认重设
     const backToChildBtn = parentPage.getByRole('button', { name: /当前处于家长端，点击返回孩子端小岛/ });
     await expect(backToChildBtn).toBeVisible();
     await backToChildBtn.click();
 
     await switchParentBtn.click();
-    await expect(parentPage.getByRole('dialog', { name: '照顾者安全验证门禁' })).toBeVisible();
+    await expect(gateDialog).toBeVisible();
+    await expect(gateDialog.getByTestId('parent-gate-pin-confirm-input')).toHaveCount(0);
+
+    const pinInput = gateDialog.getByTestId('parent-gate-pin-input');
+    const submitBtn = gateDialog.getByTestId('parent-gate-submit-btn');
+    for (const wrong of ['9999', '0000', '1111']) {
+      await pinInput.fill(wrong);
+      await submitBtn.click();
+      await expect(gateDialog.getByTestId('parent-gate-error')).toBeVisible();
+      await expect(submitBtn).toBeEnabled();
+    }
+
+    // 忘记密码 -> 两步确认重设仅清旧密码，随后设置新密码 '1357' 并直接解锁
+    await gateDialog.getByTestId('parent-gate-forgot-btn').click();
+    await gateDialog.getByTestId('parent-gate-confirm-reset-btn').click();
+    await expect(gateDialog.getByTestId('parent-gate-pin-confirm-input')).toBeVisible();
+    await unlockParentGateIfVisible(parentPage, '1357');
+    await expect(parentPage.getByText('真正的杠杆在大人').first()).toBeVisible();
 
     await childPage.close();
     await parentPage.close();
@@ -118,12 +153,12 @@ test.describe('Dual-Tab Child & Parent Lifecycle E2E Hardening', () => {
     await page.close();
   });
 
-  test('Gate D6-03: Authenticated visit -> SW active -> Access session expires -> Browser offline -> Re-enter does NOT restore full app from cache', async ({
+  test('Wave 17 Offline PWA: Visited page -> SW active -> Browser offline -> Reload serves cached shell without 503', async ({
     context,
   }) => {
     const page = await context.newPage();
 
-    // 1. 已认证访问首页
+    // 1. 正常访问首页
     await page.goto('/');
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
 
@@ -133,7 +168,6 @@ test.describe('Dual-Tab Child & Parent Lifecycle E2E Hardening', () => {
         const reg = await navigator.serviceWorker.register('/sw.js');
         await navigator.serviceWorker.ready;
         if (!navigator.serviceWorker.controller && reg.active) {
-          // Wait briefly for clients.claim()
           await new Promise<void>((resolve) => {
             if (navigator.serviceWorker.controller) {
               resolve();
@@ -146,33 +180,24 @@ test.describe('Dual-Tab Child & Parent Lifecycle E2E Hardening', () => {
       }
     });
 
-    // Reload once under SW control to simulate subsequent visits where assets may be cached
+    // Reload once under SW control so navigation shell is cached
     await page.reload();
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
 
-    // 验证 CacheStorage 中绝未缓存 / 或 /index.html 的完整 HTML 文档
-    const hasCachedHtml = await page.evaluate(async () => {
+    // 验证 Service Worker 已缓存壳资源
+    const hasOfflineCache = await page.evaluate(async () => {
       const keys = await caches.keys();
-      for (const k of keys) {
-        const c = await caches.open(k);
-        const mRoot = await c.match('/');
-        const mIndex = await c.match('/index.html');
-        if (mRoot || mIndex) return true;
-      }
-      return false;
+      return keys.includes('sunny-island-offline-v1');
     });
-    expect(hasCachedHtml).toBe(false);
+    expect(hasOfflineCache).toBe(true);
 
-    // 3. 模拟 Cloudflare Access 会话失效（清除 Cookie 与 Session）且浏览器进入离线状态
-    await context.clearCookies();
+    // 3. 模拟断网状态刷新页面：应正常从本地离线缓存恢复，不再返回 503 锁定页
     await context.setOffline(true);
 
-    // 4. 重新进入页面：不得从本地缓存恢复完整儿童应用，必须显示 503 重新验证访问权限提示
     const reloadResponse = await page.reload({ waitUntil: 'domcontentloaded' });
-    expect(reloadResponse?.status()).toBe(503);
-    await expect(page.getByTestId('sw-offline-reauth-required')).toBeVisible();
-    await expect(page.getByText('需重新验证访问权限（工程预览已锁定）')).toBeVisible();
-    await expect(page.getByRole('button', { name: /去呼吸/ })).toHaveCount(0);
+    expect(reloadResponse?.status()).toBe(200);
+    await expect(page.getByTestId('sw-offline-reauth-required')).toHaveCount(0);
+    await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
 
     await context.setOffline(false);
     await page.close();

@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Wind,
   Palette,
-  CloudRain,
   Users,
   X,
   Heart,
-  Volume2,
-  VolumeX,
-  CheckCircle2,
-  Sparkles
+  CheckCircle2
 } from 'lucide-react';
 import { sounds } from '../../utils/sound';
-import { speechNarrator } from '../../utils/speech';
+import {
+  useModalReliability,
+  renderStorybookPageFooter,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../common/StorybookPageDeck';
 
 interface Props {
   isOpen: boolean;
@@ -20,16 +20,25 @@ interface Props {
   onRequestHug: () => void;
 }
 
+const CALM_CORNER_TABS = ['breathe', 'colors', 'adult'] as const;
+
 export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug }) => {
-  const [calmTab, setCalmTab] = useState<'breathe' | 'colors' | 'rain' | 'adult'>('breathe');
+  const [calmTab, setCalmTab] = useState<'breathe' | 'colors' | 'adult'>('breathe');
   const [breathePhase, setBreathePhase] = useState<'inhale' | 'exhale'>('inhale');
-  const [breatheCount, setBreatheCount] = useState<number>(4);
   const [foundColors, setFoundColors] = useState<{ red: boolean; yellow: boolean; green: boolean }>({
     red: false,
     yellow: false,
     green: false
   });
-  const [isRainPlaying, setIsRainPlaying] = useState<boolean>(false);
+  const [pinwheelSpinCount, setPinwheelSpinCount] = useState<number>(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useModalReliability({
+    isOpen,
+    onClose,
+    scrollRef,
+    pageKey: calmTab
+  });
 
   useEffect(() => {
     if (!isOpen || calmTab !== 'breathe') return;
@@ -47,218 +56,348 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
 
   if (!isOpen) return null;
 
+  const pageIndex = CALM_CORNER_TABS.indexOf(calmTab);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-emerald-950/40 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-emerald-50/95 border border-emerald-200 rounded-3xl p-5 sm:p-8 max-w-xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-stone-800">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="绿草平静角"
+      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+    >
+      <div
+        ref={scrollRef}
+        className="qy-paper-cream border-2 border-[var(--qy-moss-border)] rounded-[32px] p-5 sm:p-7 max-w-xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 text-[var(--qy-ink)] max-h-[92vh] overflow-y-auto space-y-5"
+      >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 p-2 rounded-full hover:bg-emerald-100/60 transition-colors"
+          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-4 right-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)] p-2 rounded-full qy-glass-wood hover:bg-[var(--qy-moss-bg)] transition-colors flex items-center justify-center cursor-pointer"
           aria-label="离开平静角"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-200/60 flex items-center justify-center text-emerald-800 shadow-inner">
+        <div className="flex items-center gap-3 pr-14">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] flex items-center justify-center text-[var(--qy-moss-ink)] shadow-inner shrink-0">
             <Wind className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-stone-800 flex items-center gap-2">
+            <h3 className="qy-reading-lead font-bold text-[var(--qy-ink)] flex flex-wrap items-center gap-2">
               <span>绿草平静角</span>
-              <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2.5 py-0.5 rounded-full font-bold">
                 无压力 · 随时可停
               </span>
             </h3>
-            <p className="text-xs text-stone-500">深吸一口气，让心里的浪花慢慢平息</p>
+            <p className="text-xs sm:text-sm text-[var(--qy-ink-muted)] mt-0.5">
+              深吸一口气，让心里的浪花慢慢平息
+            </p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 p-1 bg-emerald-100/50 rounded-2xl mb-6">
+        <div className="grid grid-cols-3 gap-2 p-1.5 bg-[var(--qy-moss-bg)]/80 border border-[var(--qy-moss-border)]/70 rounded-2xl">
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               setCalmTab('breathe');
             }}
-            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               calmTab === 'breathe'
-                ? 'bg-white text-emerald-800 shadow-sm'
-                : 'text-stone-600 hover:text-stone-800'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] shadow-sm'
+                : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)]'
             }`}
           >
-            <Wind className="w-3.5 h-3.5" />
-            呼吸伙伴
+            <Wind className="w-4 h-4 shrink-0" />
+            <span>呼吸伙伴</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               setCalmTab('colors');
             }}
-            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               calmTab === 'colors'
-                ? 'bg-white text-emerald-800 shadow-sm'
-                : 'text-stone-600 hover:text-stone-800'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] shadow-sm'
+                : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)]'
             }`}
           >
-            <Palette className="w-3.5 h-3.5" />
-            找三种颜色
+            <Palette className="w-4 h-4 shrink-0" />
+            <span>找三种颜色</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               setCalmTab('adult');
             }}
-            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               calmTab === 'adult'
-                ? 'bg-white text-emerald-800 shadow-sm'
-                : 'text-stone-600 hover:text-stone-800'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] shadow-sm'
+                : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)]'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            和大人一起做
+            <Users className="w-4 h-4 shrink-0" />
+            <span>和大人一起做</span>
           </button>
         </div>
 
         {/* TAB 1: 呼吸伙伴 */}
         {calmTab === 'breathe' && (
-          <div className="text-center py-4 space-y-6">
+          <div className="qy-page-turn-enter text-center py-3 space-y-5">
             <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
-              {/* Expanding and contracting breathing circle */}
               <div
-                className={`w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-[4000ms] ease-in-out shadow-lg ${
+                className={`w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-[4000ms] ease-in-out border-2 shadow-lg ${
                   breathePhase === 'inhale'
-                    ? 'scale-125 bg-linear-to-tr from-emerald-200 to-teal-100 shadow-emerald-200'
-                    : 'scale-90 bg-linear-to-tr from-emerald-100 to-green-50 shadow-emerald-100'
+                    ? 'scale-125 bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)]'
+                    : 'scale-90 bg-[var(--qy-paper-cream-1)] border-[var(--qy-pebble-border)]'
                 }`}
               >
                 <span className="text-3xl mb-1">{breathePhase === 'inhale' ? '🐻' : '😴'}</span>
-                <span className="text-sm font-bold text-emerald-800 tracking-wider">
+                <span className="text-sm font-bold text-[var(--qy-moss-ink)] tracking-wider">
                   {breathePhase === 'inhale' ? '慢慢吸气...' : '缓缓呼气...'}
                 </span>
-                <span className="text-[11px] text-emerald-600 font-medium">肚子像气球</span>
+                <span className="text-xs text-[var(--qy-moss-ink)] font-medium mt-0.5">肚子像气球</span>
               </div>
             </div>
 
-            <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">
-              跟随小熊的肚子慢慢呼吸。吸气时把大肚皮鼓起来，呼气时把心里的烦恼轻轻吹走。
+            <p className="qy-reading-body text-[var(--qy-pebble-ink)] max-w-sm mx-auto">
+              跟随小熊的肚子慢慢呼吸。吸气时鼓起来，呼气时轻轻吹走烦恼。
             </p>
+
+            <div
+              data-testid="calm-pinwheel-toy"
+              data-spin-step={pinwheelSpinCount}
+              className="qy-glass-wood p-4 rounded-2xl border border-[var(--qy-moss-border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-16 h-16 rounded-2xl border flex items-center justify-center p-1.5 shrink-0 transition-colors motion-reduce:transition-none ${
+                    pinwheelSpinCount > 0
+                      ? 'bg-[#F8F0DF] border-[#CFA66B] ring-2 ring-[#CFA66B]/45'
+                      : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
+                  }`}
+                >
+                  <img
+                    src="/visual-v2/storybook-v4/props/calm_rainbow_pinwheel.webp"
+                    alt="七彩木柄吹气小风车"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied === 'true') return;
+                      img.dataset.fallbackApplied = 'true';
+                      img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                    }}
+                    style={{ transform: `rotate(${pinwheelSpinCount * 144}deg)` }}
+                    className="w-12 h-12 object-contain transition-transform duration-1000 ease-out motion-reduce:transition-none"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[var(--qy-moss-ink)]">七彩木柄吹气小风车</div>
+                  <p className="text-xs text-[var(--qy-pebble-ink)] mt-0.5">
+                    {pinwheelSpinCount > 0
+                      ? '小风车乘着长呼气慢慢转起来啦，肩膀松一松。'
+                      : '呼气的时候点一下，吹转木柄小风车'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="calm-pinwheel-blow-btn"
+                aria-label="轻轻吹一口气转风车"
+                onClick={() => {
+                  sounds.playPinwheelSpin?.();
+                  setPinwheelSpinCount((prev) => prev + 1);
+                }}
+                className="min-h-[56px] min-w-[56px] px-4 py-2.5 rounded-2xl bg-[var(--qy-moss-bg)] hover:bg-[#DCEBD9] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] text-xs sm:text-sm font-bold transition-colors motion-reduce:transition-none cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+              >
+                <Wind className="w-4 h-4 shrink-0" />
+                <span>轻轻吹一口气转风车</span>
+              </button>
+            </div>
           </div>
         )}
 
         {/* TAB 2: 找三种颜色 (Grounding 接地技术) */}
         {calmTab === 'colors' && (
-          <div className="py-2 space-y-4">
-            <div className="bg-white/80 p-4 rounded-2xl border border-emerald-100">
-              <p className="text-xs sm:text-sm font-medium text-stone-700 leading-relaxed">
-                “把眼睛从心里的烦恼拉回房间里。找一找你身边现在能看见的颜色：”
+          <div className="qy-page-turn-enter py-2 space-y-4">
+            <div className="qy-glass-wood p-4 rounded-2xl border border-[var(--qy-moss-border)]">
+              <p className="qy-reading-body font-medium text-[var(--qy-pebble-ink)]">
+                把眼睛拉回房间里，找一找身边能看见的三种颜色：
               </p>
             </div>
 
             <div className="space-y-3">
               <button
+                type="button"
                 onClick={() => {
                   sounds.playBell();
-                  setFoundColors(prev => ({ ...prev, red: !prev.red }));
+                  sounds.playWoodLatch?.();
+                  setFoundColors((prev) => ({ ...prev, red: !prev.red }));
                 }}
-                className={`w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all ${
+                className={`min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer ${
                   foundColors.red
-                    ? 'bg-rose-50 border-rose-300 text-rose-900 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700'
+                    ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-5 h-5 rounded-full bg-rose-500 inline-block" />
-                  <span className="text-xs sm:text-sm font-bold">1. 找到一件红色的东西（点一下）</span>
+                  <span className="w-5 h-5 rounded-full bg-[#C96A5B] inline-block shrink-0" />
+                  <span className="text-sm font-bold">1. 找到一件红色的东西（点一下）</span>
                 </div>
-                {foundColors.red && <CheckCircle2 className="w-5 h-5 text-rose-500" />}
+                {foundColors.red && <CheckCircle2 className="w-5 h-5 text-[var(--qy-hibiscus-ink)] shrink-0" />}
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   sounds.playBell();
-                  setFoundColors(prev => ({ ...prev, yellow: !prev.yellow }));
+                  sounds.playWoodLatch?.();
+                  setFoundColors((prev) => ({ ...prev, yellow: !prev.yellow }));
                 }}
-                className={`w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all ${
+                className={`min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer ${
                   foundColors.yellow
-                    ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700'
+                    ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-5 h-5 rounded-full bg-amber-400 inline-block" />
-                  <span className="text-xs sm:text-sm font-bold">2. 找到一件黄色的东西（点一下）</span>
+                  <span className="w-5 h-5 rounded-full bg-[#D59C4B] inline-block shrink-0" />
+                  <span className="text-sm font-bold">2. 找到一件黄色的东西（点一下）</span>
                 </div>
-                {foundColors.yellow && <CheckCircle2 className="w-5 h-5 text-amber-500" />}
+                {foundColors.yellow && <CheckCircle2 className="w-5 h-5 text-[var(--qy-ochre-ink)] shrink-0" />}
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   sounds.playBell();
-                  setFoundColors(prev => ({ ...prev, green: !prev.green }));
+                  sounds.playWoodLatch?.();
+                  setFoundColors((prev) => ({ ...prev, green: !prev.green }));
                 }}
-                className={`w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all ${
+                className={`min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer ${
                   foundColors.green
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-xs'
-                    : 'bg-white border-stone-200 text-stone-700'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-5 h-5 rounded-full bg-emerald-500 inline-block" />
-                  <span className="text-xs sm:text-sm font-bold">3. 找到一件绿色的东西（点一下）</span>
+                  <span className="w-5 h-5 rounded-full bg-[#3B6E4C] inline-block shrink-0" />
+                  <span className="text-sm font-bold">3. 找到一件绿色的东西（点一下）</span>
                 </div>
-                {foundColors.green && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
+                {foundColors.green && <CheckCircle2 className="w-5 h-5 text-[var(--qy-moss-ink)] shrink-0" />}
               </button>
             </div>
 
-            {foundColors.red && foundColors.yellow && foundColors.green && (
-              <div className="p-3 bg-emerald-100 rounded-2xl text-center text-xs font-bold text-emerald-800 animate-in fade-in">
+            <div
+              data-testid="calm-pebble-balance-stack"
+              className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)]"
+            >
+              <svg viewBox="0 0 92 44" aria-hidden="true" className="w-22 h-10 shrink-0">
+                <ellipse cx="46" cy="39" rx="34" ry="4" fill="#D9CFC0" />
+                <ellipse
+                  cx="46"
+                  cy="33"
+                  rx="22"
+                  ry="6"
+                  fill={foundColors.red ? '#C96A5B' : '#E7DCD0'}
+                  stroke="#8E4337"
+                  strokeWidth="1.2"
+                />
+                <ellipse
+                  cx="46"
+                  cy="22"
+                  rx="16"
+                  ry="5"
+                  fill={foundColors.yellow ? '#D59C4B' : '#E7DCD0'}
+                  stroke="#8C6239"
+                  strokeWidth="1.2"
+                />
+                <ellipse
+                  cx="46"
+                  cy="12"
+                  rx="11"
+                  ry="4.2"
+                  fill={foundColors.green ? '#3B6E4C' : '#E7DCD0'}
+                  stroke="#254A33"
+                  strokeWidth="1.2"
+                />
+              </svg>
+              <span className="text-xs font-bold text-[var(--qy-pebble-ink)]">
+                {[foundColors.red, foundColors.yellow, foundColors.green].some(Boolean)
+                  ? '小鹅卵石正稳稳叠好，注意力慢慢回到安全的房间里啦。'
+                  : '点选找到的颜色，把三颗小石子稳稳叠起来'}
+              </span>
+            </div>
+
+            {foundColors.red && foundColors.yellow && foundColors.green ? (
+              <div className="p-3 bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] rounded-2xl text-center text-xs sm:text-sm font-bold text-[var(--qy-moss-ink)] animate-in fade-in">
                 🌿 你把注意力带回身边的真实世界啦！身体感觉松一点了吗？
               </div>
-            )}
+            ) : null}
           </div>
         )}
 
         {/* TAB 3: 和大人一起做 */}
         {calmTab === 'adult' && (
-          <div className="py-2 space-y-4">
-            <div className="bg-white/80 p-4 rounded-2xl border border-emerald-100 space-y-3">
-              <h4 className="text-sm font-bold text-stone-800 flex items-center gap-2">
+          <div className="qy-page-turn-enter py-2 space-y-4">
+            <div className="qy-glass-wood p-4 rounded-2xl border border-[var(--qy-moss-border)] space-y-3">
+              <h4 className="qy-reading-lead font-bold text-[var(--qy-moss-ink)] flex items-center gap-2">
                 <span>给身旁大人的共同调节卡</span>
               </h4>
-              <ul className="text-xs text-stone-600 space-y-2 leading-relaxed">
+              <ul className="text-sm text-[var(--qy-pebble-ink)] space-y-2 leading-relaxed">
                 <li className="flex items-start gap-2">
-                  <span className="text-emerald-600 font-bold">•</span>
-                  <span><strong>触觉锚定：</strong>把一只温暖的手轻轻放在孩子的后背或肩膀上，感受规律的呼吸起伏。</span>
+                  <span className="text-[var(--qy-moss-ink)] font-bold">•</span>
+                  <span><strong>触觉锚定：</strong>把手轻轻放在孩子后背或肩膀上，一起慢慢呼吸。</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-emerald-600 font-bold">•</span>
-                  <span><strong>镜映肯定：</strong>温和地说：“妈妈/爸爸知道你现在不容易，我在这里陪着你，不用急着说话。”</span>
+                  <span className="text-[var(--qy-moss-ink)] font-bold">•</span>
+                  <span><strong>镜映肯定：</strong>温和地说：“我知道你现在不容易，我在这里陪着你。”</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-emerald-600 font-bold">•</span>
-                  <span><strong>喝一口温水：</strong>慢慢咽下一小口温水，启动副交感神经帮助放松。</span>
+                  <span className="text-[var(--qy-moss-ink)] font-bold">•</span>
+                  <span><strong>喝一口温水：</strong>慢慢咽下一小口温水，帮身体自然放松。</span>
                 </li>
               </ul>
             </div>
           </div>
         )}
 
+        {renderStorybookPageFooter({
+          pageIndex,
+          pageCount: CALM_CORNER_TABS.length,
+          onPrev: () => {
+            sounds.playClick();
+            setCalmTab(CALM_CORNER_TABS[Math.max(0, pageIndex - 1)]);
+          },
+          onNext: () => {
+            sounds.playClick();
+            setCalmTab(CALM_CORNER_TABS[Math.min(CALM_CORNER_TABS.length - 1, pageIndex + 1)]);
+          },
+          prevAriaLabel: '上一页 · 平静角',
+          nextAriaLabel: '下一页 · 平静角',
+          pageDotLabels: ['第 1 页：呼吸伙伴', '第 2 页：找三种颜色', '第 3 页：和大人一起做']
+        })}
+
         {/* Bottom actions */}
-        <div className="pt-4 border-t border-emerald-200/60 flex flex-col sm:flex-row gap-3">
+        <div className="pt-3 border-t border-[var(--qy-moss-border)]/50 flex flex-col sm:flex-row gap-3">
           <button
+            type="button"
             onClick={() => {
               onRequestHug();
               onClose();
             }}
-            className="flex-1 py-3 px-4 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2"
+            className="min-h-[56px] min-w-[56px] flex-1 py-3 px-4 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] font-bold rounded-2xl text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Heart className="w-4 h-4 fill-white" />
-            去找一个你信任的大人抱一抱
+            <Heart className="w-4 h-4 fill-[#FAF7F0]" />
+            <span>去找一个你信任的大人抱一抱</span>
           </button>
           <button
+            type="button"
             onClick={onClose}
-            className="py-3 px-5 bg-white border border-emerald-200 text-stone-600 hover:bg-emerald-100/50 font-medium rounded-2xl text-xs transition-colors"
+            className="min-h-[56px] min-w-[56px] py-3 px-5 bg-[var(--qy-paper-cream-0)] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-bg)] font-bold rounded-2xl text-sm transition-colors cursor-pointer"
           >
             我准备好返回小岛了
           </button>

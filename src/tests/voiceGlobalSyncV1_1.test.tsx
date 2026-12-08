@@ -26,8 +26,7 @@ import {
   recordTransitionExperienceProgress,
 } from '../domain/cognitive/productExperienceMetrics';
 import {
-  disableInternalPlaytestMode,
-  resetParentPinForTesting,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { CompanionBanner } from '../components/ChildIsland/CompanionBanner';
 import { ChildAudioBar } from '../components/ChildIsland/ChildAudioBar';
@@ -437,8 +436,7 @@ describe('A-LAND V1.1: 全站四角色语音一致性修复 (NarrationSession + 
       configurable: true,
     });
 
-    disableInternalPlaytestMode();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetPersonalizationProfile();
     resetProductExperienceMetrics();
     sounds.setMasterMuted(false);

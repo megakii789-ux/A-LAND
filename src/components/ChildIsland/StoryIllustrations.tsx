@@ -266,8 +266,8 @@ export const CupScaleInteractiveIllustration: React.FC<{
           <polygon points="6,0 0,10 12,10" fill="#10B981" />
           <polygon points="11,2 7,10 15,10" fill="#059669" />
         </g>
-        <text x="36" y="112" fontSize="11" fill="#78350F" fontWeight="bold">小积木看它</text>
-        <text x="36" y="127" fontSize="10" fill="#0284C7">像座大高山！</text>
+        <text x="36" y="112" fontSize="13" fill="#78350F" fontWeight="bold">小积木看它</text>
+        <text x="36" y="128" fontSize="12" fill="#0284C7">像座大高山！</text>
       </g>
     </g>
 
@@ -292,8 +292,8 @@ export const CupScaleInteractiveIllustration: React.FC<{
       <ellipse cx="35" cy="40" rx="19" ry="5" fill="#BAE6FD" opacity="0.8" />
 
       {/* 事实铭牌 */}
-      <rect x="0" y="116" width="70" height="20" rx="6" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="1" />
-      <text x="35" y="130" fontSize="11" fill="#0369A1" textAnchor="middle" fontWeight="bold">
+      <rect x="-12" y="116" width="94" height="22" rx="6" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="1" />
+      <text x="35" y="131" fontSize="12" fill="#0369A1" textAnchor="middle" fontWeight="bold">
         杯子：高10厘米
       </text>
     </g>
@@ -314,8 +314,8 @@ export const CupScaleInteractiveIllustration: React.FC<{
         {/* 矢量小水滴图标 */}
         <path d="M 72 144 C 72 144 68 149 68 152 A 4 4 0 0 0 76 152 C 76 149 72 144 72 144 Z" fill="#38BDF8" />
 
-        <text x="75" y="136" fontSize="11" fill="#334155" fontWeight="bold" textAnchor="middle">大水桶看它</text>
-        <text x="75" y="150" fontSize="10" fill="#64748B" textAnchor="middle">好小一滴水！</text>
+        <text x="75" y="136" fontSize="13" fill="#334155" fontWeight="bold" textAnchor="middle">大水桶看它</text>
+        <text x="75" y="151" fontSize="12" fill="#64748B" textAnchor="middle">好小一滴水！</text>
       </g>
     </g>
   </svg>
@@ -383,9 +383,9 @@ export const RainWeatherIllustration: React.FC<{
         <line x1="80" y1="58" x2="80" y2="78" stroke="#166534" strokeWidth="2" />
 
         {/* 纯矢量青蛙图标铭牌 */}
-        <rect x="15" y="105" width="105" height="26" rx="8" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="1" />
-        <circle cx="28" cy="118" r="4.5" fill="#4ADE80" stroke="#15803D" strokeWidth="1" />
-        <text x="70" y="122" fontSize="11" fill="#15803D" textAnchor="middle" fontWeight="black">
+        <rect x="8" y="103" width="136" height="28" rx="9" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="1" />
+        <circle cx="20" cy="117" r="4.5" fill="#4ADE80" stroke="#15803D" strokeWidth="1" />
+        <text x="80" y="122" fontSize="13" fill="#15803D" textAnchor="middle" fontWeight="black">
           小青蛙：太好玩啦！
         </text>
       </g>
@@ -414,9 +414,9 @@ export const RainWeatherIllustration: React.FC<{
         <line x1="132" y1="85" x2="132" y2="105" stroke="#B45309" strokeWidth="1" />
 
         {/* 纯矢量兔子图标铭牌 */}
-        <rect x="15" y="105" width="130" height="26" rx="8" fill="#FEE2E2" stroke="#FCA5A5" strokeWidth="1" />
-        <circle cx="28" cy="118" r="4.5" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
-        <text x="82" y="122" fontSize="11" fill="#B91C1C" textAnchor="middle" fontWeight="black">
+        <rect x="6" y="103" width="166" height="28" rx="9" fill="#FEE2E2" stroke="#FCA5A5" strokeWidth="1" />
+        <circle cx="19" cy="117" r="4.5" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
+        <text x="92" y="122" fontSize="13" fill="#B91C1C" textAnchor="middle" fontWeight="black">
           小兔：风筝飞不起来了
         </text>
       </g>
@@ -573,7 +573,7 @@ export const CourageShieldIllustration: React.FC<{ className?: string }> = ({
       <polygon points="124,26 138,34 124,40" fill="#FFFFFF" stroke="#FECDD3" strokeWidth="2" />
       <rect x="122" y="25" width="4" height="16" fill="#FFFFFF" />
       <text x="62" y="24" fontSize="13" fill="#BE123C" textAnchor="middle" fontWeight="bold">我有权说“不”</text>
-      <text x="62" y="42" fontSize="11" fill="#881337" textAnchor="middle">保护自己的身体与心</text>
+      <text x="62" y="42" fontSize="12" fill="#881337" textAnchor="middle">保护自己身体与心</text>
     </g>
 
     {/* 右气泡：有话可以讲 */}
@@ -582,7 +582,7 @@ export const CourageShieldIllustration: React.FC<{ className?: string }> = ({
       <polygon points="6,26 -8,34 6,40" fill="#FFFFFF" stroke="#FECDD3" strokeWidth="2" />
       <rect x="4" y="25" width="4" height="16" fill="#FFFFFF" />
       <text x="65" y="24" fontSize="13" fill="#BE123C" textAnchor="middle" fontWeight="bold">我有话可以讲</text>
-      <text x="65" y="42" fontSize="11" fill="#881337" textAnchor="middle">告诉身边可信的大人</text>
+      <text x="65" y="42" fontSize="12" fill="#881337" textAnchor="middle">告诉可信的大人</text>
     </g>
   </svg>
 );
@@ -638,26 +638,26 @@ export const StarlightPuzzleIllustration: React.FC<{ className?: string }> = ({
       <circle cx="47" cy="20" r="7" fill="#FDE68A" />
       <circle cx="44" cy="18" r="1.5" fill="#EF4444" />
       <circle cx="50" cy="18" r="1.5" fill="#3B82F6" />
-      <text x="47" y="44" fontSize="11" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">我的爱好</text>
+      <text x="47" y="44" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">我的爱好</text>
 
       {/* 拼图 2：强项与善心 */}
       <rect x="105" y="0" width="95" height="54" rx="10" fill="#F59E0B" stroke="#FCD34D" strokeWidth="2" />
       {/* 矢量星星 */}
       <polygon points="152,14 154,19 159,19 155,22 157,27 152,24 147,27 149,22 145,19 150,19" fill="#FFFFFF" />
-      <text x="152" y="44" fontSize="11" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">我的强项</text>
+      <text x="152" y="44" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">我的强项</text>
 
       {/* 拼图 3：两个家之一 */}
       <rect x="0" y="62" width="95" height="54" rx="10" fill="#3B82F6" stroke="#93C5FD" strokeWidth="2" />
       {/* 矢量温馨小家 */}
       <polygon points="47,74 38,82 56,82" fill="#FFFFFF" />
       <rect x="41" y="82" width="12" height="7" fill="#FFFFFF" />
-      <text x="47" y="106" fontSize="11" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">两个家之一</text>
+      <text x="47" y="106" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">两个家之一</text>
 
       {/* 拼图 4：正在长大 */}
       <rect x="105" y="62" width="95" height="54" rx="10" fill="#10B981" stroke="#6EE7B7" strokeWidth="2" />
       {/* 矢量小树苗 */}
       <path d="M152 86 V78 M152 80 C149 80 146 78 146 75 C149 75 152 77 152 80 M152 79 C155 79 158 77 158 74 C155 74 152 76 152 79" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-      <text x="152" y="106" fontSize="11" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">正在长大</text>
+      <text x="152" y="106" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">正在长大</text>
 
       {/* 交叉点中心星芒 */}
       <circle cx="100" cy="58" r="15" fill="url(#si-starGlow)" />
@@ -665,10 +665,10 @@ export const StarlightPuzzleIllustration: React.FC<{ className?: string }> = ({
     </g>
 
     {/* 底部暖心胶囊说明 */}
-    <g transform="translate(90, 142)">
-      <rect width="280" height="26" rx="13" fill="#312E81" stroke="#6366F1" strokeWidth="1" />
-      <text x="140" y="17" fontSize="11" fill="#E0E7FF" textAnchor="middle" fontWeight="medium">
-        家庭只是拼图中的一块 · 完整的你无比丰富灿烂
+    <g transform="translate(80, 142)">
+      <rect width="300" height="26" rx="13" fill="#312E81" stroke="#6366F1" strokeWidth="1" />
+      <text x="150" y="18" fontSize="12" fill="#E0E7FF" textAnchor="middle" fontWeight="medium">
+        家庭只是拼图中的一块 · 完整的你无比灿烂
       </text>
     </g>
   </svg>
@@ -751,9 +751,9 @@ export const TwoHomesBridgeCardIllustration: React.FC<{ className?: string }> = 
       />
     </g>
 
-    <g transform="translate(110, 140)">
-      <rect width="240" height="22" rx="11" fill="#FFFFFF" stroke="#FDE68A" strokeWidth="1" />
-      <text x="120" y="15" fontSize="11" fill="#92400E" textAnchor="middle" fontWeight="bold">
+    <g transform="translate(80, 138)">
+      <rect width="300" height="26" rx="13" fill="#FFFFFF" stroke="#FDE68A" strokeWidth="1" />
+      <text x="150" y="17" fontSize="14" fill="#92400E" textAnchor="middle" fontWeight="bold">
         桥的两头都有爱 · 随时都能安心往来
       </text>
     </g>
@@ -827,9 +827,9 @@ export const WeatherSunCloudIllustration: React.FC<{ className?: string }> = ({
       <line x1="115" y1="95" x2="110" y2="110" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
     </g>
 
-    <g transform="translate(75, 128)">
-      <rect width="310" height="24" rx="12" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="1" />
-      <text x="155" y="16" fontSize="11" fill="#0369A1" textAnchor="middle" fontWeight="bold">
+    <g transform="translate(55, 126)">
+      <rect width="350" height="28" rx="14" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="1" />
+      <text x="175" y="19" fontSize="14" fill="#0369A1" textAnchor="middle" fontWeight="bold">
         无论晴天还是雨天，每种天气都有自己的道理
       </text>
     </g>
@@ -911,8 +911,8 @@ export const DetectiveMagnifierIllustration: React.FC<{ className?: string }> = 
       <rect width="115" height="48" rx="14" fill="#FFFFFF" stroke="#FDE68A" strokeWidth="2" />
       <circle cx="24" cy="22" r="4" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.2" />
       <line x1="27" y1="25" x2="30" y2="28" stroke="#0284C7" strokeWidth="1.5" strokeLinecap="round" />
-      <text x="66" y="22" fontSize="12" fill="#92400E" textAnchor="middle" fontWeight="bold">看事实</text>
-      <text x="57" y="38" fontSize="10" fill="#B45309" textAnchor="middle">眼睛真正看到的</text>
+      <text x="66" y="22" fontSize="13" fill="#92400E" textAnchor="middle" fontWeight="bold">看事实</text>
+      <text x="57" y="39" fontSize="12" fill="#B45309" textAnchor="middle">眼睛看到的</text>
     </g>
 
     {/* 右胶囊：试新想法（纯矢量天平） */}
@@ -920,14 +920,14 @@ export const DetectiveMagnifierIllustration: React.FC<{ className?: string }> = 
       <rect width="115" height="48" rx="14" fill="#FFFFFF" stroke="#FDE68A" strokeWidth="2" />
       <line x1="20" y1="20" x2="28" y2="20" stroke="#78350F" strokeWidth="1.5" />
       <line x1="24" y1="17" x2="24" y2="25" stroke="#78350F" strokeWidth="1.5" />
-      <text x="66" y="22" fontSize="12" fill="#92400E" textAnchor="middle" fontWeight="bold">试新想法</text>
-      <text x="57" y="38" fontSize="10" fill="#B45309" textAnchor="middle">把大难题拆碎碎</text>
+      <text x="66" y="22" fontSize="13" fill="#92400E" textAnchor="middle" fontWeight="bold">试新想法</text>
+      <text x="57" y="39" fontSize="12" fill="#B45309" textAnchor="middle">拆小试一试</text>
     </g>
 
-    <g transform="translate(100, 128)">
-      <rect width="260" height="22" rx="11" fill="#FFFFFF" stroke="#FED7AA" strokeWidth="1" />
-      <text x="130" y="15" fontSize="11" fill="#9A3412" textAnchor="middle" fontWeight="bold">
-        动动手找线索 · 脑子里的猜测不等于事实
+    <g transform="translate(90, 128)">
+      <rect width="280" height="24" rx="12" fill="#FFFFFF" stroke="#FED7AA" strokeWidth="1" />
+      <text x="140" y="16" fontSize="12" fill="#9A3412" textAnchor="middle" fontWeight="bold">
+        动动手找线索 · 猜测不等于事实
       </text>
     </g>
   </svg>
@@ -1042,7 +1042,7 @@ export const ToyBoatNegotiationSceneIllustration: React.FC<{
       {currentTurn === 'friend_a' && (
         <circle cx="22" cy="0" r="14" fill="#FEF08A" stroke="#F59E0B" strokeWidth="2" />
       )}
-      <text x="22" y="5" fontSize="11" fill="#78350F" textAnchor="middle" fontWeight="bold">我的回合</text>
+      <text x="22" y="5" fontSize="12" fill="#78350F" textAnchor="middle" fontWeight="bold">我的回合</text>
     </g>
 
     {/* 漂浮在水中央的小木帆船 */}
@@ -1061,13 +1061,13 @@ export const ToyBoatNegotiationSceneIllustration: React.FC<{
       {currentTurn === 'friend_b' && (
         <circle cx="22" cy="0" r="14" fill="#FEF08A" stroke="#F59E0B" strokeWidth="2" />
       )}
-      <text x="22" y="5" fontSize="11" fill="#78350F" textAnchor="middle" fontWeight="bold">你的回合</text>
+      <text x="22" y="5" fontSize="12" fill="#78350F" textAnchor="middle" fontWeight="bold">你的回合</text>
     </g>
 
     {/* 底部暖心低字提示 */}
-    <g transform="translate(130, 155)">
-      <rect width="200" height="24" rx="12" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="1" />
-      <text x="100" y="16" fontSize="11" fill="#0369A1" textAnchor="middle" fontWeight="bold">
+    <g transform="translate(120, 155)">
+      <rect width="220" height="24" rx="12" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="1" />
+      <text x="110" y="16" fontSize="12" fill="#0369A1" textAnchor="middle" fontWeight="bold">
         定好小闹钟 · 一人开一趟
       </text>
     </g>
@@ -1125,10 +1125,10 @@ export const FriendAsksHomeSceneIllustration: React.FC<{ className?: string }> =
     </g>
 
     {/* 底部暖心标语 */}
-    <g transform="translate(100, 142)">
-      <rect width="260" height="24" rx="12" fill="#FFFFFF" stroke="#FDE68A" strokeWidth="1" />
-      <text x="130" y="16" fontSize="11" fill="#92400E" textAnchor="middle" fontWeight="bold">
-        简单大方回答 · 身体和边界都由我做主
+    <g transform="translate(85, 142)">
+      <rect width="290" height="24" rx="12" fill="#FFFFFF" stroke="#FDE68A" strokeWidth="1" />
+      <text x="145" y="16" fontSize="12" fill="#92400E" textAnchor="middle" fontWeight="bold">
+        简单大方回答 · 身体和边界由我做主
       </text>
     </g>
   </svg>
@@ -1172,10 +1172,10 @@ export const CalmBreathPondSceneIllustration: React.FC<{
       </text>
     </g>
 
-    <g transform="translate(130, 146)">
-      <rect width="200" height="22" rx="11" fill="#FFFFFF" stroke="#5EEAD4" strokeWidth="1" />
-      <text x="100" y="15" fontSize="11" fill="#0F766E" textAnchor="middle" fontWeight="bold">
-        像小水獭一样，慢慢浮起来
+    <g transform="translate(115, 146)">
+      <rect width="230" height="24" rx="12" fill="#FFFFFF" stroke="#5EEAD4" strokeWidth="1" />
+      <text x="115" y="16" fontSize="12" fill="#0F766E" textAnchor="middle" fontWeight="bold">
+        像小海獭一样，慢慢浮起来
       </text>
     </g>
   </svg>
@@ -1221,10 +1221,10 @@ export const TwoHomesLanternWarmthIllustration: React.FC<{ className?: string }>
       <ellipse cx="25" cy="8" rx="8" ry="2" fill="#FDE047" opacity="0.5" />
     </g>
 
-    <g transform="translate(100, 140)">
-      <rect width="260" height="22" rx="11" fill="#312E81" stroke="#6366F1" strokeWidth="1" />
-      <text x="130" y="15" fontSize="11" fill="#E0E7FF" textAnchor="middle" fontWeight="bold">
-        无论在哪个家，天上的星星和地上的爱都在
+    <g transform="translate(90, 140)">
+      <rect width="280" height="24" rx="12" fill="#312E81" stroke="#6366F1" strokeWidth="1" />
+      <text x="140" y="16" fontSize="12" fill="#E0E7FF" textAnchor="middle" fontWeight="bold">
+        无论在哪个家，星光和温暖都在
       </text>
     </g>
   </svg>

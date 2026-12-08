@@ -1,6 +1,12 @@
+import { loadPersonalizationProfile } from '../../../domain/personalization';
+import { useOptionalApp } from '../../../context/AppContext';
+import { StorybookCompanionNote, StorybookCastPortrait, StorybookSymbol } from '../StorybookPresentation';
+import { renderStorybookPageFooter } from '../../common/StorybookPageDeck';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   TOY_BOAT_TASKS,
+  ALL_TOY_BOAT_TASKS,
+  SLUICE_COOP_SUCCESS_SPOKEN,
   WAITING_ACTIVITY_OPTIONS,
   BoatPositionZone,
   FirstTurnActor,
@@ -12,22 +18,15 @@ import {
 } from '../../../domain/games/toyBoatNegotiationLogic';
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
 import {
-  isAdultPreviewSessionValid,
-  issueAdultPreviewSession,
-  revokeAdultPreviewSession,
-  lockParentAccess,
-  subscribeParentAccess,
-  isInternalPlaytestEnabled,
-} from '../../../domain/privacy/parentAccess';
-import {
   getProductExperienceMetrics,
   recordToyBoatSessionProgress,
   ToyBoatCompletionMode,
   ToyBoatTaskProgressSnapshot,
 } from '../../../domain/cognitive/productExperienceMetrics';
-import { ParentGateModal } from '../../ParentGateModal';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { MINI_GAME_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 
 interface Props {
   onExit: () => void;
@@ -35,141 +34,37 @@ interface Props {
   previewSessionToken?: string | null;
 }
 
-const SCOPE_KEY = 'game_toy_boat';
-
-/**
- * 小动物伙伴（小兔提莫 / 小熊波波）角色神态与动作 SVG
- */
-const AnimalFriendSvg: React.FC<{
+/** Watercolor portraits retain every negotiation-state cue. */
+const AnimalFriendPortrait: React.FC<{
   type: 'rabbit' | 'bear';
   satisfaction: NeedSatisfactionLevel;
   isActiveTurn: boolean;
   isUsingAltProp?: boolean;
   className?: string;
-}> = ({ type, satisfaction, isActiveTurn, isUsingAltProp = false, className = 'w-14 h-14' }) => {
-  const ringStroke =
-    satisfaction === 'HIGH_SATISFIED'
-      ? '#10B981'
-      : satisfaction === 'MODERATE_WAITING'
-        ? '#F59E0B'
-        : '#F43F5E';
+}> = ({ type, satisfaction, isActiveTurn, isUsingAltProp = false, className = 'w-20 h-20' }) => (
+  <span className="relative inline-flex" data-alt-prop={isUsingAltProp}>
+    <StorybookCastPortrait
+      cast={type === 'rabbit' ? 'timo_rabbit' : 'bobo_bear'}
+      mood={satisfaction === 'LOW_FRUSTRATED' ? 'concerned' : satisfaction === 'MODERATE_WAITING' ? 'waiting' : 'calm'}
+      active={isActiveTurn}
+      className={className}
+    />
+    {!isActiveTurn && isUsingAltProp && <StorybookSymbol kind="boat" className="absolute -left-2 -bottom-1 w-6 h-6 rounded-full bg-[var(--qy-paper-cream-0)]" />}
+  </span>
+);
 
-  return (
-    <svg viewBox="0 0 80 80" className={className} aria-hidden="true" fill="none">
-      <circle
-        cx="40"
-        cy="42"
-        r="34"
-        fill={isActiveTurn ? '#FEF3C7' : '#FFFFFF'}
-        stroke={ringStroke}
-        strokeWidth="3.5"
-      />
-      {type === 'rabbit' ? (
-        <g>
-          {/* 兔耳朵（着急时耳朵向两侧低垂，开心时竖起） */}
-          <ellipse
-            cx={satisfaction === 'LOW_FRUSTRATED' ? '24' : '29'}
-            cy={satisfaction === 'LOW_FRUSTRATED' ? '22' : '18'}
-            rx="5.5"
-            ry="13"
-            transform={satisfaction === 'LOW_FRUSTRATED' ? 'rotate(-22 24 22)' : undefined}
-            fill="#FDE8E8"
-            stroke="#9F1239"
-            strokeWidth="2"
-          />
-          <ellipse
-            cx={satisfaction === 'LOW_FRUSTRATED' ? '56' : '51'}
-            cy={satisfaction === 'LOW_FRUSTRATED' ? '22' : '18'}
-            rx="5.5"
-            ry="13"
-            transform={satisfaction === 'LOW_FRUSTRATED' ? 'rotate(22 56 22)' : undefined}
-            fill="#FDE8E8"
-            stroke="#9F1239"
-            strokeWidth="2"
-          />
-          {/* 兔脸 */}
-          <circle cx="40" cy="44" r="18" fill="#FFF1F2" stroke="#9F1239" strokeWidth="2.2" />
-          <circle cx="33" cy="41" r="2.5" fill="#881337" />
-          <circle cx="47" cy="41" r="2.5" fill="#881337" />
-          <circle cx="28" cy="46" r="3" fill="#FDA4AF" opacity="0.65" />
-          <circle cx="52" cy="46" r="3" fill="#FDA4AF" opacity="0.65" />
-          {satisfaction === 'HIGH_SATISFIED' ? (
-            <path d="M34 48Q40 54 46 48" stroke="#9F1239" strokeWidth="2.4" strokeLinecap="round" />
-          ) : satisfaction === 'MODERATE_WAITING' ? (
-            <line x1="35" y1="50" x2="45" y2="50" stroke="#9F1239" strokeWidth="2.2" strokeLinecap="round" />
-          ) : (
-            <path d="M34 52Q40 47 46 52" stroke="#E11D48" strokeWidth="2.4" strokeLinecap="round" />
-          )}
-        </g>
-      ) : (
-        <g>
-          {/* 熊耳朵 */}
-          <circle cx="25" cy="26" r="7" fill="#D97706" stroke="#78350F" strokeWidth="2.2" />
-          <circle cx="55" cy="26" r="7" fill="#D97706" stroke="#78350F" strokeWidth="2.2" />
-          {/* 熊脸 */}
-          <circle cx="40" cy="44" r="19" fill="#F59E0B" stroke="#78350F" strokeWidth="2.2" />
-          <ellipse cx="40" cy="48" rx="8" ry="6" fill="#FEF3C7" />
-          <circle cx="33" cy="40" r="2.5" fill="#451A03" />
-          <circle cx="47" cy="40" r="2.5" fill="#451A03" />
-          <circle cx="40" cy="45" r="2.5" fill="#78350F" />
-          {satisfaction === 'HIGH_SATISFIED' ? (
-            <path d="M34 50Q40 55 46 50" stroke="#78350F" strokeWidth="2.4" strokeLinecap="round" />
-          ) : satisfaction === 'MODERATE_WAITING' ? (
-            <line x1="35" y1="51" x2="45" y2="51" stroke="#78350F" strokeWidth="2.2" strokeLinecap="round" />
-          ) : (
-            <path d="M34 53Q40 48 46 53" stroke="#B91C1C" strokeWidth="2.4" strokeLinecap="round" />
-          )}
-        </g>
-      )}
-      {isActiveTurn && (
-        <circle cx="64" cy="18" r="8" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
-      )}
-      {!isActiveTurn && isUsingAltProp && (
-        <circle cx="64" cy="18" r="8" fill="#0284C7" stroke="#FFFFFF" strokeWidth="2" />
-      )}
-    </svg>
-  );
-};
-
-/**
- * 可移动的木质小帆船 SVG
- */
-const ToySailboatSvg: React.FC<{
+/** Painted prop; cargo and sailing remain visibly distinct without changing dock state. */
+const ToySailboatPortrait: React.FC<{
   hasCargo?: boolean;
   isSailing?: boolean;
   className?: string;
 }> = ({ hasCargo = false, isSailing = false, className = 'w-14 h-14' }) => (
-  <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none">
-    <path
-      d="M10 44 L16 54 C16 54 28 57 48 54 L54 44 Z"
-      fill="#D97706"
-      stroke="#78350F"
-      strokeWidth="2.5"
-      strokeLinejoin="round"
-    />
-    <line x1="16" y1="44" x2="48" y2="44" stroke="#FDE68A" strokeWidth="2" />
-    <line x1="32" y1="12" x2="32" y2="44" stroke="#78350F" strokeWidth="3" strokeLinecap="round" />
-    <path d="M32 15 L50 38 L32 38 Z" fill="#EF4444" stroke="#991B1B" strokeWidth="2" />
-    <polygon points="32,23 44,38 32,38" fill="#FFFFFF" />
-    <path d="M30 18 L16 38 L30 38 Z" fill="#38BDF8" stroke="#0284C7" strokeWidth="1.8" />
-    <polygon points="32,10 40,13 32,16" fill="#FBBF24" />
-    {hasCargo && (
-      <g transform="translate(22, 28) scale(0.65)">
-        <ellipse cx="14" cy="14" rx="8" ry="6" fill="#FBBF24" stroke="#B45309" strokeWidth="1.5" />
-        <circle cx="18" cy="9" r="5" fill="#FBBF24" stroke="#B45309" strokeWidth="1.5" />
-        <circle cx="19" cy="8" r="1" fill="#78350F" />
-        <polygon points="22,9 27,10 22,12" fill="#F97316" />
-      </g>
-    )}
-    {isSailing && (
-      <path
-        d="M6 56Q18 52 32 56T58 56"
-        stroke="#0284C7"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    )}
-  </svg>
+  <span className={`relative inline-flex items-center justify-center ${className}`} data-cargo={hasCargo} data-sailing={isSailing} aria-hidden="true">
+    <img src="/visual-v2/storybook-v5/props/game_wooden_sailboat_and_bell.webp"
+      alt="" draggable={false} className="w-full h-full object-contain drop-shadow-sm" />
+    {hasCargo && <span aria-hidden="true" className="absolute top-0 right-0 rounded-lg border border-[#C6A982] bg-[#FAF7F0] px-1 text-xs font-bold text-[var(--qy-ochre-ink)]">载货</span>}
+    {isSailing && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2 rounded-full border-b-2 border-[var(--qy-twilight-ink)]" />}
+  </span>
 );
 
 const BOAT_ZONE_META: ReadonlyArray<{
@@ -200,7 +95,8 @@ const BOAT_ZONE_META: ReadonlyArray<{
 ];
 
 function createDefaultTaskProgress(taskId: string): ToyBoatTaskProgressSnapshot {
-  const isCoopTask = taskId === 'task_limited_resource_coop';
+  const isCoopTask =
+    taskId === 'task_limited_resource_coop' || taskId === 'task_rain_canal_sluice_coop';
   return {
     taskId,
     firstTurnActor: isCoopTask ? 'both' : 'rabbit',
@@ -216,36 +112,18 @@ function createDefaultTaskProgress(taskId: string): ToyBoatTaskProgressSnapshot 
 
 export const ToyBoatNegotiationGame: React.FC<Props> = ({
   onExit,
-  previewSessionToken = null,
 }) => {
-  const [localSessionToken, setLocalSessionToken] = useState<string | null>(null);
-  const [isParentGateOpen, setIsParentGateOpen] = useState(false);
-  const [, setAccessVersion] = useState(0);
-
-  useEffect(() => {
-    return subscribeParentAccess(() => {
-      setAccessVersion((v) => v + 1);
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      revokeAdultPreviewSession(SCOPE_KEY);
-    };
-  }, []);
-
-  const effectiveToken = previewSessionToken ?? localSessionToken;
-  const adultPreviewUnlocked =
-    isAdultPreviewSessionValid(SCOPE_KEY, effectiveToken) || isInternalPlaytestEnabled();
+  const app = useOptionalApp();
+  const personalization = app?.personalization ?? loadPersonalizationProfile();
   const isApproved = ContentAuditRegistry.canRenderContent('game_toy_boat');
 
   const initialMetrics = getProductExperienceMetrics();
   const savedSnapshot = initialMetrics.toyBoatSessionState;
   const initialTask = getToyBoatTaskById(savedSnapshot?.activeTaskId || TOY_BOAT_TASKS[0].id);
 
-  // P0-B: 每个协商任务独立维护自己的执行状态与完成轮数，避免任务一的完成数污染任务二
+  // P0-B: 每个协商任务独立维护自己的执行状态与完成轮数，避免任务一的完成数污染任务二/任务三
   const initialTaskMap: Record<string, ToyBoatTaskProgressSnapshot> = {};
-  for (const t of TOY_BOAT_TASKS) {
+  for (const t of ALL_TOY_BOAT_TASKS) {
     const fromMap = savedSnapshot?.taskStatesById?.[t.id];
     if (fromMap) {
       initialTaskMap[t.id] = fromMap;
@@ -313,6 +191,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
   const [predictedOutcome, setPredictedOutcome] = useState<
     'BOTH_HAPPY' | 'WAITING_IMPATIENT' | 'NEED_COOPERATION' | null
   >(null);
+  // Wave 14：双木闸上下游协同拨杆机关状态
+  const [upstreamSluiceOpen, setUpstreamSluiceOpen] = useState<boolean>(false);
+  const [downstreamSluiceOpen, setDownstreamSluiceOpen] = useState<boolean>(false);
 
   // P0-A: 单次执行幂等锁与提前交接标记，防止倒计时与手动按钮并发重复触发完成记录
   const executionRunCompletedRef = useRef<boolean>(
@@ -331,9 +212,11 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
   });
 
   useEffect(() => {
-    if (!isApproved && !adultPreviewUnlocked) return;
+    if (!isApproved) return;
     speechNarrator.speak(
-      `${task.title}。${task.sceneSummary} 请先移动小船位置、设置轮流秒数或合作方案，再点开始执行观察实验结果吧！`
+      task.openingSpokenText
+        ? task.openingSpokenText
+        : `${task.title}。${task.sceneSummary} 请先移动小船位置、设置轮流秒数或合作方案，再点开始执行观察实验结果吧！`, undefined, undefined, { speakerId: personalization.companionId }
     );
     return () => {
       speechNarrator.stop();
@@ -489,7 +372,12 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     );
 
     sounds.playKalimbaBloom();
-    speechNarrator.speak(evaluation.executionOutcomeNarrative);
+    speechNarrator.speak(
+      evaluation.executionOutcomeNarrative,
+      undefined,
+      undefined,
+      { speakerId: personalization.companionId }
+    );
   };
 
   const finalizeExecutionRef = useRef(finalizeCurrentExecution);
@@ -544,6 +432,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     hadManualEarlyHandoffRef.current = false;
 
     setActiveTaskId(targetTask.id);
+    setUpstreamSluiceOpen(false);
+    setDownstreamSluiceOpen(false);
     setBoatPositionZone(savedTargetState.boatPositionZone);
     setFirstTurnActor(savedTargetState.firstTurnActor);
     setTurnDurationSeconds(restoredDuration);
@@ -586,7 +476,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completedForTaskId: null,
     });
     if (zoneMeta) {
-      speechNarrator.speak(`你把小木船移到了「${zoneMeta.label}」。`);
+      speechNarrator.speak(`你把小木船移到了「${zoneMeta.label}」。`, undefined, undefined, { speakerId: personalization.companionId });
     }
   };
 
@@ -632,7 +522,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completionMode: null,
       completedForTaskId: null,
     });
-    speechNarrator.speak(`已设置每轮真实倒计时 ${seconds} 秒，到点就摇铃交接！`);
+    speechNarrator.speak(`已设置每轮真实倒计时 ${seconds} 秒，到点就摇铃交接！`, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   // 选择协商方案类型
@@ -716,8 +606,35 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       'ARRANGED_OR_STARTED'
     );
     speechNarrator.speak(
-      `开始执行你的协商方案！${evaluation.round1ActionText}。看一看水塘里的小船和两只小动物的动作吧！`
+      `开始执行你的协商方案！${evaluation.round1ActionText}。看一看水塘里的小船和两只小动物的动作吧！`,
+      undefined,
+      undefined,
+      { speakerId: personalization.companionId }
     );
+  };
+
+  // Wave 14：拨动上下游双木闸机关（提莫兔开上游木闸 + 波波熊接下游水湾）
+  const handleToggleSluiceLever = (which: 'upstream' | 'downstream') => {
+    sounds.playWoodLatch?.();
+    const nextUp = which === 'upstream' ? !upstreamSluiceOpen : upstreamSluiceOpen;
+    const nextDown = which === 'downstream' ? !downstreamSluiceOpen : downstreamSluiceOpen;
+    setUpstreamSluiceOpen(nextUp);
+    setDownstreamSluiceOpen(nextDown);
+
+    if (nextUp && nextDown) {
+      sounds.playWaterSplash?.();
+      setBoatPositionZone('CANAL_HARBOR');
+      if (executionPhase === 'PLANNING') {
+        setFirstTurnActor('both');
+        setPlanStrategy('COOPERATE_ROLES');
+        persistSnapshot({
+          boatPositionZone: 'CANAL_HARBOR',
+          firstTurnActor: 'both',
+          planStrategy: 'COOPERATE_ROLES',
+        });
+      }
+      speechNarrator.speak(SLUICE_COOP_SUCCESS_SPOKEN, undefined, undefined, { speakerId: personalization.companionId });
+    }
   };
 
   // 手动提前摇铃交接（P0-A：明确标记为 MANUAL_EARLY_HANDOFF 主动提前交接，不得冒充完整等待）
@@ -747,7 +664,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         'ARRANGED_OR_STARTED'
       );
       speechNarrator.speak(
-        `主动提前摇铃交接！现在进入第 2 轮：${evaluation.round2ActionText}`
+        `主动提前摇铃交接！现在进入第 2 轮：${evaluation.round2ActionText}`,
+        undefined,
+        undefined,
+        { speakerId: personalization.companionId }
       );
       return;
     }
@@ -761,6 +681,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     executionRunCompletedRef.current = false;
     hadManualEarlyHandoffRef.current = false;
     setExecutionPhase('PLANNING');
+    setUpstreamSluiceOpen(false);
+    setDownstreamSluiceOpen(false);
     setActiveExecutionRound(1);
     setSecondsLeftInRound(turnDurationSeconds);
     setCompletedRoundCount(0);
@@ -771,70 +693,40 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completionMode: null,
       completedForTaskId: null,
     });
-    speechNarrator.speak('我们停下来重新商量！你可以调整谁先玩、每轮几秒或者换成合作方案。');
+    speechNarrator.speak('我们停下来重新商量！你可以调整谁先玩、每轮几秒或者换成合作方案。', undefined, undefined, { speakerId: personalization.companionId });
   };
 
   const handleExitGame = () => {
     speechNarrator.stop();
-    setLocalSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     onExit();
   };
 
-  const handleRequestAdultPreview = () => {
-    sounds.playClick();
-    setLocalSessionToken(null);
-    revokeAdultPreviewSession();
-    lockParentAccess();
-    setIsParentGateOpen(true);
-  };
-
-  if (!isApproved && !adultPreviewUnlocked) {
+  if (!isApproved) {
     return (
       <div
         data-testid="audit-gate-blocked"
-        className="p-6 sm:p-8 bg-amber-50 rounded-3xl border-2 border-amber-200 text-stone-800 text-center space-y-4 my-4 max-w-xl mx-auto"
+        className="qy-book-surface qy-storybook-parchment qy-paper-cream p-6 sm:p-8 bg-[var(--qy-ochre-bg)] rounded-3xl border-2 border-[var(--qy-ochre-border)] text-[var(--qy-pebble-ink)] text-center space-y-4 my-4 max-w-xl mx-auto"
       >
-        <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+        <div className="w-16 h-16 bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] rounded-2xl flex items-center justify-center mx-auto shadow-inner">
           <svg viewBox="0 0 32 32" className="w-9 h-9" aria-hidden="true" fill="none">
-            <path d="M16 27V12" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="#34D399" stroke="#059669" strokeWidth="1.5" />
-            <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
+            <path d="M16 27V12" stroke="var(--qy-moss-ink)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+            <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
           </svg>
         </div>
-        <h3 className="text-lg sm:text-xl font-black text-amber-950">这个小游戏正在做最后准备</h3>
-        <p className="text-xs sm:text-sm text-stone-700 leading-relaxed font-medium">
-          「小船协商」正在由大人们做最后的安全检查，准备好后再陪你一起玩。现在可以先回小岛去呼吸角、晴雨气象台或做一件找回勇气的小事哦！
+        <h3 className="text-lg sm:text-xl font-black text-[var(--qy-ochre-ink)]">这个小游戏暂时休息中</h3>
+        <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] leading-relaxed font-medium">
+          爸爸妈妈在家庭设置里暂时收起了「小船协商」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={handleExitGame}
-            className="min-h-[56px] px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
           >
             回小岛玩其他活动
           </button>
-          <button
-            type="button"
-            onClick={handleRequestAdultPreview}
-            className="min-h-[48px] px-5 py-2.5 bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 font-bold rounded-2xl text-xs transition-colors cursor-pointer flex items-center justify-center"
-          >
-            家长 / 审阅人验证预览
-          </button>
         </div>
-        <ParentGateModal
-          isOpen={isParentGateOpen}
-          onClose={() => setIsParentGateOpen(false)}
-          onSuccess={() => {
-            setIsParentGateOpen(false);
-            const token = issueAdultPreviewSession(SCOPE_KEY);
-            setLocalSessionToken(token || null);
-          }}
-        />
       </div>
     );
   }
@@ -842,12 +734,12 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
   const renderSatisfactionBadge = (level: NeedSatisfactionLevel, text: string) => {
     const colorClass =
       level === 'HIGH_SATISFIED'
-        ? 'bg-emerald-100 text-emerald-950 border-emerald-400'
+        ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]'
         : level === 'MODERATE_WAITING'
-          ? 'bg-amber-100 text-amber-950 border-amber-400'
-          : 'bg-rose-100 text-rose-950 border-rose-400';
+          ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
+          : 'bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]';
     return (
-      <span className={`inline-block text-[11px] font-black px-2 py-0.5 rounded-full border ${colorClass}`}>
+      <span className={`inline-block text-xs font-black px-2 py-0.5 rounded-full border ${colorClass}`}>
         {text}
       </span>
     );
@@ -872,31 +764,59 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
   return (
     <div
       data-testid="toy-boat-negotiation-game"
-      className="w-full min-w-0 max-w-4xl mx-auto bg-teal-50/40 rounded-3xl border-2 border-teal-200 shadow-xl overflow-hidden flex flex-col my-1"
+      className="qy-book-surface qy-storybook-parchment qy-paper-cream w-full min-w-0 max-w-4xl mx-auto bg-[var(--qy-moss-bg)]/40 rounded-3xl border-2 border-[var(--qy-moss-border)] shadow-[var(--qy-shadow-lift-2)] overflow-hidden flex flex-col my-1"
     >
-      {adultPreviewUnlocked && !isApproved && (
-        <div className="bg-amber-500 text-white text-xs font-black px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <span className="break-words">⚠️ 家长与审阅人预览模式 · 请在成年人陪伴下审阅</span>
-          <span className="bg-amber-700 px-2 py-0.5 rounded-full text-[10px] shrink-0">大人陪伴审阅</span>
+      {/* Stage 11.3: 玩具小船协商记专属 2.5D 林间溪流双木码头与红金帆船动态绘本横幅 */}
+      <div
+        data-testid="v2-game-stage-toy-boat"
+        className="relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-moss-border)]/80"
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            backgroundImage: "url('/visual-v2/scene-stage/game_toy_boat.webp')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center 55%',
+          }}
+          className="absolute inset-0 qy-scene-breathe"
+        />
+        <LivingStorybookStageOverlay theme="game_toy_boat" compact={true} mode="ambient-only" />
+        <div className="absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-twilight-ink)]">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-twilight-bg)]/92 border border-[var(--qy-twilight-border)]/80 text-[var(--qy-twilight-ink)] shadow-2xs">
+            ⛵ 玩具小船协商记 · 阳光溪流双岸码头剧场
+          </span>
+          <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+            沙漏轮流开船 · 双岸合作共赢
+          </span>
         </div>
-      )}
+      </div>
 
       {/* 顶部紧凑标题栏 */}
-      <div className="bg-linear-to-r from-teal-100 via-cyan-100 to-sky-100 px-3 sm:px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-teal-200 min-w-0">
+      <div className="bg-linear-to-r from-[var(--qy-moss-bg)] via-[var(--qy-twilight-bg)] to-[var(--qy-twilight-bg)] px-3 sm:px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-[var(--qy-moss-border)] min-w-0">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-teal-200/90 flex items-center justify-center shrink-0 shadow-xs">
-            <ToySailboatSvg className="w-7 h-7" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[var(--qy-moss-bg)]/90 flex items-center justify-center shrink-0 shadow-xs">
+            <ToySailboatPortrait className="w-7 h-7" />
           </div>
           <div className="min-w-0 flex-1">
+            <span
+              data-testid="v2-game-toy-boat-pinyin"
+              className="text-xs font-bold text-[var(--qy-moss-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
+            >
+              {MINI_GAME_PINYIN_LEXICON.game_toy_boat.pinyin}
+            </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-sm sm:text-xl font-black text-teal-950">
-                玩具船协商 · 动手实验剧场
+              <h2 className="text-sm sm:text-xl font-black text-[var(--qy-moss-ink)]">
+                {MINI_GAME_PINYIN_LEXICON.game_toy_boat.title}
               </h2>
               <span
                 data-testid="toy-boat-completed-count"
-                className="text-[11px] bg-emerald-100 text-emerald-950 border border-emerald-300 px-2 py-0.5 rounded-full font-black"
+                className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2 py-0.5 rounded-full font-black"
               >
-                已完成 {completedTaskIds.length}/{TOY_BOAT_TASKS.length} 个协商任务
+                已完成 {completedTaskIds.filter((id) => TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{TOY_BOAT_TASKS.length} 个协商任务
+                {' · '}全扩展 {completedTaskIds.filter((id) => ALL_TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{ALL_TOY_BOAT_TASKS.length} 关
+                {completedTaskIds.includes('task_rain_canal_sluice_coop')
+                  ? ' · 双闸挑战已通航'
+                  : ' · 含雨后双闸挑战'}
               </span>
             </div>
           </div>
@@ -905,17 +825,28 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         <button
           type="button"
           onClick={handleExitGame}
-          className="min-h-[40px] sm:min-h-[44px] px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-teal-200 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center shrink-0"
+          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 sm:min-h-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border border-[var(--qy-moss-border)] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center shrink-0"
           aria-label="离开游戏"
         >
           离开小岛
         </button>
       </div>
 
-      <div className="p-2.5 sm:p-4 space-y-3 min-w-0">
-        {/* 两个不同冲突条件的任务切换栏 */}
-        <div className="grid grid-cols-2 gap-2">
-          {TOY_BOAT_TASKS.map((t) => {
+      <div className="p-3 sm:p-5 space-y-4 min-w-0">
+        <StorybookCompanionNote companionId={personalization.companionId}>
+          {executionPhase === 'RUNNING'
+            ? `我们一起看第 ${activeExecutionRound} 轮的小船，听听什么时候摇铃。`
+            : executionPhase === 'OBSERVED_RESULT'
+              ? '小船到啦！你想看看两位朋友的感受，还是换个办法再试？'
+              : upstreamSluiceOpen && downstreamSluiceOpen
+                ? '两扇木闸都打开啦，我们看看小船会到哪里。'
+                : upstreamSluiceOpen || downstreamSluiceOpen
+                  ? '我陪你看两扇木闸和水流发生了什么。'
+                  : `小船现在停在${BOAT_ZONE_META.find((zone) => zone.zone === boatPositionZone)?.label ?? '码头'}，你选了每轮 ${turnDurationSeconds} 秒，我们试试看？`}
+        </StorybookCompanionNote>
+        {/* 三个不同冲突条件的任务切换栏 */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {ALL_TOY_BOAT_TASKS.map((t) => {
             const isSelected = t.id === task.id;
             const isDone = completedTaskIds.includes(t.id);
             return (
@@ -924,10 +855,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid={`boat-task-tab-${t.id}`}
                 onClick={() => handleSelectTask(t.id)}
-                className={`min-h-[52px] p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between min-w-0 ${
+                className={`focus-visible:ring-4 min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between ${
                   isSelected
-                    ? 'bg-teal-100 border-teal-600 text-teal-950 shadow-xs ring-2 ring-teal-300'
-                    : 'bg-white border-stone-200 hover:border-teal-300 text-stone-700'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 min-w-0">
@@ -935,13 +866,13 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   {isDone && (
                     <span
                       data-testid={`boat-task-done-badge-${t.id}`}
-                      className="text-[10px] bg-emerald-200 text-emerald-950 px-1.5 py-0.5 rounded-full font-black shrink-0"
+                      className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-1.5 py-0.5 rounded-full font-black shrink-0"
                     >
                       已验证
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] text-stone-600 font-bold truncate mt-0.5">
+                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold truncate mt-0.5">
                   {t.conflictFocus}
                 </span>
               </button>
@@ -950,15 +881,16 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         </div>
 
         {/* 1. 核心视觉中心：可移动玩具船水塘实验画布 + 角色动态表情 */}
-        <div className="bg-linear-to-b from-sky-100 via-teal-100 to-amber-100/70 rounded-2xl border-2 border-teal-300 p-3 space-y-2.5 shadow-inner min-w-0">
+        <div className="qy-river-stage rounded-2xl border-2 border-[var(--qy-moss-border)] p-3 space-y-2.5 shadow-inner min-w-0 bg-[#FAF7F0]"
+          style={{ backgroundImage: "linear-gradient(to bottom, rgba(250,247,240,0.24), rgba(250,247,240,0.88)), url('/visual-v2/scene-stage/game_toy_boat.webp')", backgroundSize: 'cover', backgroundPosition: 'center top' }}>
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="text-xs font-black text-teal-950 bg-white/90 px-2.5 py-1 rounded-xl border border-teal-200">
+            <div className="text-xs font-black text-[var(--qy-moss-ink)] bg-[var(--qy-paper-cream-0)]/90 px-2.5 py-1 rounded-xl border border-[var(--qy-moss-border)]">
               {task.resourceConstraintNote}
             </div>
             <div
               data-testid="boat-execution-status-badge"
               data-phase={executionPhase}
-              className="text-xs font-black bg-amber-100 text-amber-950 border border-amber-400 px-2.5 py-1 rounded-xl"
+              className="text-xs font-black bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] px-2.5 py-1 rounded-xl"
             >
               {executionPhase === 'PLANNING'
                 ? '🛠️ 阶段 1：布置协商计划'
@@ -969,8 +901,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           </div>
 
           {/* 动手移动玩具船的四个水域码头槽位 */}
-          <div className="bg-sky-200/70 rounded-2xl border-2 border-sky-300 p-2.5 space-y-2">
-            <div className="flex items-center justify-between text-xs font-black text-sky-950">
+          <div className="bg-[var(--qy-twilight-bg)]/40 rounded-2xl border-2 border-[var(--qy-twilight-border)] p-2.5 space-y-2 min-w-0">
+            <div className="flex items-center justify-between text-xs font-black text-[var(--qy-twilight-ink)]">
               <span>
                 ⛵ 点选码头移船（当前：{BOAT_ZONE_META.find((z) => z.zone === boatPositionZone)?.label}）
               </span>
@@ -984,29 +916,36 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     key={z.zone}
                     type="button"
                     data-testid={`move-boat-zone-${z.zone}`}
+                    aria-pressed={hasBoatHere}
                     data-has-boat={hasBoatHere ? 'true' : 'false'}
                     onClick={() => handleMoveBoatToZone(z.zone)}
-                    className={`min-h-[64px] p-2 rounded-xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center min-w-0 ${
+                    className={`qy-tactile-press focus-visible:ring-4 qy-dock min-h-[64px] min-w-[56px] p-2 rounded-xl border-2 transition-all motion-reduce:transition-none cursor-pointer flex flex-col items-center justify-center relative overflow-hidden ${
                       hasBoatHere
-                        ? 'bg-white border-teal-600 shadow-md ring-2 ring-teal-300 scale-102'
-                        : 'bg-sky-50/80 border-sky-300 hover:bg-white/80 text-sky-950'
+                        ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-md ring-2 ring-[var(--qy-moss-border)] scale-102'
+                        : 'bg-[var(--qy-twilight-bg)]/80 border-[var(--qy-twilight-border)] hover:bg-[var(--qy-paper-cream-0)]/80 text-[var(--qy-twilight-ink)]'
                     }`}
                   >
                     {hasBoatHere ? (
-                      <ToySailboatSvg
-                        hasCargo={
-                          planStrategy === 'COOPERATE_ROLES' ||
-                          waitingActivityId === 'wait_cargo_crane'
-                        }
-                        isSailing={executionPhase === 'RUNNING'}
-                        className="w-10 h-10"
-                      />
+                      <div className="relative flex items-center justify-center">
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-1 rounded-full border border-[#3A6D8C]/45 qy-water-ripple-ring"
+                        />
+                        <ToySailboatPortrait
+                          hasCargo={
+                            planStrategy === 'COOPERATE_ROLES' ||
+                            waitingActivityId === 'wait_cargo_crane'
+                          }
+                          isSailing={executionPhase === 'RUNNING'}
+                          className="w-16 h-16 sm:w-20 sm:h-20 relative z-10"
+                        />
+                      </div>
                     ) : (
-                      <div className="w-7 h-7 rounded-full border-2 border-dashed border-sky-400 flex items-center justify-center text-[10px] font-black text-sky-700">
+                      <div className="px-2 py-1 rounded-full border-2 border-dashed border-[var(--qy-twilight-border)] flex items-center justify-center text-xs font-black text-[var(--qy-twilight-ink)]">
                         停船点
                       </div>
                     )}
-                    <span className="text-[11px] font-black text-stone-900 mt-1 truncate max-w-full">
+                    <span className="text-xs font-black text-[var(--qy-pebble-ink)] mt-1 break-words max-w-full">
                       {z.label}
                     </span>
                   </button>
@@ -1015,11 +954,94 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
             </div>
           </div>
 
+          {/* Wave 14：雨后水渠双木闸上下游协同拨杆机关 */}
+          <div
+            data-testid="boat-dual-sluice-stage"
+            data-both-open={upstreamSluiceOpen && downstreamSluiceOpen ? 'true' : 'false'}
+            className="bg-[var(--qy-paper-cream-0)]/92 rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 space-y-2.5 shadow-2xs"
+          >
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="w-24 h-20 sm:w-28 sm:h-20 rounded-xl overflow-hidden border border-[var(--qy-ochre-border)] bg-[var(--qy-twilight-bg)] shrink-0 flex items-center justify-center">
+                <img
+                  src="/visual-v2/storybook-v4/props/river_sluice_gate.webp"
+                  alt="雨后水渠双木闸门"
+                  draggable={false}
+                  className="w-full h-full object-contain p-1"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fallbackApplied === 'true') return;
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
+                  }}
+                />
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-1 text-center sm:text-left">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                  <span className="text-xs sm:text-sm font-black text-[var(--qy-ochre-ink)]">
+                    🪵 双木闸协同拨杆台
+                  </span>
+                  {upstreamSluiceOpen && downstreamSluiceOpen ? (
+                    <span
+                      data-testid="boat-dual-sluice-sailing-badge"
+                      className="text-xs font-black px-2.5 py-0.5 rounded-full bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)]"
+                    >
+                      ⛵ 双闸齐开 · 小木船顺着清澈水波平稳通航啦
+                    </span>
+                  ) : (
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border border-[var(--qy-twilight-border)]">
+                      点按两支木拨杆，让上下游默契配合
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--qy-pebble-ink)] font-medium leading-relaxed">
+                  单开一道木闸水波还不够通畅；当提莫兔和波波熊一起拨开上下游木闸，小木船就能顺流驶进水渠港湾！
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="boat-sluice-lever-upstream"
+                aria-pressed={upstreamSluiceOpen}
+                onClick={() => handleToggleSluiceLever('upstream')}
+                className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                  upstreamSluiceOpen
+                    ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-xs'
+                    : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] hover:brightness-95'
+                }`}
+              >
+                <span className="text-xs font-black">🐰 提莫兔开上游木闸</span>
+                <span className="text-xs font-extrabold shrink-0">
+                  {upstreamSluiceOpen ? '已拉起 ✓' : '点击拨杆'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="boat-sluice-lever-downstream"
+                aria-pressed={downstreamSluiceOpen}
+                onClick={() => handleToggleSluiceLever('downstream')}
+                className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                  downstreamSluiceOpen
+                    ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-xs'
+                    : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] hover:brightness-95'
+                }`}
+              >
+                <span className="text-xs font-black">🐻 波波熊接下游水湾</span>
+                <span className="text-xs font-extrabold shrink-0">
+                  {downstreamSluiceOpen ? '已接应 ✓' : '点击拨杆'}
+                </span>
+              </button>
+            </div>
+          </div>
+
           {/* 执行阶段实时动态实验画面条（P1-A：执行阶段重点展示谁在玩、谁在等、时间流逝） */}
           {executionPhase === 'RUNNING' && (
             <div
               data-testid="running-experiment-live-stage"
-              className="bg-teal-900 text-white rounded-2xl p-3 space-y-2 shadow-md"
+              className="bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] rounded-2xl p-3 space-y-2 shadow-md"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-black">
                 <span>
@@ -1030,14 +1052,14 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 </span>
                 <span
                   data-testid="running-countdown-seconds"
-                  className="bg-amber-400 text-stone-950 px-2.5 py-0.5 rounded-full font-black shrink-0"
+                  className="bg-[var(--qy-ochre-bg)] text-[var(--qy-pebble-ink)] px-2.5 py-0.5 rounded-full font-black shrink-0"
                 >
                   倒数 {secondsLeftInRound} 秒
                 </span>
               </div>
-              <div className="w-full h-2.5 bg-teal-950 rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-[var(--qy-moss-ink)] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-amber-400 transition-all duration-500"
+                  className="h-full bg-[var(--qy-ochre-bg)] transition-all duration-500"
                   style={{
                     width: `${Math.max(10, Math.round((secondsLeftInRound / turnDurationSeconds) * 100))}%`,
                   }}
@@ -1056,10 +1078,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   ? evaluation.rabbitSatisfaction
                   : 'PENDING_OBSERVATION'
               }
-              className="bg-white/95 rounded-2xl border-2 border-rose-200 p-2.5 flex flex-col sm:flex-row items-center sm:items-start gap-2 shadow-2xs min-w-0"
+              className="bg-[var(--qy-paper-cream-0)]/95 rounded-2xl border-2 border-[var(--qy-hibiscus-border)] p-2.5 flex flex-col sm:flex-row items-center sm:items-start gap-2 shadow-2xs min-w-0"
             >
               <div className="flex flex-col items-center shrink-0">
-                <AnimalFriendSvg
+                <AnimalFriendPortrait
                   type="rabbit"
                   satisfaction={
                     executionPhase === 'OBSERVED_RESULT'
@@ -1068,12 +1090,12 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   }
                   isActiveTurn={isRabbitOnBoatNow}
                   isUsingAltProp={waitingActivityId !== 'wait_empty_hands'}
-                  className="w-12 h-12 sm:w-14 sm:h-14"
+                  className="w-20 h-20 sm:w-24 sm:h-24"
                 />
-                <span className="text-xs font-black text-stone-900 mt-0.5">小兔提莫</span>
+                <span className="text-xs font-black text-[var(--qy-pebble-ink)] mt-0.5">小兔提莫</span>
               </div>
               <div className="flex-1 min-w-0 space-y-1 text-center sm:text-left">
-                <div className="text-[10px] font-bold text-stone-500">{task.rabbitNeedLabel}</div>
+                <div className="text-xs font-bold text-[var(--qy-pebble-ink)]">{task.rabbitNeedLabel}</div>
                 {executionPhase === 'OBSERVED_RESULT' ? (
                   renderSatisfactionBadge(
                     evaluation.rabbitSatisfaction,
@@ -1082,14 +1104,14 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 ) : (
                   <span
                     data-testid="rabbit-planning-wish-badge"
-                    className="inline-block text-[10px] font-black px-2 py-0.5 rounded-full border bg-sky-50 text-sky-900 border-sky-200"
+                    className="inline-block text-xs font-black px-2 py-0.5 rounded-full border bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]"
                   >
                     {executionPhase === 'PLANNING'
                       ? '🌱 愿望与可能影响（待运行观察）'
                       : '⏱️ 正在试航观察反应…'}
                   </span>
                 )}
-                <p className="text-xs font-black text-stone-800 leading-snug">
+                <p className="text-xs font-black text-[var(--qy-pebble-ink)] leading-snug">
                   {executionPhase === 'PLANNING'
                     ? isRabbitOnBoatNow
                       ? '心愿：想快点开小船看荷叶！如果我先上船，岸上的小熊会怎么等呢？'
@@ -1113,10 +1135,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   ? evaluation.bearSatisfaction
                   : 'PENDING_OBSERVATION'
               }
-              className="bg-white/95 rounded-2xl border-2 border-amber-200 p-2.5 flex flex-col sm:flex-row items-center sm:items-start gap-2 shadow-2xs min-w-0"
+              className="bg-[var(--qy-paper-cream-0)]/95 rounded-2xl border-2 border-[var(--qy-ochre-border)] p-2.5 flex flex-col sm:flex-row items-center sm:items-start gap-2 shadow-2xs min-w-0"
             >
               <div className="flex flex-col items-center shrink-0">
-                <AnimalFriendSvg
+                <AnimalFriendPortrait
                   type="bear"
                   satisfaction={
                     executionPhase === 'OBSERVED_RESULT'
@@ -1125,25 +1147,25 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   }
                   isActiveTurn={isBearOnBoatNow}
                   isUsingAltProp={waitingActivityId !== 'wait_empty_hands'}
-                  className="w-12 h-12 sm:w-14 sm:h-14"
+                  className="w-20 h-20 sm:w-24 sm:h-24"
                 />
-                <span className="text-xs font-black text-stone-900 mt-0.5">小熊波波</span>
+                <span className="text-xs font-black text-[var(--qy-pebble-ink)] mt-0.5">小熊波波</span>
               </div>
               <div className="flex-1 min-w-0 space-y-1 text-center sm:text-left">
-                <div className="text-[10px] font-bold text-stone-500">{task.bearNeedLabel}</div>
+                <div className="text-xs font-bold text-[var(--qy-pebble-ink)]">{task.bearNeedLabel}</div>
                 {executionPhase === 'OBSERVED_RESULT' ? (
                   renderSatisfactionBadge(evaluation.bearSatisfaction, evaluation.bearStatusLabel)
                 ) : (
                   <span
                     data-testid="bear-planning-wish-badge"
-                    className="inline-block text-[10px] font-black px-2 py-0.5 rounded-full border bg-amber-50 text-amber-900 border-amber-200"
+                    className="inline-block text-xs font-black px-2 py-0.5 rounded-full border bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]"
                   >
                     {executionPhase === 'PLANNING'
                       ? '🌱 愿望与可能影响（待运行观察）'
                       : '⏱️ 正在试航观察反应…'}
                   </span>
                 )}
-                <p className="text-xs font-black text-stone-800 leading-snug">
+                <p className="text-xs font-black text-[var(--qy-pebble-ink)] leading-snug">
                   {executionPhase === 'PLANNING'
                     ? isBearOnBoatNow
                       ? '心愿：想用小船运松果！如果我先开船，小兔在岸边会怎么等呢？'
@@ -1162,9 +1184,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         </div>
 
         {/* 2. 紧凑协商操作台：核心 3 步 + 等待道具 + 先做预测 + 主执行按钮 */}
-        <div className="bg-white rounded-2xl border-2 border-stone-200 p-3 sm:p-4 space-y-3 shadow-xs min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
-            <h3 className="text-xs sm:text-sm font-black text-stone-900">
+        <div className="qy-oak-desk rounded-2xl border-2 border-[var(--qy-pebble-border)] p-3 sm:p-4 space-y-3 shadow-xs min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--qy-pebble-border)] pb-2">
+            <h3 className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)]">
               🛠️ 制定你的协商计划（先预测可能结果，再点「开始执行」观察真实反应）：
             </h3>
             {executionPhase !== 'PLANNING' && (
@@ -1172,7 +1194,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid="renegotiate-plan-btn"
                 onClick={handleRenegotiate}
-                className="min-h-[40px] px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black cursor-pointer"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-1 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-black cursor-pointer"
               >
                 🔄 重新协商 / 修改安排
               </button>
@@ -1181,8 +1203,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {/* 操作维度 1：安排先后顺序 */}
-            <div className="bg-stone-50 rounded-xl border border-stone-200 p-2.5 space-y-1.5">
-              <div className="text-xs font-black text-stone-800">1. 谁先上船：</div>
+            <div className="bg-[var(--qy-pebble-bg)] rounded-xl border border-[var(--qy-pebble-border)] p-2.5 space-y-1.5">
+              <div className="text-xs font-black text-[var(--qy-pebble-ink)]">1. 谁先上船：</div>
               <div className="grid grid-cols-3 sm:grid-cols-1 gap-1.5">
                 {[
                   { id: 'rabbit' as FirstTurnActor, label: '🐰 小兔先' },
@@ -1194,10 +1216,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`order-actor-${opt.id}`}
                     onClick={() => handleSetFirstTurnActor(opt.id)}
-                    className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-center sm:text-left cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-center sm:text-left cursor-pointer transition-all ${
                       firstTurnActor === opt.id
-                        ? 'bg-teal-600 text-white border-teal-700 shadow-2xs'
-                        : 'bg-white text-stone-800 border-stone-200 hover:border-teal-400'
+                        ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-2xs'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)]'
                     }`}
                   >
                     {opt.label}
@@ -1207,8 +1229,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
             </div>
 
             {/* 操作维度 2：设置简单、真实、可理解的轮流时长（3秒 vs 5秒） */}
-            <div className="bg-stone-50 rounded-xl border border-stone-200 p-2.5 space-y-1.5">
-              <div className="text-xs font-black text-stone-800">2. 每轮真实秒数：</div>
+            <div className="bg-[var(--qy-pebble-bg)] rounded-xl border border-[var(--qy-pebble-border)] p-2.5 space-y-1.5">
+              <div className="text-xs font-black text-[var(--qy-pebble-ink)]">2. 每轮真实秒数：</div>
               <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5">
                 {[
                   { sec: 3 as const, label: '⏱️ 每轮 3 秒', desc: '快节奏交接' },
@@ -1219,16 +1241,16 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`duration-seconds-${opt.sec}`}
                     onClick={() => handleSetTurnDuration(opt.sec)}
-                    className={`min-h-[44px] px-2.5 py-1.5 rounded-xl border text-left cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-left cursor-pointer transition-all ${
                       turnDurationSeconds === opt.sec
-                        ? 'bg-amber-500 text-white border-amber-600 shadow-2xs'
-                        : 'bg-white text-stone-800 border-stone-200 hover:border-amber-400'
+                        ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)]'
                     }`}
                   >
                     <div className="text-xs font-black">{opt.label}</div>
                     <div
-                      className={`text-[10px] ${
-                        turnDurationSeconds === opt.sec ? 'text-amber-50' : 'text-stone-500'
+                      className={`text-xs ${
+                        turnDurationSeconds === opt.sec ? 'text-[var(--qy-paper-cream-0)]/90' : 'text-[var(--qy-pebble-ink)]'
                       }`}
                     >
                       {opt.desc}
@@ -1239,8 +1261,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
             </div>
 
             {/* 操作维度 3：提出交换、合作或替代方案 */}
-            <div className="bg-stone-50 rounded-xl border border-stone-200 p-2.5 space-y-1.5">
-              <div className="text-xs font-black text-stone-800">3. 协商方式：</div>
+            <div className="bg-[var(--qy-pebble-bg)] rounded-xl border border-[var(--qy-pebble-border)] p-2.5 space-y-1.5">
+              <div className="text-xs font-black text-[var(--qy-pebble-ink)]">3. 协商方式：</div>
               <div className="grid grid-cols-1 gap-1.5">
                 {[
                   { id: 'TURN_WAIT' as PlanStrategyType, label: '🔔 轮流玩（按秒表交接）' },
@@ -1252,10 +1274,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`strategy-option-${st.id}`}
                     onClick={() => handleSelectPlanStrategy(st.id)}
-                    className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer transition-all ${
                       planStrategy === st.id
-                        ? 'bg-sky-600 text-white border-sky-700 shadow-2xs'
-                        : 'bg-white text-stone-800 border-stone-200 hover:border-sky-400'
+                        ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-2xs'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-twilight-border)]'
                     }`}
                   >
                     {st.label}
@@ -1267,7 +1289,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
 
           {/* 操作维度 4：等待或配合的一方做什么？ */}
           <div className="space-y-1.5 pt-1 min-w-0">
-            <div className="text-xs font-black text-stone-800">
+            <div className="text-xs font-black text-[var(--qy-pebble-ink)]">
               4. 岸上伙伴做什么？（对比「空手干等」与「有替代道具」）：
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 min-w-0">
@@ -1279,16 +1301,16 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`waiting-activity-${act.id}`}
                     onClick={() => handleSelectWaitingActivity(act.id)}
-                    className={`min-h-[52px] min-w-0 p-2 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`focus-visible:ring-4 min-h-[56px] min-w-[56px] p-2 rounded-xl border-2 text-left cursor-pointer transition-all motion-reduce:transition-none flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-teal-50 border-teal-600 text-teal-950 shadow-xs ring-2 ring-teal-200'
-                        : 'bg-stone-50 border-stone-200 hover:border-teal-300 text-stone-700'
+                        ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <div className="text-xs font-black break-words">
-                      {act.icon} {act.label}
+                      <StorybookSymbol kind="leaf" className="w-5 h-5 mr-1" /> {act.label}
                     </div>
-                    <div className="text-[10px] text-stone-600 font-medium mt-0.5 break-words">
+                    <div className="text-xs text-[var(--qy-pebble-ink)] font-medium mt-0.5 break-words">
                       {act.shortDesc}
                     </div>
                   </button>
@@ -1300,9 +1322,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           {/* Sprint 3 A4：操作维度 5 —— 孩子先做预测，运行后再观察结果与修改安排 */}
           <div
             data-testid="negotiation-prediction-selector"
-            className="bg-amber-50/70 rounded-xl border border-amber-200 p-2.5 space-y-1.5"
+            className="bg-[var(--qy-ochre-bg)]/70 rounded-xl border border-[var(--qy-ochre-border)] p-2.5 space-y-1.5"
           >
-            <div className="text-xs font-black text-amber-950">
+            <div className="text-xs font-black text-[var(--qy-ochre-ink)]">
               5. 先猜一猜：这样安排执行后，小兔和小熊会有什么反应？
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
@@ -1320,10 +1342,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     sounds.playClick();
                     setPredictedOutcome(pred.id);
                   }}
-                  className={`min-h-[40px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer transition-all ${
+                  className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer transition-all ${
                     predictedOutcome === pred.id
-                      ? 'bg-amber-500 text-stone-950 border-amber-600 shadow-2xs'
-                      : 'bg-white text-stone-700 border-amber-200 hover:border-amber-400'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                      : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-ochre-border)] hover:border-[var(--qy-ochre-border)]'
                   }`}
                 >
                   {pred.label}
@@ -1333,11 +1355,11 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           </div>
 
           {/* 执行方案与交接操作栏 */}
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-stone-100">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--qy-pebble-border)]">
             {executionPhase === 'PLANNING' ? (
               <div
                 data-testid="planning-expectation-hint"
-                className="text-xs font-bold text-teal-900 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl"
+                className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] px-3 py-1.5 rounded-xl"
               >
                 💡 布置提示：
                 {predictedOutcome
@@ -1345,7 +1367,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   : '规划阶段只展示双方愿望与可能影响，点右侧按钮让小木船真正开动后才能揭晓双方满意度哦。'}
               </div>
             ) : (
-              <div className="text-xs font-bold text-stone-600">
+              <div className="text-xs font-bold text-[var(--qy-pebble-ink)]">
                 {executionPhase === 'RUNNING'
                   ? `实验进行中：等秒表自然走完两轮（每轮 ${turnDurationSeconds} 秒），或点提前摇铃交接`
                   : '实验已完成！看看下方刚刚观察到的真实双方感受吧'}
@@ -1358,7 +1380,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   type="button"
                   data-testid="advance-negotiation-round-btn"
                   onClick={handleAdvanceRoundOrComplete}
-                  className="min-h-[48px] px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm cursor-pointer shadow-sm"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-2 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] font-black text-xs sm:text-sm cursor-pointer shadow-sm"
                 >
                   {activeExecutionRound === 1
                     ? '🔔 主动提前交接第 2 轮'
@@ -1370,7 +1392,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid="execute-negotiation-plan-btn"
                 onClick={handleExecutePlan}
-                className="min-h-[52px] px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-sm sm:text-base cursor-pointer shadow-md transition-colors"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-5 py-2.5 rounded-2xl bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base cursor-pointer shadow-md transition-colors"
               >
                 {executionPhase === 'PLANNING'
                   ? '🚀 开始执行协商方案'
@@ -1384,17 +1406,17 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         {executionPhase === 'OBSERVED_RESULT' && (
           <div
             data-testid="negotiation-result-observation"
-            className="bg-white rounded-2xl border-2 border-teal-400 p-3.5 sm:p-5 space-y-3 shadow-md"
+            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-moss-border)] p-3.5 sm:p-5 space-y-3 shadow-md"
           >
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h4 className="text-sm sm:text-base font-black text-teal-950">
+              <h4 className="text-sm sm:text-base font-black text-[var(--qy-moss-ink)]">
                 🔍 实验结果观察报告（基于刚才两轮试航的真实表现）：
               </h4>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   data-testid="negotiation-observed-complete-badge"
                   data-completion-mode={completionMode || 'FULL_WAIT_TIMER'}
-                  className="text-xs font-black bg-emerald-100 text-emerald-950 border border-emerald-400 px-2.5 py-0.5 rounded-full"
+                  className="text-xs font-black bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2.5 py-0.5 rounded-full"
                 >
                   {completionMode === 'MANUAL_EARLY_HANDOFF'
                     ? '✨ 已完成两轮试航（主动提前交接完成）'
@@ -1405,8 +1427,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   data-completion-mode={completionMode || 'FULL_WAIT_TIMER'}
                   className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
                     completionMode === 'MANUAL_EARLY_HANDOFF'
-                      ? 'bg-amber-100 text-amber-950 border-amber-400'
-                      : 'bg-sky-100 text-sky-950 border-sky-400'
+                      ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
+                      : 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]'
                   }`}
                 >
                   {completionMode === 'MANUAL_EARLY_HANDOFF'
@@ -1419,7 +1441,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
             {predictedOutcome && (
               <div
                 data-testid="prediction-vs-observation-banner"
-                className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950"
+                className="p-2.5 rounded-xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] text-xs font-bold text-[var(--qy-ochre-ink)]"
               >
                 🎯 你的试航前预测对比：
                 {predictedOutcome === 'BOTH_HAPPY'
@@ -1431,39 +1453,63 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
-              <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
-                <span className="font-black text-sky-950">① 谁先玩：</span>
-                <span className="text-stone-800 font-bold">{evaluation.whoPlaysFirstLabel}</span>
+              <div className="p-2.5 rounded-xl bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)]">
+                <span className="font-black text-[var(--qy-twilight-ink)]">① 谁先玩：</span>
+                <span className="text-[var(--qy-pebble-ink)] font-bold">{evaluation.whoPlaysFirstLabel}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                <span className="font-black text-amber-950">② 谁在等：</span>
-                <span className="text-stone-800 font-bold">{evaluation.whoWaitsLabel}</span>
+              <div className="p-2.5 rounded-xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)]">
+                <span className="font-black text-[var(--qy-ochre-ink)]">② 谁在等：</span>
+                <span className="text-[var(--qy-pebble-ink)] font-bold">{evaluation.whoWaitsLabel}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-teal-50 border border-teal-200">
-                <span className="font-black text-teal-950">③ 是否需要配合：</span>
-                <span className="text-stone-800 font-bold">{evaluation.requiresCooperationLabel}</span>
+              <div className="p-2.5 rounded-xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)]">
+                <span className="font-black text-[var(--qy-moss-ink)]">③ 是否需要配合：</span>
+                <span className="text-[var(--qy-pebble-ink)] font-bold">{evaluation.requiresCooperationLabel}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <span className="font-black text-emerald-950">④ 双方是否满意：</span>
-                <span className="text-stone-800 font-bold">{evaluation.overallSatisfactionSummary}</span>
+              <div className="p-2.5 rounded-xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)]">
+                <span className="font-black text-[var(--qy-moss-ink)]">④ 双方是否满意：</span>
+                <span className="text-[var(--qy-pebble-ink)] font-bold">{evaluation.overallSatisfactionSummary}</span>
               </div>
             </div>
 
             <div
               data-testid="execution-outcome-narrative"
-              className="p-3 rounded-xl bg-emerald-100/80 border border-emerald-300 text-xs sm:text-sm font-black text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              className="p-3 rounded-xl bg-[var(--qy-moss-bg)]/80 border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black text-[var(--qy-moss-ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
               <span>{evaluation.executionOutcomeNarrative}</span>
               <button
                 type="button"
                 onClick={handleRenegotiate}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-400 text-xs font-black shrink-0 cursor-pointer"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs font-black shrink-0 cursor-pointer"
               >
                 换一种分配方案再试
               </button>
             </div>
           </div>
         )}
+
+        {(() => {
+          const activeTaskIdx = Math.max(
+            0,
+            ALL_TOY_BOAT_TASKS.findIndex((t) => t.id === task.id)
+          );
+          return renderStorybookPageFooter({
+            pageIndex: activeTaskIdx,
+            pageCount: ALL_TOY_BOAT_TASKS.length,
+            onPrev:
+              activeTaskIdx > 0
+                ? () => handleSelectTask(ALL_TOY_BOAT_TASKS[activeTaskIdx - 1].id)
+                : undefined,
+            onNext:
+              activeTaskIdx < ALL_TOY_BOAT_TASKS.length - 1
+                ? () => handleSelectTask(ALL_TOY_BOAT_TASKS[activeTaskIdx + 1].id)
+                : undefined,
+            prevLabel: '← 上一任务',
+            nextLabel: '下一任务 →',
+            prevAriaLabel: '上一页 · 玩具船协商',
+            nextAriaLabel: '下一页 · 玩具船协商',
+            pageDotLabels: ALL_TOY_BOAT_TASKS.map((t) => `${t.badge}：${t.title}`),
+          });
+        })()}
       </div>
     </div>
   );

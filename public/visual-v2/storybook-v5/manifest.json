@@ -1,0 +1,105 @@
+{
+  "version": "storybook-v5",
+  "palette": {
+    "paperCream": "#FAF7F0",
+    "sepiaInk": "#5A3F1B"
+  },
+  "props": {
+    "story_red_wooden_train_set": {
+      "src": "/visual-v2/storybook-v5/props/story_red_wooden_train_set.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 18580,
+      "quality": 84,
+      "description": "Story Grove wooden train, arches, pinecone timer & green flag"
+    },
+    "story_sprouts_and_paper_kite": {
+      "src": "/visual-v2/storybook-v5/props/story_sprouts_and_paper_kite.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 34366,
+      "quality": 84,
+      "description": "Story Grove raindrops, lily pad pond, sprouts & sheltered kite"
+    },
+    "story_cozy_blanket_tent_chime": {
+      "src": "/visual-v2/storybook-v5/props/story_cozy_blanket_tent_chime.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 68176,
+      "quality": 84,
+      "description": "Story Grove indoor blanket tent, chime & soccer ball"
+    },
+    "story_jam_toast_and_cushion": {
+      "src": "/visual-v2/storybook-v5/props/story_jam_toast_and_cushion.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 29390,
+      "quality": 84,
+      "description": "Story Grove breakfast jam toast, cloth wipe & cloud cushion"
+    },
+    "story_camp_flashlight_pinecone": {
+      "src": "/visual-v2/storybook-v5/props/story_camp_flashlight_pinecone.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 22678,
+      "quality": 84,
+      "description": "Story Grove camp brass flashlight beaming on pinecone twig"
+    },
+    "story_safety_shield_hearth": {
+      "src": "/visual-v2/storybook-v5/props/story_safety_shield_hearth.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 50622,
+      "quality": 84,
+      "description": "Story Grove warm safety lantern hearth, milk cups & picture book"
+    },
+    "detective_garden_rings_mat": {
+      "src": "/visual-v2/storybook-v5/props/detective_garden_rings_mat.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 62716,
+      "quality": 84,
+      "description": "Thought Detective 3-ring woven botanical garden mat & magnifying glass"
+    },
+    "courage_three_floor_house": {
+      "src": "/visual-v2/storybook-v5/props/courage_three_floor_house.webp",
+      "width": 512,
+      "height": 640,
+      "bytes": 71826,
+      "quality": 84,
+      "description": "Courage House 3-story storybook treehouse cutaway"
+    },
+    "starlight_terrarium_jar_blooms": {
+      "src": "/visual-v2/storybook-v5/props/starlight_terrarium_jar_blooms.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 19894,
+      "quality": 84,
+      "description": "Starlight Cabin moss & firefly sprout terrarium jar"
+    },
+    "breaker_amber_crystal_stones": {
+      "src": "/visual-v2/storybook-v5/props/breaker_amber_crystal_stones.webp",
+      "width": 768,
+      "height": 384,
+      "bytes": 9090,
+      "quality": 84,
+      "description": "Difficulty Breaker 3 stepping crystal stones & wooden mallet"
+    },
+    "weather_body_map_plush_doll": {
+      "src": "/visual-v2/storybook-v5/props/weather_body_map_plush_doll.webp",
+      "width": 512,
+      "height": 640,
+      "bytes": 12796,
+      "quality": 84,
+      "description": "Weather Station cream cotton cloth plush body doll"
+    },
+    "game_wooden_sailboat_and_bell": {
+      "src": "/visual-v2/storybook-v5/props/game_wooden_sailboat_and_bell.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 18054,
+      "quality": 84,
+      "description": "Toy Boat wooden striped sailboat, brass hand bell & timer"
+    }
+  }
+}

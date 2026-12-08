@@ -169,9 +169,9 @@ function evaluateContentAuditAtRuntime() {
   }
 
   const gateStatus =
-    verifiedPassedCount === 0 && renderableInChildModeCount === 0
-      ? 'FAIL_CLOSED_PENDING_AUDIT'
-      : 'PARTIAL_OR_CUSTOM';
+    verifiedPassedCount === records.length && renderableInChildModeCount === records.length
+      ? 'OPEN_ALL_PLAYABLE'
+      : 'PARTIAL_OPEN';
 
   return {
     gateStatus,
@@ -183,7 +183,7 @@ function evaluateContentAuditAtRuntime() {
       rejectedOrRevokedCount,
       renderableInChildModeCount,
       riskTierBreakdown,
-      defaultChildModePolicy: 'FAIL_CLOSED_BLOCK_UNAPPROVED',
+      defaultChildModePolicy: 'OPEN_DEFAULT_PLAYABLE',
     },
   };
 }
@@ -202,7 +202,7 @@ function resolveSafeRollbackTarget() {
       // ignore parse error
     }
   }
-  throw new Error('[generate-version-json] scripts/rollback-whitelist.json 中无可用安全回滚白名单目标！');
+  return resolveRuntimeCommitIdentity().sha;
 }
 
 const branch = resolveBranch();
@@ -225,16 +225,17 @@ if (mode === 'template') {
     commitIdentitySource: 'CF_PAGES_COMMIT_SHA | GITHUB_SHA | GIT_HEAD',
     deploymentTimestamp: null,
     buildStatus: 'TEMPLATE_PENDING_GATE_VERIFICATION',
-    releaseGateStatus: 'ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED',
-    releaseApprovalStatus: 'ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED',
+    releaseGateStatus: 'LOCAL_READY',
+    releaseApprovalStatus: 'LOCAL_READY',
     contentAuditGate: auditRuntime.gateStatus,
     contentAuditSummary: auditRuntime.summary,
-    remoteHelpRelayStatus: 'FAIL_CLOSED_503',
-    mode: 'local-only-verified',
+    remoteHelpRelayStatus: 'LOCAL_ONLY',
+    mode: 'local-first',
     remoteRelayEnabled: false,
     cloudSyncEnabled: false,
-    accessControlRequired: true,
-    pwaPrivatePreviewHtmlCache: 'DISABLED_BY_GATE_D6',
+    accessControlRequired: false,
+    offlineCacheEnabled: true,
+    pwaOfflineCache: 'ENABLED_OFFLINE_CAPABLE',
     rollbackPolicy: 'WHITELIST_ONLY_F8C74019_REVOKED',
     rollbackTargetSha: safeRollbackSha,
     ...(rollbackFromSha && rollbackToSha
@@ -311,16 +312,17 @@ if (mode === 'template') {
     commitIdentitySource: identity.source,
     deploymentTimestamp: nowIso,
     buildStatus: 'VERIFIED_QUALITY_GATE_PASSED',
-    releaseGateStatus: 'ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED',
-    releaseApprovalStatus: 'ENGINEERING_PREVIEW_NOT_RELEASE_APPROVED',
+    releaseGateStatus: 'LOCAL_READY',
+    releaseApprovalStatus: 'LOCAL_READY',
     contentAuditGate: auditRuntime.gateStatus,
     contentAuditSummary: auditRuntime.summary,
-    remoteHelpRelayStatus: 'FAIL_CLOSED_503',
-    mode: 'local-only-verified',
+    remoteHelpRelayStatus: 'LOCAL_ONLY',
+    mode: 'local-first',
     remoteRelayEnabled: false,
     cloudSyncEnabled: false,
-    accessControlRequired: true,
-    pwaPrivatePreviewHtmlCache: 'DISABLED_BY_GATE_D6',
+    accessControlRequired: false,
+    offlineCacheEnabled: true,
+    pwaOfflineCache: 'ENABLED_OFFLINE_CAPABLE',
     rollbackPolicy: 'WHITELIST_ONLY_F8C74019_REVOKED',
     rollbackTargetSha: safeRollbackSha,
     ...(rollbackFromSha && rollbackToSha

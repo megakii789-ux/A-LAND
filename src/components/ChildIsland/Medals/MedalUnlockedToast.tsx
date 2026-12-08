@@ -1,6 +1,7 @@
+import '../../InteractiveGames/StorybookPanels.css';
 import React from 'react';
 import { Sparkles, X, ArrowRight } from 'lucide-react';
-import { useApp } from '../../../context/AppContext';
+import { useOptionalApp } from '../../../context/AppContext';
 import { sounds } from '../../../utils/sound';
 
 interface Props {
@@ -8,54 +9,58 @@ interface Props {
 }
 
 export const MedalUnlockedToast: React.FC<Props> = ({ onOpenMedals }) => {
-  const { recentUnlockedMedal, dismissUnlockedMedal } = useApp();
+  const app = useOptionalApp();
+  if (!app) return null;
+  const { recentUnlockedMedal, dismissUnlockedMedal } = app;
 
   if (!recentUnlockedMedal) return null;
 
   const isSun = recentUnlockedMedal.type === 'sun';
 
   return (
-    <div className="fixed bottom-24 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-60 sm:max-w-sm sm:w-full transition-all duration-300">
-      <div className={`p-4 rounded-3xl shadow-2xl border-2 flex items-start gap-3 relative ${
+    <div className="qy-book-surface fixed bottom-24 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-40 sm:max-w-sm sm:w-full transition-all duration-300 motion-reduce:transition-none">
+      <div className={`qy-medal-toast qy-book-cover qy-storybook-parchment p-4 rounded-3xl shadow-[var(--qy-shadow-lift-3)] border-2 flex items-start gap-3 relative ${
         isSun
-          ? 'bg-amber-50/95 border-amber-400 text-amber-950 shadow-amber-200/50'
-          : 'bg-blue-50/95 border-blue-400 text-blue-950 shadow-blue-200/50'
+          ? 'bg-[var(--qy-ochre-bg)]/95 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] shadow-[var(--qy-shadow-lift-1)]'
+          : 'bg-[var(--qy-twilight-bg)]/95 border-[var(--qy-twilight-border)] text-[var(--qy-twilight-ink)] shadow-[var(--qy-shadow-lift-1)]'
       }`}>
         <button
+          type="button"
           onClick={dismissUnlockedMedal}
-          className="absolute top-3 right-3 text-stone-400 hover:text-stone-600 p-2 rounded-full transition-colors cursor-pointer"
+          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-3 right-3 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] p-2 rounded-full transition-colors motion-reduce:transition-none cursor-pointer flex items-center justify-center"
           aria-label="关闭提示"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="text-3xl shrink-0 animate-bounce motion-reduce:animate-none">
+        <div className="qy-wax-seal w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
           {recentUnlockedMedal.emoji}
         </div>
 
         <div className="flex-1 pr-4">
           <div className="flex items-center gap-1.5 mb-0.5">
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-stone-200">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)]/85 border border-[var(--qy-pebble-border)]">
               {isSun ? '☀️ 点亮阳光勋章' : '💧 点亮雨滴勋章'}
             </span>
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <Sparkles className="w-3.5 h-3.5 text-[var(--qy-ochre-ink)]" />
           </div>
 
-          <h4 className="text-sm font-black text-stone-900">
+          <h4 className="text-sm font-black text-[var(--qy-pebble-ink)]">
             {recentUnlockedMedal.title}
           </h4>
 
-          <p className="text-xs text-stone-600 mt-1 leading-snug">
+          <p className="text-xs text-[var(--qy-pebble-ink)] mt-1 leading-snug">
             {recentUnlockedMedal.description}
           </p>
 
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               dismissUnlockedMedal();
               onOpenMedals();
             }}
-            className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-amber-800 hover:text-amber-900 underline underline-offset-2"
+            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[var(--qy-ochre-ink)] hover:text-[var(--qy-ochre-ink)] underline underline-offset-2 cursor-pointer"
           >
             <span>打开晴雨勋章馆查看</span>
             <ArrowRight className="w-3 h-3" />

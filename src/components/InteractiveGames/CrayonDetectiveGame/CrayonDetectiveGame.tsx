@@ -1,6 +1,10 @@
+import '../StorybookPanels.css';
+import { StorybookCastPortrait } from '../StorybookPresentation';
+import { renderStorybookPageFooter, useModalReliability } from '../../common/StorybookPageDeck';
 import React, { useState, useRef, useEffect } from 'react';
-import { useApp } from '../../../context/AppContext';
+import { useOptionalApp } from '../../../context/AppContext';
 import {
+  loadPersonalizationProfile,
   InterestActivityId,
   INTEREST_ACTIVITIES,
   ANIMAL_COMPANIONS,
@@ -13,19 +17,18 @@ import {
   HypothesisEvaluationResult,
   DetectiveCaseCompletionReadiness,
 } from '../../../domain/personalization';
+import { ThemedDetectiveScenario, DetectiveNextActionChoice } from '../../../domain/personalization/contentThemeEngine';
+import { StructureId } from '../../../domain/transfer/types';
+import {
+  CRAYON_DETECTIVE_CASES,
+  CrayonDetectiveCaseDefinition,
+  CrayonDetectiveCaseId,
+} from '../../../domain/games/crayonDetectiveLogic';
 import { HotspotEvidence, SortingBasketType } from '../../../domain/games/types';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
 
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
-import {
-  issueAdultPreviewSession,
-  isAdultPreviewSessionValid,
-  revokeAdultPreviewSession,
-  lockParentAccess,
-  subscribeParentAccess,
-  isInternalPlaytestEnabled,
-} from '../../../domain/privacy/parentAccess';
 import {
   DetectiveCaseStatus,
   getProductExperienceMetrics,
@@ -37,11 +40,16 @@ import {
   resetCaseSessionDeduplication,
   subscribeProductExperienceMetrics,
 } from '../../../domain/cognitive/productExperienceMetrics';
-import { ParentGateModal } from '../../ParentGateModal';
 import { CompanionAvatarSvg, InterestBadgeSvg } from '../../ChildIsland/CompanionIcons';
 import { TransferScenariosModal } from '../TransferLab/TransferScenariosModal';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { MINI_GAME_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 
-const SCOPE_KEY = 'game_crayon_detective';
+const BASKET_PAPER_CLASSES: Record<SortingBasketType, string> = {
+  EYES_OBSERVED: 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)]',
+  MIND_GUESSED: 'bg-[var(--qy-moonlit-bg)] border-[var(--qy-moonlit-border)]',
+  STILL_UNKNOWN: 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)]',
+};
 
 const CASE_STATUS_LABELS: Record<DetectiveCaseStatus, string> = {
   NOT_STARTED: '尚未开始调查',
@@ -74,12 +82,12 @@ const ClueVisualIcon: React.FC<{
   if (clueId.includes('easel') || clueId.includes('cap') || icon === '🎨' || icon === '🖊️' || icon === '✨') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <path d="M7 27L12 8L16 4L20 8L25 27" stroke="#B45309" strokeWidth="2" strokeLinecap="round" />
-        <line x1="9" y1="20" x2="23" y2="20" stroke="#78350F" strokeWidth="2.5" strokeLinecap="round" />
-        <rect x="9.5" y="8.5" width="13" height="10" rx="1.5" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.5" />
-        <circle cx="13" cy="13" r="1.5" fill="#EF4444" />
-        <circle cx="17" cy="12" r="1.5" fill="#10B981" />
-        <circle cx="19" cy="15" r="1.5" fill="#3B82F6" />
+        <path d="M7 27L12 8L16 4L20 8L25 27" stroke="var(--qy-ochre-ink)" strokeWidth="2" strokeLinecap="round" />
+        <line x1="9" y1="20" x2="23" y2="20" stroke="var(--qy-ochre-ink)" strokeWidth="2.5" strokeLinecap="round" />
+        <rect x="9.5" y="8.5" width="13" height="10" rx="1.5" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-border)" strokeWidth="1.5" />
+        <circle cx="13" cy="13" r="1.5" fill="var(--qy-hibiscus-border)" />
+        <circle cx="17" cy="12" r="1.5" fill="var(--qy-moss-ink)" />
+        <circle cx="19" cy="15" r="1.5" fill="var(--qy-twilight-border)" />
       </svg>
     );
   }
@@ -88,11 +96,11 @@ const ClueVisualIcon: React.FC<{
   if (clueId.includes('tracks') || clueId.includes('paw') || icon === '🐾') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <ellipse cx="16" cy="19" rx="6" ry="4.5" fill="#F59E0B" />
-        <circle cx="10" cy="13" r="2.2" fill="#D97706" />
-        <circle cx="14" cy="10" r="2.2" fill="#D97706" />
-        <circle cx="18" cy="10" r="2.2" fill="#D97706" />
-        <circle cx="22" cy="13" r="2.2" fill="#D97706" />
+        <ellipse cx="16" cy="19" rx="6" ry="4.5" fill="var(--qy-ochre-border)" />
+        <circle cx="10" cy="13" r="2.2" fill="var(--qy-ochre-border)" />
+        <circle cx="14" cy="10" r="2.2" fill="var(--qy-ochre-border)" />
+        <circle cx="18" cy="10" r="2.2" fill="var(--qy-ochre-border)" />
+        <circle cx="22" cy="13" r="2.2" fill="var(--qy-ochre-border)" />
       </svg>
     );
   }
@@ -101,10 +109,10 @@ const ClueVisualIcon: React.FC<{
   if (clueId.includes('curtain') || clueId.includes('crayon') || clueId.includes('board_slot') || icon === '🖍️') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <path d="M8 24L19 13L24 18L13 29L8 27L8 24Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
-        <path d="M19 13L23 9L27 13L24 18L19 13Z" fill="#34D399" stroke="#047857" strokeWidth="1.5" />
-        <polygon points="23,9 28,4 27,13" fill="#059669" />
-        <line x1="12" y1="18" x2="16" y2="22" stroke="#FFFFFF" strokeWidth="1.5" />
+        <path d="M8 24L19 13L24 18L13 29L8 27L8 24Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+        <path d="M19 13L23 9L27 13L24 18L19 13Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+        <polygon points="23,9 28,4 27,13" fill="var(--qy-moss-ink)" />
+        <line x1="12" y1="18" x2="16" y2="22" stroke="var(--qy-paper-cream-0)" strokeWidth="1.5" />
       </svg>
     );
   }
@@ -115,14 +123,14 @@ const ClueVisualIcon: React.FC<{
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
         <path
           d="M8 15C6.5 15 5 16.5 5 18.5C5 20.8 7 22.5 9 22.5C9.5 22.5 10 22.3 10.5 22C11.5 23.5 13.5 24.5 16 24.5C19 24.5 21.5 23.2 22.5 21.2C24.5 21 26 19.5 26 17.5C26 15.2 24.2 13.5 22 13.5C21.8 13.5 21.5 13.5 21.2 13.6C20.5 10.5 17.5 8.5 14 8.5C9.5 8.5 6 11.5 6 15.5C6 15.8 6 16.2 6.1 16.5"
-          fill="#FEF3C7"
-          stroke="#D97706"
+          fill="var(--qy-ochre-bg)"
+          stroke="var(--qy-ochre-border)"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
-        <circle cx="15" cy="16" r="1.5" fill="#F59E0B" />
-        <circle cx="18" cy="16" r="1.5" fill="#F59E0B" />
-        <path d="M14 19Q16.5 21 19 19" stroke="#B45309" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="15" cy="16" r="1.5" fill="var(--qy-ochre-border)" />
+        <circle cx="18" cy="16" r="1.5" fill="var(--qy-ochre-border)" />
+        <path d="M14 19Q16.5 21 19 19" stroke="var(--qy-ochre-ink)" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     );
   }
@@ -139,11 +147,11 @@ const ClueVisualIcon: React.FC<{
   ) {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <path d="M11 9C11 6.5 13 4.5 16 4.5C19 4.5 21 6.5 21 9V11H11V9Z" stroke="#0284C7" strokeWidth="1.8" fill="#E0F2FE" />
-        <rect x="7" y="10" width="18" height="17" rx="3.5" fill="#38BDF8" stroke="#0284C7" strokeWidth="1.8" />
-        <rect x="10" y="14" width="12" height="7" rx="2" fill="#BAE6FD" stroke="#0369A1" strokeWidth="1.4" />
-        <line x1="16" y1="14" x2="16" y2="17" stroke="#0369A1" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="16" cy="18.5" r="1" fill="#0369A1" />
+        <path d="M11 9C11 6.5 13 4.5 16 4.5C19 4.5 21 6.5 21 9V11H11V9Z" stroke="var(--qy-twilight-ink)" strokeWidth="1.8" fill="var(--qy-twilight-bg)" />
+        <rect x="7" y="10" width="18" height="17" rx="3.5" fill="var(--qy-twilight-border)" stroke="var(--qy-twilight-ink)" strokeWidth="1.8" />
+        <rect x="10" y="14" width="12" height="7" rx="2" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="1.4" />
+        <line x1="16" y1="14" x2="16" y2="17" stroke="var(--qy-twilight-ink)" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="16" cy="18.5" r="1" fill="var(--qy-twilight-ink)" />
       </svg>
     );
   }
@@ -152,13 +160,13 @@ const ClueVisualIcon: React.FC<{
   if (clueId.includes('soccer') || clueId.includes('ball') || icon === '⚽') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <circle cx="16" cy="16" r="12" fill="#FFFFFF" stroke="#1F2937" strokeWidth="1.8" />
-        <polygon points="16,11 19.5,13.5 18,17.5 14,17.5 12.5,13.5" fill="#1F2937" />
-        <line x1="16" y1="11" x2="16" y2="5" stroke="#1F2937" strokeWidth="1.4" />
-        <line x1="19.5" y1="13.5" x2="25" y2="11.5" stroke="#1F2937" strokeWidth="1.4" />
-        <line x1="18" y1="17.5" x2="22.5" y2="23" stroke="#1F2937" strokeWidth="1.4" />
-        <line x1="14" y1="17.5" x2="9.5" y2="23" stroke="#1F2937" strokeWidth="1.4" />
-        <line x1="12.5" y1="13.5" x2="7" y2="11.5" stroke="#1F2937" strokeWidth="1.4" />
+        <circle cx="16" cy="16" r="12" fill="var(--qy-paper-cream-0)" stroke="var(--qy-twilight-ink)" strokeWidth="1.8" />
+        <polygon points="16,11 19.5,13.5 18,17.5 14,17.5 12.5,13.5" fill="var(--qy-twilight-ink)" />
+        <line x1="16" y1="11" x2="16" y2="5" stroke="var(--qy-twilight-ink)" strokeWidth="1.4" />
+        <line x1="19.5" y1="13.5" x2="25" y2="11.5" stroke="var(--qy-twilight-ink)" strokeWidth="1.4" />
+        <line x1="18" y1="17.5" x2="22.5" y2="23" stroke="var(--qy-twilight-ink)" strokeWidth="1.4" />
+        <line x1="14" y1="17.5" x2="9.5" y2="23" stroke="var(--qy-twilight-ink)" strokeWidth="1.4" />
+        <line x1="12.5" y1="13.5" x2="7" y2="11.5" stroke="var(--qy-twilight-ink)" strokeWidth="1.4" />
       </svg>
     );
   }
@@ -167,10 +175,10 @@ const ClueVisualIcon: React.FC<{
   if (icon === '🪶' || icon === '🌱' || icon === '🌲' || icon === '🍂' || icon === '🌰' || icon === '🍀') {
     return (
       <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-        <path d="M16 27V11" stroke="#059669" strokeWidth="2" strokeLinecap="round" />
-        <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="#34D399" stroke="#059669" strokeWidth="1.5" />
-        <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
-        <ellipse cx="16" cy="9" rx="3.5" ry="2.5" fill="#D97706" />
+        <path d="M16 27V11" stroke="var(--qy-moss-ink)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+        <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+        <ellipse cx="16" cy="9" rx="3.5" ry="2.5" fill="var(--qy-ochre-border)" />
       </svg>
     );
   }
@@ -178,10 +186,10 @@ const ClueVisualIcon: React.FC<{
   // 默认客观事实相机图标
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-      <rect x="5" y="9" width="22" height="17" rx="3.5" fill="#D1FAE5" stroke="#059669" strokeWidth="1.8" />
-      <circle cx="16" cy="17.5" r="4.5" fill="#FFFFFF" stroke="#059669" strokeWidth="1.8" />
-      <circle cx="16" cy="17.5" r="2" fill="#10B981" />
-      <rect x="9" y="6" width="6" height="3" rx="1" fill="#059669" />
+      <rect x="5" y="9" width="22" height="17" rx="3.5" fill="var(--qy-moss-bg)" stroke="var(--qy-moss-ink)" strokeWidth="1.8" />
+      <circle cx="16" cy="17.5" r="4.5" fill="var(--qy-paper-cream-0)" stroke="var(--qy-moss-ink)" strokeWidth="1.8" />
+      <circle cx="16" cy="17.5" r="2" fill="var(--qy-moss-ink)" />
+      <rect x="9" y="6" width="6" height="3" rx="1" fill="var(--qy-moss-ink)" />
     </svg>
   );
 };
@@ -191,10 +199,10 @@ const ClueVisualIcon: React.FC<{
  */
 const MagnifierLensSvg: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
   <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-    <circle cx="13" cy="13" r="8" fill="#FEF3C7" stroke="#D97706" strokeWidth="2.4" />
-    <circle cx="13" cy="13" r="5" stroke="#FDE68A" strokeWidth="1.5" opacity="0.8" />
-    <line x1="19" y1="19" x2="27" y2="27" stroke="#92400E" strokeWidth="3.2" strokeLinecap="round" />
-    <path d="M10 10C11 8.5 13 8.5 14 9" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
+    <circle cx="13" cy="13" r="8" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-border)" strokeWidth="2.4" />
+    <circle cx="13" cy="13" r="5" stroke="var(--qy-ochre-border)" strokeWidth="1.5" opacity="0.8" />
+    <line x1="19" y1="19" x2="27" y2="27" stroke="var(--qy-ochre-ink)" strokeWidth="3.2" strokeLinecap="round" />
+    <path d="M10 10C11 8.5 13 8.5 14 9" stroke="var(--qy-paper-cream-0)" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
@@ -209,35 +217,41 @@ const BasketCrateSvg: React.FC<{
     case 'EYES_OBSERVED':
       return (
         <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-          <rect x="4" y="10" width="24" height="17" rx="3" fill="#D1FAE5" stroke="#059669" strokeWidth="2" />
-          <path d="M4 15H28" stroke="#059669" strokeWidth="1.5" strokeDasharray="2 2" />
-          <circle cx="16" cy="20" r="4" fill="#FFFFFF" stroke="#047857" strokeWidth="1.8" />
-          <circle cx="16" cy="20" r="1.8" fill="#059669" />
-          <rect x="13" y="6.5" width="6" height="3.5" rx="1" fill="#10B981" stroke="#047857" strokeWidth="1.2" />
+          <rect x="4" y="10" width="24" height="17" rx="3" fill="var(--qy-moss-bg)" stroke="var(--qy-moss-ink)" strokeWidth="2" />
+          <path d="M4 15H28" stroke="var(--qy-moss-ink)" strokeWidth="1.5" strokeDasharray="2 2" />
+          <circle cx="16" cy="20" r="4" fill="var(--qy-paper-cream-0)" stroke="var(--qy-moss-ink)" strokeWidth="1.8" />
+          <circle cx="16" cy="20" r="1.8" fill="var(--qy-moss-ink)" />
+          <rect x="13" y="6.5" width="6" height="3.5" rx="1" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.2" />
         </svg>
       );
     case 'MIND_GUESSED':
       return (
         <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-          <rect x="4" y="10" width="24" height="17" rx="3" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
-          <path d="M4 15H28" stroke="#D97706" strokeWidth="1.5" strokeDasharray="2 2" />
+          <rect x="4" y="10" width="24" height="17" rx="3" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-border)" strokeWidth="2" />
+          <path d="M4 15H28" stroke="var(--qy-ochre-border)" strokeWidth="1.5" strokeDasharray="2 2" />
           <path
             d="M16 13C14 13 12.5 14.5 12.5 16.5C12.5 18 13.5 19 14.5 20V21.5H17.5V20C18.5 19 19.5 18 19.5 16.5C19.5 14.5 18 13 16 13Z"
-            fill="#FDE047"
-            stroke="#B45309"
+            fill="var(--qy-ochre-border)"
+            stroke="var(--qy-ochre-ink)"
             strokeWidth="1.4"
           />
-          <line x1="14.5" y1="23" x2="17.5" y2="23" stroke="#B45309" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="14.5" y1="23" x2="17.5" y2="23" stroke="var(--qy-ochre-ink)" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
     case 'STILL_UNKNOWN':
     default:
       return (
         <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
-          <rect x="4" y="10" width="24" height="17" rx="3" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2" />
-          <path d="M4 15H28" stroke="#0284C7" strokeWidth="1.5" strokeDasharray="2 2" />
-          <circle cx="16" cy="20" r="4.5" fill="#FFFFFF" stroke="#0369A1" strokeWidth="1.5" />
-          <text x="16" y="23" textAnchor="middle" fontSize="9" fontWeight="900" fill="#0284C7">?</text>
+          <rect x="4" y="10" width="24" height="17" rx="3" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="2" />
+          <path d="M4 15H28" stroke="var(--qy-twilight-ink)" strokeWidth="1.5" strokeDasharray="2 2" />
+          <circle cx="16" cy="20" r="4.5" fill="var(--qy-paper-cream-0)" stroke="var(--qy-twilight-ink)" strokeWidth="1.5" />
+          <path
+            d="M14.7 19C14.7 18.2 15.3 17.7 16.1 17.7C16.9 17.7 17.5 18.2 17.5 18.9C17.5 19.5 16.9 19.9 16.2 20.3C16 20.5 16 20.7 16 21.1"
+            stroke="var(--qy-twilight-ink)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <circle cx="16" cy="22.7" r="0.8" fill="var(--qy-twilight-ink)" />
         </svg>
       );
   }
@@ -267,43 +281,43 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
       >
         <defs>
           <linearGradient id="forestSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#DCFCE7" />
-            <stop offset="55%" stopColor="#FEF9C3" />
-            <stop offset="100%" stopColor="#BBF7D0" />
+            <stop offset="0%" stopColor="var(--qy-moss-bg)" />
+            <stop offset="55%" stopColor="var(--qy-ochre-bg)" />
+            <stop offset="100%" stopColor="var(--qy-moss-bg)" />
           </linearGradient>
           <linearGradient id="oakTrunk" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#78350F" />
-            <stop offset="50%" stopColor="#92400E" />
-            <stop offset="100%" stopColor="#57534E" />
+            <stop offset="0%" stopColor="var(--qy-ochre-ink)" />
+            <stop offset="50%" stopColor="var(--qy-ochre-ink)" />
+            <stop offset="100%" stopColor="var(--qy-pebble-ink)" />
           </linearGradient>
         </defs>
-        <rect width="800" height="380" fill="url(#forestSky)" />
+        <rect width="800" height="380" fill="url(#forestSky)" opacity="0.30" />
         {/* 远景树冠与林间光斑 */}
-        <circle cx="150" cy="60" r="95" fill="#86EFAC" opacity="0.45" />
-        <circle cx="330" cy="40" r="110" fill="#4ADE80" opacity="0.35" />
-        <circle cx="670" cy="70" r="90" fill="#A7F3D0" opacity="0.5" />
+        <circle cx="150" cy="60" r="95" fill="var(--qy-moss-border)" opacity="0.45" />
+        <circle cx="330" cy="40" r="110" fill="var(--qy-moss-border)" opacity="0.35" />
+        <circle cx="670" cy="70" r="90" fill="var(--qy-moss-border)" opacity="0.5" />
         {/* 森林草地斜坡 */}
-        <path d="M0 245 Q260 220 520 250 T800 240 L800 380 L0 380 Z" fill="#86EFAC" opacity="0.7" />
-        <path d="M0 285 Q380 255 800 295 L800 380 L0 380 Z" fill="#4ADE80" opacity="0.55" />
+        <path d="M0 245 Q260 220 520 250 T800 240 L800 380 L0 380 Z" fill="var(--qy-moss-border)" opacity="0.7" />
+        <path d="M0 285 Q380 255 800 295 L800 380 L0 380 Z" fill="var(--qy-moss-border)" opacity="0.55" />
 
         {/* 左侧大橡树树干与储粮树洞 (25%, 36%) */}
         <path d="M125 20 L255 20 L285 285 L95 285 Z" fill="url(#oakTrunk)" />
-        <ellipse cx="200" cy="138" rx="34" ry="44" fill="#292524" stroke="#451A03" strokeWidth="6" />
+        <ellipse cx="200" cy="138" rx="34" ry="44" fill="var(--qy-pebble-ink)" stroke="var(--qy-ochre-ink)" strokeWidth="6" />
         {/* 青苔刮痕与喜鹊尾羽 */}
-        <path d="M172 168 Q200 182 228 168" stroke="#22C55E" strokeWidth="8" strokeLinecap="round" />
-        <path d="M218 148 Q242 132 252 152 Q232 160 218 148 Z" fill="#1E293B" stroke="#F8FAFC" strokeWidth="2" />
+        <path d="M172 168 Q200 182 228 168" stroke="var(--qy-moss-border)" strokeWidth="8" strokeLinecap="round" />
+        <path d="M218 148 Q242 132 252 152 Q232 160 218 148 Z" fill="var(--qy-twilight-ink)" stroke="var(--qy-twilight-bg)" strokeWidth="2" />
 
         {/* 倒木与黑乎乎的深树洞 (68%, 30%) */}
-        <rect x="465" y="86" width="165" height="62" rx="26" fill="#78350F" stroke="#451A03" strokeWidth="4" />
-        <ellipse cx="545" cy="117" rx="28" ry="22" fill="#09090B" stroke="#27272A" strokeWidth="4" />
+        <rect x="465" y="86" width="165" height="62" rx="26" fill="var(--qy-ochre-ink)" stroke="var(--qy-ochre-ink)" strokeWidth="4" />
+        <ellipse cx="545" cy="117" rx="28" ry="22" fill="var(--qy-twilight-ink)" stroke="var(--qy-pebble-ink)" strokeWidth="4" />
         {selectedActionId === 'act_nat_pickup_wave' && (
-          <ellipse cx="545" cy="144" rx="40" ry="9" fill="#FDE68A" stroke="#D97706" strokeWidth="2" />
+          <ellipse cx="545" cy="144" rx="40" ry="9" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-border)" strokeWidth="2" />
         )}
 
         {/* 草地上的两条分岔滚落压痕 (50%, 74% -> 一条通向枫叶堆 82%,56%，一条通向深树洞 68%,30%) */}
         <path
           d="M215 200 Q340 275 400 280"
-          stroke="#B45309"
+          stroke="var(--qy-ochre-ink)"
           strokeWidth="6"
           strokeDasharray="10 8"
           fill="none"
@@ -311,7 +325,7 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
         />
         <path
           d="M400 280 Q530 265 645 220"
-          stroke="#D97706"
+          stroke="var(--qy-ochre-border)"
           strokeWidth="5"
           strokeDasharray="8 7"
           fill="none"
@@ -319,7 +333,7 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
         />
         <path
           d="M400 280 Q480 210 538 142"
-          stroke="#78350F"
+          stroke="var(--qy-ochre-ink)"
           strokeWidth="5"
           strokeDasharray="8 7"
           fill="none"
@@ -329,18 +343,18 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
         {/* 右侧红枫叶堆 (82%, 56%)：未拨开时盖住，拨开后显露半个空橡果帽壳 */}
         <g transform="translate(610, 175)">
           {/* 拨开后显露的半个空橡果帽壳 */}
-          <ellipse cx="48" cy="45" rx="26" ry="14" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
-          <path d="M32 44 C32 28, 64 28, 64 44 Z" fill="#92400E" stroke="#451A03" strokeWidth="2.5" />
-          <line x1="48" y1="26" x2="52" y2="19" stroke="#451A03" strokeWidth="3" strokeLinecap="round" />
+          <ellipse cx="48" cy="45" rx="26" ry="14" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-border)" strokeWidth="2" />
+          <path d="M32 44 C32 28, 64 28, 64 44 Z" fill="var(--qy-ochre-ink)" stroke="var(--qy-ochre-ink)" strokeWidth="2.5" />
+          <line x1="48" y1="26" x2="52" y2="19" stroke="var(--qy-ochre-ink)" strokeWidth="3" strokeLinecap="round" />
 
           {/* 红枫叶遮挡层 */}
           <g
             transform={isMaplePileOpened ? 'translate(34, -26) rotate(22)' : 'translate(0, 0)'}
             style={{ transition: 'transform 0.35s ease' }}
           >
-            <ellipse cx="45" cy="42" rx="46" ry="26" fill="#EF4444" opacity="0.92" />
-            <ellipse cx="32" cy="36" rx="32" ry="20" fill="#F97316" opacity="0.9" />
-            <ellipse cx="62" cy="40" rx="28" ry="18" fill="#DC2626" opacity="0.9" />
+            <ellipse cx="45" cy="42" rx="46" ry="26" fill="var(--qy-hibiscus-border)" opacity="0.92" />
+            <ellipse cx="32" cy="36" rx="32" ry="20" fill="var(--qy-ochre-border)" opacity="0.9" />
+            <ellipse cx="62" cy="40" rx="28" ry="18" fill="var(--qy-hibiscus-border)" opacity="0.9" />
           </g>
         </g>
       </svg>
@@ -356,15 +370,15 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
         className="absolute inset-0 w-full h-full pointer-events-none"
         aria-hidden="true"
       >
-        <rect width="800" height="380" fill="#ECFDF5" />
-        <rect y="140" width="800" height="240" fill="#86EFAC" opacity="0.55" />
-        <line x1="60" y1="150" x2="740" y2="150" stroke="#FFFFFF" strokeWidth="6" />
-        <line x1="180" y1="150" x2="110" y2="370" stroke="#FFFFFF" strokeWidth="6" />
+        <rect width="800" height="380" fill="var(--qy-moss-bg)" opacity="0.30" />
+        <rect y="140" width="800" height="240" fill="var(--qy-moss-border)" opacity="0.55" />
+        <line x1="60" y1="150" x2="740" y2="150" stroke="var(--qy-paper-cream-0)" strokeWidth="6" />
+        <line x1="180" y1="150" x2="110" y2="370" stroke="var(--qy-paper-cream-0)" strokeWidth="6" />
         {/* 球门框 */}
-        <rect x="330" y="65" width="160" height="95" fill="none" stroke="#FFFFFF" strokeWidth="8" rx="6" />
+        <rect x="330" y="65" width="160" height="95" fill="none" stroke="var(--qy-paper-cream-0)" strokeWidth="8" rx="6" />
         {/* 右侧冬青灌木丛 */}
-        <circle cx="670" cy="205" r="55" fill="#15803D" opacity="0.75" />
-        <circle cx="710" cy="220" r="45" fill="#166534" opacity="0.8" />
+        <circle cx="670" cy="205" r="55" fill="var(--qy-moss-ink)" opacity="0.75" />
+        <circle cx="710" cy="220" r="45" fill="var(--qy-moss-ink)" opacity="0.8" />
       </svg>
     );
   }
@@ -378,19 +392,106 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
         className="absolute inset-0 w-full h-full pointer-events-none"
         aria-hidden="true"
       >
-        <rect width="800" height="380" fill="#FFFBEB" />
+        <rect width="800" height="380" fill="var(--qy-ochre-bg)" opacity="0.30" />
         {/* 拼图木桌 */}
-        <rect x="120" y="105" width="260" height="120" rx="14" fill="#FDE68A" stroke="#D97706" strokeWidth="4" />
+        <rect x="120" y="105" width="260" height="120" rx="14" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-border)" strokeWidth="4" />
         {/* 毛绒地毯与翻折角 */}
-        <polygon points="210,255 590,255 630,360 175,360" fill="#DDD6FE" stroke="#7C3AED" strokeWidth="4" />
-        <polygon points="390,255 445,255 425,295" fill="#C4B5FD" stroke="#6D28D9" strokeWidth="3" />
+        <polygon points="210,255 590,255 630,360 175,360" fill="var(--qy-moonlit-bg)" stroke="var(--qy-moonlit-border)" strokeWidth="4" />
+        <polygon points="390,255 445,255 425,295" fill="var(--qy-moonlit-bg)" stroke="var(--qy-moonlit-border)" strokeWidth="3" />
         {/* 沙发抱枕 */}
-        <rect x="615" y="175" width="95" height="72" rx="22" fill="#FBCFE8" stroke="#DB2777" strokeWidth="3" />
+        <rect x="615" y="175" width="95" height="72" rx="22" fill="var(--qy-hibiscus-bg)" stroke="var(--qy-hibiscus-border)" strokeWidth="3" />
       </svg>
     );
   }
 
-  // 默认画画主题（Case A：《美术角绿色蜡笔》及 Case 2）
+  // 默认画画主题（Case A：《美术角绿色蜡笔》及 Case 2 / Wave 14 新增植物角与积木角案件）
+  if (scenarioId === 'case_watering_can_trail') {
+    const isIvyOpened = revealedObjectIds.includes('hs_water_turtle_tracks');
+    return (
+      <svg
+        data-testid="scene-env-watering-can"
+        viewBox="0 0 800 380"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect width="800" height="380" fill="var(--qy-moss-bg)" opacity="0.30" />
+        <rect x="0" y="248" width="800" height="132" fill="var(--qy-ochre-bg)" opacity="0.35" />
+        <line x1="0" y1="248" x2="800" y2="248" stroke="var(--qy-ochre-border)" strokeWidth="4" />
+        {/* 左侧植物角双层木花架与歪倒的小绿水壶 */}
+        <g transform="translate(132, 92)">
+          <rect x="0" y="0" width="160" height="156" rx="12" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="5" />
+          <line x1="8" y1="78" x2="152" y2="78" stroke="var(--qy-ochre-ink)" strokeWidth="5" />
+          <image href="/visual-v2/storybook-v4/props/starlight_watering_can.webp"
+            x="45" y="76" width="108" height="80" preserveAspectRatio="xMidYMid meet" />
+        </g>
+        {/* 地砖水痕连向右侧绿萝盆与观察箱 */}
+        <path
+          d="M272 268 Q410 302 628 244"
+          stroke="var(--qy-twilight-border)"
+          strokeWidth="12"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0.7"
+        />
+        {/* 右侧绿萝花台与可拨开垂叶下的小乌龟湿爪印 */}
+        <g transform="translate(592, 134)">
+          <rect x="18" y="0" width="110" height="84" rx="14" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="3.5" />
+          <circle cx="48" cy="108" r="6" fill="var(--qy-twilight-ink)" opacity="0.75" />
+          <circle cx="72" cy="114" r="6" fill="var(--qy-twilight-ink)" opacity="0.75" />
+          <circle cx="96" cy="106" r="6" fill="var(--qy-twilight-ink)" opacity="0.75" />
+          <g
+            transform={isIvyOpened ? 'translate(34, -24) rotate(-18)' : 'translate(0, 0)'}
+            style={{ transition: 'transform 0.3s ease' }}
+          >
+            <ellipse cx="52" cy="96" rx="36" ry="22" fill="var(--qy-moss-ink)" opacity="0.9" />
+            <ellipse cx="88" cy="102" rx="34" ry="20" fill="var(--qy-moss-border)" opacity="0.94" />
+          </g>
+        </g>
+      </svg>
+    );
+  }
+
+  if (scenarioId === 'case_block_tower_breeze') {
+    const isGauzeOpened = revealedObjectIds.includes('hs_tower_curtain_brush');
+    return (
+      <svg
+        data-testid="scene-env-block-tower"
+        viewBox="0 0 800 380"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect width="800" height="380" fill="var(--qy-ochre-bg)" opacity="0.30" />
+        <rect x="0" y="252" width="800" height="128" fill="var(--qy-ochre-border)" opacity="0.42" />
+        <line x1="0" y1="252" x2="800" y2="252" stroke="var(--qy-ochre-border)" strokeWidth="3" />
+        {/* 积木矮木桌与顺风倒向内侧的彩色木块 */}
+        <g transform="translate(210, 184)">
+          <rect x="0" y="42" width="320" height="28" rx="8" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="3.5" />
+          <rect x="34" y="18" width="44" height="22" rx="5" fill="var(--qy-hibiscus-border)" stroke="var(--qy-ochre-ink)" strokeWidth="2.5" transform="rotate(-14 34 18)" />
+          <rect x="88" y="16" width="48" height="24" rx="5" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="2.5" transform="rotate(-8 88 16)" />
+          <rect x="148" y="12" width="42" height="28" rx="5" fill="var(--qy-twilight-border)" stroke="var(--qy-twilight-ink)" strokeWidth="2.5" />
+        </g>
+        {/* 右侧敞开通风木窗与吹拂桌边的长窗纱 */}
+        <g transform="translate(566, 34)">
+          <rect x="18" y="0" width="144" height="148" rx="10" fill="var(--qy-twilight-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="5" />
+          <path d="M52 46 Q14 54 -24 68" stroke="var(--qy-twilight-ink)" strokeWidth="3" strokeDasharray="7 6" fill="none" />
+          <path d="M62 82 Q16 94 -34 108" stroke="var(--qy-twilight-ink)" strokeWidth="3" strokeDasharray="7 6" fill="none" />
+          <path
+            d={
+              isGauzeOpened
+                ? 'M116 6 L156 6 L164 166 Q134 156 112 162 Z'
+                : 'M26 6 L154 6 Q92 128 -26 196 Q54 206 138 184 Z'
+            }
+            fill="var(--qy-paper-cream-0)"
+            stroke="var(--qy-twilight-border)"
+            strokeWidth="3.5"
+            opacity="0.93"
+          />
+        </g>
+      </svg>
+    );
+  }
   return (
     <svg
       data-testid="scene-env-drawing"
@@ -401,52 +502,52 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
     >
       <defs>
         <linearGradient id="studioWall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FEF3C7" />
-          <stop offset="68%" stopColor="#FFFBEB" />
-          <stop offset="100%" stopColor="#FDE68A" />
+          <stop offset="0%" stopColor="var(--qy-ochre-bg)" />
+          <stop offset="68%" stopColor="var(--qy-ochre-bg)" />
+          <stop offset="100%" stopColor="var(--qy-ochre-border)" />
         </linearGradient>
       </defs>
-      <rect width="800" height="380" fill="url(#studioWall)" />
+      <rect width="800" height="380" fill="url(#studioWall)" opacity="0.30" />
       {/* 阳光木地板 */}
-      <rect x="0" y="250" width="800" height="130" fill="#FCD34D" opacity="0.45" />
-      <line x1="0" y1="250" x2="800" y2="250" stroke="#D97706" strokeWidth="3" />
+      <rect x="0" y="250" width="800" height="130" fill="var(--qy-ochre-border)" opacity="0.45" />
+      <line x1="0" y1="250" x2="800" y2="250" stroke="var(--qy-ochre-border)" strokeWidth="3" />
 
       {/* 左侧画架与向日葵画布 (28%, 38%) */}
       <g transform="translate(155, 78)">
-        <line x1="30" y1="165" x2="55" y2="10" stroke="#92400E" strokeWidth="6" strokeLinecap="round" />
-        <line x1="115" y1="165" x2="90" y2="10" stroke="#92400E" strokeWidth="6" strokeLinecap="round" />
-        <rect x="24" y="24" width="98" height="78" rx="8" fill="#FFFFFF" stroke="#B45309" strokeWidth="4" />
-        <circle cx="73" cy="58" r="16" fill="#F59E0B" stroke="#78350F" strokeWidth="2" />
+        <line x1="30" y1="165" x2="55" y2="10" stroke="var(--qy-ochre-ink)" strokeWidth="6" strokeLinecap="round" />
+        <line x1="115" y1="165" x2="90" y2="10" stroke="var(--qy-ochre-ink)" strokeWidth="6" strokeLinecap="round" />
+        <rect x="24" y="24" width="98" height="78" rx="8" fill="var(--qy-paper-cream-0)" stroke="var(--qy-ochre-ink)" strokeWidth="4" />
+        <circle cx="73" cy="58" r="16" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="2" />
         {/* 行动反馈：若选了捡起蜡笔继续画，补上饱满绿叶 */}
         <path
           d="M73 74 L73 96"
-          stroke="#10B981"
+          stroke="var(--qy-moss-ink)"
           strokeWidth={selectedActionId === 'act_pickup_and_apologize' ? '6' : '3'}
           strokeLinecap="round"
         />
         {selectedActionId === 'act_put_pen_box_rule' && (
-          <rect x="98" y="68" width="22" height="30" rx="4" fill="#34D399" stroke="#047857" strokeWidth="2" />
+          <rect x="98" y="68" width="22" height="30" rx="4" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="2" />
         )}
       </g>
 
       {/* 椅子与拉紧拉链的皮皮书包 (68%, 30%) */}
       <g transform="translate(500, 74)">
-        <rect x="10" y="18" width="68" height="76" rx="18" fill="#BAE6FD" stroke="#0284C7" strokeWidth="4" />
-        <line x1="22" y1="45" x2="66" y2="45" stroke="#0369A1" strokeWidth="4" strokeDasharray="5 3" />
-        <rect x="38" y="40" width="12" height="12" rx="3" fill="#0284C7" />
+        <rect x="10" y="18" width="68" height="76" rx="18" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="4" />
+        <line x1="22" y1="45" x2="66" y2="45" stroke="var(--qy-twilight-ink)" strokeWidth="4" strokeDasharray="5 3" />
+        <rect x="38" y="40" width="12" height="12" rx="3" fill="var(--qy-twilight-ink)" />
       </g>
 
       {/* 地板上的彩色猫爪梅花印轨迹 (48%, 76% -> 通向右侧窗帘 82%, 58%) */}
       {scenarioId === 'scenario_detective_drawing_v1' && (
         <g opacity="0.85">
-          <circle cx="310" cy="285" r="7" fill="#10B981" />
-          <circle cx="365" cy="296" r="8" fill="#F59E0B" />
-          <circle cx="425" cy="288" r="8" fill="#10B981" />
-          <circle cx="495" cy="276" r="7" fill="#34D399" />
-          <circle cx="565" cy="256" r="8" fill="#10B981" />
+          <circle cx="310" cy="285" r="7" fill="var(--qy-moss-ink)" />
+          <circle cx="365" cy="296" r="8" fill="var(--qy-ochre-border)" />
+          <circle cx="425" cy="288" r="8" fill="var(--qy-moss-ink)" />
+          <circle cx="495" cy="276" r="7" fill="var(--qy-moss-border)" />
+          <circle cx="565" cy="256" r="8" fill="var(--qy-moss-ink)" />
           <path
             d="M285 275 Q430 305 630 232"
-            stroke="#059669"
+            stroke="var(--qy-moss-ink)"
             strokeWidth="3.5"
             strokeDasharray="7 7"
             fill="none"
@@ -456,11 +557,11 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
 
       {/* 右侧窗户与可掀开的布窗帘 (82%, 58%) */}
       <g transform="translate(612, 36)">
-        <rect x="0" y="0" width="118" height="145" rx="10" fill="#E0F2FE" stroke="#F59E0B" strokeWidth="5" />
+        <rect x="0" y="0" width="118" height="145" rx="10" fill="var(--qy-twilight-bg)" stroke="var(--qy-ochre-border)" strokeWidth="5" />
         {/* 窗帘底下的绿色蜡笔（掀开窗帘后完整显露） */}
         <g transform="translate(26, 168)">
-          <rect x="0" y="0" width="54" height="14" rx="5" fill="#10B981" stroke="#047857" strokeWidth="2.5" />
-          <polygon points="54,0 68,7 54,14" fill="#059669" />
+          <rect x="0" y="0" width="54" height="14" rx="5" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="2.5" />
+          <polygon points="54,0 68,7 54,14" fill="var(--qy-moss-ink)" />
         </g>
         {/* 可掀开的暖橙窗帘布 */}
         <path
@@ -469,8 +570,8 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
               ? 'M8 0 L112 0 L92 128 Q56 112 18 136 Z'
               : 'M8 0 L112 0 L116 196 Q60 206 6 194 Z'
           }
-          fill="#FDE68A"
-          stroke="#D97706"
+          fill="var(--qy-ochre-border)"
+          stroke="var(--qy-ochre-border)"
           strokeWidth="4"
         />
       </g>
@@ -478,41 +579,52 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
   );
 };
 
+function adaptCrayonCaseToThemedScenario(
+  caseDef: CrayonDetectiveCaseDefinition
+): ThemedDetectiveScenario {
+  return {
+    id: caseDef.id,
+    caseNumber: caseDef.caseNumber === 1 ? 1 : 2,
+    caseBadge: caseDef.caseBadge,
+    structureId: StructureId.FACT_VS_INFERENCE,
+    themeId: 'drawing',
+    themeTitle: '画画与生活观察',
+    sceneTitle: caseDef.sceneTitle,
+    auditStatus: 'AUDITED_FROZEN_V1',
+    auditorSignOff: 'ChildCognitiveSafetyCommittee-2026-03-A',
+    frozenVersion: '1.0.0-frozen',
+    sceneDescription: caseDef.sceneDescription,
+    spokenIntro: caseDef.spokenIntro,
+    missingItemLabel: caseDef.missingItemLabel,
+    requiredKeyClueIds: caseDef.requiredKeyClueIds,
+    hotspots: caseDef.hotspots,
+    sortingBaskets: caseDef.sortingBaskets,
+    initialHypotheses: caseDef.initialHypotheses,
+    investigationLeads: caseDef.investigationLeads,
+    resolutionSummary: caseDef.resolutionSummary,
+    nextActionChoices: caseDef.nextActionChoices,
+  };
+}
+
 export const CrayonDetectiveGame: React.FC<Props> = ({
   onExit,
   initialTheme,
   previewSessionToken = null,
   onOpenTransferLab,
 }) => {
-  const { personalization, updatePersonalization, unlockMedal } = useApp();
-  const [localSessionToken, setLocalSessionToken] = useState<string | null>(null);
-  const [isParentGateOpen, setIsParentGateOpen] = useState(false);
-  const [, setAccessVersion] = useState(0);
+  const app = useOptionalApp();
+  const personalization = app?.personalization ?? loadPersonalizationProfile();
   const [experienceMetrics, setExperienceMetrics] = useState(() => getProductExperienceMetrics());
 
   useEffect(() => {
-    const unsubAccess = subscribeParentAccess(() => {
-      setAccessVersion((v) => v + 1);
-    });
     const unsubMetrics = subscribeProductExperienceMetrics((m) => {
       setExperienceMetrics(m);
     });
     return () => {
-      unsubAccess();
       unsubMetrics();
     };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      revokeAdultPreviewSession(SCOPE_KEY);
-    };
-  }, []);
-
-  const effectiveToken = previewSessionToken ?? localSessionToken;
-  const adultPreviewUnlocked = isAdultPreviewSessionValid(SCOPE_KEY, effectiveToken);
-
-  // 独立内容审核门禁：未通过审核时阻断儿童正式运行时
   const isApproved = ContentAuditRegistry.canRenderContent('game_crayon_detective');
 
   // 当前激活的兴趣场景皮肤（默认跟随儿童全局偏好，也可在游戏内随时切换）
@@ -521,9 +633,23 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
   );
   // 当前主题下的案件序号（每个主题含至少 2 个独立案件）
   const [activeCaseIndex, setActiveCaseIndex] = useState<number>(0);
+  // Wave 14：三大经典侦探绘本案件切换器与放大镜聚光灯开关
+  const [selectedStoryCaseId, setSelectedStoryCaseId] = useState<CrayonDetectiveCaseId | null>(
+    'case_green_crayon_studio'
+  );
+  const [isSpotlightOn, setIsSpotlightOn] = useState<boolean>(false);
 
   const themeCases = getThemedScenarioCasesByInterest(activeTheme);
-  const scenario = themeCases[activeCaseIndex] || getThemedScenarioByInterest(activeTheme);
+  const activeExtraCaseDef =
+    activeTheme === 'drawing' &&
+    activeCaseIndex === 0 &&
+    selectedStoryCaseId !== null &&
+    selectedStoryCaseId !== 'case_green_crayon_studio'
+      ? CRAYON_DETECTIVE_CASES.find((c) => c.id === selectedStoryCaseId) || null
+      : null;
+  const scenario = activeExtraCaseDef
+    ? adaptCrayonCaseToThemedScenario(activeExtraCaseDef)
+    : themeCases[activeCaseIndex] || getThemedScenarioByInterest(activeTheme);
   const currentHotspots = scenario.hotspots;
   const currentBaskets = scenario.sortingBaskets;
   const currentCompanion =
@@ -572,16 +698,42 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
   // 是否打开破案手册浮层
   const [isSynthesisOpen, setIsSynthesisOpen] = useState(false);
+  // P1-04R-C：提前打开参考手册时默认隐藏未查验完整复盘，须明确点击后才以「参考答案 · 尚未亲手观察」标注展开
+  const [showFullEarlyReference, setShowFullEarlyReference] = useState(false);
 
   const sceneContainerRef = useRef<HTMLDivElement>(null);
+  const synthesisScrollRef = useRef<HTMLDivElement>(null);
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
+  const stableExitGameRef = useRef(() => {
+    speechNarrator.stop();
+    onExitRef.current?.();
+  });
+  const stableCloseSynthesisRef = useRef(() => {
+    setIsSynthesisOpen(false);
+  });
+
+  useModalReliability({
+    isOpen: Boolean(onExit),
+    onClose: stableExitGameRef.current,
+    scrollRef: sceneContainerRef,
+    suppressEscapeWhenNestedOpen: isSynthesisOpen || isEmbeddedTransferOpen,
+  });
+
+  useModalReliability({
+    isOpen: isSynthesisOpen,
+    onClose: stableCloseSynthesisRef.current,
+    scrollRef: synthesisScrollRef,
+    suppressEscapeWhenNestedOpen: isEmbeddedTransferOpen,
+  });
 
   // 初始化与组件卸载清理，以及主题/案件切换响应
   useEffect(() => {
-    speechNarrator.speak(scenario.spokenIntro);
+    speechNarrator.speak(scenario.spokenIntro, undefined, undefined, { speakerId: personalization.companionId });
     return () => {
       speechNarrator.stop();
     };
-  }, [activeTheme, activeCaseIndex]);
+  }, [activeTheme, activeCaseIndex, selectedStoryCaseId]);
 
   const resetCaseState = (targetScenarioIntro: string) => {
     resetCaseSessionDeduplication(scenario.id);
@@ -601,6 +753,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     setHasViewedReferenceBeforeCompletion(false);
     setLensPos({ x: 50, y: 50 });
     setIsSynthesisOpen(false);
+    setShowFullEarlyReference(false);
     setFeedbackPrompt(targetScenarioIntro);
   };
 
@@ -659,7 +812,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         hasViewedReferenceBeforeCompletion: readiness.hasViewedReferenceBeforeCompletion,
       });
       if (readiness.completionStatus === 'COMPLETED') {
-        unlockMedal('sun-detective');
+        app?.unlockMedal('sun-detective');
       }
     }
 
@@ -668,12 +821,13 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
   // 切换主题场景时安全重置探索进度
   const handleSwitchTheme = (themeId: InterestActivityId) => {
-    if (themeId === activeTheme) return;
+    if (themeId === activeTheme && selectedStoryCaseId === 'case_green_crayon_studio') return;
     sounds.playClick();
     speechNarrator.stop();
     setActiveTheme(themeId);
     setActiveCaseIndex(0);
-    updatePersonalization({ primaryInterest: themeId });
+    setSelectedStoryCaseId(themeId === 'drawing' ? 'case_green_crayon_studio' : null);
+    app?.updatePersonalization({ primaryInterest: themeId });
     const nextCases = getThemedScenarioCasesByInterest(themeId);
     const nextScenario = nextCases[0] || getThemedScenarioByInterest(themeId);
     resetCaseState(nextScenario.spokenIntro);
@@ -681,12 +835,44 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
   // 切换同主题下的不同案件（Case 1 / Case 2）
   const handleSwitchCase = (caseIdx: number) => {
-    if (caseIdx === activeCaseIndex) return;
+    if (caseIdx === activeCaseIndex && !activeExtraCaseDef) return;
     sounds.playCardSelect();
     speechNarrator.stop();
     setActiveCaseIndex(caseIdx);
+    setSelectedStoryCaseId(caseIdx === 0 && activeTheme === 'drawing' ? 'case_green_crayon_studio' : null);
     const nextScenario = themeCases[caseIdx] || themeCases[0];
     resetCaseState(nextScenario.spokenIntro);
+  };
+
+  // Wave 14：直接切换三大绘本侦探案件（Case 1 绿色蜡笔 / Case 2 植物角水迹 / Case 3 积木高塔微风）
+  const handleSelectStorybookCase = (caseId: CrayonDetectiveCaseId) => {
+    sounds.playCardSelect();
+    speechNarrator.stop();
+    setActiveTheme('drawing');
+    setActiveCaseIndex(0);
+    setSelectedStoryCaseId(caseId);
+    const targetDef =
+      CRAYON_DETECTIVE_CASES.find((c) => c.id === caseId) || CRAYON_DETECTIVE_CASES[0];
+    const nextIntro =
+      caseId === 'case_green_crayon_studio'
+        ? (getThemedScenarioCasesByInterest('drawing')[0] || getThemedScenarioByInterest('drawing')).spokenIntro
+        : targetDef.spokenIntro;
+    resetCaseState(nextIntro);
+  };
+
+  // Wave 14：开启/关闭黄铜放大镜聚光灯模式
+  const handleToggleSpotlight = () => {
+    const nextSpotlight = !isSpotlightOn;
+    setIsSpotlightOn(nextSpotlight);
+    if (nextSpotlight) {
+      sounds.playMagnifierChime?.();
+      setFeedbackPrompt(
+        `${currentCompanion.name}：放大镜聚光灯开启啦！现场线索都围上了温暖的黄铜光圈，快点一点查看吧！`
+      );
+    } else {
+      sounds.playClick();
+      setFeedbackPrompt(`${currentCompanion.name}：已收起聚光灯，你可以自由移动放大镜慢慢看。`);
+    }
   };
 
   // 阶段 1：选择初步判断（支持选“还不知道”）
@@ -701,7 +887,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         recordUnknownHonestyChoice(scenario.id);
       }
       setFeedbackPrompt(`${currentCompanion.name}：${hyp.feedbackText}`);
-      speechNarrator.speak(hyp.feedbackText);
+      speechNarrator.speak(hyp.feedbackText, undefined, undefined, { speakerId: personalization.companionId });
     }
   };
 
@@ -721,8 +907,24 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
       const firstUnfound = targetSpots.find((s) => !discoveredClueIds.includes(s.id)) || targetSpots[0];
       setLensPos({ x: firstUnfound.xPercent, y: firstUnfound.yPercent });
     }
-    setFeedbackPrompt(`${currentCompanion.name}：${lead.discoverySpokenText}`);
-    speechNarrator.speak(lead.discoverySpokenText);
+    const revealedSetNow = new Set(revealedObjectIds);
+    const validDiscoveredNow = new Set(
+      discoveredClueIds.filter((id) => {
+        const s = currentHotspots.find((h) => h.id === id);
+        if (!s) return false;
+        return !(s.requiresObjectReveal && !revealedSetNow.has(id));
+      })
+    );
+    const hasInspectedLeadTargets =
+      lead.targetHotspotIds.length > 0 &&
+      lead.targetHotspotIds.every((id) => validDiscoveredNow.has(id));
+    const leadPrompt =
+      !hasInspectedLeadTargets && lead.unverifiedDiscoverySpokenText
+        ? lead.unverifiedDiscoverySpokenText
+        : lead.discoverySpokenText;
+
+    setFeedbackPrompt(`${currentCompanion.name}：${leadPrompt}`);
+    speechNarrator.speak(leadPrompt, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   // 阶段 3（P0-02）：发现新证据后修正/确认判断（根据真实已发现线索评估支持/反驳/证据不足）
@@ -731,7 +933,14 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     const previousJudgmentId = revisedHypothesisId ?? initialHypothesisId;
     setRevisedHypothesisId(hypId);
 
-    const evaluation = evaluateHypothesisAgainstEvidence(scenario, hypId, discoveredClueIds);
+    const readiness = tryCompleteDetectiveLoop({
+      revisedHypothesisId: hypId,
+    });
+    const evaluation = evaluateHypothesisAgainstEvidence(
+      scenario,
+      hypId,
+      readiness.validDiscoveredClueIds
+    );
     setHypothesisEvaluation(evaluation);
 
     const hyp = scenario.initialHypotheses?.find((h) => h.id === hypId);
@@ -744,11 +953,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
       caseId: scenario.id,
       previousHypothesisId: previousJudgmentId,
       nextHypothesisId: hypId,
-      discoveredClueCount: discoveredClueIds.length,
-    });
-
-    const readiness = tryCompleteDetectiveLoop({
-      revisedHypothesisId: hypId,
+      discoveredClueCount: readiness.validDiscoveredClueIds.length,
     });
 
     if (!readiness.isReadyToComplete) {
@@ -760,7 +965,35 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     }
 
     setFeedbackPrompt(evaluation.spokenFeedback);
-    speechNarrator.speak(evaluation.spokenFeedback);
+    speechNarrator.speak(evaluation.spokenFeedback, undefined, undefined, { speakerId: personalization.companionId });
+  };
+
+  const resolveActionCopyForDiscoveredSet = (
+    choice: DetectiveNextActionChoice,
+    validSet: ReadonlySet<string>,
+    hasKeyEvidenceFlag: boolean
+  ) => {
+    const reqIds = choice.requiredClueIds ?? scenario.requiredKeyClueIds ?? [];
+    const isActionEvidenceVerified =
+      reqIds.length > 0
+        ? reqIds.every((id) => validSet.has(id))
+        : hasKeyEvidenceFlag;
+    return {
+      isActionEvidenceVerified,
+      label: isActionEvidenceVerified ? choice.label : choice.unverifiedLabel || choice.label,
+      feedbackText: isActionEvidenceVerified
+        ? choice.feedbackText
+        : choice.unverifiedFeedbackText || choice.feedbackText,
+      consequenceBenefit: isActionEvidenceVerified
+        ? choice.consequenceBenefit
+        : choice.unverifiedConsequenceBenefit || choice.consequenceBenefit,
+      consequenceTradeoff: isActionEvidenceVerified
+        ? choice.consequenceTradeoff
+        : choice.unverifiedConsequenceTradeoff || choice.consequenceTradeoff,
+      worldChangeSummary: isActionEvidenceVerified
+        ? choice.worldChangeSummary
+        : choice.unverifiedWorldChangeSummary || choice.worldChangeSummary,
+    };
   };
 
   // 阶段 4（P0-01 / P1-02）：选择下一步行动并观察场景与角色反应
@@ -781,11 +1014,17 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
       recordDetectiveCaseState(scenario.id, 'ACTION_SELECTED');
     }
 
-    const spoken = choice.worldChangeSummary
-      ? `${choice.feedbackText} ${choice.worldChangeSummary}`
-      : choice.feedbackText;
+    const validSet = new Set(readiness.validDiscoveredClueIds);
+    const resolvedAction = resolveActionCopyForDiscoveredSet(
+      choice,
+      validSet,
+      readiness.hasKeyEvidence
+    );
+    const spoken = resolvedAction.worldChangeSummary
+      ? `${resolvedAction.feedbackText} ${resolvedAction.worldChangeSummary}`
+      : resolvedAction.feedbackText;
     setFeedbackPrompt(spoken);
-    speechNarrator.speak(spoken);
+    speechNarrator.speak(spoken, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   /**
@@ -812,9 +1051,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           ? '窗帘已经掀开一角，露出了底下的绿色蜡笔！再点一次完成取证并记进线索册吧！'
           : spot.id === 'hs_nature_leaf_pile'
             ? '红枫叶堆已经拨开，露出了底下的半个空帽壳！再点一次仔细检查并收进线索册吧！'
-            : `已经${spot.interactionVerb || '掀开'}「${spot.name}」，再点一次获取里面的隐藏证据吧！`;
+            : spot.unrevealedPrompt ||
+              `已经${spot.interactionVerb || '掀开'}「${spot.name}」，再点一次获取里面的隐藏证据吧！`;
       setFeedbackPrompt(revealPrompt);
-      speechNarrator.speak(revealPrompt);
+      speechNarrator.speak(revealPrompt, undefined, undefined, { speakerId: personalization.companionId });
       return;
     }
 
@@ -828,14 +1068,20 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
       const nextClues = [...discoveredClueIds, spot.id];
       setDiscoveredClueIds(nextClues);
 
-      // 若已选过修正判断，随着新证据加入实时刷新证据支撑评估
-      if (revisedHypothesisId) {
-        setHypothesisEvaluation(evaluateHypothesisAgainstEvidence(scenario, revisedHypothesisId, nextClues));
-      }
-
-      tryCompleteDetectiveLoop({
+      const nextReadiness = tryCompleteDetectiveLoop({
         discoveredClueIds: nextClues,
       });
+
+      // 若已选过修正判断，随着新证据加入实时刷新证据支撑评估
+      if (revisedHypothesisId) {
+        setHypothesisEvaluation(
+          evaluateHypothesisAgainstEvidence(
+            scenario,
+            revisedHypothesisId,
+            nextReadiness.validDiscoveredClueIds
+          )
+        );
+      }
     } else {
       sounds.playClick();
     }
@@ -846,7 +1092,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
       isFirstTimeDiscovery ? priorClues : priorClues.filter((id) => id !== spot.id)
     );
     setFeedbackPrompt(orderFeedback);
-    speechNarrator.speak(spot.spokenText);
+    speechNarrator.speak(spot.spokenText, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   // Sprint 1.2 任务一：场景空白区域仅负责移动放大镜，绝不重复触发物体检查
@@ -888,7 +1134,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     const clue = currentHotspots.find((h) => h.id === clueId);
     if (clue) {
       setActiveHotspot(clue);
-      speechNarrator.speak(clue.spokenText);
+      speechNarrator.speak(clue.spokenText, undefined, undefined, { speakerId: personalization.companionId });
     }
   };
 
@@ -942,7 +1188,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
     setSelectedClueId(null);
     setFeedbackPrompt(evaluation.spokenFeedback);
-    speechNarrator.speak(evaluation.spokenFeedback);
+    speechNarrator.speak(evaluation.spokenFeedback, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   // 撤销某卡片的放置
@@ -960,7 +1206,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
   const handleResetGame = () => {
     sounds.playClick();
     resetCaseState('已重新整理场景，拿起放大镜重新找找吧！');
-    speechNarrator.speak('已重新整理场景，拿起放大镜重新找找吧！');
+    speechNarrator.speak('已重新整理场景，拿起放大镜重新找找吧！', undefined, undefined, { speakerId: personalization.companionId });
   };
 
   /**
@@ -971,6 +1217,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
    */
   const handleOpenSynthesis = () => {
     sounds.playDiscoveryChime();
+    setShowFullEarlyReference(false);
     setIsSynthesisOpen(true);
 
     const readiness = tryCompleteDetectiveLoop();
@@ -988,70 +1235,40 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         '完成关键物证查验、线索归类、判断核对与行动选择';
       const earlyMsg = `你打开了侦探参考手册！目前还差一步：${missingHint}。提前看参考不会直接算作独立破案完成哦，随时可以回现场继续探索。`;
       setFeedbackPrompt(earlyMsg);
-      speechNarrator.speak(earlyMsg);
+      speechNarrator.speak(earlyMsg, undefined, undefined, { speakerId: personalization.companionId });
       return;
     }
 
     const summarySpeech = scenario.resolutionSummary
       ? `太棒了小侦探！${scenario.resolutionSummary}`
       : '太棒了小侦探！我们完成了完整的现场取证与破案闭环。';
-    speechNarrator.speak(summarySpeech);
+    speechNarrator.speak(summarySpeech, undefined, undefined, { speakerId: personalization.companionId });
   };
 
   const handleExitGame = () => {
     speechNarrator.stop();
-    setLocalSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession(SCOPE_KEY);
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     onExit();
   };
 
-  const handleRequestAdultPreview = () => {
-    sounds.playClick();
-    setLocalSessionToken(null);
-    revokeAdultPreviewSession();
-    lockParentAccess();
-    setIsParentGateOpen(true);
-  };
-
-  if (!isApproved && !adultPreviewUnlocked) {
+  if (!isApproved) {
     return (
-      <div data-testid="audit-gate-blocked" className="p-6 sm:p-8 bg-amber-50 rounded-3xl border-2 border-amber-200 text-stone-800 text-center space-y-4 my-4 max-w-xl mx-auto">
-        <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+      <div data-testid="audit-gate-blocked" className="qy-book-surface qy-storybook-parchment qy-paper-cream p-6 sm:p-8 bg-[var(--qy-ochre-bg)] rounded-3xl border-2 border-[var(--qy-ochre-border)] text-[var(--qy-pebble-ink)] text-center space-y-4 my-4 max-w-xl mx-auto">
+        <div className="w-16 h-16 bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] rounded-2xl flex items-center justify-center mx-auto shadow-inner">
           <ClueVisualIcon icon="🌱" className="w-9 h-9" />
         </div>
-        <h3 className="text-lg sm:text-xl font-black text-amber-950">这个小游戏正在做最后准备</h3>
-        <p className="text-xs sm:text-sm text-stone-700 leading-relaxed font-medium">
-          「蜡笔侦探」正在由大人们做最后的安全检查，准备好后再陪你一起玩。现在可以先回小岛去呼吸角、晴雨气象台或做一件找回勇气的小事哦！
+        <h3 className="text-lg sm:text-xl font-black text-[var(--qy-ochre-ink)]">这个小游戏暂时休息中</h3>
+        <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] leading-relaxed font-medium">
+          爸爸妈妈在家庭设置里暂时收起了「蜡笔侦探」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={handleExitGame}
-            className="min-h-[56px] px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
           >
             回小岛玩其他活动
           </button>
-          <button
-            type="button"
-            onClick={handleRequestAdultPreview}
-            className="min-h-[48px] px-5 py-2.5 bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 font-bold rounded-2xl text-xs transition-colors cursor-pointer flex items-center justify-center"
-          >
-            家长 / 审阅人验证预览
-          </button>
         </div>
-        <ParentGateModal
-          isOpen={isParentGateOpen}
-          onClose={() => setIsParentGateOpen(false)}
-          onSuccess={() => {
-            setIsParentGateOpen(false);
-            const token = issueAdultPreviewSession(SCOPE_KEY);
-            setLocalSessionToken(token || null);
-          }}
-        />
       </div>
     );
   }
@@ -1075,6 +1292,14 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     chosenNextActionId,
     hasViewedReferenceBeforeCompletion,
   });
+  const validDiscoveredSet = new Set(currentReadiness.validDiscoveredClueIds);
+  const resolvedSelectedAction = selectedActionObj
+    ? resolveActionCopyForDiscoveredSet(
+        selectedActionObj,
+        validDiscoveredSet,
+        currentReadiness.hasKeyEvidence
+      )
+    : null;
 
   const currentGoalText = currentReadiness.isReadyToComplete
     ? '🌟 已完成全部侦探步骤！可以打开破案手册查看复盘啦'
@@ -1093,76 +1318,83 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     '尚未选择判断（保留思考空间）';
 
   return (
-    <div className="w-full max-w-4xl mx-auto bg-stone-50 rounded-3xl border-2 border-stone-200 shadow-xl overflow-hidden flex flex-col">
-      {adultPreviewUnlocked && !isApproved && (
+    <div className="qy-book-surface qy-storybook-parchment qy-paper-cream w-full min-w-0 max-w-4xl mx-auto bg-[var(--qy-pebble-bg)] rounded-3xl border-2 border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-2)] overflow-hidden flex flex-col">
+      {/* Stage 11.3: 彩色蜡笔侦探专属 2.5D 树洞松鼠与画桌放大镜动态绘本横幅 */}
+      <div
+        data-testid="v2-game-stage-crayon-detective"
+        className="relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-ochre-border)]/80"
+      >
         <div
-          className={
-            onOpenTransferLab
-              ? 'sr-only'
-              : 'bg-amber-500 text-white text-xs font-black px-3 py-1 flex flex-wrap items-center justify-between gap-2'
-          }
-        >
-          <div className="flex items-center gap-1.5">
-            <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
-              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            <span>
-              {isInternalPlaytestEnabled()
-                ? '🧪 内部研发连续试玩模式 · 正式审核状态仍为 PENDING_REVIEW'
-                : '⚠️ 家长与审阅人预览模式 · 请在成年人陪伴下审阅，尚未面向儿童正式开放'}
-            </span>
-          </div>
-          <span className="bg-amber-700 px-2 py-0.5 rounded-full text-[10px]">
-            {isInternalPlaytestEnabled() ? '内部试玩中' : '大人陪伴审阅'}
+          aria-hidden="true"
+          style={{
+            backgroundImage: "url('/visual-v2/scene-stage/game_crayon_detective.webp')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center 52%',
+          }}
+          className="absolute inset-0 qy-scene-breathe"
+        />
+        <LivingStorybookStageOverlay theme="game_crayon_detective" compact={true} mode="ambient-only" />
+        <div className="absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-ochre-ink)]">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 shadow-2xs">
+            🖍️ 彩色蜡笔侦探 · 树屋美术角实景剧场
+          </span>
+          <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+            掀开窗帘找真正线索 · 分清事实与猜测
           </span>
         </div>
-      )}
+      </div>
 
       {/* 顶部紧凑状态与安全退出栏 */}
-      <div className="bg-amber-100/90 px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center justify-between gap-2 border-b border-amber-200">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-200/90 flex items-center justify-center shrink-0 shadow-xs">
-            <MagnifierLensSvg className="w-5 h-5 sm:w-6 sm:h-6 text-amber-800" />
+      <div className="bg-[#FAF7F0] px-3 py-1.5 sm:px-3.5 sm:py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0 border-b border-[var(--qy-ochre-border)]">
+        <div className="flex items-center gap-2 min-w-0 flex-1 basis-full sm:basis-auto">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[var(--qy-ochre-bg)]/90 flex items-center justify-center shrink-0 shadow-xs">
+            <MagnifierLensSvg className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--qy-ochre-ink)]" />
           </div>
           <div className="min-w-0">
+            <span
+              data-testid="v2-game-crayon-pinyin"
+              className="text-xs font-bold text-[var(--qy-ochre-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
+            >
+              {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.pinyin}
+            </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-sm sm:text-lg font-black text-amber-950 truncate">
-                {scenario.sceneTitle}
+              <h2 className="text-sm sm:text-lg font-black text-[var(--qy-ochre-ink)] break-words">
+                {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.title}
               </h2>
+              <span className="text-xs font-bold text-[var(--qy-pebble-ink)] break-words">{scenario.sceneTitle}</span>
               <span
                 data-testid="detective-case-status-badge"
                 data-status={caseStatus}
-                className={`text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-full ${
+                className={`text-xs font-black px-2 py-0.5 rounded-full ${
                   caseStatus === 'COMPLETED'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)]'
                     : caseStatus === 'COMPLETED_AFTER_REFERENCE'
-                      ? 'bg-sky-600 text-white'
+                      ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)]'
                       : caseStatus === 'ENDED_EARLY'
-                        ? 'bg-stone-300 text-stone-800'
-                        : 'bg-amber-200/90 text-amber-950'
+                        ? 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
+                        : 'bg-[var(--qy-ochre-bg)]/90 text-[var(--qy-ochre-ink)]'
                 }`}
               >
                 {CASE_STATUS_LABELS[caseStatus]}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1 text-[11px] text-amber-900">
+            <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--qy-ochre-ink)]">
               <span>找：{scenario.missingItemLabel}</span>
               <span aria-hidden="true">·</span>
               <span className="font-bold">线索 {discoveredClueIds.length}/{currentHotspots.length}</span>
               <span aria-hidden="true">·</span>
-              <span className="font-bold text-emerald-800">
+              <span className="font-bold text-[var(--qy-moss-ink)]">
                 已破案 {experienceMetrics.completedDetectiveCaseIds.length} 起
               </span>
-              <span className="hidden sm:inline text-amber-800/80">· 结构同构 · 人工审核</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => speechNarrator.speak(feedbackPrompt)}
-            className="min-h-[38px] sm:min-h-[42px] px-2 py-1 rounded-xl bg-amber-200/90 hover:bg-amber-300 text-amber-950 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            onClick={() => speechNarrator.speak(feedbackPrompt, undefined, undefined, { speakerId: personalization.companionId })}
+            className="min-w-[56px] focus-visible:ring-4 min-h-[56px] sm:min-h-[56px] px-2 py-1 rounded-xl bg-[var(--qy-ochre-bg)]/90 hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
             aria-label="重听语音引导"
           >
             <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1174,7 +1406,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           <button
             type="button"
             onClick={handleExitGame}
-            className="min-h-[38px] sm:min-h-[42px] px-2.5 py-1 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 sm:min-h-[56px] px-2.5 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center"
             aria-label="离开侦探社"
           >
             离开
@@ -1183,7 +1415,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
       </div>
 
       {/* 兴趣皮肤快速切换栏 + 同主题双案件切换器 */}
-      <div className="bg-amber-50/70 px-2.5 py-1 border-b border-amber-200 flex items-center justify-between gap-1.5 overflow-x-auto">
+      <div className="bg-[var(--qy-ochre-bg)]/70 px-2.5 py-1 border-b border-[var(--qy-ochre-border)] flex items-center justify-between gap-1.5 overflow-x-auto">
         <div
           role="tablist"
           aria-label="选择侦探场景兴趣主题"
@@ -1199,10 +1431,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 role="tab"
                 aria-selected={isCurrent}
                 onClick={() => handleSwitchTheme(themeKey)}
-                className={`min-h-[34px] sm:min-h-[38px] px-2 py-0.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1 shrink-0 ${
+                className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] sm:min-h-[56px] px-2 py-0.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1 shrink-0 ${
                   isCurrent
-                    ? 'bg-amber-400 text-stone-900 shadow-xs ring-2 ring-amber-300'
-                    : 'bg-white/80 text-stone-700 hover:bg-white border border-stone-200'
+                    ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-pebble-ink)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
+                    : 'bg-[var(--qy-paper-cream-0)]/80 text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)]'
                 }`}
                 aria-label={`切换为${act.label}主题`}
               >
@@ -1224,10 +1456,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   type="button"
                   data-testid={`switch-case-${idx + 1}`}
                   onClick={() => handleSwitchCase(idx)}
-                  className={`min-h-[34px] sm:min-h-[38px] px-2 py-0.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] sm:min-h-[56px] px-2 py-0.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
                     isCurrentCase
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-white text-stone-700 hover:bg-emerald-50 border border-stone-200'
+                      ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
+                      : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-moss-bg)] border border-[var(--qy-pebble-border)]'
                   }`}
                   aria-label={`切换到案件${idx + 1}：${c.sceneTitle}`}
                 >
@@ -1242,12 +1474,60 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
       {/* P1-01 & Sprint 1.2 任务五：手机端首屏突出一个当前探索目标 + 场景优先 */}
       <div className="p-2 sm:p-3.5 space-y-2.5">
+        {/* Wave 14：三大侦探绘本案件切换器 + 放大镜聚光灯机关 */}
+        <div
+          data-testid="crayon-case-selector"
+          className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            {CRAYON_DETECTIVE_CASES.map((caseDef) => {
+              const isCurrentStoryCase =
+                (caseDef.id === 'case_green_crayon_studio' &&
+                  activeTheme === 'drawing' &&
+                  activeCaseIndex === 0 &&
+                  !activeExtraCaseDef) ||
+                activeExtraCaseDef?.id === caseDef.id;
+              return (
+                <button
+                  key={caseDef.id}
+                  type="button"
+                  data-testid={`crayon-case-tab-${caseDef.id}`}
+                  aria-pressed={isCurrentStoryCase}
+                  onClick={() => handleSelectStorybookCase(caseDef.id)}
+                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-1.5 rounded-xl border-2 text-xs font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center gap-1.5 ${
+                    isCurrentStoryCase
+                      ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                      : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)]'
+                  }`}
+                >
+                  <span>{caseDef.caseBadge}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            data-testid="crayon-spotlight-toggle"
+            aria-pressed={isSpotlightOn}
+            onClick={handleToggleSpotlight}
+            className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl border-2 text-xs font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              isSpotlightOn
+                ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)] shadow-xs'
+                : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
+            }`}
+          >
+            <MagnifierLensSvg className="w-5 h-5 shrink-0" />
+            <span>{isSpotlightOn ? '开启放大镜聚光灯 · 已点亮' : '开启放大镜聚光灯'}</span>
+          </button>
+        </div>
+
         <div
           data-testid="detective-current-goal-pill"
-          className="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1 text-[11px] sm:text-xs font-black text-emerald-950 flex items-center justify-between gap-2"
+          className="bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] rounded-xl px-3 py-1.5 text-xs font-black text-[var(--qy-moss-ink)] flex flex-wrap items-center justify-between gap-2 min-w-0"
         >
-          <span className="truncate">{currentGoalText}</span>
-          <span className="text-[10px] font-bold text-emerald-700 shrink-0">
+          <span className="min-w-0 break-words">{currentGoalText}</span>
+          <span className="text-xs font-bold text-[var(--qy-moss-ink)] shrink-0">
             关键物证 {currentReadiness.hasKeyEvidence ? '已找齐 ✓' : '待查验'}
           </span>
         </div>
@@ -1263,9 +1543,15 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={() => setIsDraggingLens(false)}
           onPointerCancel={() => setIsDraggingLens(false)}
-          className="relative w-full h-56 sm:h-72 rounded-2xl border-2 border-amber-300 overflow-hidden cursor-crosshair touch-none select-none shadow-inner bg-amber-50"
+          className="relative w-full h-56 sm:h-72 rounded-2xl border-2 border-[var(--qy-ochre-border)] overflow-hidden cursor-crosshair touch-none select-none shadow-inner bg-[var(--qy-ochre-bg)]"
           aria-label="侦探探索小房间全景"
         >
+          {/* Paper, painted room and oak desk sit below the original evidence geometry. */}
+          <img src="/visual-v2/scene-stage/game_crayon_detective.webp" alt="" draggable={false}
+            className={`pointer-events-none absolute inset-0 w-full h-full object-cover select-none ${activeTheme === 'nature' || activeTheme === 'sports' ? 'opacity-45' : 'opacity-85'}`} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#FAF7F0]/35" />
+          <img src="/visual-v2/scene-stage/l2_mid_workbench_rgba.webp" alt="" draggable={false}
+            className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[42%] object-cover object-bottom opacity-75 select-none" />
           {/* 差异化 SVG 主题场景环境 */}
           <DetectiveEnvironmentSceneSvg
             themeId={activeTheme}
@@ -1273,6 +1559,14 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
             revealedObjectIds={revealedObjectIds}
             selectedActionId={chosenNextActionId}
           />
+
+          {isSpotlightOn ? (
+            <div
+              data-testid="crayon-spotlight-ring"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[var(--qy-pebble-ink)]/15 border-4 border-[var(--qy-ochre-border)] rounded-2xl"
+            />
+          ) : null}
 
           {/* 场景热点物体（物体按钮独立处理检查，阻断父容器 pointer/touch 冒泡，防止单次触控双触发） */}
           {currentHotspots.map((spot) => {
@@ -1289,39 +1583,42 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 data-testid={`scene-hotspot-${spot.id}`}
                 data-category={spot.category}
                 data-highlighted={isHighlighted ? 'true' : 'false'}
+                data-spotlight={isSpotlightOn ? 'true' : 'false'}
                 data-revealed={isRevealed ? 'true' : 'false'}
                 data-discovered={isDiscovered ? 'true' : 'false'}
                 onPointerDown={(e) => {
-                  e.stopPropagation();
+                  e?.stopPropagation?.();
                 }}
                 onTouchStart={(e) => {
-                  e.stopPropagation();
+                  e?.stopPropagation?.();
                 }}
                 onClick={(e) => {
-                  e.stopPropagation();
+                  e?.stopPropagation?.();
                   handleDirectInspect(spot);
                 }}
                 style={{
                   left: `${spot.xPercent}%`,
                   top: `${spot.yPercent}%`,
                 }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1.5 rounded-2xl transition-all duration-300 min-w-[54px] min-h-[54px] flex flex-col items-center justify-center cursor-pointer ${
+                className={`focus-visible:ring-4 absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1.5 rounded-2xl transition-all motion-reduce:transition-none duration-300 min-w-[56px] min-h-[56px] flex flex-col items-center justify-center cursor-pointer ${
+                  isSpotlightOn ? 'ring-4 ring-[var(--qy-ochre-border)] shadow-lg ' : ''
+                }${
                   isDiscovered
-                    ? 'bg-amber-400 text-amber-950 scale-105 shadow-md ring-4 ring-amber-200/90'
+                    ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] scale-105 shadow-md ring-4 ring-[var(--qy-ochre-border)]/90'
                     : isRevealed && spot.requiresObjectReveal
-                      ? 'bg-emerald-100 text-emerald-950 scale-110 shadow-lg ring-4 ring-emerald-400 border-2 border-emerald-600'
+                      ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] scale-110 shadow-lg ring-4 ring-[var(--qy-moss-border)] border-2 border-[var(--qy-moss-border)]'
                       : isHighlighted
-                        ? 'bg-sky-100 text-sky-950 scale-110 shadow-lg ring-4 ring-sky-400 animate-pulse border-2 border-sky-500'
+                        ? 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] scale-110 shadow-lg ring-4 ring-[var(--qy-twilight-border)] animate-pulse border-2 border-[var(--qy-twilight-border)]'
                         : isThoughtBubble
-                          ? 'bg-amber-50/95 text-amber-900 border-2 border-dashed border-amber-500 shadow-xs'
+                          ? 'bg-[var(--qy-ochre-bg)]/95 text-[var(--qy-ochre-ink)] border-2 border-dashed border-[var(--qy-ochre-border)] shadow-xs'
                           : isUnknownSpot
-                            ? 'bg-sky-50/95 text-sky-900 border-2 border-sky-400 shadow-xs'
-                            : 'bg-white/95 text-stone-800 hover:scale-105 shadow-sm border-2 border-stone-300'
+                            ? 'bg-[var(--qy-twilight-bg)]/95 text-[var(--qy-twilight-ink)] border-2 border-[var(--qy-twilight-border)] shadow-xs'
+                            : 'bg-[var(--qy-paper-cream-0)]/95 text-[var(--qy-pebble-ink)] hover:scale-105 shadow-sm border-2 border-[var(--qy-pebble-border)]'
                 }`}
                 aria-label={`查看${spot.name}`}
               >
                 <ClueVisualIcon icon={spot.icon} clueId={spot.id} category={spot.category} className="w-6 h-6 sm:w-7 sm:h-7" />
-                <span className="text-[10px] font-black leading-tight mt-0.5 max-w-[76px] truncate">
+                <span className="text-xs font-black leading-tight mt-0.5 max-w-[84px] truncate">
                   {spot.requiresObjectReveal && !isRevealed
                     ? spot.interactionVerb || spot.name
                     : spot.requiresObjectReveal && isRevealed && !isDiscovered
@@ -1340,29 +1637,49 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
             }}
             className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-75"
           >
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-amber-600 bg-amber-100/25 backdrop-blur-[1px] shadow-xl ring-2 ring-amber-300/60 flex items-end justify-center pb-1">
-              <span className="text-[10px] font-black text-amber-950 bg-white/95 px-2 py-0.5 rounded-full shadow-2xs border border-amber-200 truncate max-w-[90px]">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-[var(--qy-ochre-border)] bg-[var(--qy-ochre-bg)]/25 backdrop-blur-[1px] shadow-[var(--qy-shadow-lift-2)] ring-2 ring-[var(--qy-ochre-border)]/60 flex items-end justify-center pb-1">
+              <span className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-paper-cream-0)]/95 px-2 py-0.5 rounded-full shadow-2xs border border-[var(--qy-ochre-border)] truncate max-w-[96px]">
                 {activeHotspot ? activeHotspot.name : '点物体调查'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* 动物伙伴实时简短提示条（紧随场景画布下方） */}
-        <div className="bg-amber-50/90 border border-amber-200 rounded-2xl px-3 py-1.5 flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-white border border-amber-200 flex items-center justify-center shrink-0 p-1">
+        {/* 动物伙伴实时简短提示条（紧随场景画布下方 + 提莫兔/波波熊神态反应 cameo） */}
+        <div className="qy-companion-note qy-glass-wood min-w-0" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0 p-1" style={{ flex: '0 0 auto' }}>
             <CompanionAvatarSvg companionId={currentCompanion.id} className="w-full h-full" />
+          </div>
+          <div data-testid="crayon-cast-reactions" className="flex items-center gap-1.5 shrink-0" style={{ flex: '0 0 auto' }}>
+            <StorybookCastPortrait
+              cast="timo_rabbit"
+              mood={discoveredClueIds.length >= 2 ? 'calm' : activeHotspot?.isPermanentUnknown ? 'concerned' : 'waiting'}
+              active={Boolean(isSpotlightOn || activeHotspot || discoveredClueIds.length > 0)}
+              className="w-11 h-11 sm:w-16 sm:h-16 shrink-0"
+            />
+            <StorybookCastPortrait
+              cast="bobo_bear"
+              mood={
+                caseStatus === 'COMPLETED' || discoveredClueIds.length >= 2
+                  ? 'calm'
+                  : activeHotspot?.category === 'INFERENCE'
+                    ? 'concerned'
+                    : 'waiting'
+              }
+              active={Boolean(isSpotlightOn || chosenNextActionId)}
+              className="w-11 h-11 sm:w-16 sm:h-16 shrink-0"
+            />
           </div>
           <p
             data-testid="detective-companion-prompt"
-            className="flex-1 min-w-0 text-xs font-black text-stone-800 leading-snug"
+            className="order-last sm:order-none basis-full sm:basis-[12rem] sm:flex-1 min-w-0 break-words text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-snug"
           >
             {feedbackPrompt}
           </p>
           <button
             type="button"
             onClick={handleResetGame}
-            className="min-h-[36px] text-xs px-2.5 py-1 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold transition-colors shrink-0 cursor-pointer"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 text-xs px-2.5 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] font-bold transition-colors shrink-0 cursor-pointer"
           >
             重来
           </button>
@@ -1372,11 +1689,11 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         {activeHotspot && (
           <div
             data-testid="scene-object-popover"
-            className="bg-white rounded-2xl border-2 border-amber-300 p-3 shadow-md space-y-2"
+            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 shadow-md space-y-2"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] flex items-center justify-center shrink-0">
                   <ClueVisualIcon
                     icon={activeHotspot.icon}
                     clueId={activeHotspot.id}
@@ -1386,33 +1703,33 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs sm:text-sm font-black text-stone-900">
+                    <span className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)]">
                       {activeHotspot.name}
                     </span>
                     {activeHotspot.requiresObjectReveal &&
-                      revealedObjectIds.includes(activeHotspot.id) &&
-                      !discoveredClueIds.includes(activeHotspot.id) && (
-                        <span
-                          data-testid="popover-reveal-only-badge"
-                          className="text-[10px] font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full"
-                        >
-                          👀 已拨开遮挡 · 再点一次获取物证
-                        </span>
-                      )}
+                    revealedObjectIds.includes(activeHotspot.id) &&
+                    !discoveredClueIds.includes(activeHotspot.id) ? (
+                      <span
+                        data-testid="popover-reveal-only-badge"
+                        className="text-xs font-black bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] px-2 py-0.5 rounded-full"
+                      >
+                        👀 已拨开遮挡 · 再点一次获取物证
+                      </span>
+                    ) : null}
                     {activeHotspot.requiresObjectReveal &&
-                      revealedObjectIds.includes(activeHotspot.id) &&
-                      discoveredClueIds.includes(activeHotspot.id) && (
-                        <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                          ✓ 已亲手翻开并取证
-                        </span>
-                      )}
-                    {activeHotspot.isPermanentUnknown && (
-                      <span className="text-[10px] font-black bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full">
+                    revealedObjectIds.includes(activeHotspot.id) &&
+                    discoveredClueIds.includes(activeHotspot.id) ? (
+                      <span className="text-xs font-black bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-2 py-0.5 rounded-full">
+                        ✓ 已亲手翻开并取证
+                      </span>
+                    ) : null}
+                    {activeHotspot.isPermanentUnknown ? (
+                      <span className="text-xs font-black bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] px-2 py-0.5 rounded-full">
                         🔒 外部无法看清内部
                       </span>
-                    )}
+                    ) : null}
                   </div>
-                  <p className="text-xs text-stone-700 font-medium mt-0.5">
+                  <p className="text-xs text-[var(--qy-pebble-ink)] font-medium mt-0.5">
                     {activeHotspot.requiresObjectReveal && !discoveredClueIds.includes(activeHotspot.id)
                       ? '遮挡物已经打开啦！再点一次场景里的这个位置，就能把显露出来的证据收进线索册。'
                       : activeHotspot.observationPrompt || activeHotspot.foundDescription}
@@ -1422,7 +1739,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setActiveHotspot(null)}
-                className="min-w-[36px] min-h-[36px] rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-black cursor-pointer"
+                className="focus-visible:ring-4 min-w-[56px] min-h-[56px] rounded-lg bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs font-black cursor-pointer"
                 aria-label="收起线索详情"
               >
                 ✕
@@ -1431,8 +1748,8 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
             {/* 尚未真正获取证据时不渲染归类盒按钮；已获取证据后才允许一键归入三盒 */}
             {discoveredClueIds.includes(activeHotspot.id) ? (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-stone-100">
-                <span className="text-[11px] font-bold text-stone-500">放进哪个盒：</span>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--qy-wood-rim)]">
+                <span className="text-xs font-bold text-[var(--qy-pebble-ink)]">放进哪个盒：</span>
                 {currentBaskets.map((basket) => {
                   const isPlacedHere = placements[activeHotspot.id] === basket.id;
                   return (
@@ -1441,10 +1758,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                       type="button"
                       data-testid={`quick-sort-${activeHotspot.id}-${basket.id}`}
                       onClick={() => handlePlaceIntoBasket(basket.id, activeHotspot.id)}
-                      className={`min-h-[40px] px-2.5 py-1 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center gap-1 ${
+                      className={`qy-tactile-press min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center gap-1 ${
                         isPlacedHere
-                          ? 'bg-emerald-600 text-white border-emerald-700 shadow-2xs'
-                          : `${basket.colorBg} ${basket.borderColor} text-stone-800 hover:brightness-95`
+                          ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-2xs'
+                          : `${BASKET_PAPER_CLASSES[basket.id]} text-[var(--qy-pebble-ink)] hover:brightness-95`
                       }`}
                     >
                       <span>{basket.icon}</span>
@@ -1455,15 +1772,15 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 })}
               </div>
             ) : (
-              <div className="pt-1 border-t border-stone-100 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-amber-800">
+              <div className="pt-1 border-t border-[var(--qy-pebble-border)] flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[var(--qy-ochre-ink)]">
                   先完成第二次点击取证，才能把证据放进分类盒哦！
                 </span>
                 <button
                   type="button"
                   data-testid={`collect-revealed-clue-${activeHotspot.id}`}
                   onClick={() => handleDirectInspect(activeHotspot)}
-                  className="min-h-[38px] px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer"
+                  className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-1 rounded-xl bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black cursor-pointer"
                 >
                   🔍 立即取证
                 </button>
@@ -1477,17 +1794,17 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           {/* 步骤 1：停 & 初步判断 */}
           <div
             data-testid="detective-step-hypothesis"
-            className="bg-white rounded-2xl border-2 border-amber-200 p-3 space-y-1.5 shadow-2xs"
+            className="qy-case-card bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 space-y-1.5 shadow-2xs"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-amber-950 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px]">
+              <span className="text-xs font-black text-[var(--qy-ochre-ink)] flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] text-xs">
                   1 · 停一停
                 </span>
                 <span>调查前你觉得呢？</span>
               </span>
               {initialHypothesisId && (
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-2 py-0.5 rounded-full">
                   已记初判
                 </span>
               )}
@@ -1501,14 +1818,14 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`initial-hypothesis-${hyp.id}`}
                     onClick={() => handleSelectInitialHypothesis(hyp.id)}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-2 border ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-1.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-2 border ${
                       isSelected
-                        ? 'bg-amber-100 border-amber-500 text-amber-950 shadow-2xs'
-                        : 'bg-stone-50 hover:bg-amber-50/60 border-stone-200 text-stone-700'
+                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] shadow-2xs'
+                        : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-ochre-bg)]/60 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <span>{hyp.label}</span>
-                    {isSelected && <span className="text-[11px] font-black text-amber-800 shrink-0">✓ 初判</span>}
+                    {isSelected && <span className="text-xs font-black text-[var(--qy-ochre-ink)] shrink-0">✓ 初判</span>}
                   </button>
                 );
               })}
@@ -1518,16 +1835,16 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           {/* 步骤 2：通 & 调查方向（只高亮场景区域，引导孩子自己点物体） */}
           <div
             data-testid="detective-step-leads"
-            className="bg-white rounded-2xl border-2 border-sky-200 p-3 space-y-1.5 shadow-2xs"
+            className="qy-case-card bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-twilight-border)] p-3 space-y-1.5 shadow-2xs"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-sky-950 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px]">
+              <span className="text-xs font-black text-[var(--qy-twilight-ink)] flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] text-xs">
                   2 · 找线索
                 </span>
                 <span>点方向高亮区域，再去点场景物体</span>
               </span>
-              <span className="text-[10px] font-bold text-sky-700">
+              <span className="text-xs font-bold text-[var(--qy-twilight-ink)]">
                 已找到 {discoveredClueIds.length}/{currentHotspots.length}
               </span>
             </div>
@@ -1543,16 +1860,16 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`investigation-lead-${lead.id}`}
                     onClick={() => handleChooseInvestigationLead(lead.id)}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-2 border ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-1.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-2 border ${
                       allTargetsFound
-                        ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                        ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
                         : isExplored
-                          ? 'bg-sky-50 border-sky-400 text-sky-950'
-                          : 'bg-stone-50 hover:bg-sky-50/60 border-stone-200 text-stone-700'
+                          ? 'bg-[var(--qy-twilight-bg)] border-[var(--qy-twilight-border)] text-[var(--qy-twilight-ink)]'
+                          : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-twilight-bg)]/60 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <span>🔍 {lead.label}</span>
-                    <span className="text-[10px] font-extrabold text-sky-700 shrink-0">
+                    <span className="text-xs font-extrabold text-[var(--qy-twilight-ink)] shrink-0">
                       {allTargetsFound ? '✓ 物体已查验' : isExplored ? '去点闪光物体 ↑' : '指引位置 →'}
                     </span>
                   </button>
@@ -1564,16 +1881,16 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
 
         {/* 步骤 3：紧凑三盒分类栏（点击已找到的线索卡或从浮层直接放入三盒） */}
         {discoveredClueIds.length > 0 && (
-          <div className="bg-white rounded-2xl border border-stone-200 p-3 space-y-2">
+          <div className="bg-[var(--qy-paper-cream-0)] rounded-2xl border border-[var(--qy-pebble-border)] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-black text-stone-800">
+              <span className="text-xs font-black text-[var(--qy-pebble-ink)]">
                 3 · 分一分：已发现的线索（点卡片再点下方分类盒）
               </span>
-              <span className="text-[11px] font-bold text-emerald-700">
+              <span className="text-xs font-bold text-[var(--qy-moss-ink)]">
                 已分清 {correctlySortedCount} / {currentHotspots.length}
               </span>
             </div>
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="flex flex-wrap items-center gap-2 min-w-0 pb-1">
               {discoveredClueIds.map((id) => {
                 const clue = currentHotspots.find((h) => h.id === id);
                 if (!clue) return null;
@@ -1584,23 +1901,23 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     key={id}
                     type="button"
                     onClick={() => handleSelectCard(id)}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 flex items-center gap-1.5 cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-1.5 rounded-xl border text-xs font-bold max-w-full flex items-center gap-1.5 cursor-pointer transition-all ${
                       isSelected
-                        ? 'bg-amber-100 border-amber-500 text-amber-950 ring-2 ring-amber-300'
+                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)]'
                         : isPlaced
-                          ? 'bg-stone-100 border-stone-300 text-stone-500'
-                          : 'bg-stone-50 border-stone-200 text-stone-800 hover:border-amber-300'
+                          ? 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
+                          : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:border-[var(--qy-ochre-border)]'
                     }`}
                   >
                     <ClueVisualIcon icon={clue.icon} clueId={clue.id} category={clue.category} className="w-4 h-4 shrink-0" />
-                    <span>{clue.name}</span>
-                    {isPlaced && <span className="text-[10px] text-emerald-700">✓</span>}
+                    <span className="min-w-0 break-words">{clue.name}</span>
+                    {isPlaced && <span className="text-xs text-[var(--qy-moss-ink)]">✓</span>}
                   </button>
                 );
               })}
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {currentBaskets.map((basket) => {
                 const placedInThisBasket = currentHotspots.filter(
                   (h) => discoveredClueIds.includes(h.id) && placements[h.id] === basket.id
@@ -1608,15 +1925,24 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 return (
                   <div
                     key={basket.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={basket.label}
+                    onKeyDown={(event) => {
+                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        handlePlaceIntoBasket(basket.id);
+                      }
+                    }}
                     onClick={() => handlePlaceIntoBasket(basket.id)}
-                    className={`p-2.5 rounded-xl border-2 ${basket.borderColor} ${basket.colorBg} cursor-pointer transition-all hover:shadow-xs flex flex-col justify-between min-h-[84px]`}
+                    className={`qy-evidence-basket p-2.5 rounded-xl border-2 ${BASKET_PAPER_CLASSES[basket.id]} cursor-pointer transition-all hover:shadow-xs flex flex-col justify-between min-h-[84px]`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs sm:text-sm font-black text-stone-900 flex items-center gap-1">
+                      <span className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] flex items-center gap-1">
                         <BasketCrateSvg type={basket.id} className="w-4 h-4 shrink-0" />
                         <span>{basket.label}</span>
                       </span>
-                      <span className="text-[10px] font-bold text-stone-600 bg-white/80 px-1.5 py-0.5 rounded-full">
+                      <span className="text-xs font-bold text-[var(--qy-pebble-ink)] bg-[var(--qy-paper-cream-0)]/80 px-1.5 py-0.5 rounded-full">
                         {placedInThisBasket.length}
                       </span>
                     </div>
@@ -1624,16 +1950,16 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                       {placedInThisBasket.map((clue) => (
                         <div
                           key={clue.id}
-                          className="bg-white/95 px-2 py-1 rounded-lg border border-stone-200 text-[11px] flex items-center justify-between"
+                          className="bg-[var(--qy-paper-cream-0)]/95 px-2 py-1 rounded-lg border border-[var(--qy-pebble-border)] text-xs flex items-center justify-between"
                         >
-                          <span className="font-bold text-stone-800 truncate">{clue.name}</span>
+                          <span className="font-bold text-[var(--qy-pebble-ink)] truncate">{clue.name}</span>
                           <button
                             type="button"
                             onClick={(e) => {
-                              e.stopPropagation();
+                              e?.stopPropagation?.();
                               handleUndoPlacement(clue.id);
                             }}
-                            className="min-w-[28px] min-h-[28px] text-stone-400 hover:text-stone-700 font-black flex items-center justify-center cursor-pointer"
+                            className="focus-visible:ring-4 min-w-[56px] min-h-[56px] text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] font-black flex items-center justify-center cursor-pointer"
                             aria-label={`移出${clue.name}`}
                           >
                             ✕
@@ -1649,14 +1975,14 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         )}
 
         {/* 步骤 4（P0-02 & Sprint 1.2 任务三）：发现 >= 2 条证据后，基于案件级关键证据条件验证判断 */}
-        {discoveredClueIds.length >= 2 && scenario.initialHypotheses && (
+        {currentReadiness.validDiscoveredClueIds.length >= 2 && scenario.initialHypotheses && (
           <div
             data-testid="detective-step-revise"
-            className="bg-emerald-50/90 border-2 border-emerald-200 rounded-2xl p-3.5 space-y-2.5"
+            className="qy-case-card bg-[var(--qy-moss-bg)]/90 border-2 border-[var(--qy-moss-border)] rounded-2xl p-3.5 space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs sm:text-sm font-black text-emerald-950 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-[11px]">
+              <h4 className="text-xs sm:text-sm font-black text-[var(--qy-moss-ink)] flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] text-xs">
                   4 · 辨一辨
                 </span>
                 <span>对照刚刚找到的物证，现在的判断是什么？</span>
@@ -1668,10 +1994,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   data-finding-state={hypothesisEvaluation.findingState}
                   className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
                     hypothesisEvaluation.relation === 'SUPPORTED_BY_EVIDENCE'
-                      ? 'bg-emerald-600 text-white border-emerald-700'
+                      ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
                       : hypothesisEvaluation.relation === 'CONTRADICTED_BY_EVIDENCE'
-                        ? 'bg-rose-100 text-rose-900 border-rose-300'
-                        : 'bg-amber-100 text-amber-950 border-amber-300'
+                        ? 'bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]'
+                        : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
                   }`}
                 >
                   {hypothesisEvaluation.badgeLabel}
@@ -1689,21 +2015,21 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`revise-hypothesis-${hyp.id}`}
                     onClick={() => handleReviseHypothesis(hyp.id)}
-                    className={`min-h-[48px] p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer border-2 flex flex-col justify-between ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer border-2 flex flex-col justify-between ${
                       isRevisedSelected
-                        ? 'bg-white border-emerald-600 text-emerald-950 shadow-xs ring-2 ring-emerald-200'
-                        : 'bg-white/80 hover:bg-white border-emerald-200 text-stone-700'
+                        ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
+                        : 'bg-[var(--qy-paper-cream-0)]/80 hover:bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <span>{hyp.label}</span>
-                    <div className="flex items-center justify-between mt-1 pt-1 border-t border-stone-100 text-[10px]">
+                    <div className="flex items-center justify-between mt-1 pt-1 border-t border-[var(--qy-pebble-border)] text-xs">
                       {wasInitial ? (
-                        <span className="text-amber-700 font-bold">最初想法</span>
+                        <span className="text-[var(--qy-ochre-ink)] font-bold">最初想法</span>
                       ) : (
-                        <span className="text-stone-400">可选判断</span>
+                        <span className="text-[var(--qy-pebble-ink)]">可选判断</span>
                       )}
                       {isRevisedSelected && (
-                        <span className="text-emerald-700 font-black">✓ 当前判断</span>
+                        <span className="text-[var(--qy-moss-ink)] font-black">✓ 当前判断</span>
                       )}
                     </div>
                   </button>
@@ -1716,10 +2042,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 data-testid="hypothesis-evaluation-feedback"
                 className={`p-2.5 rounded-xl text-xs font-bold border ${
                   hypothesisEvaluation.relation === 'CONTRADICTED_BY_EVIDENCE'
-                    ? 'bg-rose-50 border-rose-200 text-rose-950'
+                    ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)]'
                     : hypothesisEvaluation.relation === 'SUPPORTED_BY_EVIDENCE'
-                      ? 'bg-emerald-100/80 border-emerald-300 text-emerald-950'
-                      : 'bg-amber-50 border-amber-200 text-amber-950'
+                      ? 'bg-[var(--qy-moss-bg)]/80 border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                      : 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
                 }`}
               >
                 {hypothesisEvaluation.spokenFeedback}
@@ -1729,20 +2055,20 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         )}
 
         {/* 步骤 5（P0-01 / P1-02）：选择下一步行动并查看收益、代价与世界变化 */}
-        {discoveredClueIds.length >= 2 && scenario.nextActionChoices && (
+        {currentReadiness.validDiscoveredClueIds.length >= 2 && scenario.nextActionChoices && (
           <div
             data-testid="detective-step-action"
-            className="bg-indigo-50/90 border-2 border-indigo-200 rounded-2xl p-3.5 space-y-2.5"
+            className="qy-case-card bg-[var(--qy-moonlit-bg)]/90 border-2 border-[var(--qy-moonlit-border)] rounded-2xl p-3.5 space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h4 className="text-xs sm:text-sm font-black text-indigo-950 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-950 text-[11px]">
+              <h4 className="text-xs sm:text-sm font-black text-[var(--qy-moonlit-ink)] flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] text-xs">
                   5 · 试行动
                 </span>
                 <span>接下来我们怎么做？看看每种做法带来的收获与代价：</span>
               </h4>
               {chosenNextActionId && (
-                <span className="text-[11px] font-black text-indigo-800 bg-white px-2.5 py-0.5 rounded-full border border-indigo-300">
+                <span className="text-xs font-black text-[var(--qy-moonlit-ink)] bg-[var(--qy-paper-cream-0)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moonlit-border)]">
                   ✓ 已尝试行动
                 </span>
               )}
@@ -1751,42 +2077,49 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
             <div className="grid grid-cols-1 gap-2">
               {scenario.nextActionChoices.map((choice) => {
                 const isPicked = chosenNextActionId === choice.id;
+                const resolvedChoice = resolveActionCopyForDiscoveredSet(
+                  choice,
+                  validDiscoveredSet,
+                  currentReadiness.hasKeyEvidence
+                );
                 return (
                   <button
                     key={choice.id}
                     type="button"
                     data-testid={`next-action-${choice.id}`}
                     onClick={() => handleSelectNextAction(choice.id)}
-                    className={`w-full min-h-[48px] p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer border-2 ${
+                    className={`min-w-[56px] focus-visible:ring-4 w-full min-h-[56px] p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer border-2 ${
                       isPicked
-                        ? 'bg-white border-indigo-600 text-indigo-950 shadow-xs'
-                        : 'bg-white/80 hover:bg-white border-indigo-200 text-stone-700'
+                        ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moonlit-border)] text-[var(--qy-moonlit-ink)] shadow-xs'
+                        : 'bg-[var(--qy-paper-cream-0)]/80 hover:bg-[var(--qy-paper-cream-0)] border-[var(--qy-moonlit-border)] text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span>{choice.label}</span>
-                      {isPicked && <span className="text-indigo-700 font-black shrink-0">✓ 已尝试</span>}
+                      <span>{resolvedChoice.label}</span>
+                      {isPicked && <span className="text-[var(--qy-moonlit-ink)] font-black shrink-0">✓ 已尝试</span>}
                     </div>
                   </button>
                 );
               })}
             </div>
 
-            {selectedActionObj && (
+            {resolvedSelectedAction && (
               <div
                 data-testid="detective-action-consequence"
-                className="bg-white rounded-xl border border-indigo-200 p-3 space-y-1.5 text-xs"
+                className="bg-[var(--qy-paper-cream-0)] rounded-xl border border-[var(--qy-moonlit-border)] p-3 space-y-1.5 text-xs"
               >
-                <p className="font-black text-indigo-950">{selectedActionObj.feedbackText}</p>
-                {selectedActionObj.consequenceBenefit && (
-                  <p className="text-emerald-800 font-bold">✨ {selectedActionObj.consequenceBenefit}</p>
-                )}
-                {selectedActionObj.consequenceTradeoff && (
-                  <p className="text-amber-900 font-bold">⚖️ {selectedActionObj.consequenceTradeoff}</p>
-                )}
-                {selectedActionObj.worldChangeSummary && (
-                  <p className="text-stone-700 font-medium">🌍 现场变化：{selectedActionObj.worldChangeSummary}</p>
-                )}
+                <p className="font-black text-[var(--qy-moonlit-ink)]">{resolvedSelectedAction.feedbackText}</p>
+                {resolvedSelectedAction.consequenceBenefit ? (
+                  <p className="text-[var(--qy-moss-ink)] font-bold">✨ {resolvedSelectedAction.consequenceBenefit}</p>
+                ) : null}
+                {resolvedSelectedAction.consequenceTradeoff ? (
+                  <p className="text-[var(--qy-ochre-ink)] font-bold">⚖️ {resolvedSelectedAction.consequenceTradeoff}</p>
+                ) : null}
+                {resolvedSelectedAction.worldChangeSummary ? (
+                  <p className="text-[var(--qy-pebble-ink)] font-medium">
+                    🌍 现场变化：{resolvedSelectedAction.worldChangeSummary}
+                  </p>
+                ) : null}
               </div>
             )}
           </div>
@@ -1801,9 +2134,9 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               sounds.playClick();
               recordUnknownHonestyChoice(scenario.id);
               setFeedbackPrompt('有些事情我们暂时还不知道，这是很正常的！不用急着猜。');
-              speechNarrator.speak('有些事情我们暂时还不知道，这是很正常的！不用急着猜。');
+              speechNarrator.speak('有些事情我们暂时还不知道，这是很正常的！不用急着猜。', undefined, undefined, { speakerId: personalization.companionId });
             }}
-            className="w-full sm:w-auto min-h-[48px] px-4 py-2 rounded-2xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs sm:text-sm font-bold transition-colors flex items-center justify-center cursor-pointer"
+            className="min-w-[56px] focus-visible:ring-4 w-full sm:w-auto min-h-[56px] px-4 py-2 rounded-2xl border border-[var(--qy-pebble-border)] bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold transition-colors flex items-center justify-center cursor-pointer"
           >
             我还不确定 / 需要再看看
           </button>
@@ -1812,35 +2145,72 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
             type="button"
             data-testid="open-detective-synthesis-btn"
             onClick={handleOpenSynthesis}
-            className={`w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-2xl text-white text-sm sm:text-base font-black shadow-md transition-all active:scale-98 flex items-center justify-center cursor-pointer ${
+            className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 w-full sm:w-auto px-5 py-2.5 rounded-2xl text-[var(--qy-paper-cream-0)] text-sm sm:text-base font-black shadow-md transition-all active:scale-98 flex items-center justify-center cursor-pointer ${
               caseStatus === 'COMPLETED' || caseStatus === 'COMPLETED_AFTER_REFERENCE' || currentReadiness.isReadyToComplete
-                ? 'bg-emerald-600 hover:bg-emerald-700'
-                : 'bg-amber-500 hover:bg-amber-600'
+                ? 'bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)]'
+                : 'bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)]'
             }`}
           >
             查看侦探破案手册 {correctlySortedCount > 0 ? `(${correctlySortedCount}/${currentHotspots.length})` : ''}
           </button>
         </div>
+
+        {(() => {
+          const activeStorybookCaseIdx = activeExtraCaseDef
+            ? Math.max(
+                0,
+                CRAYON_DETECTIVE_CASES.findIndex((c) => c.id === activeExtraCaseDef.id)
+              )
+            : 0;
+          return renderStorybookPageFooter({
+            pageIndex: activeStorybookCaseIdx,
+            pageCount: CRAYON_DETECTIVE_CASES.length,
+            onPrev:
+              activeStorybookCaseIdx > 0
+                ? () =>
+                    handleSelectStorybookCase(
+                      CRAYON_DETECTIVE_CASES[activeStorybookCaseIdx - 1].id
+                    )
+                : undefined,
+            onNext:
+              activeStorybookCaseIdx < CRAYON_DETECTIVE_CASES.length - 1
+                ? () =>
+                    handleSelectStorybookCase(
+                      CRAYON_DETECTIVE_CASES[activeStorybookCaseIdx + 1].id
+                    )
+                : undefined,
+            prevLabel: '← 上一案件',
+            nextLabel: '下一案件 →',
+            prevAriaLabel: '上一页 · 蜡笔侦探',
+            nextAriaLabel: '下一页 · 蜡笔侦探',
+            pageDotLabels: CRAYON_DETECTIVE_CASES.map((c) => c.title),
+          });
+        })()}
       </div>
 
       {/* 破案总结浮层 (Synthesis Modal：保留孩子自己的判断空间，区分 ENDED_EARLY / COMPLETED_AFTER_REFERENCE / COMPLETED) */}
       {isSynthesisOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 border-2 border-amber-300 shadow-2xl max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3 shrink-0">
+        <div className="qy-book-surface fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="侦探破案手册"
+            className="bg-[var(--qy-paper-cream-0)] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 border-2 border-[var(--qy-ochre-border)] shadow-[var(--qy-shadow-lift-3)] max-h-[90vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--qy-pebble-border)] pb-3 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 font-black">
+                <div className="w-10 h-10 rounded-xl bg-[var(--qy-ochre-bg)] flex items-center justify-center text-[var(--qy-ochre-ink)] font-black">
                   <MagnifierLensSvg className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-stone-900">
+                  <h3 className="text-lg sm:text-xl font-black text-[var(--qy-pebble-ink)]">
                     {caseStatus === 'COMPLETED'
                       ? '小侦探的独立破案发现（已完成闭环）'
                       : caseStatus === 'COMPLETED_AFTER_REFERENCE'
                         ? '小侦探的参考后完成记录'
                         : '侦探参考手册（尚未完成取证闭环）'}
                   </h3>
-                  <p className="text-xs text-stone-500 font-medium">
+                  <p className="text-xs text-[var(--qy-pebble-ink)] font-medium">
                     场景：{scenario.sceneTitle} · 状态：{CASE_STATUS_LABELS[caseStatus]}
                   </p>
                 </div>
@@ -1848,153 +2218,247 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setIsSynthesisOpen(false)}
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-base font-bold cursor-pointer"
+                className="focus-visible:ring-4 min-w-[56px] min-h-[56px] rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] flex items-center justify-center text-base font-bold cursor-pointer"
                 aria-label="关闭总结"
               >
                 ✕
               </button>
             </div>
 
-            <div className="space-y-3 text-stone-800 text-sm leading-relaxed overflow-y-auto pr-1 flex-1">
-              {/* Sprint 1.2 任务五：查看结局前保留一步孩子自己的判断空间，不直接把标准答案盖在孩子选择上 */}
-              <div
-                data-testid="synthesis-child-own-judgment"
-                className="p-3 bg-indigo-50/80 rounded-2xl border border-indigo-200 text-xs space-y-1"
-              >
-                <p className="font-black text-indigo-950">
-                  🧠 你自己的当前思考记录：
-                </p>
-                <p className="text-indigo-900 font-bold">
-                  · 你的判断：{currentJudgmentLabel}
-                </p>
-                <p className="text-indigo-900 font-bold">
-                  · 你的行动选择：{selectedActionObj ? selectedActionObj.label : '尚未选择行动'}
-                </p>
-              </div>
+            <div ref={synthesisScrollRef} className="space-y-3 text-[var(--qy-pebble-ink)] text-sm leading-relaxed overflow-y-auto pr-1 flex-1">
+              {(() => {
+                const isCompletedLoop =
+                  caseStatus === 'COMPLETED' || caseStatus === 'COMPLETED_AFTER_REFERENCE';
+                const canShowFullAnswerList = isCompletedLoop || showFullEarlyReference;
+                const discoveredItems = currentHotspots.filter((h) => validDiscoveredSet.has(h.id));
+                const allFactsInspected = currentHotspots
+                  .filter((h) => h.category === 'FACT')
+                  .every((h) => validDiscoveredSet.has(h.id));
+                const renderItemBadge = (clueId: string) =>
+                  validDiscoveredSet.has(clueId) ? (
+                    <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] font-black">
+                      【✓ 已亲手查验】
+                    </span>
+                  ) : (
+                    <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] font-black">
+                      【📖 参考答案 · 尚未亲手观察】
+                    </span>
+                  );
 
-              {caseStatus !== 'COMPLETED' && caseStatus !== 'COMPLETED_AFTER_REFERENCE' && (
-                <div
-                  data-testid="synthesis-early-peek-banner"
-                  className="p-3 bg-stone-100 rounded-2xl border-2 border-stone-300 text-stone-800 text-xs sm:text-sm font-bold space-y-1"
-                >
-                  <p>
-                    💡 当前为「提前查看参考 / 自主暂停」模式（已获取 {discoveredClueIds.length} 条线索）。
-                  </p>
-                  <p className="text-xs text-stone-700">
-                    提前看参考不会直接计入独立完成或点亮破案奖章；若继续回现场完成剩余步骤，将诚实记录为「参考后完成探索」。
-                  </p>
-                </div>
-              )}
+                return (
+                  <>
+                    {/* Sprint 1.2 任务五：查看结局前保留一步孩子自己的判断空间，不直接把标准答案盖在孩子选择上 */}
+                    <div
+                      data-testid="synthesis-child-own-judgment"
+                      className="p-3 bg-[var(--qy-moonlit-bg)]/80 rounded-2xl border border-[var(--qy-moonlit-border)] text-xs space-y-1"
+                    >
+                      <p className="font-black text-[var(--qy-moonlit-ink)]">
+                        🧠 你自己的当前思考记录：
+                      </p>
+                      <p className="text-[var(--qy-moonlit-ink)] font-bold">
+                        · 你的判断：{currentJudgmentLabel}
+                      </p>
+                      <p className="text-[var(--qy-moonlit-ink)] font-bold">
+                        · 你的行动选择：{resolvedSelectedAction ? resolvedSelectedAction.label : '尚未选择行动'}
+                      </p>
+                    </div>
 
-              {caseStatus === 'COMPLETED_AFTER_REFERENCE' && (
-                <div
-                  data-testid="synthesis-assisted-completion-banner"
-                  className="p-3 bg-sky-50 rounded-2xl border-2 border-sky-300 text-sky-950 text-xs sm:text-sm font-bold"
-                >
-                  🤝 你在查看过参考手册后补齐了全部调查与行动步骤，本次已记录为「参考后完成探索」（不冒充零参考独立破案）。
-                </div>
-              )}
+                    {!isCompletedLoop && (
+                      <div
+                        data-testid="synthesis-early-peek-banner"
+                        className="p-3 bg-[var(--qy-pebble-bg)] rounded-2xl border-2 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold space-y-1"
+                      >
+                        <p>
+                          💡 当前为「提前查看参考 / 自主暂停」模式（已获取 {discoveredItems.length} 条线索）。
+                        </p>
+                        <p className="text-xs text-[var(--qy-pebble-ink)]">
+                          提前看参考不会直接计入独立完成或点亮破案奖章；若继续回现场完成剩余步骤，将诚实记录为「参考后完成探索」。
+                        </p>
+                      </div>
+                    )}
 
-              {scenario.resolutionSummary && (
-                <div className="p-3.5 bg-amber-100/80 rounded-2xl border-2 border-amber-300">
-                  <p className="font-black text-amber-950 text-xs sm:text-sm">
-                    🎉 案件复盘：{scenario.resolutionSummary}
-                  </p>
-                </div>
-              )}
+                    {caseStatus === 'COMPLETED_AFTER_REFERENCE' && (
+                      <div
+                        data-testid="synthesis-assisted-completion-banner"
+                        className="p-3 bg-[var(--qy-twilight-bg)] rounded-2xl border-2 border-[var(--qy-twilight-border)] text-[var(--qy-twilight-ink)] text-xs sm:text-sm font-bold"
+                      >
+                        🤝 你在查看过参考手册后补齐了全部调查与行动步骤，本次已记录为「参考后完成探索」（不冒充零参考独立破案）。
+                      </div>
+                    )}
 
-              <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
-                <p className="font-black text-emerald-950 mb-1 flex items-center gap-2 text-xs sm:text-sm">
-                  <BasketCrateSvg type="EYES_OBSERVED" className="w-5 h-5 shrink-0" />
-                  <span>眼睛拍到的客观事实：</span>
-                </p>
-                <ul className="text-emerald-900 text-xs space-y-1">
-                  {currentHotspots
-                    .filter((h) => h.category === 'FACT')
-                    .map((h) => (
-                      <li key={h.id} className="flex items-start gap-2">
-                        <ClueVisualIcon icon={h.icon} clueId={h.id} category={h.category} className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span><strong>{h.name}</strong>：{h.foundDescription}</span>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-
-              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
-                <p className="font-black text-amber-950 mb-1 flex items-center gap-2 text-xs sm:text-sm">
-                  <BasketCrateSvg type="MIND_GUESSED" className="w-5 h-5 shrink-0" />
-                  <span>脑袋里的猜想泡泡：</span>
-                </p>
-                <ul className="text-amber-900 text-xs space-y-1">
-                  {currentHotspots
-                    .filter((h) => h.category === 'INFERENCE')
-                    .map((h) => (
-                      <li key={h.id} className="flex items-start gap-2">
-                        <ClueVisualIcon icon={h.icon} clueId={h.id} category={h.category} className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span><strong>{h.name}</strong>：{h.foundDescription}</span>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-
-              <div className="p-3 bg-sky-50 rounded-2xl border border-sky-200">
-                <p className="font-black text-sky-950 mb-1 flex items-center gap-2 text-xs sm:text-sm">
-                  <BasketCrateSvg type="STILL_UNKNOWN" className="w-5 h-5 shrink-0" />
-                  <span>保持清醒的盲区（未知）：</span>
-                </p>
-                <ul className="text-sky-900 text-xs space-y-1">
-                  {currentHotspots
-                    .filter((h) => h.category === 'UNKNOWN')
-                    .map((h) => (
-                      <li key={h.id} className="flex items-start gap-2">
-                        <ClueVisualIcon icon={h.icon} clueId={h.id} category={h.category} className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span><strong>{h.name}</strong>：{h.foundDescription}</span>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-
-              {/* 在手册中同样可以选择下一步行动以完成闭环 */}
-              {scenario.nextActionChoices && scenario.nextActionChoices.length > 0 && (
-                <div className="p-3 bg-indigo-50 rounded-2xl border border-indigo-200 space-y-2">
-                  <p className="font-black text-indigo-950 text-xs">
-                    🌟 第 5 步（择 · 选做法）：查明情况后，我们接下来怎么做？
-                  </p>
-                  <div className="space-y-1.5">
-                    {scenario.nextActionChoices.map((choice) => {
-                      const isPicked = chosenNextActionId === choice.id;
-                      return (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          data-testid={`modal-next-action-${choice.id}`}
-                          onClick={() => handleSelectNextAction(choice.id)}
-                          className={`w-full min-h-[44px] p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer border ${
-                            isPicked
-                              ? 'bg-white border-indigo-500 text-indigo-950 shadow-xs'
-                              : 'bg-white/70 hover:bg-white border-indigo-200 text-stone-700'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span>{choice.label}</span>
-                            {isPicked && <span className="text-indigo-700 font-black shrink-0">✓ 已选</span>}
+                    {!canShowFullAnswerList ? (
+                      <div
+                        data-testid="synthesis-missing-steps-guide"
+                        className="p-3.5 bg-[var(--qy-ochre-bg)]/70 rounded-2xl border-2 border-[var(--qy-ochre-border)] space-y-2.5 text-xs"
+                      >
+                        <p className="font-black text-[var(--qy-ochre-ink)] text-xs sm:text-sm">
+                          🧭 尚未找齐全部现场物证，先只看你已亲手查验的线索（其余缺证步骤如下）：
+                        </p>
+                        <ul className="list-disc pl-5 space-y-1 text-[var(--qy-pebble-ink)] font-bold">
+                          {currentReadiness.missingStepDescriptions.map((step) => (
+                            <li key={step}>{step}</li>
+                          ))}
+                        </ul>
+                        {discoveredItems.length > 0 ? (
+                          <div className="p-2.5 bg-[var(--qy-paper-cream-0)] rounded-xl border border-[var(--qy-moss-border)] space-y-1">
+                            <p className="font-black text-[var(--qy-moss-ink)]">✓ 你已亲手查验到的线索：</p>
+                            <ul className="space-y-1 text-[var(--qy-pebble-ink)]">
+                              {discoveredItems.map((h) => (
+                                <li key={h.id}>
+                                  <strong>{h.name}</strong>：{h.foundDescription}
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                          {isPicked && (
-                            <div className="mt-1 space-y-0.5 text-[11px]">
-                              <p className="text-emerald-800 font-bold">{choice.feedbackText}</p>
-                              {choice.consequenceBenefit && <p className="text-emerald-700">{choice.consequenceBenefit}</p>}
-                              {choice.consequenceTradeoff && <p className="text-amber-800">{choice.consequenceTradeoff}</p>}
-                            </div>
-                          )}
+                        ) : (
+                          <p className="text-[var(--qy-pebble-ink)] font-bold">
+                            📌 目前尚未亲手查验任何现场物证，回现场点一点闪光物体就能自己破案哦！
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="confirm-reveal-early-reference-btn"
+                          onClick={() => {
+                            sounds.playCardSelect();
+                            setShowFullEarlyReference(true);
+                            speechNarrator.speak(
+                              '已展开完整参考答案：标着尚未亲手观察的内容只是参考提示，不算小眼睛亲手拍到的现场物证哦！', undefined, undefined, { speakerId: personalization.companionId }
+                            );
+                          }}
+                          className="min-w-[56px] min-h-[56px] w-full px-4 py-2.5 rounded-2xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] font-black text-xs sm:text-sm cursor-pointer transition-colors"
+                        >
+                          展开完整参考答案（未查验线索将标为参考）
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+                      </div>
+                    ) : (
+                      <>
+                        {scenario.resolutionSummary ? (
+                          <div className="p-3.5 bg-[var(--qy-ochre-bg)]/80 rounded-2xl border-2 border-[var(--qy-ochre-border)]">
+                            <p className="font-black text-[var(--qy-ochre-ink)] text-xs sm:text-sm">
+                              {isCompletedLoop
+                                ? allFactsInspected
+                                  ? `🎉 案件复盘：${scenario.resolutionSummary}`
+                                  : `🎉 案件完成（完整参考复盘，实际已查验项见下方逐条标记）：${scenario.resolutionSummary}`
+                                : `📖 参考答案复盘（尚未独立完成闭环）：${scenario.resolutionSummary}`}
+                            </p>
+                          </div>
+                        ) : null}
+
+                        <div className="p-3 bg-[var(--qy-moss-bg)] rounded-2xl border border-[var(--qy-moss-border)]">
+                          <p className="font-black text-[var(--qy-moss-ink)] mb-1 flex items-center gap-2 text-xs sm:text-sm">
+                            <BasketCrateSvg type="EYES_OBSERVED" className="w-5 h-5 shrink-0" />
+                            <span>眼睛拍到的客观事实：</span>
+                          </p>
+                          <ul className="text-[var(--qy-moss-ink)] text-xs space-y-1">
+                            {currentHotspots
+                              .filter((h) => h.category === 'FACT')
+                              .map((h) => (
+                                <li key={h.id} className="flex items-start gap-2">
+                                  <ClueVisualIcon icon={h.icon} clueId={h.id} category={h.category} className="w-4 h-4 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong>{h.name}</strong>：{h.foundDescription}
+                                    {renderItemBadge(h.id)}
+                                  </span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+
+                        <div className="p-3 bg-[var(--qy-ochre-bg)] rounded-2xl border border-[var(--qy-ochre-border)]">
+                          <p className="font-black text-[var(--qy-ochre-ink)] mb-1 flex items-center gap-2 text-xs sm:text-sm">
+                            <BasketCrateSvg type="MIND_GUESSED" className="w-5 h-5 shrink-0" />
+                            <span>脑袋里的猜想泡泡：</span>
+                          </p>
+                          <ul className="text-[var(--qy-ochre-ink)] text-xs space-y-1">
+                            {currentHotspots
+                              .filter((h) => h.category === 'INFERENCE')
+                              .map((h) => (
+                                <li key={h.id} className="flex items-start gap-2">
+                                  <ClueVisualIcon icon={h.icon} clueId={h.id} category={h.category} className="w-4 h-4 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong>{h.name}</strong>：{h.foundDescription}
+                                    {renderItemBadge(h.id)}
+                                  </span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+
+                        <div className="p-3 bg-[var(--qy-twilight-bg)] rounded-2xl border border-[var(--qy-twilight-border)]">
+                          <p className="font-black text-[var(--qy-twilight-ink)] mb-1 flex items-center gap-2 text-xs sm:text-sm">
+                            <BasketCrateSvg type="STILL_UNKNOWN" className="w-5 h-5 shrink-0" />
+                            <span>保持清醒的盲区（未知）：</span>
+                          </p>
+                          <ul className="text-[var(--qy-twilight-ink)] text-xs space-y-1">
+                            {currentHotspots
+                              .filter((h) => h.category === 'UNKNOWN')
+                              .map((h) => (
+                                <li key={h.id} className="flex items-start gap-2">
+                                  <ClueVisualIcon icon={h.icon} clueId={h.id} category={h.category} className="w-4 h-4 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong>{h.name}</strong>：{h.foundDescription}
+                                    {renderItemBadge(h.id)}
+                                  </span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+
+                        {/* 仅在已完成闭环或孩子显式点击展开参考答案后，才在手册内提供第 5 步行动选择 */}
+                        {scenario.nextActionChoices && scenario.nextActionChoices.length > 0 ? (
+                          <div className="p-3 bg-[var(--qy-moonlit-bg)] rounded-2xl border border-[var(--qy-moonlit-border)] space-y-2">
+                            <p className="font-black text-[var(--qy-moonlit-ink)] text-xs">
+                              🌟 第 5 步（择 · 选做法）：查明情况后，我们接下来怎么做？
+                            </p>
+                            <div className="space-y-1.5">
+                              {scenario.nextActionChoices.map((choice) => {
+                                const isPicked = chosenNextActionId === choice.id;
+                                const resolvedChoice = resolveActionCopyForDiscoveredSet(
+                                  choice,
+                                  validDiscoveredSet,
+                                  currentReadiness.hasKeyEvidence
+                                );
+                                return (
+                                  <button
+                                    key={choice.id}
+                                    type="button"
+                                    data-testid={`modal-next-action-${choice.id}`}
+                                    onClick={() => handleSelectNextAction(choice.id)}
+                                    className={`min-w-[56px] focus-visible:ring-4 w-full min-h-[56px] p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer border ${
+                                      isPicked
+                                        ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moonlit-border)] text-[var(--qy-moonlit-ink)] shadow-xs'
+                                        : 'bg-[var(--qy-paper-cream-0)]/70 hover:bg-[var(--qy-paper-cream-0)] border-[var(--qy-moonlit-border)] text-[var(--qy-pebble-ink)]'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span>{resolvedChoice.label}</span>
+                                      {isPicked ? <span className="text-[var(--qy-moonlit-ink)] font-black shrink-0">✓ 已选</span> : null}
+                                    </div>
+                                    {isPicked ? (
+                                      <div className="mt-1 space-y-0.5 text-xs">
+                                        <p className="text-[var(--qy-moss-ink)] font-bold">{resolvedChoice.feedbackText}</p>
+                                        {resolvedChoice.consequenceBenefit ? (
+                                          <p className="text-[var(--qy-moss-ink)]">{resolvedChoice.consequenceBenefit}</p>
+                                        ) : null}
+                                        {resolvedChoice.consequenceTradeoff ? (
+                                          <p className="text-[var(--qy-ochre-ink)]">{resolvedChoice.consequenceTradeoff}</p>
+                                        ) : null}
+                                      </div>
+                                    ) : null}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
-            <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
+            <div className="pt-2 border-t border-[var(--qy-pebble-border)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
               <div className="flex flex-col sm:flex-row gap-2">
                 {themeCases.length > 1 && (
                   <button
@@ -2005,7 +2469,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                       setIsSynthesisOpen(false);
                       handleSwitchCase(nextIdx);
                     }}
-                    className="min-h-[44px] px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors cursor-pointer flex items-center justify-center"
+                    className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-2 rounded-2xl bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black transition-colors cursor-pointer flex items-center justify-center"
                   >
                     🔍 挑战案件 {(activeCaseIndex + 1) % themeCases.length + 1}
                   </button>
@@ -2022,7 +2486,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                       setIsEmbeddedTransferOpen(true);
                     }
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition-colors cursor-pointer flex items-center justify-center"
+                  className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-2 rounded-2xl bg-[var(--qy-moonlit-ink)] hover:bg-[var(--qy-moonlit-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black transition-colors cursor-pointer flex items-center justify-center"
                 >
                   🚀 去新场景检验本领（迁移实验）
                 </button>
@@ -2030,7 +2494,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setIsSynthesisOpen(false)}
-                className="min-h-[44px] px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black transition-colors cursor-pointer flex items-center justify-center"
+                className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-2 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black transition-colors cursor-pointer flex items-center justify-center"
               >
                 返回现场继续探索
               </button>

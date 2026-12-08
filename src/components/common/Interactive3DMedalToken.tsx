@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef } from 'react';
 import { sounds } from '../../utils/sound';
 
 export interface Interactive3DMedalTokenProps {
@@ -15,44 +15,44 @@ export interface Interactive3DMedalTokenProps {
 
 const COLOR_THEMES = {
   gold: {
-    gradient: 'from-amber-300 via-yellow-400 to-amber-500',
-    border: 'border-amber-300',
-    shadow: 'shadow-amber-500/25',
-    ring: 'ring-amber-200',
-    text: 'text-amber-950',
-    backBg: 'bg-gradient-to-br from-amber-50 to-orange-100'
+    gradient: 'from-[#F8F0DF] via-[#E2B96F] to-[#C2813B]',
+    border: 'border-[#A66E2E]',
+    shadow: 'shadow-[#8E5B24]/25',
+    ring: 'ring-[#CFA66B]',
+    text: 'text-[#3A280F]',
+    backBg: 'bg-gradient-to-br from-[#FCF9F2] to-[#EFE0C3]'
   },
   emerald: {
-    gradient: 'from-emerald-300 via-teal-400 to-emerald-500',
-    border: 'border-emerald-300',
-    shadow: 'shadow-emerald-500/25',
-    ring: 'ring-emerald-200',
-    text: 'text-emerald-950',
-    backBg: 'bg-gradient-to-br from-emerald-50 to-teal-100'
+    gradient: 'from-[#EBF2EA] via-[#A9C9AF] to-[#6E9C77]',
+    border: 'border-[#3B6E4C]',
+    shadow: 'shadow-[#254A33]/25',
+    ring: 'ring-[#8EB296]',
+    text: 'text-[#1D3B28]',
+    backBg: 'bg-gradient-to-br from-[#FAF7F0] to-[#DCE9DB]'
   },
   amber: {
-    gradient: 'from-amber-200 via-orange-300 to-amber-400',
-    border: 'border-amber-300',
-    shadow: 'shadow-orange-500/25',
-    ring: 'ring-amber-200',
-    text: 'text-stone-900',
-    backBg: 'bg-gradient-to-br from-stone-50 to-amber-100'
+    gradient: 'from-[#FAF7F0] via-[#E5CFA9] to-[#CFA66B]',
+    border: 'border-[#9A7B5C]',
+    shadow: 'shadow-[#7A5423]/25',
+    ring: 'ring-[#CFA66B]',
+    text: 'text-[#2A2622]',
+    backBg: 'bg-gradient-to-br from-[#FAF7F0] to-[#EFECE5]'
   },
   sky: {
-    gradient: 'from-sky-300 via-blue-400 to-sky-500',
-    border: 'border-sky-300',
-    shadow: 'shadow-sky-500/25',
-    ring: 'ring-sky-200',
-    text: 'text-sky-950',
-    backBg: 'bg-gradient-to-br from-sky-50 to-blue-100'
+    gradient: 'from-[#EAF1F5] via-[#9BBCCE] to-[#5689A6]',
+    border: 'border-[#3A6D8C]',
+    shadow: 'shadow-[#234358]/25',
+    ring: 'ring-[#8AAEC3]',
+    text: 'text-[#162B3A]',
+    backBg: 'bg-gradient-to-br from-[#FCF9F2] to-[#DCE8EE]'
   },
   rose: {
-    gradient: 'from-rose-300 via-pink-400 to-rose-500',
-    border: 'border-rose-300',
-    shadow: 'shadow-rose-500/25',
-    ring: 'ring-rose-200',
-    text: 'text-rose-950',
-    backBg: 'bg-gradient-to-br from-rose-50 to-red-100'
+    gradient: 'from-[#F6ECE8] via-[#DFA89C] to-[#BA685A]',
+    border: 'border-[#8E4337]',
+    shadow: 'shadow-[#6D342B]/25',
+    ring: 'ring-[#C98E80]',
+    text: 'text-[#4F221C]',
+    backBg: 'bg-gradient-to-br from-[#FCF9F2] to-[#EEDAD4]'
   }
 };
 
@@ -102,6 +102,10 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
   const dragStart = useRef({ x: 0, y: 0, startRotY: 0, startRotX: 0 });
   const theme = COLOR_THEMES[variant] || COLOR_THEMES.gold;
   const dimensions = SIZE_CONFIGS[size] || SIZE_CONFIGS.md;
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const handleFlip = () => {
     sounds.playWoodClack();
@@ -109,7 +113,7 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (!interactiveInspect) return;
+    if (!interactiveInspect || prefersReducedMotion) return;
     setIsDragging(true);
     dragStart.current = {
       x: e.clientX,
@@ -121,7 +125,7 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || !interactiveInspect) return;
+    if (!isDragging || !interactiveInspect || prefersReducedMotion) return;
     const deltaX = e.clientX - dragStart.current.x;
     const deltaY = e.clientY - dragStart.current.y;
     // Map drag distance to rotation angles
@@ -148,7 +152,7 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
     <div className="flex flex-col items-center select-none">
       {/* 3D Perspective Stage */}
       <div
-        className={`perspective-[1200px] cursor-grab active:cursor-grabbing ${dimensions.box}`}
+        className={`perspective-[1200px] cursor-grab active:cursor-grabbing min-w-[56px] min-h-[56px] ${dimensions.box}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -164,10 +168,12 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
         }}
       >
         <div
-          className={`w-full h-full relative transition-transform ${isDragging ? 'duration-0' : 'duration-500'}`}
+          className={`w-full h-full relative transition-transform motion-reduce:transition-none ${isDragging || prefersReducedMotion ? 'duration-0' : 'duration-500'}`}
           style={{
             transformStyle: 'preserve-3d',
-            transform: `rotateX(${rotX}deg) rotateY(${totalRotateY}deg)`
+            transform: prefersReducedMotion
+              ? `rotateY(${isFlipped ? 180 : 0}deg)`
+              : `rotateX(${rotX}deg) rotateY(${totalRotateY}deg)`
           }}
         >
           {/* FRONT FACE */}
@@ -179,11 +185,11 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
             }}
           >
             {/* Coin inner bevel ring */}
-            <div className="absolute inset-1.5 rounded-full border border-white/50 pointer-events-none" />
-            <div className="absolute inset-3 rounded-full border border-dashed border-white/40 pointer-events-none" />
+            <div className="absolute inset-1.5 rounded-full border border-[#FFFCF7]/55 pointer-events-none" />
+            <div className="absolute inset-3 rounded-full border border-dashed border-[#FFFCF7]/45 pointer-events-none" />
 
             {/* Emblem Icon */}
-            <span className={`${dimensions.icon} filter drop-shadow-md transform transition-transform group-hover:scale-110`}>
+            <span className={`${dimensions.icon} filter drop-shadow-md transform transition-transform motion-reduce:transition-none group-hover:scale-110`}>
               {frontIcon}
             </span>
 
@@ -192,11 +198,11 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
               {frontTitle}
             </span>
 
-            {frontSubtitle && (
-              <span className="text-[10px] text-amber-900/80 font-bold mt-0.5 line-clamp-1">
+            {frontSubtitle ? (
+              <span className="text-xs text-[var(--qy-ochre-ink)] font-bold mt-0.5 line-clamp-1">
                 {frontSubtitle}
               </span>
-            )}
+            ) : null}
           </div>
 
           {/* BACK FACE */}
@@ -207,48 +213,44 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
               transform: 'rotateY(180deg)'
             }}
           >
-            <div className="absolute inset-1.5 rounded-full border border-stone-300/60 pointer-events-none" />
-            <span className="text-xs font-black text-stone-500 uppercase tracking-widest mb-1">
+            <div className="absolute inset-1.5 rounded-full border border-[var(--qy-pebble-border)]/60 pointer-events-none" />
+            <span className="text-xs font-black text-[var(--qy-ink-muted)] uppercase tracking-widest mb-1">
               印记含义
             </span>
-            <p className="text-xs sm:text-sm text-stone-800 font-bold leading-snug line-clamp-3 px-1">
+            <p className="text-xs sm:text-sm text-[var(--qy-ink)] font-bold leading-snug line-clamp-3 px-1">
               {backDescription}
             </p>
-            {backAffirmation && (
-              <p className="text-[11px] text-stone-500 mt-2 font-medium italic line-clamp-2 px-2">
+            {backAffirmation ? (
+              <p className="text-xs text-[var(--qy-ink-muted)] mt-2 font-medium italic line-clamp-2 px-2">
                 “{backAffirmation}”
               </p>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
 
       {/* Control hints under token */}
-      {interactiveInspect && (
-        <div className="mt-2.5 flex items-center gap-2 text-xs font-bold text-stone-500">
+      {interactiveInspect ? (
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold text-[var(--qy-ink-muted)]">
           <button
             type="button"
             onClick={handleFlip}
-            className="hover:text-stone-800 transition-colors cursor-pointer underline underline-offset-2"
+            className="min-w-[56px] min-h-[56px] px-3 rounded-xl inline-flex items-center justify-center bg-[#FAF7F0] hover:bg-[#F6F3EC] border border-[var(--qy-pebble-border)] text-[var(--qy-ink)] transition-colors motion-reduce:transition-none cursor-pointer"
           >
             点击翻转 🔄
           </button>
-          <span>·</span>
-          <span>拖拽3D视角</span>
-          {(rotX !== 0 || rotY !== 0) && (
-            <>
-              <span>·</span>
-              <button
-                type="button"
-                onClick={handleResetRotation}
-                className="text-amber-700 hover:text-amber-900 cursor-pointer"
-              >
-                复位
-              </button>
-            </>
-          )}
+          <span>· 拖拽3D视角</span>
+          {rotX !== 0 || rotY !== 0 ? (
+            <button
+              type="button"
+              onClick={handleResetRotation}
+              className="min-w-[56px] min-h-[56px] px-3 rounded-xl inline-flex items-center justify-center bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] transition-colors motion-reduce:transition-none cursor-pointer"
+            >
+              复位
+            </button>
+          ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

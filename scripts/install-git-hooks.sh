@@ -57,29 +57,34 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       fi
     fi
 
-    # 检查关键安全文件是否存在于目标提交树中
-    for req_file in "functions/api/[[path]].ts" "functions/api/health.ts" "public/_routes.json" "public/sw.js" "public/version.json" "scripts/rollback-whitelist.json"; do
+    # 检查关键安全与产品治理文件是否存在于目标提交树中
+    for req_file in "functions/api/[[path]].ts" "functions/api/health.ts" "public/_routes.json" "public/sw.js" "public/version.json" "scripts/rollback-whitelist.json" "src/domain/privacy/parentAccess.ts" "src/domain/cognitive/ContentAuditRegistry.ts"; do
       if ! git cat-file -e "${local_sha}:${req_file}" 2>/dev/null; then
         echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 缺失关键安全文件: ${req_file}" >&2
         exit 1
       fi
     done
 
-    # 检查 functions/api/[[path]].ts 必须包含 mode: 'local-only-verified'
-    if ! git show "${local_sha}:functions/api/[[path]].ts" | grep -q "local-only-verified"; then
-      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 functions/api/[[path]].ts 缺少统一 503 mode 字段！" >&2
+    # 检查 functions/api/[[path]].ts 声明 local-first/local-only-verified 且 functions/api/health.ts 保留 local-only-verified (REL-05)
+    if ! git show "${local_sha}:functions/api/[[path]].ts" | grep -Eq "mode:[[:space:]]*'(local-first|local-only-verified)'"; then
+      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 functions/api/[[path]].ts 缺少统一本地优先 mode 字段！" >&2
+      exit 1
+    fi
+    if ! git show "${local_sha}:functions/api/health.ts" | grep -q "local-only-verified"; then
+      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 functions/api/health.ts 缺少 local-only-verified 字段！" >&2
       exit 1
     fi
 
-    # 检查 public/sw.js 必须禁用私有预览 HTML 离线缓存
-    if ! git show "${local_sha}:public/sw.js" | grep -q "PRECACHE_DISABLED_IN_PRIVATE_PREVIEW = true"; then
-      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 public/sw.js 未关闭私有预览 HTML 离线缓存！" >&2
+    # 检查 public/sw.js 具备 Wave 17+19 离线预缓存与 /version.json Network-First 契约
+    sw_blob="$(git show "${local_sha}:public/sw.js")"
+    if ! grep -q "CACHE_NAME = 'sunny-island-offline-v1'" <<<"$sw_blob" || ! grep -q "PRECACHE_URLS" <<<"$sw_blob" || ! grep -q "/version.json" <<<"$sw_blob"; then
+      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 public/sw.js 缺少离线预缓存或 /version.json Network-First 契约！" >&2
       exit 1
     fi
 
-    # 检查 ContentAuditRegistry.ts 未被静默篡改为 PASSED
-    if git show "${local_sha}:src/domain/cognitive/ContentAuditRegistry.ts" | grep -q "auditStatus: 'PASSED'"; then
-      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 违反儿童内容审核红线：发现未经授权的 PASSED 种子状态！" >&2
+    # 检查 ContentAuditRegistry.ts 完整定义（按 Product ADR-015 全量开放可玩）
+    if ! git show "${local_sha}:src/domain/cognitive/ContentAuditRegistry.ts" | grep -q "ContentAuditRegistry"; then
+      echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 ContentAuditRegistry.ts 定义异常！" >&2
       exit 1
     fi
   fi

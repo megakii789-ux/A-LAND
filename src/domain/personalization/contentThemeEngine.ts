@@ -47,9 +47,17 @@ export interface DetectiveHypothesisOption {
   readonly feedbackText: string;
   readonly supportingClueIds?: ReadonlyArray<string>;
   readonly contradictingClueIds?: ReadonlyArray<string>;
+  readonly fullTextRequiredClueIds?: ReadonlyArray<string>;
+  readonly insufficientEvidenceRequiredClueIds?: ReadonlyArray<string>;
   readonly supportedFeedbackText?: string;
+  readonly corroboratedPartialFeedbackText?: string;
   readonly contradictedFeedbackText?: string;
   readonly insufficientEvidenceFeedbackText?: string;
+  readonly partialInsufficientFeedbackText?: string;
+  readonly keyOnlyInsufficientFeedbackText?: string;
+  readonly keyOnlyUnknownFeedbackText?: string;
+  readonly keyOnlySupportedFeedbackText?: string;
+  readonly unverifiedKeyClueFeedbackText?: string;
 }
 
 export interface DetectiveInvestigationLead {
@@ -58,6 +66,7 @@ export interface DetectiveInvestigationLead {
   readonly icon: string;
   readonly targetHotspotIds: ReadonlyArray<string>;
   readonly discoverySpokenText: string;
+  readonly unverifiedDiscoverySpokenText?: string;
 }
 
 export interface DetectiveNextActionChoice {
@@ -65,9 +74,15 @@ export interface DetectiveNextActionChoice {
   readonly label: string;
   readonly feedbackText: string;
   readonly isRecommended: boolean;
+  readonly requiredClueIds?: ReadonlyArray<string>;
   readonly consequenceBenefit?: string;
   readonly consequenceTradeoff?: string;
   readonly worldChangeSummary?: string;
+  readonly unverifiedLabel?: string;
+  readonly unverifiedFeedbackText?: string;
+  readonly unverifiedConsequenceBenefit?: string;
+  readonly unverifiedConsequenceTradeoff?: string;
+  readonly unverifiedWorldChangeSummary?: string;
 }
 
 export interface ThemedDetectiveScenario {
@@ -123,6 +138,52 @@ const SHARED_SORTING_BASKETS: ReadonlyArray<SortingBasket> = [
     borderColor: 'border-sky-300',
   },
 ];
+
+const CONSTRUCTIVE_UNVERIFIED_ACTION_COPY = {
+  unverifiedFeedbackText:
+    '做得真稳妥！先稳住现场也不凭猜测下结论，再去把场景里其余的现场线索全部查齐吧！',
+  unverifiedConsequenceBenefit:
+    '收益：保护了大家的心情与现场安全，没有在信息不全时急着下判断。',
+  unverifiedConsequenceTradeoff:
+    '代价：现场全部物证还没有查齐，事情是怎么发生的还需要继续观察确认。',
+  unverifiedWorldChangeSummary:
+    '大家先把现场护稳当，波波熊陪着小侦探继续把还没查看过的线索一一找齐。',
+} as const;
+
+const PREMATURE_BLAME_UNVERIFIED_ACTION_COPY = {
+  unverifiedFeedbackText:
+    '在现场全部线索还没找齐、也没有足够证据支持时就这样行动，容易误会伙伴或错失真相哦，先把线索查齐吧！',
+  unverifiedConsequenceBenefit: '收益：一时把心里的着急发泄了出来。',
+  unverifiedConsequenceTradeoff:
+    '代价：现场线索尚未查齐、又缺乏足够支持证据，既可能让伙伴委屈，也还没查清到底发生了什么。',
+  unverifiedWorldChangeSummary:
+    '波波熊轻轻提醒大家退后一步，先把场景里其余的现场线索找齐再做决定。',
+} as const;
+
+const buildAuxiliaryBlameHypothesisFields = (targetLabel: string) => ({
+  supportingClueIds: [] as ReadonlyArray<string>,
+  contradictingClueIds: [] as ReadonlyArray<string>,
+  insufficientEvidenceFeedbackText: `我们在现场查齐了真实物证，没有任何证据支持是${targetLabel}所为，不能凭猜测指责伙伴哦！`,
+  partialInsufficientFeedbackText: `目前已查验到的关键线索与现场痕迹没有任何证据支持是${targetLabel}所为；不能凭猜测下结论，再去把最后一条线索看全吧！`,
+  keyOnlyInsufficientFeedbackText: `目前已找到关键线索位置，但没有任何证据支持是${targetLabel}所为；再去把周围其余线索找齐吧！`,
+  unverifiedKeyClueFeedbackText: `目前查看的现场线索缺乏支持「${targetLabel}」相关猜测的证据，不能凭空责怪伙伴；再去把关键现场线索找齐吧！`,
+});
+
+const AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS = {
+  keyOnlyUnknownFeedbackText:
+    '虽然找到了关键物品位置，但还没看清周围其余痕迹，仍存在多种合理解释，再去把现场线索看全吧！',
+} as const;
+
+const AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS = {
+  supportedFeedbackText:
+    '存在充分现场物证支持！三处现场事实线索相互印证，支持了这个合理解释！',
+  corroboratedPartialFeedbackText:
+    '存在真实物证支持！现场已查验到的关键线索与痕迹相互印证，支持了这个猜想；再去把最后一条线索也补齐吧！',
+  keyOnlySupportedFeedbackText:
+    '我们已经找到了关键物品所在位置，再去看看周围其余现场痕迹，把完整证据链拼起来吧！',
+  insufficientEvidenceFeedbackText:
+    '这个方向很有可能，不过现场关键物证还没查全，再去场景里找齐其余关键线索检验一下吧！',
+} as const;
 
 // ============================================================================
 // 1. 画画主题 Case 1：《美术角绿色蜡笔去哪了》
@@ -225,8 +286,11 @@ const DRAWING_SCENARIO: ThemedDetectiveScenario = {
       feedbackText: '这是我们着急时容易冒出的猜测，先记下来，一会儿看看现场有没有证据支持它！',
       supportingClueIds: [],
       contradictingClueIds: [],
+      insufficientEvidenceRequiredClueIds: ['hs_curtain'],
       insufficientEvidenceFeedbackText:
         '我们找到了蜡笔，不过这条线索还没有证明皮皮拿过它。现场缺乏支持“皮皮拿过蜡笔”的证据，也不能把“暂时没有证据证明”直接当成“已经证明不是”。要不要再看看刚才发现了什么？',
+      unverifiedKeyClueFeedbackText:
+        '目前查看的现场线索没有任何证据支持是皮皮拿走了蜡笔，不能凭猜测责怪伙伴；再去掀开窗帘角把关键物证找齐吧！',
     },
     {
       id: 'hyp_unknown_yet',
@@ -235,6 +299,7 @@ const DRAWING_SCENARIO: ThemedDetectiveScenario = {
       feedbackText: '好清醒的小侦探！在没看清全部线索前，勇敢说“还不知道”是最科学的做法！',
       supportingClueIds: ['hs_backpack'],
       supportedFeedbackText: '保持诚实与谨慎！在证据拼齐之前，承认“还不知道”也是很棒的侦探品质。',
+      keyOnlyUnknownFeedbackText: '虽然掀开窗帘看到了绿色蜡笔，但还没查看地板和画架上的痕迹，再去看看周围线索把证据链拼完整吧！',
     },
     {
       id: 'hyp_rolled_away',
@@ -242,7 +307,10 @@ const DRAWING_SCENARIO: ThemedDetectiveScenario = {
       isSupportedByEvidence: true,
       feedbackText: '这是一个很有可能的假设，我们去找找地上有没有滚落或小动物的痕迹吧！',
       supportingClueIds: ['hs_cat_tracks', 'hs_curtain'],
+      fullTextRequiredClueIds: ['hs_cat_tracks', 'hs_curtain'],
       supportedFeedbackText: '存在支持该解释的充分物证！地板上的彩色梅花印一路通向窗帘，掀开窗帘果然找到了带猫爪划痕的绿色蜡笔！',
+      corroboratedPartialFeedbackText: '存在支持该解释的真实物证！掀开窗帘找到了带猫爪划痕的绿色蜡笔，结合刚查验的桌面痕迹支持了这个猜想！',
+      keyOnlySupportedFeedbackText: '我们已经掀开窗帘找到了带猫爪划痕的绿色蜡笔，再去看看地板或画架桌边的痕迹，把证据链拼完整吧！',
       insufficientEvidenceFeedbackText: '这个方向很有希望！快顺着地板脚印或窗帘底下再找找关键物证吧！',
     },
   ],
@@ -277,27 +345,36 @@ const DRAWING_SCENARIO: ThemedDetectiveScenario = {
       label: '捡起窗帘下的蜡笔，温和地告诉大家物证支持是小猫拨落的，没有证据支持是皮皮拿的',
       feedbackText: '太棒啦！既说清了有物证支持的解释，也不凭缺乏证据的猜测冤枉伙伴！',
       isRecommended: true,
+      requiredClueIds: ['hs_easel', 'hs_cat_tracks', 'hs_curtain'],
       consequenceBenefit: '收益：分清了“有证据支持的解释”与“缺乏支持证据的猜测”，大家开心地继续合画向日葵。',
       consequenceTradeoff: '代价：需要停下手里的画，花一点时间和大家一起擦掉地板上的猫爪颜料印。',
       worldChangeSummary: '奇奇明白了没有证据支持就不能乱猜皮皮，绿色蜡笔给向日葵涂上了饱满的绿叶，美术角充满欢笑！',
+      unverifiedLabel: '先不凭猜测怪皮皮，和大家一起把美术角全部线索查清后再决定',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_put_pen_box_rule',
       label: '把蜡笔收进稳固的高处笔筒，和大家约定用完立刻放回',
       feedbackText: '好办法！从源头保护画笔，下次小花猫再跳上桌也不怕蜡笔滚丢啦！',
       isRecommended: true,
+      requiredClueIds: ['hs_easel', 'hs_cat_tracks', 'hs_curtain'],
       consequenceBenefit: '收益：建立了桌面收纳好习惯，以后蜡笔再也不会被小猫拨到地上。',
       consequenceTradeoff: '代价：每次换颜色都要伸手去高处笔筒拿，比随手放桌边稍微慢一点点。',
       worldChangeSummary: '画架桌中央摆上了稳稳的木笔筒，彩色蜡笔整整齐齐立在里面，小花猫只能在旁边好奇地看。',
+      unverifiedLabel: '先整理画架桌面留出稳固笔筒位置，再继续查齐剩余现场线索',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_still_blame',
       label: '不看窗帘下的物证，还是凭猜测大声怪皮皮',
       feedbackText: '没有任何支持证据却凭猜测责怪别人，好朋友会很委屈哦。我们试试根据找到的物证行动吧！',
       isRecommended: false,
+      requiredClueIds: ['hs_easel', 'hs_cat_tracks', 'hs_curtain'],
       consequenceBenefit: '收益：一时把心里的着急发泄了出来。',
       consequenceTradeoff: '代价：无视现场物证、凭空指责缺乏证据指向的皮皮，会让伙伴很伤心。',
       worldChangeSummary: '皮皮委屈地低下了头，果果轻轻举起窗帘下带猫爪痕的绿色蜡笔，提醒我们看一看支持小猫拨落的物证。',
+      unverifiedLabel: '还没查齐现场物证，就凭猜测去责怪皮皮',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -319,6 +396,7 @@ const DRAWING_SCENARIO_CASE_2: ThemedDetectiveScenario = {
   sceneDescription: '画星星要用到的金色水彩笔不见了！这次没有小猫咪，会是怎么回事呢？',
   spokenIntro: '新案件来啦！画星星的金色水彩笔不见了，窗户正吹着微风，我们用放大镜找找新线索吧！',
   missingItemLabel: '金色水彩笔',
+  requiredKeyClueIds: ['hs_draw2_board_slot'],
   hotspots: [
     {
       id: 'hs_draw2_window_wind',
@@ -393,18 +471,23 @@ const DRAWING_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       id: 'hyp2_desk_mate',
       label: '肯定是同桌借橡皮时顺手拿走了',
       feedbackText: '这是着急时的猜测，我们先别急着下结论，去看看桌子和画板周围吧！',
+      insufficientEvidenceRequiredClueIds: ['hs_draw2_window_wind', 'hs_draw2_cap_on_desk', 'hs_draw2_board_slot'],
+      ...buildAuxiliaryBlameHypothesisFields('同桌'),
     },
     {
       id: 'hyp2_unknown_yet',
       label: '现在线索不够，我还不知道',
       isUnknownOption: true,
       feedbackText: '非常棒！还没检查画板和桌面时，先保持“还不知道”最稳妥！',
+      ...AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS,
     },
     {
       id: 'hyp2_rolled_slot',
       label: '可能被风吹动，顺着斜坡滚进角落了',
       isSupportedByEvidence: true,
       feedbackText: '好思路！圆圆的笔没盖帽子时很容易滚动，我们快去检查桌面和画板凹槽！',
+      fullTextRequiredClueIds: ['hs_draw2_window_wind', 'hs_draw2_cap_on_desk', 'hs_draw2_board_slot'],
+      ...AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS,
     },
   ],
   investigationLeads: [
@@ -414,6 +497,7 @@ const DRAWING_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🌬️',
       targetHotspotIds: ['hs_draw2_window_wind', 'hs_draw2_cap_on_desk'],
       discoverySpokenText: '我们看到窗户吹进微风，桌面上还留着金色笔帽和一道指向画板的水迹！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead2_board_groove',
@@ -421,6 +505,7 @@ const DRAWING_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '✨',
       targetHotspotIds: ['hs_draw2_board_slot'],
       discoverySpokenText: '往画板底下一看，金色水彩笔正安静地躺在木头凹槽里呢！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead2_thought_and_tin',
@@ -428,6 +513,7 @@ const DRAWING_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🧰',
       targetHotspotIds: ['hs_draw2_guess_bubble', 'hs_draw2_closed_tin'],
       discoverySpokenText: '我们听到了朵朵的猜测，还看到了盖紧的铁皮颜料盒。',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
   ],
   resolutionSummary:
@@ -438,12 +524,18 @@ const DRAWING_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       label: '把金色水彩笔拿出来盖好笔帽，继续和同桌开心地画星星',
       feedbackText: '太棒了！不仅依据物证找回了水彩笔，还养成了用完盖好笔帽的好习惯！',
       isRecommended: true,
+      requiredClueIds: ['hs_draw2_window_wind', 'hs_draw2_cap_on_desk', 'hs_draw2_board_slot'],
+      unverifiedLabel: '先不凭猜测怪同桌，去把画画角全部线索找齐再整理',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act2_question_deskmate',
       label: '就算找到了笔，还是凭猜测埋怨同桌',
       feedbackText: '现场物证支持笔是滚进凹槽的，怀疑同桌缺乏证据支持，凭空埋怨会让伙伴难过哦。',
       isRecommended: false,
+      requiredClueIds: ['hs_draw2_window_wind', 'hs_draw2_cap_on_desk', 'hs_draw2_board_slot'],
+      unverifiedLabel: '还没查齐现场物证，就凭猜测去埋怨同桌',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -465,6 +557,7 @@ const SPORTS_SCENARIO: ThemedDetectiveScenario = {
   sceneDescription: '足球练习结束后，黑白足球找不到了，我们一起来找球场上的线索！',
   spokenIntro: '欢迎来到绿茵场！训练用的小足球不知道滚去哪里了，我们拿起放大镜，仔细看看草坪边缘。',
   missingItemLabel: '训练足球',
+  requiredKeyClueIds: ['hs_sports_bush'],
   hotspots: [
     {
       id: 'hs_sports_grass_line',
@@ -539,18 +632,23 @@ const SPORTS_SCENARIO: ThemedDetectiveScenario = {
       id: 'hyp_sports_other_class',
       label: '肯定是隔壁班把球藏起来了',
       feedbackText: '这是小刚心里的猜测，我们先别着急怪隔壁班，去草地上找找痕迹！',
+      insufficientEvidenceRequiredClueIds: ['hs_sports_grass_line', 'hs_sports_dog_paw', 'hs_sports_bush'],
+      ...buildAuxiliaryBlameHypothesisFields('隔壁班'),
     },
     {
       id: 'hyp_sports_unknown',
       label: '现在证据还不够，我还不知道',
       isUnknownOption: true,
       feedbackText: '很稳重！还没看清草地上的痕迹前，先说“还不知道”才是真侦探！',
+      ...AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS,
     },
     {
       id: 'hyp_sports_rolled_bush',
       label: '球可能顺着草坡滚进灌木丛了',
       isSupportedByEvidence: true,
       feedbackText: '很有道理！圆圆的足球最容易顺着草地滚动，我们快去边线和灌木丛看看！',
+      fullTextRequiredClueIds: ['hs_sports_grass_line', 'hs_sports_dog_paw', 'hs_sports_bush'],
+      ...AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS,
     },
   ],
   investigationLeads: [
@@ -560,6 +658,7 @@ const SPORTS_SCENARIO: ThemedDetectiveScenario = {
       icon: '🌱',
       targetHotspotIds: ['hs_sports_grass_line', 'hs_sports_dog_paw'],
       discoverySpokenText: '我们顺着草坪边线查看，发现了青草滚痕和一串小狗爪印！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_sports_bush',
@@ -567,6 +666,7 @@ const SPORTS_SCENARIO: ThemedDetectiveScenario = {
       icon: '⚽',
       targetHotspotIds: ['hs_sports_bush'],
       discoverySpokenText: '拨开灌木丛的树枝，黑白足球果然卡在叶子底下！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_sports_locker',
@@ -574,6 +674,7 @@ const SPORTS_SCENARIO: ThemedDetectiveScenario = {
       icon: '🔒',
       targetHotspotIds: ['hs_sports_teammate_thought', 'hs_sports_locker'],
       discoverySpokenText: '我们听到了小刚的猜测，也看到了锁得紧紧的铁皮柜。',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
   ],
   resolutionSummary:
@@ -584,12 +685,18 @@ const SPORTS_SCENARIO: ThemedDetectiveScenario = {
       label: '把足球从灌木丛捡回来，告诉小刚现场物证支持是滚进草丛的，没有证据指向隔壁班',
       feedbackText: '太棒了！用真实物证解开了误会，两个班依然是友好的球场伙伴！',
       isRecommended: true,
+      requiredClueIds: ['hs_sports_grass_line', 'hs_sports_dog_paw', 'hs_sports_bush'],
+      unverifiedLabel: '先不怪隔壁班，去把绿茵场周围全部线索找齐再决定',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_sports_argue',
       label: '跑去跟隔壁班吵架',
       feedbackText: '球已经在灌木丛里找到啦，怀疑隔壁班缺乏证据支持，凭空吵架会伤了和气哦。',
       isRecommended: false,
+      requiredClueIds: ['hs_sports_grass_line', 'hs_sports_dog_paw', 'hs_sports_bush'],
+      unverifiedLabel: '还没查齐现场全部物证，跑去跟隔壁班争论',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -611,6 +718,7 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
   sceneDescription: '休息喝水回来后，放在长椅边上的黄色竹节跳绳不见了，去哪里了呢？',
   spokenIntro: '新案件！放在操场长椅上的黄色跳绳不见了，我们拿起放大镜，看看长椅底下和器材筐！',
   missingItemLabel: '黄色跳绳',
+  requiredKeyClueIds: ['hs_sports2_basket_tag'],
   hotspots: [
     {
       id: 'hs_sports2_water_bottle',
@@ -644,7 +752,7 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       xPercent: 78,
       yPercent: 36,
       radiusPercent: 12,
-      foundDescription: '小汗巾搭在长椅靠背上，刚才拿毛巾擦汗时不小心把跳绳扫进了下面的筐里。',
+      foundDescription: '擦汗的小毛巾搭在长椅靠背上，位置正好在木板缝隙和收纳筐正上方。',
       spokenText: '椅背上搭着擦汗的小毛巾，位置正好在收纳筐正上方。',
       category: 'FACT',
       observationPrompt: '椅背上搭着一条小毛巾，垂下来的角正好挨着下面的收纳筐。',
@@ -685,18 +793,23 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       id: 'hyp_s2_peer',
       label: '肯定是小宇把我的跳绳拿走了',
       feedbackText: '这是着急时的猜测，我们先去长椅上下仔细找一找证据吧！',
+      insufficientEvidenceRequiredClueIds: ['hs_sports2_water_bottle', 'hs_sports2_sweat_towel', 'hs_sports2_basket_tag'],
+      ...buildAuxiliaryBlameHypothesisFields('小宇'),
     },
     {
       id: 'hyp_s2_unknown',
       label: '现在证据还不够，我还不知道',
       isUnknownOption: true,
       feedbackText: '好样的！没看清长椅周围前，先说“还不知道”最客观！',
+      ...AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS,
     },
     {
       id: 'hyp_s2_fell_basket',
       label: '拿毛巾喝水时，可能不小心碰掉进长椅下了',
       isSupportedByEvidence: true,
       feedbackText: '很有可能哦！我们快检查一下长椅缝隙和下面的收纳筐！',
+      fullTextRequiredClueIds: ['hs_sports2_water_bottle', 'hs_sports2_sweat_towel', 'hs_sports2_basket_tag'],
+      ...AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS,
     },
   ],
   investigationLeads: [
@@ -706,6 +819,7 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🪑',
       targetHotspotIds: ['hs_sports2_water_bottle', 'hs_sports2_sweat_towel'],
       discoverySpokenText: '我们走近长椅，看到了椅背上的毛巾和木板缝里露出的黄色绳头！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_s2_basket',
@@ -713,6 +827,7 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🧺',
       targetHotspotIds: ['hs_sports2_basket_tag'],
       discoverySpokenText: '往长椅下面的收纳筐里一看，贴着星星贴纸的黄色跳绳就在里面！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_s2_thought_bag',
@@ -720,6 +835,7 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '👜',
       targetHotspotIds: ['hs_sports2_guess', 'hs_sports2_zipped_gymbag'],
       discoverySpokenText: '我们听到了乐乐心里的念头，也看到了拉紧拉链的运动包。',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
   ],
   resolutionSummary:
@@ -730,12 +846,18 @@ const SPORTS_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       label: '从收纳筐取出黄色跳绳，邀请小宇一起比赛跳绳',
       feedbackText: '真棒！找到了跳绳，也不凭猜测怀疑朋友，大家一起开心地跳了起来！',
       isRecommended: true,
+      requiredClueIds: ['hs_sports2_water_bottle', 'hs_sports2_sweat_towel', 'hs_sports2_basket_tag'],
+      unverifiedLabel: '先不凭猜测怪小宇，去把操场周围线索找齐后再行动',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_s2_blame_xiaoyu',
       label: '不看收纳筐，非要打开别人的运动包',
       feedbackText: '未经允许翻别人的包既侵犯边界也没有证据支持，长椅下的收纳筐里已经找到跳绳啦！',
       isRecommended: false,
+      requiredClueIds: ['hs_sports2_water_bottle', 'hs_sports2_sweat_towel', 'hs_sports2_basket_tag'],
+      unverifiedLabel: '还没找齐现场全部物证，就要翻看别人的运动包',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -895,27 +1017,36 @@ const NATURE_SCENARIO: ThemedDetectiveScenario = {
       label: '在深树洞口铺几粒平整细沙，放好备粮，明天再来观察有没有新脚印',
       feedbackText: '太有智慧啦！在证据不足时不冤枉喜鹊、也不冒险伸手进黑洞，而是用科学方法继续观察！',
       isRecommended: true,
+      requiredClueIds: ['hs_nature_tree_moss', 'hs_nature_wind_trail', 'hs_nature_leaf_pile', 'hs_nature_deep_burrow'],
       consequenceBenefit: '收益：既保护了小手安全、没有冤枉喜鹊邻居，又能收集明天的新脚印证据。',
       consequenceTradeoff: '代价：今晚暂时拿不回那颗失踪的橡果，需要耐心等待一天。',
       worldChangeSummary: '小松鼠在深树洞口铺好了平整的细沙观察带，朝树顶的喜鹊友好地挥挥手，安心等待明天的线索！',
+      unverifiedLabel: '先不冒险也不会错怪邻居，去把大橡树下其余线索都查清',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_nat_bamboo_cover',
       label: '把空帽壳收进标本袋，给树洞储藏点加上松果小木盖',
       feedbackText: '好主意！不管是风吹滚落还是小鸟啄食，加上小木盖都能稳稳护住以后的橡果！',
       isRecommended: true,
+      requiredClueIds: ['hs_nature_tree_moss', 'hs_nature_wind_trail', 'hs_nature_leaf_pile', 'hs_nature_deep_burrow'],
       consequenceBenefit: '收益：给储藏点加装防护盖，以后收集的坚果再也不怕滚进深洞或被叼走。',
       consequenceTradeoff: '代价：每次放橡果都要先打开小木盖，比直接放树洞口多花一点点力气。',
       worldChangeSummary: '树洞储藏点装上了可爱的松果小木盖，小松鼠把半个空帽壳收进了侦探标本袋！',
+      unverifiedLabel: '先记下眼前观察，去把大橡树下所有线索查清再稳固储藏点',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_nat_shout_magpie',
       label: '证据还没查清，就一口咬定是喜鹊偷的并冲树顶大喊',
       feedbackText: '只有一根羽毛和半个空壳，还不能证明是喜鹊偷吃的哦，凭猜测指责邻居会让伙伴伤心。',
       isRecommended: false,
+      requiredClueIds: ['hs_nature_tree_moss', 'hs_nature_wind_trail', 'hs_nature_leaf_pile', 'hs_nature_deep_burrow'],
       consequenceBenefit: '收益：大喊一声把心里的着急发泄了出来。',
-      consequenceTradeoff: '代价：万一橡果其实滚进了黑树洞，就会白白冤枉无辜的喜鹊，森林里少了友好的笑声。',
+      consequenceTradeoff: '代价：万一橡果其实滚进了黑树洞，就会在缺乏足够支持证据时指责喜鹊邻居，森林里少了友好的笑声。',
       worldChangeSummary: '喜鹊委屈地飞到了远处的树枝上，果果指了指深树洞旁那条分岔的滚痕，提醒我们证据还不够。',
+      unverifiedLabel: '还没查齐现场全部线索，就一口咬定并冲树顶大喊',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -937,6 +1068,7 @@ const NATURE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
   sceneDescription: '放在溪边木板上的花纹鹅卵石不见了，我们一起去溪边找线索！',
   spokenIntro: '新案件！小海獭放在木板上的彩色鹅卵石不见了，我们拿起放大镜，看看木板缝和浅水滩吧！',
   missingItemLabel: '彩色鹅卵石',
+  requiredKeyClueIds: ['hs_nat2_ripples'],
   hotspots: [
     {
       id: 'hs_nat2_wet_board',
@@ -1011,18 +1143,23 @@ const NATURE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       id: 'hyp_n2_turtle',
       label: '肯定是小乌龟把鹅卵石背走了',
       feedbackText: '这是心里的猜测，我们先看看木板和浅水滩里有什么真实证据吧！',
+      insufficientEvidenceRequiredClueIds: ['hs_nat2_wet_board', 'hs_nat2_ripples', 'hs_nat2_frog_leaf'],
+      ...buildAuxiliaryBlameHypothesisFields('小乌龟'),
     },
     {
       id: 'hyp_n2_unknown',
       label: '现在证据还不够，我还不知道',
       isUnknownOption: true,
       feedbackText: '好冷静的小侦探！没查看水滩前先说“还不知道”非常棒！',
+      ...AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS,
     },
     {
       id: 'hyp_n2_slid_water',
       label: '鹅卵石可能从湿滑的木板上滑进浅水滩了',
       isSupportedByEvidence: true,
       feedbackText: '好观察！湿湿的木板很容易让圆石头滑落，我们快低头看看浅水滩！',
+      fullTextRequiredClueIds: ['hs_nat2_wet_board', 'hs_nat2_ripples', 'hs_nat2_frog_leaf'],
+      ...AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS,
     },
   ],
   investigationLeads: [
@@ -1032,6 +1169,7 @@ const NATURE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🪵',
       targetHotspotIds: ['hs_nat2_wet_board', 'hs_nat2_frog_leaf'],
       discoverySpokenText: '我们仔细看木板，发现木板湿滑微斜，上面有一道滑向水边的痕迹！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_n2_shallow',
@@ -1039,6 +1177,7 @@ const NATURE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🪨',
       targetHotspotIds: ['hs_nat2_ripples'],
       discoverySpokenText: '往清澈的浅水滩里一看，彩色鹅卵石正躺在水草旁边呢！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_n2_guess_shell',
@@ -1046,6 +1185,7 @@ const NATURE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🐚',
       targetHotspotIds: ['hs_nat2_otter_guess', 'hs_nat2_mud_shell'],
       discoverySpokenText: '我们听到了小海獭的猜测，也看到了紧紧闭着壳的大河蚌。',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
   ],
   resolutionSummary:
@@ -1056,12 +1196,18 @@ const NATURE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       label: '从浅水滩捞起鹅卵石，放进干燥平稳的小石碗里保存',
       feedbackText: '既找回了心爱的鹅卵石，又学会了放在平稳干燥的地方，太聪明啦！',
       isRecommended: true,
+      requiredClueIds: ['hs_nat2_wet_board', 'hs_nat2_ripples', 'hs_nat2_frog_leaf'],
+      unverifiedLabel: '先保护小溪边现场，去把周围全部线索找齐后再整理',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_n2_chase_turtle',
       label: '去追小乌龟要石头',
-      feedbackText: '石头已经在浅水滩里找到啦，怀疑小乌龟缺乏支持证据，不要冤枉无辜的邻居哦。',
+      feedbackText: '石头已经在浅水滩里找到啦，怀疑小乌龟缺乏支持证据，不要在缺乏支持证据时指责邻居哦。',
       isRecommended: false,
+      requiredClueIds: ['hs_nat2_wet_board', 'hs_nat2_ripples', 'hs_nat2_frog_leaf'],
+      unverifiedLabel: '还没查齐现场全部物证，就跑去追小乌龟',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -1083,6 +1229,7 @@ const PUZZLE_SCENARIO: ThemedDetectiveScenario = {
   sceneDescription: '拼图只差最后一片彩虹角了，地毯和桌边有些什么秘密线索呢？',
   spokenIntro: '欢迎来到拼图小桌！彩虹拼图的最后一片找不到啦，我们拿起放大镜，在桌角和地毯上找一找。',
   missingItemLabel: '彩虹拼图角',
+  requiredKeyClueIds: ['hs_puzzle_cushion_corner'],
   hotspots: [
     {
       id: 'hs_puzzle_box_corner',
@@ -1157,18 +1304,23 @@ const PUZZLE_SCENARIO: ThemedDetectiveScenario = {
       id: 'hyp_puz_brother',
       label: '肯定是弟弟路过时故意扔掉的',
       feedbackText: '这是明明着急时的猜测，我们先别急着怪弟弟，去桌边和沙发找找看！',
+      insufficientEvidenceRequiredClueIds: ['hs_puzzle_box_corner', 'hs_puzzle_rug_edge', 'hs_puzzle_cushion_corner'],
+      ...buildAuxiliaryBlameHypothesisFields('弟弟'),
     },
     {
       id: 'hyp_puz_unknown',
       label: '现在证据还不够，我还不知道',
       isUnknownOption: true,
       feedbackText: '好清醒！在没仔细检查地毯和抱枕前，先说“还不知道”最明智！',
+      ...AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS,
     },
     {
       id: 'hyp_puz_slid_cushion',
       label: '拼图块可能从桌边滑落到地毯或抱枕下了',
       isSupportedByEvidence: true,
       feedbackText: '好主意！轻巧的拼图块很容易从桌角滑下去，我们快去地毯和抱枕旁找找！',
+      fullTextRequiredClueIds: ['hs_puzzle_box_corner', 'hs_puzzle_rug_edge', 'hs_puzzle_cushion_corner'],
+      ...AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS,
     },
   ],
   investigationLeads: [
@@ -1178,6 +1330,7 @@ const PUZZLE_SCENARIO: ThemedDetectiveScenario = {
       icon: '🧶',
       targetHotspotIds: ['hs_puzzle_box_corner', 'hs_puzzle_rug_edge'],
       discoverySpokenText: '我们检查了桌角的拼图盒，还发现了桌下翻折起来的地毯角！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_puz_cushion',
@@ -1185,6 +1338,7 @@ const PUZZLE_SCENARIO: ThemedDetectiveScenario = {
       icon: '🧩',
       targetHotspotIds: ['hs_puzzle_cushion_corner'],
       discoverySpokenText: '轻轻抬起小抱枕，哇，最后一片彩虹拼图角正压在下面呢！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_puz_thought_drawer',
@@ -1192,6 +1346,7 @@ const PUZZLE_SCENARIO: ThemedDetectiveScenario = {
       icon: '🗄️',
       targetHotspotIds: ['hs_puzzle_child_thought', 'hs_puzzle_locked_drawer'],
       discoverySpokenText: '我们听到了明明的猜想，也看到了拉不开的木桌小抽屉。',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
   ],
   resolutionSummary:
@@ -1202,12 +1357,18 @@ const PUZZLE_SCENARIO: ThemedDetectiveScenario = {
       label: '拿出抱枕下的彩虹拼图角，邀请弟弟一起拼上最后一块',
       feedbackText: '太棒啦！完整的彩虹拼图拼好啦，也不凭空冤枉弟弟，兄弟俩一起欢呼起来！',
       isRecommended: true,
+      requiredClueIds: ['hs_puzzle_box_corner', 'hs_puzzle_rug_edge', 'hs_puzzle_cushion_corner'],
+      unverifiedLabel: '先不凭猜测怪弟弟，去把现场全部线索找齐后再继续拼',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_puz_scold_brother',
       label: '就算找到了拼图，还是冲弟弟发脾气',
       feedbackText: '怀疑弟弟故意扔掉缺乏任何证据支持，对弟弟发脾气会让大家都不开心哦。',
       isRecommended: false,
+      requiredClueIds: ['hs_puzzle_box_corner', 'hs_puzzle_rug_edge', 'hs_puzzle_cushion_corner'],
+      unverifiedLabel: '还没查齐现场全部物证，就凭猜测冲弟弟发脾气',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -1229,6 +1390,7 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
   sceneDescription: '风车积木只差最关键的红色小齿轮就能转起来了，齿轮藏在哪里呢？',
   spokenIntro: '新案件来啦！让风车转起来的红色小齿轮找不到啦，我们拿起放大镜，检查一下说明书和收纳托盘吧！',
   missingItemLabel: '红色小齿轮',
+  requiredKeyClueIds: ['hs_puz2_red_gear'],
   hotspots: [
     {
       id: 'hs_puz2_manual_fold',
@@ -1262,8 +1424,8 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       xPercent: 78,
       yPercent: 38,
       radiusPercent: 12,
-      foundDescription: '透明塑料分格托盘里摆着蓝色和黄色齿轮，红色格子空着，刚才是压在说明书下面的。',
-      spokenText: '透明托盘就放在说明书旁边，刚才翻图纸时把红色齿轮带进折页里了。',
+      foundDescription: '透明塑料分格托盘紧挨着说明书摆放，里面摆着蓝色和黄色齿轮，红色齿轮那一格空着。',
+      spokenText: '透明分格托盘紧挨着说明书摆放，蓝色和黄色齿轮在格子里，红色齿轮那一格空着。',
       category: 'FACT',
       observationPrompt: '透明分格托盘紧挨着说明书，里面整齐摆着蓝色和黄色齿轮。',
       hint: '透明托盘里的零件是眼睛直接看到的事实。',
@@ -1305,18 +1467,23 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       feedbackText: '这是灰心时的猜测，如果直接放弃就装不好风车啦，我们先找找桌面证据吧！',
       contradictingClueIds: ['hs_puz2_red_gear'],
       contradictedFeedbackText: '我们在说明书夹层里亲眼找到了红色小齿轮，这与“盒子里本来就没有”真正相互冲突，反驳了这个猜想！',
+      insufficientEvidenceRequiredClueIds: ['hs_puz2_manual_fold', 'hs_puz2_red_gear', 'hs_puz2_sorted_tray'],
+      unverifiedKeyClueFeedbackText: '目前查看的现场线索还不能说明齿轮究竟怎么不见的，再去把关键线索找齐吧！',
     },
     {
       id: 'hyp_p2_unknown',
       label: '现在证据还不够，我还不知道',
       isUnknownOption: true,
       feedbackText: '很沉稳！还没翻看桌面上的说明书和托盘前，先说“还不知道”最科学！',
+      ...AUXILIARY_UNKNOWN_HYPOTHESIS_FIELDS,
     },
     {
       id: 'hyp_p2_under_paper',
       label: '可能被大张的图纸或说明书盖住了',
       isSupportedByEvidence: true,
       feedbackText: '超级敏锐！桌面上铺着大张折页说明书，小零件最容易夹在里面啦！',
+      fullTextRequiredClueIds: ['hs_puz2_manual_fold', 'hs_puz2_red_gear', 'hs_puz2_sorted_tray'],
+      ...AUXILIARY_SUPPORTED_HYPOTHESIS_FIELDS,
     },
   ],
   investigationLeads: [
@@ -1326,6 +1493,7 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '📘',
       targetHotspotIds: ['hs_puz2_manual_fold', 'hs_puz2_sorted_tray'],
       discoverySpokenText: '我们看到透明托盘紧挨着说明书，而折页说明书中间鼓起了一个小圆包！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_p2_open_manual',
@@ -1333,6 +1501,7 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '⚙️',
       targetHotspotIds: ['hs_puz2_red_gear'],
       discoverySpokenText: '翻开说明书折页，红色小齿轮果然夹在图纸正中央！',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
     {
       id: 'lead_p2_thought_jar',
@@ -1340,6 +1509,7 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       icon: '🏺',
       targetHotspotIds: ['hs_puz2_guess', 'hs_puz2_opaque_jar'],
       discoverySpokenText: '我们听到了小哲的猜测，也看到了看不清内部的不透明铁罐。',
+      unverifiedDiscoverySpokenText: '已经为你点亮这组调查目标的光圈啦！请直接在场景里点一点闪光的位置亲手查看线索吧。',
     },
   ],
   resolutionSummary: '原来翻看大张说明书时，红色小齿轮恰好滑进了折页夹层里，直接反驳了“玩具厂没装齿轮”的猜测，幸好我们没有轻言放弃！',
@@ -1349,12 +1519,18 @@ const PUZZLE_SCENARIO_CASE_2: ThemedDetectiveScenario = {
       label: '把红色小齿轮装上风车轴，轻轻一拨让大风车转起来',
       feedbackText: '呼呼呼！红色小齿轮带动大风车欢快地转起来啦，认真找证据真有成就感！',
       isRecommended: true,
+      requiredClueIds: ['hs_puz2_manual_fold', 'hs_puz2_red_gear', 'hs_puz2_sorted_tray'],
+      unverifiedLabel: '先耐心稳住工坊现场，去把全部线索找齐后再动手安装',
+      ...CONSTRUCTIVE_UNVERIFIED_ACTION_COPY,
     },
     {
       id: 'act_p2_give_up',
       label: '把积木推到一边不玩了',
       feedbackText: '齿轮已经在说明书夹层里找到啦，装上去就能看到风车转动啰！',
       isRecommended: false,
+      requiredClueIds: ['hs_puz2_manual_fold', 'hs_puz2_red_gear', 'hs_puz2_sorted_tray'],
+      unverifiedLabel: '还没查齐全部线索，就把积木推到一边不玩了',
+      ...PREMATURE_BLAME_UNVERIFIED_ACTION_COPY,
     },
   ],
 };
@@ -1550,14 +1726,21 @@ export function evaluateHypothesisAgainstEvidence(
     }
 
     // 已查验全部关键证据（红枫叶堆 + 深树洞），确认案件仍存在多种合理解释
+    const hasAllNatureFour = [
+      'hs_nature_tree_moss',
+      'hs_nature_wind_trail',
+      'hs_nature_leaf_pile',
+      'hs_nature_deep_burrow',
+    ].every((id) => discoveredSet.has(id));
     if (hyp.isUnknownOption) {
       return {
         relation: 'SUPPORTED_BY_EVIDENCE',
         findingState: 'INCONCLUSIVE_AFTER_KEY_EVIDENCE',
         badgeLabel: '仍存在多种合理解释 · 已查关键证据（有证据支持）',
-        spokenFeedback:
-          hyp.supportedFeedbackText ||
-          '太有科学精神了！我们已经查验了关键物证，喜鹊叼走和滚进深洞两种可能都存在，承认“现在证据还不够、还不知道”才是最准确的结论！',
+        spokenFeedback: hasAllNatureFour
+          ? hyp.supportedFeedbackText ||
+            '太有科学精神了！我们已经查验了关键物证，喜鹊叼走和滚进深洞两种可能都存在，承认“现在证据还不够、还不知道”才是最准确的结论！'
+          : '我们已经查验了红枫叶堆与深树洞这两处关键位置，深洞内部看不见且其余线索还在汇总，保留“现在证据还不够、还不知道”才是最科学的结论！',
         relevantClueIds: matchedSupporting,
       };
     }
@@ -1566,8 +1749,9 @@ export function evaluateHypothesisAgainstEvidence(
       relation: 'INSUFFICIENT_EVIDENCE',
       findingState: 'INCONCLUSIVE_AFTER_KEY_EVIDENCE',
       badgeLabel: '仍存在多种合理解释 · 已查关键证据仍无唯一结论',
-      spokenFeedback:
-        '我们已经检查了红枫叶堆和深树洞，虽然树洞口有羽毛，但滚痕也通向看不清内部的深树洞，仍存在多种合理解释，不能单凭猜测断定唯一结论哦。',
+      spokenFeedback: hasAllNatureFour
+        ? '我们已经检查了红枫叶堆和深树洞，虽然树洞口有羽毛，但滚痕也通向看不清内部的深树洞，仍存在多种合理解释，不能单凭猜测断定唯一结论哦。'
+        : '我们已经检查了红枫叶堆和深树洞，目前缺乏支持唯一结论的证据；再去把树洞口和草地其余线索看全，不能单凭猜测下定论哦。',
       relevantClueIds: requiredKeyIds,
     };
   }
@@ -1592,6 +1776,7 @@ export function evaluateHypothesisAgainstEvidence(
         findingState: 'MULTIPLE_PLAUSIBLE_EXPLANATIONS',
         badgeLabel: '仍存在多种合理解释',
         spokenFeedback:
+          hyp.keyOnlyUnknownFeedbackText ||
           '虽然找到了物品的位置，但还没看清它是怎么滚过去的，仍存在多种合理解释，再去看看地面或桌角的痕迹吧！',
         relevantClueIds: requiredKeyIds,
       };
@@ -1613,13 +1798,20 @@ export function evaluateHypothesisAgainstEvidence(
     const hasKeySupport = hasAllRequiredKeyClues && discoveredFactCount >= 2;
 
     if (hasKeySupport) {
+      const fullIds =
+        hyp.fullTextRequiredClueIds ??
+        (supportingIds.length > 0 ? supportingIds : factHotspots.map((h) => h.id));
+      const hasFullTextSupport =
+        fullIds.length > 0 && fullIds.every((id) => discoveredSet.has(id));
       return {
         relation: 'SUPPORTED_BY_EVIDENCE',
         findingState: 'SUPPORTED_BY_EVIDENCE',
         badgeLabel: '存在支持某解释的证据（有证据支持）',
-        spokenFeedback:
-          hyp.supportedFeedbackText ||
-          `存在支持该解释的证据！现场找到的真实物证支持「${hyp.label}」！`,
+        spokenFeedback: hasFullTextSupport
+          ? hyp.supportedFeedbackText ||
+            `存在支持该解释的证据！现场找到的真实物证支持「${hyp.label}」！`
+          : hyp.corroboratedPartialFeedbackText ||
+            `存在支持该解释的证据！现场已查验到的关键物证与痕迹支持了「${hyp.label}」！`,
         relevantClueIds: matchedSupporting.length > 0 ? matchedSupporting : requiredKeyIds,
       };
     }
@@ -1630,6 +1822,7 @@ export function evaluateHypothesisAgainstEvidence(
         findingState: 'MULTIPLE_PLAUSIBLE_EXPLANATIONS',
         badgeLabel: '仍存在多种合理解释',
         spokenFeedback:
+          hyp.keyOnlySupportedFeedbackText ||
           '我们已经找到了关键物品，但还没查看周围的轨迹线索，目前仍存在多种合理解释，再去场景里找找脚印或桌面痕迹吧！',
         relevantClueIds: requiredKeyIds,
       };
@@ -1647,14 +1840,32 @@ export function evaluateHypothesisAgainstEvidence(
   }
 
   // 5. 针对缺乏证据支持的同伴猜测（如《美术角绿色蜡笔》中的“肯定是皮皮偷偷拿走了”）：
-  // 严格区分“缺乏支持证据”与“已经反驳排除”，绝不用“暂时没有证据证明”代替“已经证明不是”
+  // 严格区分“缺乏支持证据”与“已经反驳排除”，绝不用“暂时没有证据证明”代替“已经证明不是”；
+  // 同时严格按已发现物证集合门控，绝不把未点击物证说成已亲眼看见！
+  let fallbackInsufficient: string;
+  if (!hasAllRequiredKeyClues) {
+    fallbackInsufficient =
+      hyp.unverifiedKeyClueFeedbackText ||
+      `目前查看的现场线索缺乏支持「${hyp.label}」的证据；我们既不能凭空认定它是真的，也不能把“暂时没有证据证明”当成“已经证明绝对不是”，再去场景里找齐关键物证吧！`;
+  } else {
+    const discoveredFactCount = factHotspots.filter((h) => discoveredSet.has(h.id)).length;
+    const reqIds = hyp.insufficientEvidenceRequiredClueIds ?? requiredKeyIds;
+    const hasAllAssertedEvidence = reqIds.every((id) => discoveredSet.has(id));
+    fallbackInsufficient = hasAllAssertedEvidence
+      ? hyp.insufficientEvidenceFeedbackText ||
+        `目前找到的现场线索缺乏支持「${hyp.label}」的证据；我们既不能凭空认定它是真的，也不能把“暂时没有证据证明”当成“已经证明绝对不是”，去看看现场物证支持哪种解释吧！`
+      : discoveredFactCount >= 2
+        ? hyp.partialInsufficientFeedbackText ||
+          `目前已查验到的现场物证缺乏支持「${hyp.label}」的证据；我们既不能凭空认定它是真的，也不能把“暂时没有证据证明”当成“已经证明绝对不是”，再去把剩余现场线索查验齐全吧！`
+        : hyp.keyOnlyInsufficientFeedbackText ||
+          `目前已查验的现场关键线索缺乏支持「${hyp.label}」的证据；我们既不能凭空认定它是真的，也不能把“暂时没有证据证明”当成“已经证明绝对不是”，再去看看周围线索把证据链拼完整吧！`;
+  }
+
   return {
     relation: 'INSUFFICIENT_EVIDENCE',
     findingState: 'LACK_OF_SUPPORTING_EVIDENCE',
     badgeLabel: '缺乏支持证据',
-    spokenFeedback:
-      hyp.insufficientEvidenceFeedbackText ||
-      `目前找到的现场线索缺乏支持「${hyp.label}」的证据；我们既不能凭空认定它是真的，也不能把“暂时没有证据证明”当成“已经证明绝对不是”，去看看现场物证支持哪种解释吧！`,
+    spokenFeedback: fallbackInsufficient,
     relevantClueIds: [],
   };
 }

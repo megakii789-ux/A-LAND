@@ -11,15 +11,13 @@ import {
   isGenuineActionRevision,
 } from '../domain/storyGrove/interactiveStoryLeaves';
 import {
-  getPlaytestExperienceMetrics,
+  getChildSessionExperienceMetrics,
   resetProductExperienceMetrics,
 } from '../domain/cognitive/productExperienceMetrics';
 import {
   grantParentAccess,
   lockParentAccess,
-  resetParentPinForTesting,
-  enableInternalPlaytestMode,
-  disableInternalPlaytestMode,
+  resetParentAccessForTesting,
 } from '../domain/privacy/parentAccess';
 import { ContentAuditRegistry } from '../domain/cognitive/ContentAuditRegistry';
 
@@ -401,16 +399,14 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     });
 
     ContentAuditRegistry.resetToDefault();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     grantParentAccess();
-    enableInternalPlaytestMode();
     resetProductExperienceMetrics();
   });
 
   afterEach(() => {
-    disableInternalPlaytestMode();
     lockParentAccess();
-    resetParentPinForTesting();
+    resetParentAccessForTesting();
     resetProductExperienceMetrics();
   });
 
@@ -427,7 +423,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     view.click(view.findByTestId('camp-hotspot-camp_obj_single_flashlight'));
     view.click(view.findByTestId('camp-action-camp_act_shine_light_check_branch'));
 
-    let metrics = getPlaytestExperienceMetrics();
+    let metrics = getChildSessionExperienceMetrics();
     expect(metrics.hasEverCompletedCampTransfer).toBe(false);
     expect(metrics.latestCampTransferAttempt?.isCompleted).toBe(false);
     expect(metrics.latestCampTransferAttempt?.completedGoals).toEqual([]);
@@ -439,7 +435,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     view.click(view.findByTestId('camp-hotspot-camp_obj_whispering_peer'));
     view.click(view.findByTestId('camp-action-camp_act_state_comfort_boundary'));
 
-    metrics = getPlaytestExperienceMetrics();
+    metrics = getChildSessionExperienceMetrics();
     expect(metrics.latestCampTransferAttempt?.completedGoals).toEqual(['PERSONAL_BOUNDARY']);
     expect(metrics.historicalCompletedCampGoals).toEqual(['PERSONAL_BOUNDARY']);
     expect(metrics.latestCampTransferAttempt?.completedGoals).not.toContain('SHADOW_INVESTIGATION');
@@ -486,7 +482,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     view.click(view.findByTestId('story-action-act_compare_both_sides'));
 
     // Even though 2 objects were inspected and a positive action was clicked, missing block & bucket prevents completion!
-    let metrics = getPlaytestExperienceMetrics();
+    let metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedStoryLeafIds).not.toContain('cup-size');
     expect(metrics.storyLeafStatesById['cup-size']?.isCompleted).toBe(false);
     expect(view.findByTestId('story-island-linkage-banner')).toBeNull();
@@ -494,10 +490,10 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
 
     // Order-independent completion: now move cup to block and bucket AFTER selecting the action
     view.click(view.findByTestId('move-cup-to-block'));
-    expect(getPlaytestExperienceMetrics().completedStoryLeafIds).not.toContain('cup-size');
+    expect(getChildSessionExperienceMetrics().completedStoryLeafIds).not.toContain('cup-size');
 
     view.click(view.findByTestId('move-cup-to-bucket'));
-    metrics = getPlaytestExperienceMetrics();
+    metrics = getChildSessionExperienceMetrics();
     expect(metrics.completedStoryLeafIds).toContain('cup-size');
     expect(metrics.storyLeafStatesById['cup-size']?.isCompleted).toBe(true);
     expect(view.findByTestId('story-island-linkage-banner')).toBeTruthy();
@@ -519,21 +515,21 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     // 1. Test in Story Leaf (cup-size)
     view.click(view.findByTestId('story-catalog-leaf-cup-size'));
     view.click(view.findByTestId('story-action-act_only_look_squirrel'));
-    expect(getPlaytestExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
+    expect(getChildSessionExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
 
     // Click "回到场景换个办法试试" 3 times and re-click the SAME action -> revisionCount MUST stay 0!
     view.click(view.findByTestId('story-revise-action-btn'));
-    expect(getPlaytestExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
+    expect(getChildSessionExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
     expect(view.findByTestId('story-revised-badge')).toBeNull();
 
     view.click(view.findByTestId('story-action-act_only_look_squirrel'));
-    expect(getPlaytestExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
+    expect(getChildSessionExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
     view.click(view.findByTestId('story-revise-action-btn'));
-    expect(getPlaytestExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
+    expect(getChildSessionExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(0);
 
     // Now execute a DIFFERENT action with a different outcome -> revisionCount becomes 1
     view.click(view.findByTestId('story-action-act_compare_both_sides'));
-    expect(getPlaytestExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(1);
+    expect(getChildSessionExperienceMetrics().storyLeafStatesById['cup-size']?.revisionCount).toBe(1);
     expect(view.findByTestId('story-revised-badge')).toBeTruthy();
 
     view.unmount();
@@ -546,20 +542,20 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     );
     campView.click(campView.findByTestId('open-camp-transfer-challenge'));
     campView.click(campView.findByTestId('camp-action-camp_act_guess_monster_scream'));
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.revisionCount).toBe(0);
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.revisedAfterConsequence).toBe(
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.revisionCount).toBe(0);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.revisedAfterConsequence).toBe(
       false
     );
 
     // Click "换个方法再试" without choosing a new action -> revisionCount stays 0 and badge stays hidden
     campView.click(campView.findByTestId('camp-revise-method-btn'));
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.revisionCount).toBe(0);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.revisionCount).toBe(0);
     expect(campView.findByTestId('camp-method-revised-badge')).toBeNull();
 
     // Execute a genuinely different action -> revisionCount becomes 1
     campView.click(campView.findByTestId('camp-action-camp_act_shine_light_check_branch'));
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.revisionCount).toBe(1);
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.revisedAfterConsequence).toBe(
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.revisionCount).toBe(1);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.revisedAfterConsequence).toBe(
       true
     );
     expect(campView.findByTestId('camp-method-revised-badge')).toBeTruthy();
@@ -587,7 +583,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     groveView.click(groveView.findByTestId('aim-flashlight-LANTERN_DIFFUSER'));
     groveView.click(groveView.findByTestId('camp-action-camp_act_share_flashlight_roles'));
 
-    let metrics = getPlaytestExperienceMetrics();
+    let metrics = getChildSessionExperienceMetrics();
     expect(metrics.hasEverCompletedCampTransfer).toBe(true);
     expect(metrics.latestCampTransferAttempt?.isCompleted).toBe(true);
     expect(metrics.latestCampTransferAttempt?.independenceLevel).toBe(
@@ -614,7 +610,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     expect(replayView.findByTestId('camp-historical-lantern-badge')).toBeTruthy();
 
     replayView.click(replayView.findByTestId('camp-action-camp_act_guess_monster_scream'));
-    metrics = getPlaytestExperienceMetrics();
+    metrics = getChildSessionExperienceMetrics();
 
     // Latest attempt reflects the new incomplete run, while historical achievements stay intact!
     expect(metrics.latestCampTransferAttempt?.isCompleted).toBe(false);
@@ -725,7 +721,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
 
     const scene = view.findByTestId('camp-transfer-svg-scene');
     const panel = view.findByTestId('camp-action-consequence-panel');
-    const metricsBefore = getPlaytestExperienceMetrics();
+    const metricsBefore = getChildSessionExperienceMetrics();
 
     // Scene state, SVG light beam, narrative, character lines, and companion memory must all consistently reflect "unverified / observation needed"
     expect(scene?.props['data-camp-outcome']).toBe('PENDING_OBSERVATION');
@@ -768,11 +764,11 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     run1.click(run1.findByTestId('aim-flashlight-SHADOW_CURTAIN'));
     run1.click(run1.findByTestId('aim-flashlight-OUTSIDE_BRANCH'));
     run1.click(run1.findByTestId('camp-action-camp_act_shine_light_check_branch'));
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.completedGoals).toEqual([
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.completedGoals).toEqual([
       'SHADOW_INVESTIGATION',
     ]);
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(false);
-    expect(getPlaytestExperienceMetrics().hasEverCompletedFullCampRun).toBe(false);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(false);
+    expect(getChildSessionExperienceMetrics().hasEverCompletedFullCampRun).toBe(false);
     run1.unmount();
 
     // Run 2: Complete ONLY PERSONAL_BOUNDARY
@@ -784,11 +780,11 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     run2.click(run2.findByTestId('open-camp-transfer-challenge'));
     run2.click(run2.findByTestId('aim-flashlight-TENT_INSIDE'));
     run2.click(run2.findByTestId('camp-action-camp_act_state_comfort_boundary'));
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.completedGoals).toEqual([
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.completedGoals).toEqual([
       'PERSONAL_BOUNDARY',
     ]);
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(false);
-    expect(getPlaytestExperienceMetrics().hasEverCompletedFullCampRun).toBe(false);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(false);
+    expect(getChildSessionExperienceMetrics().hasEverCompletedFullCampRun).toBe(false);
     run2.unmount();
 
     // Run 3: Complete ONLY SHARED_RESOURCE
@@ -801,7 +797,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     run3.click(run3.findByTestId('aim-flashlight-LANTERN_DIFFUSER'));
     run3.click(run3.findByTestId('camp-action-camp_act_share_flashlight_roles'));
 
-    const metricsAfter3Partial = getPlaytestExperienceMetrics();
+    const metricsAfter3Partial = getChildSessionExperienceMetrics();
     expect(metricsAfter3Partial.historicalCompletedCampGoals).toEqual([
       'SHADOW_INVESTIGATION',
       'PERSONAL_BOUNDARY',
@@ -846,8 +842,8 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
       fullThenConflict.findByTestId('camp-action-camp_act_share_flashlight_roles')
     );
 
-    expect(getPlaytestExperienceMetrics().hasEverCompletedFullCampRun).toBe(true);
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(true);
+    expect(getChildSessionExperienceMetrics().hasEverCompletedFullCampRun).toBe(true);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(true);
 
     // Now click the panic/conflict action in the same session
     fullThenConflict.click(
@@ -857,8 +853,8 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
     expect(conflictPanel?.props['data-current-conflict']).toBe('true');
     expect(fullThenConflict.findByTestId('camp-current-conflict-status')).toBeTruthy();
     expect(conflictPanel?.text).not.toContain('太棒啦！窗外黑影、个人边界与共享照明三件事都解决了');
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(false);
-    expect(getPlaytestExperienceMetrics().hasEverCompletedFullCampRun).toBe(true);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.isCompleted).toBe(false);
+    expect(getChildSessionExperienceMetrics().hasEverCompletedFullCampRun).toBe(true);
 
     fullThenConflict.unmount();
   });
@@ -873,7 +869,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
 
     // 1. Try wrong action first
     autoReviseView.click(autoReviseView.findByTestId('camp-action-camp_act_guess_monster_scream'));
-    expect(getPlaytestExperienceMetrics().latestCampTransferAttempt?.usedExternalHint).toBe(false);
+    expect(getChildSessionExperienceMetrics().latestCampTransferAttempt?.usedExternalHint).toBe(false);
 
     // 2. Self-revise and complete all 3 goals without clicking hint or parent drawer
     autoReviseView.click(autoReviseView.findByTestId('aim-flashlight-SHADOW_CURTAIN'));
@@ -890,7 +886,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
       autoReviseView.findByTestId('camp-action-camp_act_share_flashlight_roles')
     );
 
-    const metricsAutoRev = getPlaytestExperienceMetrics();
+    const metricsAutoRev = getChildSessionExperienceMetrics();
     expect(metricsAutoRev.latestCampTransferAttempt?.isCompleted).toBe(true);
     expect(metricsAutoRev.latestCampTransferAttempt?.usedExternalHint).toBe(false);
     expect(metricsAutoRev.latestCampTransferAttempt?.viewedReferenceAnswer).toBe(false);
@@ -931,7 +927,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
       hintedSession.findByTestId('camp-action-camp_act_share_flashlight_roles')
     );
 
-    const metricsAfterHinted = getPlaytestExperienceMetrics();
+    const metricsAfterHinted = getChildSessionExperienceMetrics();
     expect(metricsAfterHinted.latestCampTransferAttempt?.usedExternalHint).toBe(true);
     expect(metricsAfterHinted.latestCampTransferAttempt?.independenceLevel).toBe(
       'HINT_ASSISTED_COMPLETION'
@@ -965,7 +961,7 @@ describe('Sprint 4 Cognitive Transfer Authenticity & Child Immersion Counterexam
       autonomousSession.findByTestId('camp-action-camp_act_share_flashlight_roles')
     );
 
-    const metricsAfterUpgrade = getPlaytestExperienceMetrics();
+    const metricsAfterUpgrade = getChildSessionExperienceMetrics();
     expect(metricsAfterUpgrade.latestCampTransferAttempt?.independenceLevel).toBe(
       'UNPROMPTED_AUTONOMOUS_COMPLETION'
     );

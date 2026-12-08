@@ -24,3 +24,7 @@ playwright-report/
 .snapshots/
 qingyu-island-react-audit/
 *.zip
+.venv/
+.vitest/
+__pycache__/
+scripts/__pycache__/

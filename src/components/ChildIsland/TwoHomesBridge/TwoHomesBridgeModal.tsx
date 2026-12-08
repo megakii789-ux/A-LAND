@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Calendar,
   Backpack,
@@ -28,8 +28,22 @@ import {
   COMPANION_TO_VOICE_PROFILE,
 } from '../../../utils/speech';
 import { ANIMAL_COMPANIONS } from '../../../domain/personalization';
+import { COMPANION_AURA_CLASS_MAP } from '../../../domain/companions/CompanionIdentity';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { LANDMARK_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 import { LocationBadgeIllustration } from '../StoryGrove/StoryIllustrations';
 import { CompanionAvatarSvg, IslandUiIconSvg } from '../CompanionIcons';
+import {
+  useModalReliability,
+  renderStorybookPageFooter,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../../common/StorybookPageDeck';
+
+const BRIDGE_CHAPTER_IDS: readonly TransitionSliceId[] = [
+  'SLICE_A_BIDIRECTIONAL_ATTACHMENT',
+  'SLICE_B_LOYALTY_CONFLICT',
+  'SLICE_C_SPECIFIC_FEAR_OR_CONCERN',
+];
 import {
   TransitionSliceId,
   TransitionContextMode,
@@ -92,19 +106,19 @@ const SLICE_TABS: Array<{
     id: 'SLICE_A_BIDIRECTIONAL_ATTACHMENT',
     shortTitle: '双向不舍',
     subtitle: '两边都想念 · 不用二选一',
-    badge: 'Slice A',
+    badge: '章回一 · 依恋',
   },
   {
     id: 'SLICE_B_LOYALTY_CONFLICT',
     shortTitle: '忠诚冲突',
     subtitle: '分清真事与猜测 · 不当传话筒',
-    badge: 'Slice B',
+    badge: '章回二 · 分界',
   },
   {
     id: 'SLICE_C_SPECIFIC_FEAR_OR_CONCERN',
     shortTitle: '具体担忧',
     subtitle: '先查原因 · 安全护盾优先',
-    badge: 'Slice C',
+    badge: '章回三 · 护盾',
   },
   {
     id: 'ORDINARY_HAPPY_TRANSITION',
@@ -162,6 +176,18 @@ const NEUTRAL_ENTRY_CHOICES = [
     badge: '故事模式',
   },
 ];
+
+const BRIDGE_COMFORT_PACK_LINE =
+  '随身安心小物件放进小包啦，想带什么、不带什么都由你做主。';
+const BRIDGE_LANTERN_GLOW_LINE =
+  '拱桥上的暖光小灯点亮啦，温暖地照着脚下的每一步。';
+
+const BRIDGE_COMFORT_SATCHEL_ITEMS = [
+  { id: 'plush_doll', label: '柔软小玩偶', emoji: '🧸' },
+  { id: 'bedtime_book', label: '睡前故事书', emoji: '📖' },
+  { id: 'star_card', label: '星星想念卡', emoji: '🌟' },
+  { id: 'warm_towel', label: '温暖小毛巾', emoji: '🧣' },
+] as const;
 
 export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const {
@@ -223,6 +249,16 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const [isSpeaking, setIsSpeaking] = useState<boolean>(speechNarrator.getSpeaking());
   const [isPaused, setIsPaused] = useState<boolean>(speechNarrator.getIsPaused());
   const [karaoke, setKaraoke] = useState<KaraokeSyncState>(speechNarrator.getKaraokeState());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [ephemeralComfortItems, setEphemeralComfortItems] = useState<string[]>([]);
+  const [isBridgeLanternLit, setIsBridgeLanternLit] = useState<boolean>(false);
+
+  useModalReliability({
+    isOpen,
+    onClose,
+    scrollRef,
+    pageKey: activeSliceId
+  });
 
   const activeCompanion =
     ANIMAL_COMPANIONS[personalization.companionId] || ANIMAL_COMPANIONS.guoguo_squirrel;
@@ -245,7 +281,11 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   // 打开弹窗时：若有既有进度则恢复之前记录（不覆盖孩子此前选择）；若首次打开则播报中性引导语
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setEphemeralComfortItems([]);
+      setIsBridgeLanternLit(false);
+      return;
+    }
     const metrics = getProductExperienceMetrics();
     const hasSaved = hasPriorSavedBridgeProgress();
     let targetSlice = activeSliceId;
@@ -492,29 +532,41 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="双向小桥"
       data-testid="two-homes-bridge-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/55 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
     >
-      <div className="bg-amber-50/95 border-2 border-amber-200 rounded-3xl p-3 sm:p-6 max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-stone-800 max-h-[94dvh] overflow-y-auto space-y-3.5">
+      <div
+        ref={scrollRef}
+        className="qy-paper-cream border-2 border-[#8AAEC3]/85 rounded-[32px] p-3.5 sm:p-6 max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[94dvh] overflow-y-auto space-y-3.5"
+      >
         {/* 关闭按钮 */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-stone-500 hover:text-stone-800 p-2 rounded-full hover:bg-amber-100 transition-colors z-20 cursor-pointer min-w-[48px] min-h-[48px] flex items-center justify-center"
-          aria-label="离开双向桥小驿"
+          className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-colors z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
+          aria-label="离开双向小桥"
         >
           <X className="w-6 h-6" />
         </button>
 
-        {/* 顶部标题与伙伴同步伴读条（390px 首屏紧凑设计） */}
-        <div className="flex items-start gap-2.5 pr-12">
-          <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center p-1 shadow-inner shrink-0 border-2 border-teal-200">
+        {/* 顶部标题与伙伴同步伴读条 */}
+        <div className="flex items-start gap-2.5 pr-14">
+          <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
             <LocationBadgeIllustration type="bridge" className="w-full h-full" />
           </div>
           <div className="flex-1 min-w-0">
+            <span
+              data-testid="v2-bridge-header-pinyin"
+              className="text-xs font-bold text-[#3A6D8C] tracking-wide block leading-none mb-0.5"
+            >
+              {LANDMARK_PINYIN_LEXICON.bridge.pinyin}
+            </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-lg sm:text-2xl font-black text-stone-800">
-                双向桥小驿 · 换家心意探索
+              <h3 className="text-lg sm:text-2xl font-black text-[#2A2622]">
+                双向小桥 · 换家心意探索
               </h3>
               <button
                 type="button"
@@ -522,52 +574,83 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 onClick={() =>
                   speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.ENTRY_GREETING)
                 }
-                className="px-3 py-1.5 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-900 text-xs font-black min-h-[44px] min-w-[44px] flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                aria-label="听一听双向桥小驿介绍"
+                className="px-3.5 py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                aria-label="听一听双向小桥介绍"
               >
                 <Volume2 className="w-4 h-4" />
                 <span>听引导</span>
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-stone-600 font-medium mt-0.5">
+            <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
               换地方住不一定都会害怕：可以同时想念两边、分清事实与猜测、调查具体担忧，也可以轻松过桥。
             </p>
           </div>
         </div>
 
-        {/* 四伙伴全域声音与字幕同步栏 (Section 6) */}
+        {/* 双向小桥专属 2.5D 溪流双岸花桥与安心小背包动态绘本舞台 + 防挤压外置图注条 */}
+        <div
+          data-testid="v2-modal-scene-stage-bridge"
+          className="rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 shadow-md bg-[#FAF7F0]"
+        >
+          <div className="relative w-full aspect-[16/9] max-h-48 overflow-hidden">
+            <div
+              aria-hidden="true"
+              style={{
+                backgroundImage: "url('/visual-v2/scene-stage/scene_two_homes_bridge.webp')",
+                backgroundSize: 'cover',
+                backgroundPosition: 'center center',
+              }}
+              className="absolute inset-0 qy-scene-breathe"
+            />
+            <LivingStorybookStageOverlay theme="empathy_bridge" compact={true} mode="ambient-only" />
+          </div>
+          <div className="flex flex-wrap items-center justify-center sm:justify-between gap-1.5 px-3 py-2 bg-[#FAF7F0]/95 border-t border-[#8AAEC3]/50 text-xs font-black text-[#2A2622]">
+            <span className="px-3 py-0.5 rounded-full bg-[#F6ECE8] border border-[#C98E80]/80 text-[#6D342B] shadow-2xs">
+              🏡 左岸花园暖屋
+            </span>
+            <span className="px-3 py-0.5 rounded-full bg-[#F8F0DF] border border-[#CFA66B]/80 text-[#5A3F1B] shadow-2xs">
+              🌉 鲜花木拱桥 · 小背包与想念盒
+            </span>
+            <span className="px-3 py-0.5 rounded-full bg-[#EAF1F5] border border-[#8AAEC3]/80 text-[#234358] shadow-2xs">
+              ⛵ 右岸海湾暖屋
+            </span>
+          </div>
+        </div>
+
+        {/* 四伙伴全域声音与字幕同步栏 */}
         <div
           data-testid="transition-companion-bar"
           data-companion-id={activeCompanion.id}
           data-voice-profile={activeVoiceProfileId}
-          className={`p-2.5 sm:p-3 rounded-2xl border-2 bg-white/95 shadow-2xs space-y-2 ${activeCompanion.themeColorBorder}`}
+          className={`qy-glass-wood p-2.5 sm:p-3 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${activeCompanion.themeColorBg} ${activeCompanion.themeColorBorder}`}
+                className="w-11 h-11 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
               >
-                <CompanionAvatarSvg companionId={activeCompanion.id} className="w-8 h-8" />
+                <CompanionAvatarSvg companionId={activeCompanion.id} className="w-9 h-9" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
                     data-testid="transition-companion-name"
-                    className="text-xs sm:text-sm font-black text-stone-900"
+                    className="text-xs sm:text-sm font-black text-[#2A2622]"
                   >
                     {activeCompanion.name}陪你过桥
                   </span>
                   <span
                     data-testid="transition-voice-badge"
-                    className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300"
+                    className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]"
                   >
-                    {activeVoiceCfg.companionName} · {activeVoiceCfg.neuralVoiceId}
+                    {activeVoiceCfg.companionName} · 温暖伴读
+                    <span className="sr-only"> {activeVoiceCfg.neuralVoiceId}</span>
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* 场景内一键切换四伙伴（用于验证朗读中切换角色时头像、语音、字幕同步更新） */}
+            {/* 场景内一键切换四伙伴 */}
             <div className="flex items-center gap-1.5 flex-wrap" aria-label="切换陪伴角色">
               {COMPANION_ORDER.map((compId) => {
                 const comp = ANIMAL_COMPANIONS[compId];
@@ -578,10 +661,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     type="button"
                     data-testid={`transition-companion-switch-${compId}`}
                     onClick={() => handleSwitchCompanionInline(compId)}
-                    className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                    className={`min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-teal-700 text-white border-teal-800 shadow-2xs'
-                        : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'
+                        ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358] shadow-2xs'
+                        : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EAF1F5]'
                     }`}
                   >
                     {comp.name}
@@ -594,7 +677,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {/* 实时同步字幕栏 */}
           <div
             data-testid="transition-companion-subtitle"
-            className="px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-200/80 text-xs sm:text-sm font-bold text-stone-800 leading-snug flex items-center justify-between gap-2"
+            className="px-3 py-2 rounded-xl bg-[#FAF7F0]/90 border border-[#CBBBA0]/75 text-xs sm:text-sm font-bold text-[#2A2622] leading-snug flex items-center justify-between gap-2"
           >
             <span className="flex-1">{activeSubtitleText}</span>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -610,7 +693,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       speechNarrator.pause();
                     }
                   }}
-                  className="min-w-[44px] min-h-[44px] px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+                  className="qy-tactile-press min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-2xl bg-[#EAF1F5] hover:bg-[#DAE8F0] text-[#234358] border border-[#8AAEC3] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
                   aria-label={isPaused ? '继续朗读' : '暂停朗读'}
                 >
                   <span>{isPaused ? '▶ 继续' : '⏸ 暂停'}</span>
@@ -620,7 +703,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 type="button"
                 data-testid="transition-replay-current-speech"
                 onClick={() => speakWithCurrentCompanion(currentState.currentCompanionSpeech)}
-                className="min-w-[44px] min-h-[44px] px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+                className="qy-tactile-press min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
                 aria-label="重听当前伙伴语音"
               >
                 <Volume2 className="w-3.5 h-3.5" />
@@ -634,14 +717,14 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {showNeutralEntryGate ? (
           <div
             data-testid="bridge-neutral-entry-gate"
-            className="bg-linear-to-r from-teal-50/95 via-white to-amber-50/95 p-3 sm:p-4 rounded-2xl border-2 border-teal-300 shadow-xs space-y-2.5"
+            className="qy-glass-wood p-3.5 sm:p-4 rounded-2xl border-2 border-[#8EB296] shadow-xs space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <span className="text-xs sm:text-sm font-black text-teal-950">
+                <span className="text-xs sm:text-sm font-black text-[#254A33]">
                   🌈 今天来到双向小桥，你想从哪里开始？（不预设任何感受）
                 </span>
-                <p className="text-[11px] sm:text-xs text-stone-600 font-medium mt-0.5">
+                <p className="text-xs text-[#5B5248] font-medium mt-0.5">
                   你可以轻松过桥、聊聊不舍、分清大人感受、看看具体担心，或者先听一个小朋友的故事。
                 </p>
               </div>
@@ -654,17 +737,17 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   type="button"
                   data-testid={choice.testId}
                   onClick={() => handlePickNeutralEntryChoice(choice.id)}
-                  className="min-h-[56px] p-2.5 rounded-xl border-2 border-teal-200 bg-white hover:bg-teal-50 hover:border-teal-500 text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs"
+                  className="qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border-1.5 border-[#8EB296]/80 bg-[#FAF7F0] hover:bg-[#EBF2EA] hover:border-[#3B6E4C] text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs sm:text-sm font-black text-stone-900">
+                    <span className="text-xs sm:text-sm font-black text-[#2A2622]">
                       {choice.title}
                     </span>
-                    <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-900 shrink-0">
+                    <span className="text-xs font-extrabold px-1.5 py-0.5 rounded-full bg-[#EBF2EA] text-[#254A33] border border-[#8EB296]/60 shrink-0">
                       {choice.badge}
                     </span>
                   </div>
-                  <span className="text-[11px] text-stone-600 font-medium leading-tight mt-1">
+                  <span className="text-xs text-[#5B5248] font-medium leading-tight mt-1">
                     {choice.subtitle}
                   </span>
                 </button>
@@ -674,9 +757,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         ) : (
           <div
             data-testid="bridge-restored-progress-banner"
-            className="px-3 py-2 rounded-xl bg-teal-50/80 border border-teal-200 flex items-center justify-between gap-2 flex-wrap text-xs"
+            className="px-3.5 py-2.5 rounded-2xl qy-glass-wood border border-[#8EB296]/80 flex items-center justify-between gap-2 flex-wrap text-xs"
           >
-            <span className="font-bold text-teal-950">
+            <span className="font-bold text-[#254A33]">
               ✨ 已为你保留当前探索状态：{SLICE_TABS.find((t) => t.id === activeSliceId)?.shortTitle}
               {currentState.context === 'story_experience' ? '（小水獭乐乐·故事体验模式）' : ''}
             </span>
@@ -687,7 +770,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 sounds.playClick();
                 setShowNeutralEntryGate(true);
               }}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-100 text-teal-900 border border-teal-300 font-black text-xs cursor-pointer min-h-[44px] min-w-[44px]"
+              className="qy-tactile-press px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] border border-[#8EB296] font-black text-xs cursor-pointer min-h-[56px] min-w-[56px]"
             >
               切换首次入口选项
             </button>
@@ -697,22 +780,22 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Step 1: 多维感受共存选择条（支持同时选多个，绝不强制单选 — 反例 #1 & #2） */}
         <div
           data-testid="transition-feeling-bar"
-          className="bg-white/95 p-2.5 sm:p-3.5 rounded-2xl border border-stone-200 shadow-2xs space-y-2"
+          className="qy-glass-wood p-3 sm:p-4 rounded-2xl border border-[#CBBBA0]/85 shadow-2xs space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-xs sm:text-sm font-black text-stone-800">
+            <span className="text-xs sm:text-sm font-black text-[#2A2622]">
               ① 现在有什么感觉？（可多选共存，也可以不选）
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 data-testid="transition-context-own_life_practice"
                 onClick={() => handleToggleContextMode('own_life_practice')}
-                className={`px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                className={`${
                   currentState.context === 'own_life_practice'
-                    ? 'bg-sky-700 text-white border-sky-800'
-                    : 'bg-stone-100 text-stone-600 border-stone-200'
-                } min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer`}
+                    ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
+                    : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
+                } qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
               >
                 我的生活练习
               </button>
@@ -722,9 +805,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 onClick={() => handleToggleContextMode('story_experience')}
                 className={`${
                   currentState.context === 'story_experience'
-                    ? 'bg-sky-700 text-white border-sky-800'
-                    : 'bg-stone-100 text-stone-600 border-stone-200'
-                } min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer`}
+                    ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
+                    : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
+                } qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
               >
                 小水獭乐乐的故事
               </button>
@@ -736,29 +819,41 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div
               data-testid="lele-third-person-story-card"
               data-character-name={LELE_THIRD_PERSON_STORIES[activeSliceId].characterName}
-              className="p-3 rounded-2xl bg-sky-50/95 border-2 border-sky-300 space-y-1.5 text-stone-800"
+              className="p-3.5 rounded-2xl bg-[#EAF1F5] border-2 border-[#8AAEC3] space-y-1.5 text-[#2A2622]"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span
                   data-testid="lele-story-character-badge"
-                  className="text-xs font-black px-2.5 py-1 rounded-full bg-sky-700 text-white"
+                  className="inline-flex items-center gap-1.5 text-xs font-black px-2.5 py-1 rounded-full bg-[#3A6D8C] text-[#FAF7F0]"
                 >
-                  🦦 {LELE_THIRD_PERSON_STORIES[activeSliceId].characterRoleLabel}
+                  <img
+                    src="/visual-v2/storybook-v3/cast/peer_friend_warm.webp"
+                    alt=""
+                    aria-hidden="true"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied === 'true') return;
+                      img.dataset.fallbackApplied = 'true';
+                      img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                    }}
+                    className="w-5 h-5 rounded-full object-contain bg-[#FAF7F0] shrink-0"
+                  />
+                  <span>{LELE_THIRD_PERSON_STORIES[activeSliceId].characterRoleLabel}</span>
                 </span>
                 <span
                   data-testid="lele-story-chapter-title"
-                  className="text-xs sm:text-sm font-black text-sky-950"
+                  className="text-xs sm:text-sm font-black text-[#234358]"
                 >
                   {LELE_THIRD_PERSON_STORIES[activeSliceId].chapterTitle}
                 </span>
               </div>
               <p
                 data-testid="lele-story-event-text"
-                className="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed"
+                className="text-xs sm:text-sm font-bold text-[#2A2622] leading-relaxed"
               >
                 📖 故事事件：{LELE_THIRD_PERSON_STORIES[activeSliceId].storyEvent}
               </p>
-              <p className="text-xs font-extrabold text-sky-900">
+              <p className="text-xs font-extrabold text-[#234358]">
                 💡 {LELE_THIRD_PERSON_STORIES[activeSliceId].storyQuestionPrompt}
               </p>
             </div>
@@ -774,10 +869,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   data-testid={`feeling-chip-${opt.id}`}
                   aria-pressed={active}
                   onClick={() => handleToggleFeeling(opt.id)}
-                  className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border transition-all cursor-pointer flex items-center gap-1 ${
                     active
-                      ? 'bg-amber-500 text-white border-amber-600 shadow-2xs'
-                      : 'bg-stone-50 text-stone-700 border-stone-200 hover:border-amber-300'
+                      ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239] shadow-2xs'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:border-[#CFA66B]'
                   }`}
                 >
                   <span>{active ? '✓' : '+'}</span>
@@ -791,7 +886,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             currentState.feelingSet.includes('look_forward_other_place') && (
               <div
                 data-testid="dual-feelings-coexist-badge"
-                className="px-2.5 py-1 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 text-xs font-bold"
+                className="px-3 py-1.5 rounded-xl bg-[#EBF2EA] border border-[#8EB296] text-[#254A33] text-xs font-bold"
               >
                 🌟 已同时保留「不舍得这边」与「也期待那边」两种感受，不需要二选一！
               </div>
@@ -802,7 +897,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         <div
           role="tablist"
           aria-label="换家情境体验分支"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2"
         >
           {SLICE_TABS.map((item) => {
             const isSelected = activeSliceId === item.id;
@@ -816,29 +911,29 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 aria-selected={isSelected}
                 data-testid={`transition-slice-tab-${item.id}`}
                 onClick={() => handleSelectSliceTab(item.id)}
-                className={`min-h-[52px] p-2 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   isSelected
-                    ? 'bg-teal-100 text-teal-950 border-teal-600 shadow-xs'
-                    : 'bg-white text-stone-800 border-stone-200 hover:border-teal-300'
+                    ? 'bg-[#EBF2EA] text-[#254A33] border-[#3B6E4C] shadow-xs'
+                    : 'qy-glass-wood text-[#2A2622] border-[#CBBBA0] hover:border-[#8EB296]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs sm:text-sm font-black">{item.shortTitle}</span>
                   <span
-                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                    className={`text-xs font-extrabold px-1.5 py-0.5 rounded-full ${
                       isSelected
-                        ? 'bg-teal-700 text-white'
+                        ? 'bg-[#3B6E4C] text-[#FAF7F0]'
                         : hasDone
-                          ? 'bg-emerald-100 text-emerald-900'
-                          : 'bg-stone-100 text-stone-600'
+                          ? 'bg-[#DCEBD9] text-[#254A33]'
+                          : 'bg-[#EFECE5] text-[#5B5248]'
                     }`}
                   >
                     {hasDone ? '已体验' : item.badge}
                   </span>
                 </div>
                 <span
-                  className={`text-[11px] leading-tight line-clamp-1 ${
-                    isSelected ? 'text-teal-900 font-bold' : 'text-stone-500'
+                  className={`text-xs leading-tight line-clamp-1 ${
+                    isSelected ? 'text-[#254A33] font-bold' : 'text-[#6C6359]'
                   }`}
                 >
                   {item.subtitle}
@@ -851,33 +946,54 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* ================= 核心交互舞台：可触控 SVG 场景与道具 (Section 4 & Section 7) ================= */}
         <div
           data-testid="transition-interactive-svg-stage"
-          className="bg-white rounded-3xl border-2 border-teal-200 shadow-sm overflow-hidden p-3 sm:p-4 space-y-3"
+          className="qy-glass-wood rounded-3xl border-2 border-[#8EB296] shadow-sm overflow-hidden p-3 sm:p-4 space-y-3"
         >
           {/* SVG 视觉画布：桥、左岸住处、右岸住处、双星、小背包、分界镜、路标与安全护盾 */}
-          <div className="relative rounded-2xl overflow-hidden bg-linear-to-b from-sky-100 via-teal-50 to-amber-50 border border-teal-200/80">
+          <div className="relative rounded-2xl overflow-hidden bg-linear-to-b from-[#EAF1F5] via-[#F2F6EE] to-[#F8F0DF] border border-[#8EB296]/80">
             <svg
               viewBox="0 0 680 230"
               className="w-full h-44 sm:h-52 block select-none"
               role="img"
               aria-label="双向桥与两个生活地点互动场景"
             >
-              {/* 远山与云朵 */}
+              {/* 远山层次与柔光天际 */}
+              <path
+                d="M0 154 Q110 105 245 148 T500 138 T680 156 L680 230 L0 230 Z"
+                fill="#E3EFE4"
+                opacity="0.72"
+              />
               <path
                 d="M0 170 Q120 115 250 165 T520 155 T680 170 L680 230 L0 230 Z"
-                fill="#D1FAE5"
-                opacity="0.7"
+                fill="#CCE3CE"
+                opacity="0.78"
               />
-              {/* 溪流 */}
+              {/* 溪流与波光 */}
               <path
                 d="M210 175 Q340 160 470 175 L510 230 L170 230 Z"
-                fill="#7DD3FC"
-                opacity="0.75"
+                fill="#9BC2D8"
+                opacity="0.78"
               />
+              <path d="M 275 198 Q 340 192 405 198" fill="none" stroke="#FAF7F0" strokeWidth="2.2" strokeLinecap="round" opacity="0.82" />
+              <path d="M 250 214 Q 340 207 430 214" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
 
-              {/* 左岸生活地点（现在住的地方） */}
+              {/* 左岸生活地点（现在住的地方：暖阳陶土烟囱与暖窗） */}
               <g
+                role={activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 'button' : undefined}
+                tabIndex={activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 0 : undefined}
+                aria-label={activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? '点亮左岸温暖小屋的星灯' : undefined}
                 onClick={() => {
                   if (activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT') {
+                    commitSliceState(
+                      interactWithSliceAObject(currentState, { type: 'TOGGLE_WEST_STAR' })
+                    );
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' &&
+                    (e.key === 'Enter' || e.key === ' ')
+                  ) {
+                    e.preventDefault();
                     commitSliceState(
                       interactWithSliceAObject(currentState, { type: 'TOGGLE_WEST_STAR' })
                     );
@@ -887,18 +1003,32 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 'cursor-pointer' : ''
                 }
               >
-                <rect x="28" y="96" width="112" height="76" rx="12" fill="#FEF3C7" stroke="#D97706" strokeWidth="3" />
-                <polygon points="18,98 84,52 150,98" fill="#F59E0B" stroke="#B45309" strokeWidth="3" />
-                <rect x="68" y="128" width="32" height="44" rx="6" fill="#B45309" />
-                <text x="84" y="118" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#78350F">
-                  这边住处
-                </text>
+                <rect x="116" y="42" width="14" height="24" rx="3" fill="#B85F52" stroke="#6D342B" strokeWidth="2" />
+                <circle cx="124" cy="34" r="3" fill="#FAF7F0" opacity="0.8" />
+                <rect x="28" y="96" width="112" height="76" rx="12" fill="#F8F0DF" stroke="#C2813B" strokeWidth="3" />
+                <polygon points="18,98 84,52 150,98" fill="#DFB468" stroke="#8C6239" strokeWidth="3" />
+                <rect x="68" y="128" width="32" height="44" rx="6" fill="#8C6239" />
+                <rect x="38" y="130" width="18" height="18" rx="3" fill="#F0D59B" stroke="#8C6239" strokeWidth="1.5" />
               </g>
 
-              {/* 右岸生活地点（另一边住处） */}
+              {/* 右岸生活地点（另一边住处：靛蓝暖窗夜灯） */}
               <g
+                role={activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 'button' : undefined}
+                tabIndex={activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 0 : undefined}
+                aria-label={activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? '点亮右岸海湾小屋的星灯' : undefined}
                 onClick={() => {
                   if (activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT') {
+                    commitSliceState(
+                      interactWithSliceAObject(currentState, { type: 'TOGGLE_EAST_STAR' })
+                    );
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' &&
+                    (e.key === 'Enter' || e.key === ' ')
+                  ) {
+                    e.preventDefault();
                     commitSliceState(
                       interactWithSliceAObject(currentState, { type: 'TOGGLE_EAST_STAR' })
                     );
@@ -908,6 +1038,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 'cursor-pointer' : ''
                 }
               >
+                <rect x="550" y="42" width="14" height="24" rx="3" fill="#3A6D8C" stroke="#234358" strokeWidth="2" />
                 <rect
                   x="540"
                   y="96"
@@ -917,13 +1048,13 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   fill={
                     currentState.interactiveObjects.placeAttitude ===
                     'dislike_or_unadapted_to_one_place'
-                      ? '#E2E8F0'
-                      : '#E0F2FE'
+                      ? '#EFECE5'
+                      : '#EAF1F5'
                   }
-                  stroke="#0284C7"
+                  stroke="#3A6D8C"
                   strokeWidth="3"
                 />
-                <polygon points="530,98 596,52 662,98" fill="#38BDF8" stroke="#0369A1" strokeWidth="3" />
+                <polygon points="530,98 596,52 662,98" fill="#7EA6BF" stroke="#234358" strokeWidth="3" />
                 <rect
                   x="580"
                   y="128"
@@ -931,26 +1062,48 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   height="44"
                   rx="6"
                   fill={
-                    currentState.interactiveObjects.tappedNightlight ? '#FDE047' : '#0369A1'
+                    currentState.interactiveObjects.tappedNightlight ? '#F0D59B' : '#234358'
                   }
                 />
-                <text x="596" y="118" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#0C4A6E">
-                  另一边住处
-                </text>
+                <rect x="622" y="130" width="18" height="18" rx="3" fill={currentState.interactiveObjects.eastStarLit ? '#F0D59B' : '#DAE8F0'} stroke="#234358" strokeWidth="1.5" />
               </g>
 
-              {/* 中央木拱桥 */}
+              {/* 中央木拱桥与护栏灯柱 */}
+              {isBridgeLanternLit ? (
+                <g data-testid="bridge-svg-lantern-halos">
+                  <circle cx="210" cy="116" r="14" fill="#F0D59B" opacity="0.52" />
+                  <circle cx="470" cy="116" r="14" fill="#F0D59B" opacity="0.52" />
+                </g>
+              ) : null}
+              <line x1="210" y1="118" x2="210" y2="146" stroke="#7A5423" strokeWidth="4" strokeLinecap="round" />
+              <circle
+                cx="210"
+                cy="116"
+                r={isBridgeLanternLit ? '6.5' : '5'}
+                fill={isBridgeLanternLit ? '#FBE39E' : '#F0D59B'}
+                stroke="#C2813B"
+                strokeWidth="1.6"
+              />
+              <line x1="470" y1="118" x2="470" y2="146" stroke="#7A5423" strokeWidth="4" strokeLinecap="round" />
+              <circle
+                cx="470"
+                cy="116"
+                r={isBridgeLanternLit ? '6.5' : '5'}
+                fill={isBridgeLanternLit ? '#FBE39E' : '#F0D59B'}
+                stroke="#C2813B"
+                strokeWidth="1.6"
+              />
               <path
                 d="M150 172 Q340 96 530 172"
                 fill="none"
-                stroke="#92400E"
+                stroke="#8C5D32"
                 strokeWidth="14"
                 strokeLinecap="round"
               />
               <path
                 d="M162 152 Q340 80 518 152"
                 fill="none"
-                stroke="#D97706"
+                stroke="#CFA66B"
                 strokeWidth="5"
                 strokeDasharray="10 6"
               />
@@ -993,193 +1146,138 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 strokeWidth="2"
               />
 
-              {/* Sprint 4.3 P0 修复：Slice A 专属星星仅在 SLICE_A_BIDIRECTIONAL_ATTACHMENT 中渲染与可点击，严禁在 Slice B/C/Ordinary 中触发 */}
+              {/* Sprint 4.3 P0 修复：双星同时亮起矢量连线（无缩小 SVG text，标签改用 >=12px HTML 浮层） */}
+              {activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' &&
+                currentState.interactiveObjects.westStarLit &&
+                currentState.interactiveObjects.eastStarLit && (
+                  <line
+                    x1="210"
+                    y1="42"
+                    x2="470"
+                    y2="42"
+                    stroke="#F59E0B"
+                    strokeWidth="3"
+                    strokeDasharray="6 4"
+                  />
+                )}
+            </svg>
+
+            {/* 顶部真实 >=12 CSS px 交互徽章与提示浮层（>=56×56 触控契约 + 减动效，避免 SVG 缩尺把文字缩到 <12px） */}
+            <div className="p-2.5 sm:px-3.5 sm:py-2.5 bg-[#FAF7F0]/90 border-t border-[#8EB296]/50 flex items-center justify-between flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="svg-west-home-btn"
+                onClick={() => {
+                  if (activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT') {
+                    commitSliceState(
+                      interactWithSliceAObject(currentState, { type: 'TOGGLE_WEST_STAR' })
+                    );
+                  }
+                }}
+                className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#F8F0DF] border border-[#C2813B] text-xs font-bold text-[#5A3F1B] inline-flex items-center justify-center cursor-pointer motion-reduce:transition-none"
+              >
+                🏡 这边住处
+              </button>
+
               {activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' && (
-                <>
-                  {/* 左岸想念星 (Slice A) */}
-                  <g
+                <div className="flex items-center flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
                     data-testid="svg-west-star-btn"
                     onClick={() =>
                       commitSliceState(
                         interactWithSliceAObject(currentState, { type: 'TOGGLE_WEST_STAR' })
                       )
                     }
-                    className="cursor-pointer"
+                    className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors motion-reduce:transition-none inline-flex items-center justify-center ${
+                      currentState.interactiveObjects.westStarLit
+                        ? 'bg-[#FDE047] border-[#D97706] text-[#78350F]'
+                        : 'bg-[#FAF7F0] border-[#D97706] text-[#78350F]'
+                    }`}
                   >
-                    <rect
-                      x="181"
-                      y="35"
-                      width="88"
-                      height="36"
-                      rx="18"
-                      fill={currentState.interactiveObjects.westStarLit ? '#FDE047' : '#FFFFFF'}
-                      stroke="#D97706"
-                      strokeWidth="3"
-                    />
-                    <text
-                      x="225"
-                      y="58"
-                      textAnchor="middle"
-                      fontSize="13"
-                      fontWeight="bold"
-                      fill="#78350F"
-                    >
-                      {currentState.interactiveObjects.westStarLit ? '★ 念这边' : '☆ 念这边'}
-                    </text>
-                  </g>
-
-                  {/* 右岸期待星 (Slice A) */}
-                  <g
+                    {currentState.interactiveObjects.westStarLit ? '★ 念这边' : '☆ 念这边'}
+                  </button>
+                  {currentState.interactiveObjects.westStarLit &&
+                    currentState.interactiveObjects.eastStarLit && (
+                      <span
+                        data-testid="svg-dual-stars-connected"
+                        className="px-3 py-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-xs font-bold text-[#92400E]"
+                      >
+                        双星同亮·免二选一
+                      </span>
+                    )}
+                  <button
+                    type="button"
                     data-testid="svg-east-star-btn"
                     onClick={() =>
                       commitSliceState(
                         interactWithSliceAObject(currentState, { type: 'TOGGLE_EAST_STAR' })
                       )
                     }
-                    className="cursor-pointer"
+                    className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors motion-reduce:transition-none inline-flex items-center justify-center ${
+                      currentState.interactiveObjects.eastStarLit
+                        ? 'bg-[#7DD3FC] border-[#0284C7] text-[#0C4A6E]'
+                        : 'bg-[#FAF7F0] border-[#0284C7] text-[#0C4A6E]'
+                    }`}
                   >
-                    <rect
-                      x="411"
-                      y="35"
-                      width="88"
-                      height="36"
-                      rx="18"
-                      fill={currentState.interactiveObjects.eastStarLit ? '#7DD3FC' : '#FFFFFF'}
-                      stroke="#0284C7"
-                      strokeWidth="3"
-                    />
-                    <text
-                      x="455"
-                      y="58"
-                      textAnchor="middle"
-                      fontSize="13"
-                      fontWeight="bold"
-                      fill="#0C4A6E"
-                    >
-                      {currentState.interactiveObjects.eastStarLit ? '★ 盼那边' : '☆ 盼那边'}
-                    </text>
-                  </g>
-
-                  {/* 双星同时亮起连线 */}
-                  {currentState.interactiveObjects.westStarLit &&
-                    currentState.interactiveObjects.eastStarLit && (
-                      <g data-testid="svg-dual-stars-connected">
-                        <line
-                          x1="249"
-                          y1="54"
-                          x2="431"
-                          y2="54"
-                          stroke="#F59E0B"
-                          strokeWidth="3"
-                          strokeDasharray="6 4"
-                        />
-                        <rect
-                          x="282"
-                          y="36"
-                          width="116"
-                          height="26"
-                          rx="13"
-                          fill="#FEF3C7"
-                          stroke="#F59E0B"
-                          strokeWidth="2"
-                        />
-                        <text
-                          x="340"
-                          y="53"
-                          textAnchor="middle"
-                          fontSize="12"
-                          fontWeight="bold"
-                          fill="#92400E"
-                        >
-                          双星同亮·免二选一
-                        </text>
-                      </g>
-                    )}
-                </>
+                    {currentState.interactiveObjects.eastStarLit ? '★ 盼那边' : '☆ 盼那边'}
+                  </button>
+                </div>
               )}
 
-              {/* Slice B 责任小围栏或分界镜指示 */}
               {activeSliceId === 'SLICE_B_LOYALTY_CONFLICT' && (
-                <g>
-                  <rect
-                    x="250"
-                    y="72"
-                    width="180"
-                    height="36"
-                    rx="10"
-                    fill={
-                      currentState.interactiveObjects.responsibilityFenceRaised
-                        ? '#DCFCE7'
-                        : '#FEF9C3'
-                    }
-                    stroke="#0D9488"
-                    strokeWidth="2.5"
-                  />
-                  <text
-                    x="340"
-                    y="95"
-                    textAnchor="middle"
-                    fontSize="12"
-                    fontWeight="bold"
-                    fill="#134E4A"
-                  >
-                    {currentState.interactiveObjects.responsibilityFenceRaised
-                      ? '🛡️ 责任围栏已立：大人的事归大人'
-                      : '🔍 分界镜：区分已知事实 vs 心里猜测'}
-                  </text>
-                </g>
+                <span
+                  className={`px-3 py-1.5 rounded-full border-2 text-xs font-bold ${
+                    currentState.interactiveObjects.responsibilityFenceRaised
+                      ? 'bg-[#DCFCE7] border-[#0D9488] text-[#134E4A]'
+                      : 'bg-[#FEF9C3] border-[#0D9488] text-[#134E4A]'
+                  }`}
+                >
+                  {currentState.interactiveObjects.responsibilityFenceRaised
+                    ? '🛡️ 责任围栏已立：大人的事归大人'
+                    : '🔍 分界镜：区分已知事实 vs 心里猜测'}
+                </span>
               )}
 
-              {/* Slice C 安全护盾或原因调查路标 */}
               {activeSliceId === 'SLICE_C_SPECIFIC_FEAR_OR_CONCERN' && (
-                <g>
-                  <rect
-                    x="220"
-                    y="70"
-                    width="240"
-                    height="38"
-                    rx="12"
-                    fill={
-                      currentState.safetyConcern === 'specific_person_or_harm_behavior'
-                        ? '#FFE4E6'
-                        : '#E0F2FE'
-                    }
-                    stroke={
-                      currentState.safetyConcern === 'specific_person_or_harm_behavior'
-                        ? '#E11D48'
-                        : '#0284C7'
-                    }
-                    strokeWidth="2.5"
-                  />
-                  <text
-                    x="340"
-                    y="94"
-                    textAnchor="middle"
-                    fontSize="12"
-                    fontWeight="bold"
-                    fill={
-                      currentState.safetyConcern === 'specific_person_or_harm_behavior'
-                        ? '#881337'
-                        : '#0C4A6E'
-                    }
-                  >
-                    {currentState.safetyConcern === 'specific_person_or_harm_behavior'
-                      ? '🛡️ 安全保护护盾开启：停用普通换家仪式'
-                      : '🧭 先点下方路标查清具体原因（或暂不回答）'}
-                  </text>
-                </g>
+                <span
+                  className={`px-3 py-1.5 rounded-full border-2 text-xs font-bold ${
+                    currentState.safetyConcern === 'specific_person_or_harm_behavior'
+                      ? 'bg-[#FFE4E6] border-[#E11D48] text-[#881337]'
+                      : 'bg-[#E0F2FE] border-[#0284C7] text-[#0C4A6E]'
+                  }`}
+                >
+                  {currentState.safetyConcern === 'specific_person_or_harm_behavior'
+                    ? '🛡️ 安全保护护盾开启：停用普通换家仪式'
+                    : '🧭 先点下方路标查清具体原因（或暂不回答）'}
+                </span>
               )}
-            </svg>
+
+              <button
+                type="button"
+                data-testid="svg-east-home-btn"
+                onClick={() => {
+                  if (activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT') {
+                    commitSliceState(
+                      interactWithSliceAObject(currentState, { type: 'TOGGLE_EAST_STAR' })
+                    );
+                  }
+                }}
+                className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#EAF1F5] border border-[#3A6D8C] text-xs font-bold text-[#234358] inline-flex items-center justify-center cursor-pointer motion-reduce:transition-none"
+              >
+                ⛵ 另一边住处
+              </button>
+            </div>
           </div>
 
           {/* ================= SLICE A 专属触控交互区：双向不舍 ================= */}
           {activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' && (
             <div data-testid="slice-a-interactive-panel" className="space-y-2.5">
               <div className="flex items-center justify-between flex-wrap gap-1.5">
-                <span className="text-xs sm:text-sm font-black text-teal-950">
+                <span className="text-xs sm:text-sm font-black text-[var(--qy-moss-ink)]">
                   ② 点点星星、桥面和小背包，试试同时安放两边的想念：
                 </span>
-                <span className="text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
+                <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moss-border)]">
                   不需要二选一 · 允许不抱抱不写信
                 </span>
               </div>
@@ -1195,10 +1293,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       interactWithSliceAObject(currentState, { type: 'TOGGLE_WEST_STAR' })
                     );
                   }}
-                  className={`min-h-[48px] p-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     currentState.interactiveObjects.westStarLit
-                      ? 'bg-amber-400 text-stone-950 border-amber-600 shadow-xs'
-                      : 'bg-amber-50/70 text-stone-700 border-amber-200 hover:border-amber-400'
+                      ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B] shadow-xs'
+                      : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
                   }`}
                 >
                   <Star className="w-4 h-4 shrink-0" />
@@ -1215,10 +1313,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       interactWithSliceAObject(currentState, { type: 'TOGGLE_EAST_STAR' })
                     );
                   }}
-                  className={`min-h-[48px] p-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     currentState.interactiveObjects.eastStarLit
-                      ? 'bg-sky-400 text-stone-950 border-sky-600 shadow-xs'
-                      : 'bg-sky-50/70 text-stone-700 border-sky-200 hover:border-sky-400'
+                      ? 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[#3A6D8C] shadow-xs'
+                      : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-[var(--qy-twilight-border)] hover:bg-[var(--qy-twilight-bg)]'
                   }`}
                 >
                   <Star className="w-4 h-4 shrink-0" />
@@ -1234,9 +1332,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       interactWithSliceAObject(currentState, { type: 'LIGHT_BOTH_STARS' })
                     );
                   }}
-                  className="col-span-2 sm:col-span-1 min-h-[48px] p-2.5 rounded-2xl border-2 bg-teal-50 hover:bg-teal-100 text-teal-950 border-teal-300 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  className="col-span-2 sm:col-span-1 min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 bg-[var(--qy-moss-bg)] hover:bg-[#DCE9DB] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Sparkles className="w-4 h-4 text-teal-700 shrink-0" />
+                  <Sparkles className="w-4 h-4 text-[var(--qy-moss-ink)] shrink-0" />
                   <span>两颗星同时亮起</span>
                 </button>
               </div>
@@ -1257,10 +1355,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       })
                     );
                   }}
-                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.bridgePaceMode
-                      ? 'bg-emerald-100 text-emerald-950 border-emerald-400'
-                      : 'bg-stone-50 text-stone-700 border-stone-200'
+                      ? 'bg-[#EBF2EA] text-[#254A33] border-[#3B6E4C]'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                   }`}
                 >
                   🪨 踩慢步石过桥
@@ -1281,10 +1379,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       })
                     );
                   }}
-                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.backpackMode
-                      ? 'bg-amber-100 text-amber-950 border-amber-400'
-                      : 'bg-stone-50 text-stone-700 border-stone-200'
+                      ? 'bg-[#F8F0DF] text-[#5A3F1B] border-[#C2813B]'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                   }`}
                 >
                   🎒 切换轻装/双星包
@@ -1304,10 +1402,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       TRANSITION_FIXED_VOICE_LINES.SLICE_A_OUTCOME_NO_HUG_NO_LETTER
                     );
                   }}
-                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.declineHug
-                      ? 'bg-rose-100 text-rose-950 border-rose-400'
-                      : 'bg-stone-50 text-stone-700 border-stone-200'
+                      ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52]'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                   }`}
                 >
                   {currentState.interactiveObjects.declineHug ? '✓ 已选不抱抱' : '✋ 今天不想抱抱'}
@@ -1327,10 +1425,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       TRANSITION_FIXED_VOICE_LINES.SLICE_A_OUTCOME_NO_HUG_NO_LETTER
                     );
                   }}
-                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.declineLetter
-                      ? 'bg-rose-100 text-rose-950 border-rose-400'
-                      : 'bg-stone-50 text-stone-700 border-stone-200'
+                      ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52]'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                   }`}
                 >
                   {currentState.interactiveObjects.declineLetter ? '✓ 已选不写信' : '✋ 今天不想写信'}
@@ -1372,12 +1470,12 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <div data-testid="slice-b-interactive-panel" className="space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="space-y-0.5">
-                    <span className="text-xs sm:text-sm font-black text-teal-950 block">
+                    <span className="text-xs sm:text-sm font-black text-[var(--qy-moss-ink)] block">
                       ② 分界镜归类台：移动想法气泡，先查证据再放进【事实盘】或【猜测云】
                     </span>
                     <span
                       data-testid="slice-b-sorting-progress-badge"
-                      className="text-[11px] font-bold text-teal-900 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200 inline-block"
+                      className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-2.5 py-0.5 rounded-full border border-[var(--qy-moss-border)] inline-block"
                     >
                       已归类 {sortingStatus.classifiedCount}/3 · 已查证据 {sortingStatus.inspectedCount} 条
                       {sortingStatus.revisionCount > 0
@@ -1400,7 +1498,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           })
                         );
                       }}
-                      className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-45 text-xs font-black text-stone-800 cursor-pointer flex items-center gap-1"
+                      className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl border border-[#CBBBA0] bg-[#FAF7F0] hover:bg-[#EFECE5] disabled:opacity-45 text-xs font-black text-[#463E35] cursor-pointer flex items-center gap-1"
                     >
                       <span>↩ 撤销上一步</span>
                     </button>
@@ -1417,7 +1515,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         );
                         setSelectedSliceBBubbleId(null);
                       }}
-                      className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 disabled:opacity-45 text-xs font-bold text-stone-700 cursor-pointer"
+                      className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl border border-[#CBBBA0] bg-[#FAF7F0] hover:bg-[#EFECE5] disabled:opacity-45 text-xs font-bold text-[#5B5248] cursor-pointer"
                     >
                       🔄 重新归类
                     </button>
@@ -1461,12 +1559,12 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         }}
                         className={`p-3 rounded-2xl border-2 transition-all space-y-2 ${
                           isSelectedForTapMove
-                            ? 'bg-sky-50 border-sky-500 shadow-xs'
+                            ? 'bg-[#EAF1F5] border-[#3A6D8C] shadow-xs'
                             : currentPlacement === 'known_fact'
-                              ? 'bg-emerald-50/70 border-emerald-300'
+                              ? 'bg-[#EBF2EA] border-[#8EB296]'
                               : currentPlacement === 'guess_about_adult_or_future'
-                                ? 'bg-amber-50/80 border-amber-300'
-                                : 'bg-stone-50/90 border-stone-200'
+                                ? 'bg-[#F8F0DF] border-[#CFA66B]'
+                                : 'qy-glass-wood border-[#CBBBA0]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -1479,21 +1577,21 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 prev === bubble.id ? null : bubble.id
                               );
                             }}
-                            className="min-h-[44px] text-left flex-1 text-xs sm:text-sm font-black text-stone-900 cursor-pointer flex items-center gap-1.5"
+                            className="min-h-[56px] text-left flex-1 text-xs sm:text-sm font-black text-[#2A2622] cursor-pointer flex items-center gap-1.5"
                           >
                             <span>💭 {displayText}</span>
                           </button>
 
                           <span
                             data-testid={`slice-b-bubble-status-${bubble.id}`}
-                            className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                            className={`text-xs font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
                               currentPlacement === 'known_fact'
-                                ? 'bg-emerald-600 text-white'
+                                ? 'bg-[#3B6E4C] text-[#FAF7F0]'
                                 : currentPlacement === 'guess_about_adult_or_future'
-                                  ? 'bg-amber-600 text-white'
+                                  ? 'bg-[#C2813B] text-[#FAF7F0]'
                                   : isSelectedForTapMove
-                                    ? 'bg-sky-600 text-white'
-                                    : 'bg-stone-200 text-stone-700'
+                                    ? 'bg-[#3A6D8C] text-[#FAF7F0]'
+                                    : 'bg-[#EFECE5] text-[#5B5248]'
                             }`}
                           >
                             {currentPlacement === 'known_fact'
@@ -1506,7 +1604,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           </span>
                         </div>
 
-                        {/* 操作按钮行：查看证据 + 移入已知事实盘 + 移入未证实猜测云（均 >= 44x44 CSS px，不预先剧透标准答案） */}
+                        {/* 操作按钮行：查看证据 + 移入已知事实盘 + 移入未证实猜测云（均 >= 56px CSS px，不预先剧透标准答案） */}
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
@@ -1520,10 +1618,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 })
                               );
                             }}
-                            className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
                               isEvidenceOpen
-                                ? 'bg-sky-700 text-white border-sky-800'
-                                : 'bg-white text-sky-900 border-sky-300 hover:bg-sky-50'
+                                ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
+                                : 'bg-[#FAF7F0] text-[#234358] border-[#8AAEC3] hover:bg-[#EAF1F5]'
                             }`}
                           >
                             {isEvidenceOpen ? '🔎 已展开证据线索' : '🔍 查看证据'}
@@ -1533,10 +1631,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             type="button"
                             data-testid={factBtnTestId}
                             onClick={() => classifyBubbleTo(bubble.id, 'known_fact')}
-                            className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
                               currentPlacement === 'known_fact'
-                                ? 'bg-emerald-600 text-white border-emerald-700'
-                                : 'bg-white text-emerald-950 border-emerald-300 hover:bg-emerald-50'
+                                ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
+                                : 'bg-[#FAF7F0] text-[#254A33] border-[#8EB296] hover:bg-[#EBF2EA]'
                             }`}
                           >
                             📥 放入【已知事实盘】
@@ -1548,10 +1646,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             onClick={() =>
                               classifyBubbleTo(bubble.id, 'guess_about_adult_or_future')
                             }
-                            className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
                               currentPlacement === 'guess_about_adult_or_future'
-                                ? 'bg-amber-600 text-white border-amber-700'
-                                : 'bg-white text-amber-950 border-amber-300 hover:bg-amber-50'
+                                ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239]'
+                                : 'bg-[#FAF7F0] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F8F0DF]'
                             }`}
                           >
                             ☁️ 放入【未证实的猜测云】
@@ -1562,7 +1660,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         {isEvidenceOpen && (
                           <div
                             data-testid={`slice-b-evidence-card-${bubble.id}`}
-                            className="p-2.5 rounded-xl bg-sky-100/80 border border-sky-300 text-xs font-bold text-sky-950"
+                            className="p-2.5 rounded-xl bg-[var(--qy-twilight-bg)] border border-[var(--qy-twilight-border)] text-xs font-bold text-[var(--qy-twilight-ink)]"
                           >
                             {bubble.evidenceText}
                           </div>
@@ -1585,10 +1683,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         classifyBubbleTo(draggedId, 'known_fact');
                       }
                     }}
-                    className="p-3 rounded-2xl bg-emerald-50/90 border-2 border-emerald-300 space-y-2 min-h-[96px]"
+                    className="p-3 rounded-2xl bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] space-y-2 min-h-[96px]"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs sm:text-sm font-black text-emerald-950">
+                      <span className="text-xs sm:text-sm font-black text-[var(--qy-moss-ink)]">
                         🟢 【已知事实盘】（亲眼看见/亲身经历）
                       </span>
                       {selectedSliceBBubbleId && (
@@ -1596,7 +1694,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           type="button"
                           data-testid="slice-b-drop-selected-to-fact"
                           onClick={() => classifyBubbleTo(selectedSliceBBubbleId, 'known_fact')}
-                          className="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer"
+                          className="min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-moss-ink)] text-[#FAF7F0] text-xs font-black cursor-pointer"
                         >
                           点此放入选中气泡
                         </button>
@@ -1613,8 +1711,8 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             data-testid={`slice-b-placed-item-${b.id}`}
                             className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
                               isMatch
-                                ? 'bg-white border-emerald-400 text-emerald-950'
-                                : 'bg-amber-100/90 border-amber-500 text-amber-950'
+                                ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                                : 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1625,7 +1723,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 onClick={() =>
                                   classifyBubbleTo(b.id, 'guess_about_adult_or_future')
                                 }
-                                className="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 font-black text-xs cursor-pointer"
+                                className="min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[#2A2622] font-black text-xs cursor-pointer"
                               >
                                 ⇄ 换到猜测云
                               </button>
@@ -1652,10 +1750,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         classifyBubbleTo(draggedId, 'guess_about_adult_or_future');
                       }
                     }}
-                    className="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2 min-h-[96px]"
+                    className="p-3 rounded-2xl bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] space-y-2 min-h-[96px]"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs sm:text-sm font-black text-amber-950">
+                      <span className="text-xs sm:text-sm font-black text-[var(--qy-ochre-ink)]">
                         ☁️ 【未证实的猜测云】（对大人或未来的担心）
                       </span>
                       {selectedSliceBBubbleId && (
@@ -1665,7 +1763,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           onClick={() =>
                             classifyBubbleTo(selectedSliceBBubbleId, 'guess_about_adult_or_future')
                           }
-                          className="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-xl bg-amber-600 text-white text-xs font-black cursor-pointer"
+                          className="min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-ink)] text-[#FAF7F0] text-xs font-black cursor-pointer"
                         >
                           点此放入选中气泡
                         </button>
@@ -1682,8 +1780,8 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             data-testid={`slice-b-placed-item-${b.id}`}
                             className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
                               isMatch
-                                ? 'bg-white border-amber-400 text-amber-950'
-                                : 'bg-rose-100/90 border-rose-400 text-rose-950'
+                                ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
+                                : 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1692,7 +1790,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 type="button"
                                 data-testid={`slice-b-adjust-${b.id}`}
                                 onClick={() => classifyBubbleTo(b.id, 'known_fact')}
-                                className="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 font-black text-xs cursor-pointer"
+                                className="min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[#2A2622] font-black text-xs cursor-pointer"
                               >
                                 ⇄ 换到事实盘
                               </button>
@@ -1713,7 +1811,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 {currentState.interactiveObjects.guessDirectlyClaimedAsFactBlocked && (
                   <div
                     data-testid="slice-b-guess-not-fact-guard"
-                    className="p-2.5 rounded-xl bg-amber-100 border border-amber-400 text-xs font-bold text-amber-950"
+                    className="p-2.5 rounded-xl bg-[var(--qy-ochre-bg)] border border-[var(--qy-ochre-border)] text-xs font-bold text-[var(--qy-ochre-ink)]"
                   >
                     🔍 侦探分界提示：另一边的大人现在是不是难过，只是我们心里的担心和猜测，绝对不能直接当成已经确定的事实哦！你可以点「🔍 查看证据」核对线索，或点「⇄ 换到猜测云」调整分类。
                   </div>
@@ -1723,9 +1821,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 {sortingStatus.isReadyForFactGuessConclusion && (
                   <div
                     data-testid="slice-b-sorting-conclusion-card"
-                    className="p-3 rounded-2xl bg-teal-50 border-2 border-teal-400 text-xs font-bold text-teal-950 space-y-1"
+                    className="p-3 rounded-2xl bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] text-xs font-bold text-[var(--qy-moss-ink)] space-y-1"
                   >
-                    <div className="font-black text-teal-900">
+                    <div className="font-black text-[var(--qy-moss-ink)]">
                       🌟 分界镜核对成功：你已经把「亲身经历的事实」和「心里的猜测」分清楚啦！
                     </div>
                     <p>
@@ -1747,10 +1845,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         })
                       );
                     }}
-                    className={`min-h-[48px] p-2.5 rounded-xl border text-xs font-black cursor-pointer ${
+                    className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
                       currentState.interactiveObjects.responsibilityFenceRaised
-                        ? 'bg-teal-700 text-white border-teal-800'
-                        : 'bg-teal-50 text-teal-950 border-teal-300 hover:bg-teal-100'
+                        ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
+                        : 'bg-[#EBF2EA] text-[#254A33] border-[#8EB296] hover:bg-[#DCEBD9]'
                     }`}
                   >
                     🛡️ 立起责任围栏（不当传话筒）
@@ -1768,10 +1866,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         })
                       );
                     }}
-                    className={`min-h-[48px] p-2.5 rounded-xl border text-xs font-black cursor-pointer ${
+                    className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
                       currentState.interactiveObjects.placeAttitude === 'like_both_places'
-                        ? 'bg-sky-700 text-white border-sky-800'
-                        : 'bg-sky-50 text-sky-950 border-sky-200 hover:bg-sky-100'
+                        ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
+                        : 'bg-[#EAF1F5] text-[#234358] border-[#8AAEC3] hover:bg-[#DAE8F0]'
                     }`}
                   >
                     💛 我同时喜欢两个地方
@@ -1789,11 +1887,11 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         })
                       );
                     }}
-                    className={`min-h-[48px] p-2.5 rounded-xl border text-xs font-black cursor-pointer ${
+                    className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
                       currentState.interactiveObjects.placeAttitude ===
                       'dislike_or_unadapted_to_one_place'
-                        ? 'bg-stone-800 text-white border-stone-900'
-                        : 'bg-stone-100 text-stone-800 border-stone-300 hover:bg-stone-200'
+                        ? 'bg-[#463E35] text-[#FAF7F0] border-[#2A2622]'
+                        : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EFECE5]'
                     }`}
                   >
                     💬 我对其中一个地方不太喜欢/不习惯
@@ -1804,7 +1902,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   'dislike_or_unadapted_to_one_place' && (
                   <div
                     data-testid="slice-b-honest-dislike-accepted"
-                    className="p-2.5 rounded-xl bg-stone-100 border border-stone-300 text-xs font-bold text-stone-800"
+                    className="p-2.5 rounded-xl bg-[#EFECE5] border border-[#CBBBA0] text-xs font-bold text-[#463E35]"
                   >
                     ✓ 真实感受被接纳：对其中一个地方不太喜欢或还不习惯，是很真实的感受。没有人规定你必须说“两个地方一样好”。
                   </div>
@@ -1816,13 +1914,26 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {/* ================= SLICE C 专属触控交互区：具体害怕与担忧 ================= */}
           {activeSliceId === 'SLICE_C_SPECIFIC_FEAR_OR_CONCERN' && (
             <div data-testid="slice-c-interactive-panel" className="space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-1.5">
-                <span className="text-xs sm:text-sm font-black text-teal-950">
-                  ② 先点路标调查具体原因（也可以选“暂时说不清楚”）：
-                </span>
-                <span className="text-[11px] font-bold text-sky-900 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">
-                  先查原因，再选办法
-                </span>
+              <div className="p-2.5 rounded-2xl bg-[#FAF7F0] border border-[#8AAEC3]/70 flex items-center gap-3">
+                <img
+                  src="/visual-v2/storybook-v5/props/story_safety_shield_hearth.webp"
+                  alt="双岸安全暖炉小木盾"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fallbackApplied === 'true') return;
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                  }}
+                  className="w-16 h-11 rounded-xl object-contain bg-[#F8F0DF] border border-[#CFA66B]/60 p-0.5 shrink-0"
+                />
+                <div className="flex-1 min-w-0 flex items-center justify-between flex-wrap gap-1.5">
+                  <span className="text-xs sm:text-sm font-black text-[#234358]">
+                    ② 先点路标调查具体原因（也可以选“暂时说不清楚”）：
+                  </span>
+                  <span className="text-xs font-bold text-[#234358] bg-[#EAF1F5] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
+                    先查原因，再选办法
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1843,31 +1954,31 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         sounds.playClick();
                         commitSliceState(investigateSliceCFearReason(currentState, reasonKey));
                       }}
-                      className={`min-h-[54px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
+                      className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
                         isSelected
                           ? isSafetyReason
-                            ? 'bg-rose-100 text-rose-950 border-rose-600 shadow-xs'
-                            : 'bg-sky-100 text-sky-950 border-sky-600 shadow-xs'
+                            ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52] shadow-xs'
+                            : 'bg-[#EAF1F5] text-[#234358] border-[#3A6D8C] shadow-xs'
                           : isSafetyReason
-                            ? 'bg-rose-50/90 text-rose-950 border-rose-300 hover:border-rose-500'
-                            : 'bg-stone-50 text-stone-800 border-stone-200 hover:border-sky-300'
+                            ? 'bg-[#F6ECE8]/75 text-[#6D342B] border-[#C98E80] hover:border-[#B85F52]'
+                            : 'bg-[#FAF7F0] text-[#2A2622] border-[#CBBBA0] hover:border-[#8AAEC3]'
                       }`}
                     >
                       <div className="text-xs sm:text-sm font-black flex items-center justify-between gap-1">
                         <span>{meta.title}</span>
-                        {isSelected && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-white/90 font-black">
+                        {isSelected ? (
+                          <span className="text-xs px-1.5 py-0.5 rounded-md bg-[#FAF7F0] border border-[#CBBBA0] font-black">
                             ✓ 已选
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <div
-                        className={`text-[11px] mt-0.5 leading-snug font-medium ${
+                        className={`text-xs mt-0.5 leading-snug font-medium ${
                           isSelected
                             ? isSafetyReason
-                              ? 'text-rose-900'
-                              : 'text-sky-900'
-                            : 'text-stone-600'
+                              ? 'text-[#8E4337]'
+                              : 'text-[#234358]'
+                            : 'text-[#5B5248]'
                         }`}
                       >
                         {meta.childPrompt}
@@ -1881,10 +1992,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
               {currentState.safetyConcern === 'specific_person_or_harm_behavior' && (
                 <div
                   data-testid="slice-c-safety-shield-banner"
-                  className="p-3.5 rounded-2xl bg-rose-100 border-2 border-rose-400 text-rose-950 space-y-1.5"
+                  className="p-3.5 rounded-2xl bg-[#F6ECE8] border-2 border-[#B85F52] text-[#6D342B] space-y-1.5"
                 >
                   <div className="flex items-center gap-2 font-black text-xs sm:text-sm">
-                    <ShieldAlert className="w-5 h-5 text-rose-700 shrink-0" />
+                    <ShieldAlert className="w-5 h-5 text-[#B85F52] shrink-0" />
                     <span>安全保护优先：已停用普通换家书包、放松与拥抱仪式</span>
                   </div>
                   <p
@@ -1903,7 +2014,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div data-testid="ordinary-happy-interactive-panel" className="space-y-2.5">
               <div
                 data-testid="ordinary-no-anxiety-soothing"
-                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm font-bold text-emerald-950"
+                className="p-3 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] text-xs sm:text-sm font-bold text-[#254A33]"
               >
                 ☀️ 今天去另一边心情轻松愉快！系统不会启动焦虑安抚或担心测试，直接带好日常爱玩的小物品出发吧。
               </div>
@@ -1921,10 +2032,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       },
                     });
                   }}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer ${
+                  className={`qy-tactile-press min-h-[56px] px-4 py-2 rounded-2xl border text-xs font-black cursor-pointer ${
                     currentState.interactiveObjects.everydayItemPicked === 'sketchbook'
-                      ? 'bg-emerald-600 text-white border-emerald-700'
-                      : 'bg-white text-stone-800 border-stone-200'
+                      ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                   }`}
                 >
                   🎨 带上日常画画本
@@ -1942,10 +2053,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       },
                     });
                   }}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer ${
+                  className={`qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border text-xs font-black cursor-pointer ${
                     currentState.interactiveObjects.everydayItemPicked === 'soccer_ball'
-                      ? 'bg-emerald-600 text-white border-emerald-700'
-                      : 'bg-white text-stone-800 border-stone-200'
+                      ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
+                      : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                   }`}
                 >
                   ⚽ 带上日常小足球
@@ -1955,20 +2066,134 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           )}
         </div>
 
+        {/* ================= 随身安心小包 · 纯内存临时打包台 & 拱桥暖灯（安全护盾激活时自动避让） ================= */}
+        {!currentState.ordinaryRitualsBlockedBySafety ? (
+          <div
+            data-testid="bridge-comfort-pack-tray"
+            data-packed-count={String(ephemeralComfortItems.length)}
+            data-lantern-lit={isBridgeLanternLit ? 'true' : 'false'}
+            className="qy-glass-wood rounded-3xl border-2 border-[#CFA66B] p-3.5 sm:p-4 space-y-3 shadow-2xs"
+          >
+            <div className="flex items-start justify-between gap-2.5 flex-wrap">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src="/visual-v2/storybook-v4/props/bridge_suitcase_open.webp"
+                  alt="敞开的随身安心小包"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fallbackApplied === 'true') return;
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
+                  }}
+                  className="w-16 h-16 rounded-2xl object-contain bg-[#FAF7F0] border border-[#CFA66B] p-1 shrink-0"
+                />
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="text-xs sm:text-sm font-black text-[#5A3F1B]">
+                      随身安心小包 · 点一点装进包里
+                    </h4>
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]">
+                      临时小包 {ephemeralComfortItems.length}/4 件
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5B5248] font-medium leading-snug">
+                    想带哪件就点哪件放进包里，不想带也可以空手轻松出发（仅留在当前画面，不存任何隐私日程）
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="bridge-warm-lantern-btn"
+                aria-pressed={isBridgeLanternLit}
+                onClick={() => {
+                  sounds.playLanternGlow?.();
+                  const nextLit = !isBridgeLanternLit;
+                  setIsBridgeLanternLit(nextLit);
+                  if (nextLit) {
+                    speakWithCurrentCompanion(BRIDGE_LANTERN_GLOW_LINE);
+                  }
+                }}
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl border-2 text-xs font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                  isBridgeLanternLit
+                    ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-2xs'
+                    : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#CFA66B]'
+                }`}
+              >
+                <span aria-hidden="true">{isBridgeLanternLit ? '🏮' : '🕯️'}</span>
+                <span>{isBridgeLanternLit ? '拱桥暖灯已点亮' : '点亮拱桥暖灯'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {BRIDGE_COMFORT_SATCHEL_ITEMS.map((item) => {
+                const isPacked = ephemeralComfortItems.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`bridge-comfort-item-${item.id}`}
+                    aria-pressed={isPacked}
+                    onClick={() => {
+                      sounds.playWoodLatch?.();
+                      const willAdd = !ephemeralComfortItems.includes(item.id);
+                      setEphemeralComfortItems((prev) =>
+                        prev.includes(item.id)
+                          ? prev.filter((id) => id !== item.id)
+                          : [...prev, item.id]
+                      );
+                      if (willAdd) {
+                        speakWithCurrentCompanion(BRIDGE_COMFORT_PACK_LINE);
+                      }
+                    }}
+                    className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-1.5 ${
+                      isPacked
+                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] shadow-2xs'
+                        : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#CFA66B]'
+                    }`}
+                  >
+                    <span className="text-xs font-black flex items-center gap-1.5">
+                      <span className="text-base" aria-hidden="true">
+                        {item.emoji}
+                      </span>
+                      <span>{item.label}</span>
+                    </span>
+                    <span className="text-xs font-extrabold shrink-0">
+                      {isPacked ? '✓ 包里' : '+ 装入'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="px-3 py-2 rounded-xl bg-[#FAF7F0] border border-[#CBBBA0]/80 text-xs font-bold text-[#463E35] flex items-center justify-between gap-2 flex-wrap">
+              <span>
+                {ephemeralComfortItems.length > 0
+                  ? `🎒 已装进临时安心小包：${BRIDGE_COMFORT_SATCHEL_ITEMS.filter((it) =>
+                      ephemeralComfortItems.includes(it.id)
+                    )
+                      .map((it) => it.label)
+                      .join('、')}`
+                  : '🎒 当前临时小包空空的，想装小物件或者轻装过桥都由你决定'}
+              </span>
+            </div>
+          </div>
+        ) : null}
+
         {/* ================= 已知事实、愿望与可尝试行动面板 (Section 5: 六步引导链路) ================= */}
         <div
           data-testid="transition-actions-panel"
-          className="bg-white/95 rounded-3xl border-2 border-amber-200 p-3.5 sm:p-4 space-y-3 shadow-2xs"
+          className="qy-glass-wood rounded-3xl border-2 border-[#CFA66B] p-3.5 sm:p-4 space-y-3 shadow-2xs"
         >
           {/* ③ 哪些是已经知道的 & ④ 你希望发生什么 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             <div
               data-testid="transition-known-facts-box"
-              className="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-1"
+              className="p-3 rounded-2xl bg-[#EAF1F5] border border-[#8AAEC3] space-y-1"
             >
-              <span className="font-black text-sky-950 block">③ 哪些是已经知道的事实：</span>
+              <span className="font-black text-[#234358] block">③ 哪些是已经知道的事实：</span>
               {currentState.thoughtSet.map((t) => (
-                <p key={t.id} className="text-stone-700 font-medium leading-snug">
+                <p key={t.id} className="text-[#463E35] font-medium leading-snug">
                   • [{t.category === 'known_fact' ? '已知事实' : t.category === 'guess_about_adult_or_future' ? '未证实猜测' : '真实想法'}] {t.text}
                 </p>
               ))}
@@ -1976,10 +2201,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
             <div
               data-testid="transition-wish-goal-box"
-              className="p-2.5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1"
+              className="p-3 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] space-y-1"
             >
-              <span className="font-black text-amber-950 block">④ 你希望发生什么：</span>
-              <p className="text-stone-700 font-medium leading-snug">
+              <span className="font-black text-[#5A3F1B] block">④ 你希望发生什么：</span>
+              <p className="text-[#463E35] font-medium leading-snug">
                 {currentState.wishGoal ||
                   (activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT'
                     ? '希望同时留住对两边的想念，按自己舒服的方式过桥。'
@@ -1995,7 +2220,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {/* ⑤ 可以尝试什么（自主选择行动） */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs sm:text-sm font-black text-stone-800">
+              <span className="text-xs sm:text-sm font-black text-[#2A2622]">
                 ⑤ 你可以尝试什么行动？（点选一个试试看）：
               </span>
               <button
@@ -2005,7 +2230,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   sounds.playClick();
                   commitSliceState(pauseTransitionExperienceVoluntarily(currentState));
                 }}
-                className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 text-xs font-black flex items-center gap-1 cursor-pointer"
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer"
               >
                 <PauseCircle className="w-4 h-4" />
                 <span>先停下休息/暂不选</span>
@@ -2015,7 +2240,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             {currentState.interactiveObjects.sliceBSortingRequiredPromptShown && (
               <div
                 data-testid="slice-b-sorting-required-banner"
-                className="p-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-xs font-bold text-amber-950"
+                className="p-3 rounded-2xl bg-[#F8F0DF] border-2 border-[#C2813B] text-xs font-bold text-[#5A3F1B]"
               >
                 🔍 请先在上方「② 分界镜归类台」移动想法气泡：把真实经历放入【已知事实盘】、把对大人的猜测放入【未证实的猜测云】（不能直接跳过归类拿结论哦）！
               </div>
@@ -2038,25 +2263,25 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         })
                       );
                     }}
-                    className={`min-h-[54px] p-3 rounded-2xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
+                    className={`qy-tactile-press min-h-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
                       isChosen
                         ? act.isSafetyAction
-                          ? 'bg-rose-100 text-rose-950 border-rose-600 shadow-xs'
-                          : 'bg-teal-100 text-teal-950 border-teal-600 shadow-xs'
+                          ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52] shadow-xs'
+                          : 'bg-[#EBF2EA] text-[#254A33] border-[#3B6E4C] shadow-xs'
                         : act.isSafetyAction
-                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-rose-300'
-                          : 'bg-stone-50 hover:bg-amber-50/70 text-stone-800 border-stone-200'
+                          ? 'bg-[#F6ECE8]/80 hover:bg-[#EDD8D0] text-[#6D342B] border-[#C98E80]'
+                          : 'bg-[#FAF7F0] hover:bg-[#F8F0DF]/70 text-[#2A2622] border-[#CBBBA0]'
                     }`}
                   >
                     <div className="space-y-0.5">
                       <div className="text-xs sm:text-sm font-black">{act.label}</div>
                       <div
-                        className={`text-[11px] leading-snug font-medium ${
+                        className={`text-xs leading-snug font-medium ${
                           isChosen
                             ? act.isSafetyAction
-                              ? 'text-rose-900'
-                              : 'text-teal-900'
-                            : 'text-stone-600'
+                              ? 'text-[#8E4337]'
+                              : 'text-[#3B6E4C]'
+                            : 'text-[#5B5248]'
                         }`}
                       >
                         {act.subtitle}
@@ -2066,9 +2291,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       className={`text-xs font-black px-2.5 py-1 rounded-xl shrink-0 ${
                         isChosen
                           ? act.isSafetyAction
-                            ? 'bg-rose-700 text-white'
-                            : 'bg-teal-700 text-white'
-                          : 'bg-white text-stone-700 border border-stone-200'
+                            ? 'bg-[#B85F52] text-[#FAF7F0]'
+                            : 'bg-[#3B6E4C] text-[#FAF7F0]'
+                          : 'bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]'
                       }`}
                     >
                       {isChosen ? '✓ 已尝试' : '试试这个'}
@@ -2083,7 +2308,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {currentState.pausedVoluntarily && (
             <div
               data-testid="transition-paused-banner"
-              className="p-3 rounded-2xl bg-stone-100 border border-stone-300 text-xs sm:text-sm font-bold text-stone-800 flex items-center justify-between gap-2"
+              className="p-3 rounded-2xl bg-[#EFECE5] border border-[#CBBBA0] text-xs sm:text-sm font-bold text-[#463E35] flex items-center justify-between gap-2"
             >
               <span>🌿 你选择了先停下来休息。不用勉强做决定，随时可以继续或离开小桥。</span>
             </div>
@@ -2097,8 +2322,8 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
               data-safety-route={String(currentState.observedOutcome.isSafetyProtectionRoute)}
               className={`p-3.5 rounded-2xl border-2 space-y-2 ${
                 currentState.observedOutcome.isSafetyProtectionRoute
-                  ? 'bg-rose-50 border-rose-400 text-rose-950'
-                  : 'bg-emerald-50/90 border-emerald-300 text-emerald-950'
+                  ? 'bg-[#F6ECE8] border-[#C98E80] text-[#6D342B]'
+                  : 'bg-[#EBF2EA]/95 border-[#8EB296] text-[#254A33]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -2116,7 +2341,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     sounds.playClick();
                     commitSliceState(prepareRetryTransitionAttempt(currentState));
                   }}
-                  className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-stone-800 border border-stone-300 text-xs font-black flex items-center gap-1 cursor-pointer"
+                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>换个做法再试一次</span>
@@ -2129,35 +2354,67 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 ] && (
                   <div
                     data-testid="lele-third-person-story-outcome"
-                    className="p-2.5 rounded-xl bg-sky-100/90 border border-sky-300 text-xs font-bold text-sky-950 leading-relaxed"
+                    className="p-2.5 rounded-xl bg-[#EAF1F5] border border-[#8AAEC3] text-xs font-bold text-[#234358] leading-relaxed flex items-start gap-2"
                   >
-                    🦦 <strong>小水獭乐乐的故事结果：</strong>
-                    {
-                      LELE_THIRD_PERSON_STORIES[activeSliceId].storyOutcomesByAction[
-                        currentState.observedOutcome.actionId
-                      ]
-                    }
+                    <img
+                      src="/visual-v2/storybook-v3/cast/peer_friend_warm.webp"
+                      alt=""
+                      aria-hidden="true"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.dataset.fallbackApplied === 'true') return;
+                        img.dataset.fallbackApplied = 'true';
+                        img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                      }}
+                      className="w-6 h-6 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3]/70 shrink-0"
+                    />
+                    <span>
+                      <strong>小水獭乐乐的故事结果：</strong>
+                      {
+                        LELE_THIRD_PERSON_STORIES[activeSliceId].storyOutcomesByAction[
+                          currentState.observedOutcome.actionId
+                        ]
+                      }
+                    </span>
                   </div>
                 )}
 
               <p className="text-xs sm:text-sm font-bold leading-relaxed">
                 🎬 场景变化：{currentState.observedOutcome.sceneVisualChangeSummary}
               </p>
-              <p className="text-xs leading-relaxed text-stone-700 bg-white/80 p-2.5 rounded-xl border border-stone-200/80">
+              <p className="text-xs leading-relaxed text-[#463E35] bg-[var(--qy-paper-cream-0)] p-2.5 rounded-xl border border-[var(--qy-pebble-border)]">
                 🌍 {currentState.observedOutcome.realisticPossibleWorldNote}
               </p>
-              <div className="text-[11px] font-bold text-teal-900">
+              <div className="text-xs font-bold text-[var(--qy-moss-ink)]">
                 🧠 本次练习能力：{currentState.observedOutcome.trainedCognitiveSkill}
               </div>
             </div>
           )}
         </div>
 
+        {renderStorybookPageFooter({
+          pageIndex: Math.max(0, BRIDGE_CHAPTER_IDS.indexOf(activeSliceId)),
+          pageCount: BRIDGE_CHAPTER_IDS.length,
+          onPrev: () => {
+            const idx = BRIDGE_CHAPTER_IDS.indexOf(activeSliceId);
+            const safeIdx = idx >= 0 ? idx : 0;
+            handleSelectSliceTab(BRIDGE_CHAPTER_IDS[Math.max(0, safeIdx - 1)]);
+          },
+          onNext: () => {
+            const idx = BRIDGE_CHAPTER_IDS.indexOf(activeSliceId);
+            const safeIdx = idx >= 0 ? idx : 0;
+            handleSelectSliceTab(BRIDGE_CHAPTER_IDS[Math.min(BRIDGE_CHAPTER_IDS.length - 1, safeIdx + 1)]);
+          },
+          prevAriaLabel: '上一页 · 双向小桥',
+          nextAriaLabel: '下一页 · 双向小桥',
+          pageDotLabels: ['章回一 · 依恋', '章回二 · 分界', '章回三 · 护盾']
+        })}
+
         {/* ================= 可选日常工具抽屉：保留日历、小书包、想念盒子（不再作为强制默认解决方案） ================= */}
         {!currentState.ordinaryRitualsBlockedBySafety && (
           <div
             data-testid="transition-optional-tools-drawer"
-            className="bg-white/90 rounded-2xl border border-amber-200 overflow-hidden"
+            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border border-[var(--qy-ochre-border)] overflow-hidden"
           >
             <button
               type="button"
@@ -2170,29 +2427,29 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.OPTIONAL_TOOLS_NOTE);
                 }
               }}
-              className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm font-black text-stone-800 hover:bg-amber-50/60 transition-colors cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm font-black text-[#2A2622] hover:bg-[#F8F0DF]/60 transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2">
-                <Backpack className="w-4 h-4 text-amber-700" />
+                <Backpack className="w-4 h-4 text-[#C2813B]" />
                 <span>可选生活小工具：图画日历 / 小书包清单 / 想念盒（按需选用）</span>
               </span>
               {showOptionalTools ? (
-                <ChevronUp className="w-4 h-4 text-stone-500" />
+                <ChevronUp className="w-4 h-4 text-[#5B5248]" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-stone-500" />
+                <ChevronDown className="w-4 h-4 text-[#5B5248]" />
               )}
             </button>
 
             {showOptionalTools && (
-              <div className="p-3.5 border-t border-amber-100 space-y-3">
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-amber-100/60 rounded-xl">
+              <div className="p-3.5 border-t border-[#CFA66B]/40 space-y-3">
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#EFECE5] border border-[#CBBBA0]/60 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setOptionalToolTab('calendar')}
-                    className={`min-h-[44px] rounded-lg text-xs font-black cursor-pointer ${
+                    className={`min-h-[56px] rounded-xl text-xs font-black cursor-pointer ${
                       optionalToolTab === 'calendar'
-                        ? 'bg-white text-amber-950 shadow-2xs'
-                        : 'text-stone-700'
+                        ? 'bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B] shadow-2xs'
+                        : 'text-[#5B5248]'
                     }`}
                   >
                     📅 图画日历
@@ -2200,10 +2457,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   <button
                     type="button"
                     onClick={() => setOptionalToolTab('ritual')}
-                    className={`min-h-[44px] rounded-lg text-xs font-black cursor-pointer ${
+                    className={`min-h-[56px] rounded-xl text-xs font-black cursor-pointer ${
                       optionalToolTab === 'ritual'
-                        ? 'bg-white text-amber-950 shadow-2xs'
-                        : 'text-stone-700'
+                        ? 'bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B] shadow-2xs'
+                        : 'text-[#5B5248]'
                     }`}
                   >
                     🎒 小书包清单
@@ -2211,10 +2468,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   <button
                     type="button"
                     onClick={() => setOptionalToolTab('missBox')}
-                    className={`min-h-[44px] rounded-lg text-xs font-black cursor-pointer ${
+                    className={`min-h-[56px] rounded-xl text-xs font-black cursor-pointer ${
                       optionalToolTab === 'missBox'
-                        ? 'bg-white text-amber-950 shadow-2xs'
-                        : 'text-stone-700'
+                        ? 'bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B] shadow-2xs'
+                        : 'text-[#5B5248]'
                     }`}
                   >
                     💌 想念盒子
@@ -2223,9 +2480,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
                 {optionalToolTab === 'calendar' && (
                   <div className="space-y-2.5">
-                    <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between flex-wrap gap-2">
-                      <div className="text-xs sm:text-sm font-black text-stone-800 flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-amber-700" />
+                    <div className="p-3 rounded-2xl bg-[#F8F0DF]/70 border border-[#CFA66B] flex items-center justify-between flex-wrap gap-2">
+                      <div className="text-xs sm:text-sm font-black text-[#2A2622] flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-[#C2813B]" />
                         <span>
                           {isScheduleConfigured
                             ? `今晚住处：${tonightAt}（还有 ${daysToNextSwitch} 晚转换）`
@@ -2235,26 +2492,26 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       <button
                         type="button"
                         onClick={() => speakWithCurrentCompanion(spokenTonightSchedule)}
-                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer"
+                        className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#FAF7F0] border border-[#CFA66B] text-xs font-bold text-[#5A3F1B] cursor-pointer"
                       >
                         播报日程
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-7 gap-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
                       {WEEK_SCHEDULE.map(({ day, home, isToday }) => (
                         <button
                           key={day}
                           type="button"
                           onClick={() => speakWithCurrentCompanion(`${day}，住在${home}`)}
-                          className={`min-h-[44px] p-1.5 rounded-xl border text-center cursor-pointer ${
+                          className={`min-w-[56px] min-h-[56px] p-2 rounded-xl border text-center cursor-pointer ${
                             isToday
-                              ? 'bg-amber-500 text-white border-amber-600 font-black'
-                              : 'bg-stone-50 text-stone-700 border-stone-200'
+                              ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239] font-black'
+                              : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                           }`}
                         >
-                          <div className="text-[10px] font-bold">{day}</div>
-                          <div className="text-[10px] mt-0.5">{home}</div>
+                          <div className="text-xs font-bold">{day}</div>
+                          <div className="text-xs mt-0.5">{home}</div>
                         </button>
                       ))}
                     </div>
@@ -2262,10 +2519,23 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 )}
 
                 {optionalToolTab === 'ritual' && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-stone-600 font-medium">
-                      如果有想带的日常物品可以勾选；不想带特别信物也可以空手轻松出发。
-                    </p>
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F8F0DF]/70 border border-[#CFA66B]/70">
+                      <img
+                        src="/visual-v2/storybook-v4/props/bridge_suitcase_open.webp"
+                        alt="过桥小行囊"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.dataset.fallbackApplied === 'true') return;
+                          img.dataset.fallbackApplied = 'true';
+                          img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                        }}
+                        className="w-12 h-12 rounded-xl object-contain bg-[#FAF7F0] border border-[#CFA66B]/60 p-0.5 shrink-0"
+                      />
+                      <p className="text-xs text-[#5B5248] font-medium">
+                        如果有想带的日常物品可以勾选；不想带特别信物也可以空手轻松出发。
+                      </p>
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {PACKING_CANDIDATES.map((item) => {
                         const isPacked = packedItems.includes(item.text);
@@ -2277,10 +2547,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                               sounds.playClick();
                               togglePackedItem(item.text);
                             }}
-                            className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer ${
+                            className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer ${
                               isPacked
-                                ? 'bg-amber-100 border-amber-400 text-amber-950'
-                                : 'bg-white border-stone-200 text-stone-700'
+                                ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
+                                : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[#463E35]'
                             }`}
                           >
                             <span>
@@ -2296,7 +2566,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
                 {optionalToolTab === 'missBox' && (
                   <div className="space-y-2">
-                    <p className="text-xs text-stone-600 font-medium">
+                    <p className="text-xs text-[#5B5248] font-medium">
                       想写画时可以存进盒子里；现在不想写也完全没关系。
                     </p>
                     <div className="flex gap-2">
@@ -2305,14 +2575,14 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         value={newMissText}
                         onChange={(e) => setNewMissText(e.target.value)}
                         placeholder="想记下的一句话（可选）……"
-                        className="flex-1 min-h-[44px] text-xs px-3 py-2 rounded-xl border border-stone-200 bg-white"
+                        className="flex-1 min-h-[56px] text-xs px-3 py-2 rounded-xl border border-[var(--qy-pebble-border)] bg-[var(--qy-paper-cream-0)]"
                         aria-label="写下你的小思念"
                       />
                       <button
                         type="button"
                         onClick={handleSendMiss}
                         disabled={!newMissText.trim()}
-                        className="min-h-[44px] min-w-[44px] px-4 py-2 bg-amber-600 disabled:opacity-40 text-white rounded-xl text-xs font-black cursor-pointer"
+                        className="min-h-[56px] min-w-[56px] px-4 py-2 bg-[var(--qy-ochre-ink)] disabled:opacity-40 text-[#FAF7F0] rounded-xl text-xs font-black cursor-pointer"
                       >
                         收进盒子
                       </button>
@@ -2327,13 +2597,13 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* ================= 折叠式家长共读与认知目标说明区 (Section 7: 长段解释收纳到家长共读区) ================= */}
         <div
           data-testid="transition-parent-coread-drawer"
-          className="bg-stone-100/90 rounded-2xl border border-stone-200 overflow-hidden"
+          className="bg-[var(--qy-paper-cream-1)] rounded-2xl border border-[var(--qy-pebble-border)] overflow-hidden"
         >
           <button
             type="button"
             data-testid="toggle-parent-coread-btn"
             onClick={() => setShowParentCoRead((prev) => !prev)}
-            className="w-full min-h-[44px] px-4 py-2 flex items-center justify-between text-xs font-bold text-stone-700 hover:bg-stone-200/60 transition-colors cursor-pointer"
+            className="w-full min-h-[56px] min-w-[56px] px-4 py-2 flex items-center justify-between text-xs font-bold text-[#463E35] hover:bg-[var(--qy-paper-cream-2)] transition-colors cursor-pointer"
           >
             <span>📖 家长共读与认知训练说明（点击展开大人引导提示）</span>
             {showParentCoRead ? (
@@ -2350,7 +2620,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
               </p>
               <p>
                 <strong>• 三条核心认知训练链路：</strong>
-                Slice A 练习容纳双向依恋并自主决定过渡方式（允许不抱抱、不写信）；Slice B 练习区分“亲身经历的事实”与“对成人感受的猜测”，把成人情绪归还成人责任圈；Slice C 练习先核实具体原因（日程、习惯、分离或暂不想说），并在遇到具体伤害风险时立即转入现实安全保护。
+                章回一（依恋）练习容纳双向依恋并自主决定过渡方式（允许不抱抱、不写信）；章回二（分界）练习区分“亲身经历的事实”与“对成人感受的猜测”，把成人情绪归还成人责任圈；章回三（护盾）练习先核实具体原因（日程、习惯、分离或暂不想说），并在遇到具体伤害风险时立即转入现实安全保护。
               </p>
             </div>
           )}

@@ -1,6 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { loadPersonalizationProfile } from '../../../domain/personalization';
+import { StorybookCompanionNote, StorybookCastPortrait, StorybookSymbol } from '../StorybookPresentation';
+import { renderStorybookPageFooter, useModalReliability } from '../../common/StorybookPageDeck';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   FRIEND_HOME_SCENARIOS,
+  ALL_FRIEND_HOME_SCENARIOS,
   EXPRESSION_MODE_META,
   getFriendHomeScenarioById,
   FriendHomeScenario,
@@ -19,24 +23,15 @@ import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
 import {
-  issueAdultPreviewSession,
-  isAdultPreviewSessionValid,
-  revokeAdultPreviewSession,
-  lockParentAccess,
-  subscribeParentAccess,
-  isInternalPlaytestEnabled,
-} from '../../../domain/privacy/parentAccess';
-import {
   getProductExperienceMetrics,
   recordFriendHomeSessionProgress,
   FriendHomeFramingMode,
   FriendHomeOutcomeStatus,
   FriendHomeScenarioProgressSnapshot,
 } from '../../../domain/cognitive/productExperienceMetrics';
-import { useApp } from '../../../context/AppContext';
-import { ParentGateModal } from '../../ParentGateModal';
-
-const SCOPE_KEY = 'game_friend_asks_home';
+import { useOptionalApp } from '../../../context/AppContext';
+import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
+import { MINI_GAME_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 
 interface Props {
   onExit: () => void;
@@ -99,181 +94,38 @@ function getPeerVisualReactionCues(mood: PeerMoodState, roundNumber: number): {
   }
 }
 
-/**
- * 原创矢量同伴角色插画：根据同伴身份与当前情绪状态呈现不同神态与肢体语言
- */
-const PeerCharacterSvg: React.FC<{
+/** Keep group scenes distinct and show reaction without distorting the painted face. */
+const PeerCharacterPortrait: React.FC<{
   avatarType: FriendHomeScenario['peerAvatarType'];
   mood: PeerMoodState;
   className?: string;
-}> = ({ avatarType, mood, className = 'w-20 h-20' }) => {
-  const isMocking = mood === 'MOCKING';
-  const isProbing = mood === 'PROBING';
-  const isRespectful = mood === 'RESPECTFUL' || mood === 'ADULT_SUPPORTED';
-
-  const bgStroke = isMocking
-    ? '#E11D48'
-    : isProbing
-      ? '#D97706'
-      : isRespectful
-        ? '#10B981'
-        : '#0284C7';
-
-  const shirtFill =
-    avatarType === 'xiaoming'
-      ? '#38BDF8'
-      : avatarType === 'doudou'
-        ? '#F59E0B'
-        : avatarType === 'lele'
-          ? '#A78BFA'
-          : avatarType === 'crowd'
-            ? '#FB7185'
-            : '#34D399';
-
+}> = ({ avatarType, mood, className = 'w-24 h-24' }) => {
+  const frameMood = mood === 'MOCKING' || mood === 'PROBING' ? 'concerned' : mood === 'CONFUSED' || mood === 'CURIOUS' ? 'waiting' : 'calm';
   return (
-    <svg
-      viewBox="0 0 88 88"
-      data-peer-mood={mood}
-      className={className}
-      aria-hidden="true"
-      fill="none"
-    >
-      <circle cx="44" cy="44" r="40" fill="#FFFBEB" stroke={bgStroke} strokeWidth="3" />
-      <circle cx="44" cy="44" r="35" stroke="#FDE68A" strokeWidth="1.5" strokeDasharray="3 3" />
-
-      {avatarType === 'crowd' ? (
-        /* 多名同学起哄剪影 */
-        <g>
-          <circle cx="31" cy="36" r="11" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
-          <path d="M20 32C23 23 39 23 42 32" fill="#78350F" />
-          <circle cx="28" cy="36" r="1.8" fill="#451A03" />
-          <circle cx="35" cy="36" r="1.8" fill="#451A03" />
-          <path d="M28 41Q31 44 35 41" stroke="#991B1B" strokeWidth="1.8" strokeLinecap="round" />
-
-          <circle cx="57" cy="38" r="11" fill="#FED7AA" stroke="#9A3412" strokeWidth="2" />
-          <path d="M46 34C49 25 65 25 68 34" fill="#431407" />
-          <circle cx="54" cy="38" r="1.8" fill="#451A03" />
-          <circle cx="61" cy="38" r="1.8" fill="#451A03" />
-          <path d="M54 43Q57 46 61 43" stroke="#991B1B" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M18 68C20 55 40 55 42 68" fill="#FB7185" />
-          <path d="M45 68C47 56 67 56 69 68" fill="#F97316" />
-        </g>
-      ) : (
-        /* 单个同伴角色 */
-        <g>
-          {/* 头发 */}
-          <path d="M24 36C24 20 64 20 64 36" fill="#451A03" />
-          {/* 脸庞 */}
-          <circle cx="44" cy="40" r="16" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
-          {/* 眉毛与眼睛 */}
-          {isProbing ? (
-            <>
-              <line x1="34" y1="33" x2="40" y2="35" stroke="#451A03" strokeWidth="2" strokeLinecap="round" />
-              <line x1="48" y1="35" x2="54" y2="33" stroke="#451A03" strokeWidth="2" strokeLinecap="round" />
-            </>
-          ) : null}
-          <circle cx="38" cy="39" r="2.3" fill="#451A03" />
-          <circle cx="50" cy="39" r="2.3" fill="#451A03" />
-          <circle cx="34" cy="43" r="3" fill="#FDA4AF" opacity="0.65" />
-          <circle cx="54" cy="43" r="3" fill="#FDA4AF" opacity="0.65" />
-          {/* 嘴巴随情绪变化 */}
-          {isRespectful ? (
-            <path d="M39 46Q44 51 49 46" stroke="#B45309" strokeWidth="2.2" strokeLinecap="round" />
-          ) : mood === 'CONFUSED' ? (
-            <circle cx="44" cy="47" r="2.8" stroke="#B45309" strokeWidth="2" />
-          ) : (
-            <path d="M40 47Q44 45 48 47" stroke="#B45309" strokeWidth="2" strokeLinecap="round" />
-          )}
-          {/* 上衣与肢体姿态反馈 */}
-          <path d="M24 72C26 57 62 57 64 72" fill={shirtFill} stroke="#1E293B" strokeWidth="1.8" />
-          {isProbing && (
-            /* 追问时向前探出的小手 */
-            <circle cx="66" cy="56" r="4.5" fill="#FDE68A" stroke="#B45309" strokeWidth="1.5" />
-          )}
-          {isRespectful && (
-            /* 尊重边界时友善挥手 */
-            <circle cx="22" cy="54" r="4.5" fill="#FDE68A" stroke="#059669" strokeWidth="1.5" />
-          )}
-        </g>
-      )}
-    </svg>
+    <span className={`qy-peer-group ${className}`} data-peer-mood={mood} aria-hidden="true">
+      <StorybookCastPortrait cast={frameMood === 'calm' ? 'peer_friend_warm' : 'peer_friend_curious'} mood={frameMood} />
+      {avatarType === 'crowd' && <StorybookCastPortrait cast="peer_friend_warm" mood={frameMood} />}
+    </span>
   );
 };
 
-/**
- * 个人空间与隐私边界花园泡泡矢量图 (Interactive Boundary Bubble SVG)
- */
-const PrivacyBoundaryBubbleSvg: React.FC<{
+const PrivacyBoundaryBubble: React.FC<{
   activeMode: ExpressionMode | null;
   isSafetyAlert: boolean;
   className?: string;
-}> = ({ activeMode, isSafetyAlert, className = 'w-20 h-20' }) => {
-  const shieldColor = isSafetyAlert
-    ? '#E11D48'
-    : activeMode === 'STATE_BOUNDARY' || activeMode === 'PAUSE_CONVERSATION'
-      ? '#4F46E5'
-      : activeMode === 'SEEK_ADULT_HELP'
-        ? '#7C3AED'
-        : activeMode === 'CHANGE_TOPIC' || activeMode === 'ASK_PEER'
-          ? '#0284C7'
-          : '#10B981';
-
-  return (
-    <svg viewBox="0 0 88 88" className={className} aria-hidden="true" fill="none">
-      {/* 外层柔和边界光环 */}
-      <circle
-        cx="44"
-        cy="44"
-        r="39"
-        fill="#FFF1F2"
-        stroke={shieldColor}
-        strokeWidth="3"
-        strokeDasharray={activeMode === 'DIRECT_ANSWER' ? '6 4' : undefined}
-      />
-      <circle cx="44" cy="44" r="31" fill="#FFFFFF" stroke={shieldColor} strokeWidth="1.8" opacity="0.85" />
-      {/* 中央安心小房子与心形护盾 */}
-      <polygon points="44,24 28,38 60,38" fill={shieldColor} opacity="0.85" />
-      <rect x="33" y="38" width="22" height="20" rx="3" fill="#FFFBEB" stroke={shieldColor} strokeWidth="2" />
-      <path
-        d="M44 44C42 41.5 38.5 42.5 38.5 45.5C38.5 49 44 53 44 53C44 53 49.5 49 49.5 45.5C49.5 42.5 46 41.5 44 44Z"
-        fill="#F43F5E"
-      />
-    </svg>
-  );
-};
+}> = ({ activeMode, isSafetyAlert, className = 'w-20 h-20' }) => (
+  <span className={`qy-privacy-bubble ${className}`} data-mode={activeMode} data-safety={isSafetyAlert} aria-hidden="true">
+    <StorybookSymbol kind={isSafetyAlert || activeMode === 'SEEK_ADULT_HELP' ? 'shield' : activeMode === 'CHANGE_TOPIC' ? 'leaf' : 'chat'} className="w-8 h-8" />
+  </span>
+);
 
 export const FriendAsksHomeGame: React.FC<Props> = ({
   onExit,
   previewSessionToken = null,
 }) => {
-  let hasTwoHomesContext = false;
-  try {
-    const app = useApp();
-    hasTwoHomesContext =
-      Boolean(app.familyContent) || app.tonightAt === '妈妈家' || app.tonightAt === '爸爸家';
-  } catch {
-    hasTwoHomesContext = false;
-  }
-
-  const [localSessionToken, setLocalSessionToken] = useState<string | null>(null);
-  const [isParentGateOpen, setIsParentGateOpen] = useState(false);
-  const [, setAccessVersion] = useState(0);
-
-  useEffect(() => {
-    return subscribeParentAccess(() => {
-      setAccessVersion((v) => v + 1);
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      revokeAdultPreviewSession(SCOPE_KEY);
-    };
-  }, []);
-
-  const effectiveToken = previewSessionToken ?? localSessionToken;
-  const adultPreviewUnlocked =
-    isAdultPreviewSessionValid(SCOPE_KEY, effectiveToken) || isInternalPlaytestEnabled();
+  const app = useOptionalApp();
+  const personalization = app?.personalization ?? loadPersonalizationProfile();
+  const hasTwoHomesContext = Boolean(app?.familyContent) || app?.tonightAt === '妈妈家' || app?.tonightAt === '爸爸家';
   const isApproved = ContentAuditRegistry.canRenderContent('game_friend_asks_home');
 
   // 从端侧指标恢复上次退出时的会话状态（含每个场景的独立进度映射 scenarioStatesById）
@@ -342,6 +194,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
   const [composerAmount, setComposerAmount] = useState<ComposerAmount>('PARTIAL');
   const [composerTone, setComposerTone] = useState<ComposerTone>('GENTLE');
   const [composerTopic, setComposerTopic] = useState<ComposerTopic>('PICKUP');
+  // Wave 14：非打分式内心舒服度护盾指示器姿态焦点
+  const [comfortShieldFocus, setComfortShieldFocus] = useState<
+    'AT_EASE' | 'GUARD_BOUNDARY' | 'FIND_ADULT' | null
+  >(null);
 
   const scenario = getFriendHomeScenarioById(activeScenarioId);
   const currentNode = scenario.nodes[currentNodeId] || scenario.nodes[scenario.initialNodeId];
@@ -363,11 +219,25 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
   );
   const visualCues = getPeerVisualReactionCues(currentNode.peerMood, currentNode.roundNumber);
 
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
+  const stableOnExitRef = useRef(() => {
+    speechNarrator.stop();
+    onExitRef.current?.();
+  });
+
+  useModalReliability({
+    isOpen: Boolean(onExit),
+    onClose: stableOnExitRef.current,
+  });
+
   // 语音播报开场
   useEffect(() => {
-    if (!isApproved && !adultPreviewUnlocked) return;
+    if (!isApproved) return;
     speechNarrator.speak(
-      `${scenario.title}。${framedNode.speakerName}说：${adaptedPeerSpeech} 你想怎么回应呢？怎么说、说多少或者停下对话，都由你决定。`
+      scenario.openingSpokenText
+        ? scenario.openingSpokenText
+        : `${scenario.title}。${framedNode.speakerName}说：${adaptedPeerSpeech} 你想怎么回应呢？怎么说、说多少或者停下对话，都由你决定。`, undefined, undefined, { speakerId: personalization.companionId }
     );
     return () => {
       speechNarrator.stop();
@@ -598,7 +468,9 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       hasTwoHomesContext
     );
     speechNarrator.speak(
-      `${nextFramedNode.peerSpokenText} ${nextFramedNode.cognitiveReflectionNote}`
+      nextNode.nodeSpokenText
+        ? nextNode.nodeSpokenText
+        : `${nextFramedNode.peerSpokenText} ${nextFramedNode.cognitiveReflectionNote}`, undefined, undefined, { speakerId: personalization.companionId }
     );
   };
 
@@ -641,7 +513,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     );
     const prevNode = scenario.nodes[prevNodeId];
     if (prevNode) {
-      speechNarrator.speak(`我们回到第 ${prevNode.roundNumber} 轮，换一种你喜欢的表达方式试试吧！`);
+      speechNarrator.speak(`我们回到第 ${prevNode.roundNumber} 轮，换一种你喜欢的表达方式试试吧！`, undefined, undefined, { speakerId: personalization.companionId });
     }
   };
 
@@ -666,7 +538,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       framingMode,
       scenarioStatesById
     );
-    speechNarrator.speak('我们重新开始这个情境，你可以尝试不同的回答、转移话题或者直接划定边界！');
+    speechNarrator.speak('我们重新开始这个情境，你可以尝试不同的回答、转移话题或者直接划定边界！', undefined, undefined, { speakerId: personalization.companionId });
   };
 
   // 随时自主暂停/结束当前对话（绝不判为失败，给予正向尊重反馈，并单独记录为 PAUSED_VOLUNTARILY）
@@ -695,71 +567,41 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       '我现在不想继续聊这个话题了'
     );
     speechNarrator.speak(
-      '你随时都有权利喊停对话！不想回答或停下聊天完全不是失败，而是很好地照顾了自己的感受。'
+      '你随时都有权利喊停对话！不想回答或停下聊天完全不是失败，而是很好地照顾了自己的感受。', undefined, undefined, { speakerId: personalization.companionId }
     );
   };
 
   const handleExitGame = () => {
     speechNarrator.stop();
-    setLocalSessionToken(null);
-    setIsParentGateOpen(false);
-    revokeAdultPreviewSession();
-    if (!isInternalPlaytestEnabled()) {
-      lockParentAccess();
-    }
     onExit();
   };
 
-  const handleRequestAdultPreview = () => {
-    sounds.playClick();
-    setLocalSessionToken(null);
-    revokeAdultPreviewSession();
-    lockParentAccess();
-    setIsParentGateOpen(true);
-  };
-
-  if (!isApproved && !adultPreviewUnlocked) {
+  if (!isApproved) {
     return (
       <div
         data-testid="audit-gate-blocked"
-        className="p-6 sm:p-8 bg-amber-50 rounded-3xl border-2 border-amber-200 text-stone-800 text-center space-y-4 my-4 max-w-xl mx-auto"
+        className="qy-book-surface qy-storybook-parchment qy-paper-cream p-6 sm:p-8 bg-[var(--qy-ochre-bg)] rounded-3xl border-2 border-[var(--qy-ochre-border)] text-[var(--qy-pebble-ink)] text-center space-y-4 my-4 max-w-xl mx-auto"
       >
-        <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+        <div className="w-16 h-16 bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] rounded-2xl flex items-center justify-center mx-auto shadow-inner">
           <svg viewBox="0 0 32 32" className="w-9 h-9" aria-hidden="true" fill="none">
-            <path d="M16 27V12" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="#34D399" stroke="#059669" strokeWidth="1.5" />
-            <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
+            <path d="M16 27V12" stroke="var(--qy-moss-ink)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
+            <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
           </svg>
         </div>
-        <h3 className="text-lg sm:text-xl font-black text-amber-950">这个小游戏正在做最后准备</h3>
-        <p className="text-xs sm:text-sm text-stone-700 leading-relaxed font-medium">
-          「朋友问起我的家」需要大人们做好最后的安全检查，并在爸爸妈妈陪伴下一起玩。现在可以先回小岛去呼吸角、晴雨气象台或做一件找回勇气的小事哦！
+        <h3 className="text-lg sm:text-xl font-black text-[var(--qy-ochre-ink)]">这个小游戏暂时休息中</h3>
+        <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] leading-relaxed font-medium">
+          爸爸妈妈在家庭设置里暂时收起了「朋友问起我的家」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={handleExitGame}
-            className="min-h-[56px] px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
           >
             回小岛玩其他活动
           </button>
-          <button
-            type="button"
-            onClick={handleRequestAdultPreview}
-            className="min-h-[48px] px-5 py-2.5 bg-white hover:bg-stone-100 text-stone-600 border border-stone-200 font-bold rounded-2xl text-xs transition-colors cursor-pointer flex items-center justify-center"
-          >
-            家长 / 审阅人验证预览
-          </button>
         </div>
-        <ParentGateModal
-          isOpen={isParentGateOpen}
-          onClose={() => setIsParentGateOpen(false)}
-          onSuccess={() => {
-            setIsParentGateOpen(false);
-            const token = issueAdultPreviewSession(SCOPE_KEY);
-            setLocalSessionToken(token || null);
-          }}
-        />
       </div>
     );
   }
@@ -772,46 +614,61 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
   return (
     <div
       data-testid="friend-asks-home-game"
-      className="w-full min-w-0 max-w-4xl mx-auto bg-rose-50/40 rounded-3xl border-2 border-rose-200 shadow-xl overflow-hidden flex flex-col my-2"
+      className="qy-book-surface qy-storybook-parchment qy-paper-cream w-full min-w-0 max-w-4xl mx-auto bg-[var(--qy-hibiscus-bg)]/40 rounded-3xl border-2 border-[var(--qy-hibiscus-border)] shadow-[var(--qy-shadow-lift-2)] overflow-hidden flex flex-col my-2"
     >
-      {adultPreviewUnlocked && !isApproved && (
-        <div className="bg-amber-500 text-white text-xs font-black px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
-              <path
-                fillRule="evenodd"
-                d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="break-words">⚠️ 家长与审阅人预览模式 · 请在成年人陪伴下审阅，尚未面向儿童正式开放</span>
-          </div>
-          <span className="bg-amber-700 px-2 py-0.5 rounded-full text-[10px] shrink-0">大人陪伴审阅</span>
+      {/* Stage 11.3: 朋友来做客专属 2.5D 阳光木门客厅与心爱玩具架动态绘本横幅 */}
+      <div
+        data-testid="v2-game-stage-friend-asks"
+        className="relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-hibiscus-border)]/80"
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            backgroundImage: "linear-gradient(to bottom, transparent 48%, #FAF7F0 100%), url('/visual-v2/scene-stage/game_friend_asks_home.webp')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center 52%',
+          }}
+          className="absolute inset-0 qy-scene-breathe"
+        />
+        <LivingStorybookStageOverlay theme="game_friend_asks" compact={true} mode="ambient-only" />
+        <div className="absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-hibiscus-ink)]">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-hibiscus-bg)]/92 border border-[var(--qy-hibiscus-border)]/80 text-[var(--qy-hibiscus-ink)] shadow-2xs">
+            🏡 朋友来做客 · 阳光木屋客厅社交剧场
+          </span>
+          <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+            温和表达心里话 · 安心守护个人边界
+          </span>
         </div>
-      )}
+      </div>
 
       {/* 顶部栏：温暖社交花园氛围 */}
-      <div className="bg-linear-to-r from-rose-100 via-pink-100 to-amber-100 px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-rose-200 min-w-0">
+      <div className="bg-linear-to-r from-[var(--qy-hibiscus-bg)] via-[var(--qy-hibiscus-bg)] to-[var(--qy-ochre-bg)] px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-[var(--qy-hibiscus-border)] min-w-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-200/90 flex items-center justify-center shrink-0 shadow-xs text-rose-900">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[var(--qy-hibiscus-bg)]/90 flex items-center justify-center shrink-0 shadow-xs text-[var(--qy-hibiscus-ink)]">
             <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current" aria-hidden="true">
               <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
             </svg>
           </div>
           <div className="min-w-0 flex-1">
+            <span
+              data-testid="v2-game-friend-asks-pinyin"
+              className="text-xs font-bold text-[var(--qy-hibiscus-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
+            >
+              {MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.pinyin}
+            </span>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <h2 className="text-base sm:text-xl font-black text-rose-950">
-                朋友问起我的家 · 多轮社交剧场
+              <h2 className="text-base sm:text-xl font-black text-[var(--qy-hibiscus-ink)]">
+                {MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.title}
               </h2>
               <span
                 data-testid="friend-home-completed-count"
-                className="text-[11px] bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded-full font-black"
+                className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2 py-0.5 rounded-full font-black"
               >
-                已完成 {completedScenarioIds.length}/{FRIEND_HOME_SCENARIOS.length} 个情境
+                已完成 {completedScenarioIds.length}/{ALL_FRIEND_HOME_SCENARIOS.length} 个情境
                 {pausedScenarioIds.length > 0 ? ` · 主动暂停 ${pausedScenarioIds.length} 个` : ''}
               </span>
             </div>
-            <p className="text-[11px] sm:text-xs text-rose-800 mt-0.5 font-medium">
+            <p className="text-xs text-[var(--qy-hibiscus-ink)] mt-0.5 font-medium">
               怎么说、说多少、换话题、划边界或找大人，每一轮都由你做主
             </p>
           </div>
@@ -820,28 +677,41 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
         <button
           type="button"
           onClick={handleExitGame}
-          className="min-h-[44px] sm:min-h-[48px] px-3 sm:px-4 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-rose-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center shrink-0"
+          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 sm:min-h-[56px] px-3 sm:px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border border-[var(--qy-hibiscus-border)] text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center shrink-0"
           aria-label="离开游戏"
         >
           离开小岛
         </button>
       </div>
 
-      <div className="p-2.5 sm:p-5 space-y-3 sm:space-y-4 min-w-0">
+      <div className="p-3 sm:p-5 space-y-4 min-w-0">
+        <StorybookCompanionNote companionId={personalization.companionId}>
+          {endedEarlyVoluntarily
+            ? '你想停就可以停，我陪你休息一会儿。'
+            : currentNode.isSafetyProtectionActive || lastChosenMode === 'SEEK_ADULT_HELP'
+              ? '觉得不舒服时，可以找你信任的大人。我陪着你。'
+              : currentNode.isTerminal
+                ? '这一段故事到这里啦。你想再试一次，还是先休息？'
+                : lastChosenMode === 'STATE_BOUNDARY' || lastChosenMode === 'PAUSE_CONVERSATION'
+                  ? '你可以保护自己的小秘密，不想继续聊也可以。'
+                  : lastChosenMode === 'CHANGE_TOPIC'
+                    ? '我们听听朋友接下来想聊什么，你也可以继续换话题。'
+                    : `这是第 ${currentNode.roundNumber} 轮，我陪你听听朋友怎么说。想说多少，由你决定。`}
+        </StorybookCompanionNote>
         {/* P1-C: 轻量视角选择器（不默认把当前玩家假定为“住两个家”） */}
         <div
           data-testid="friend-home-framing-selector"
-          className="bg-white rounded-2xl border-2 border-amber-200/90 p-2.5 sm:p-3 shadow-2xs space-y-2"
+          className="qy-glass-wood rounded-2xl border-2 border-[var(--qy-ochre-border)]/90 p-2.5 sm:p-3 shadow-2xs space-y-2"
         >
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-xs font-black text-stone-800">
-              🌱 选择你的体验视角（不预设你的家庭结构）：
+            <span className="text-xs font-black text-[var(--qy-pebble-ink)]">
+              🌱 你想从谁的眼睛看这个故事？
             </span>
             <span
               data-testid="active-framing-status"
               data-framing-mode={framingMode}
               data-two-homes-configured={hasTwoHomesContext ? 'true' : 'false'}
-              className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300"
+              className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)]"
             >
               {framingMode === 'STORY_CHILD'
                 ? '故事视角：体验故事里小朋友的经历'
@@ -855,14 +725,14 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
               type="button"
               data-testid="framing-mode-STORY_CHILD"
               onClick={() => handleSelectFramingMode('STORY_CHILD')}
-              className={`min-h-[44px] px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                 framingMode === 'STORY_CHILD'
-                  ? 'bg-amber-100 border-amber-500 text-amber-950 font-black shadow-2xs'
-                  : 'bg-stone-50 border-stone-200 text-stone-700 font-bold hover:border-amber-300'
+                  ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
+                  : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-ochre-border)]'
               }`}
             >
               <span className="text-xs">📖 体验一个小朋友的故事</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/90 text-stone-700 shrink-0">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-pebble-ink)] shrink-0">
                 故事角色
               </span>
             </button>
@@ -870,32 +740,32 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
               type="button"
               data-testid="framing-mode-OWN_EXPRESSION"
               onClick={() => handleSelectFramingMode('OWN_EXPRESSION')}
-              className={`min-h-[44px] px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                 framingMode === 'OWN_EXPRESSION'
-                  ? 'bg-emerald-100 border-emerald-500 text-emerald-950 font-black shadow-2xs'
-                  : 'bg-stone-50 border-stone-200 text-stone-700 font-bold hover:border-emerald-300'
+                  ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] font-black shadow-2xs'
+                  : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-moss-border)]'
               }`}
             >
               <span className="text-xs">🌱 练习适合我自己的表达</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/90 text-stone-700 shrink-0">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-pebble-ink)] shrink-0">
                 {hasTwoHomesContext ? '双家设定' : '通用家庭设定'}
               </span>
             </button>
           </div>
         </div>
 
-        {/* 五类同伴互动场景切换栏（切换场景保留各自进度） */}
-        <div className="bg-white rounded-2xl border-2 border-rose-200/80 p-2.5 sm:p-3 shadow-xs">
+        {/* 六类同伴互动场景切换栏（切换场景保留各自进度） */}
+        <div className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-hibiscus-border)]/80 p-2.5 sm:p-3 shadow-xs">
           <div className="flex items-center justify-between mb-2 gap-1 flex-wrap">
-            <span className="text-xs font-black text-stone-700">
+            <span className="text-xs font-black text-[var(--qy-pebble-ink)]">
               选择同伴互动情境（切换自动保留各场景进度）：
             </span>
-            <span className="text-[11px] text-rose-700 font-bold">
-              5 类真实社交场景
+            <span className="text-xs text-[var(--qy-hibiscus-ink)] font-bold">
+              {ALL_FRIEND_HOME_SCENARIOS.length} 类真实社交场景
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            {FRIEND_HOME_SCENARIOS.map((sc) => {
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {ALL_FRIEND_HOME_SCENARIOS.map((sc) => {
               const isSelected = sc.id === scenario.id;
               const isDone = completedScenarioIds.includes(sc.id);
               const isPausedVoluntarily =
@@ -922,29 +792,29 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                           : 'NOT_STARTED'
                   }
                   onClick={() => handleSelectScenario(sc.id)}
-                  className={`min-h-[52px] px-2.5 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-rose-100 border-rose-500 text-rose-950 shadow-xs ring-2 ring-rose-300'
-                      : 'bg-stone-50 border-stone-200 hover:border-rose-300 text-stone-700'
+                      ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs ring-2 ring-[var(--qy-hibiscus-border)]'
+                      : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-hibiscus-border)] text-[var(--qy-pebble-ink)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] font-black leading-tight">{sc.categoryBadge}</span>
+                    <span className="text-xs font-black leading-tight">{sc.categoryBadge}</span>
                     {isDone ? (
-                      <span className="text-[10px] bg-emerald-200 text-emerald-950 px-1.5 py-0.5 rounded-full font-black shrink-0">
+                      <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-1.5 py-0.5 rounded-full font-black shrink-0">
                         已完成
                       </span>
                     ) : isPausedVoluntarily ? (
-                      <span className="text-[10px] bg-rose-200 text-rose-950 px-1.5 py-0.5 rounded-full font-black shrink-0">
+                      <span className="text-xs bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] px-1.5 py-0.5 rounded-full font-black shrink-0">
                         已暂停
                       </span>
                     ) : savedRound > 1 ? (
-                      <span className="text-[10px] bg-amber-200 text-amber-950 px-1.5 py-0.5 rounded-full font-black shrink-0">
+                      <span className="text-xs bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] px-1.5 py-0.5 rounded-full font-black shrink-0">
                         第{savedRound}轮
                       </span>
                     ) : null}
                   </div>
-                  <span className="text-[11px] text-stone-600 font-bold truncate mt-0.5">
+                  <span className="text-xs text-[var(--qy-pebble-ink)] font-bold truncate mt-0.5">
                     {sc.peerName}
                   </span>
                 </button>
@@ -954,27 +824,33 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
         </div>
 
         {/* 核心多轮对话剧场舞台 */}
-        <div className="bg-white rounded-2xl border-2 border-stone-200 p-3 sm:p-5 space-y-3.5 shadow-sm">
+        <div className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-pebble-border)] p-3 sm:p-5 space-y-3.5 shadow-sm">
           {/* 顶部场景信息与轮次进度条 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--qy-pebble-border)]">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="text-xs font-black text-sky-900 bg-sky-100 px-2.5 py-1 rounded-full">
+              <span
+                data-testid="friend-active-scenario-title"
+                className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] px-2.5 py-1 rounded-full"
+              >
+                {scenario.title}
+              </span>
+              <span className="text-xs font-black text-[var(--qy-twilight-ink)] bg-[var(--qy-twilight-bg)] px-2.5 py-1 rounded-full">
                 {scenario.locationTag}
               </span>
               <span
                 data-testid="friend-dialogue-round-badge"
-                className="text-xs font-black text-rose-900 bg-rose-100 px-2.5 py-1 rounded-full"
+                className="text-xs font-black text-[var(--qy-hibiscus-ink)] bg-[var(--qy-hibiscus-bg)] px-2.5 py-1 rounded-full"
               >
                 第 {currentNode.roundNumber} 轮互动
               </span>
-              {currentNode.isSafetyProtectionActive && (
+              {currentNode.isSafetyProtectionActive ? (
                 <span
                   data-testid="safety-protection-active-badge"
-                  className="text-xs font-black text-white bg-rose-600 px-2.5 py-1 rounded-full"
+                  className="text-xs font-black text-[var(--qy-paper-cream-0)] bg-[var(--qy-hibiscus-ink)] px-2.5 py-1 rounded-full"
                 >
                   🛡️ 安全保护优先 · 无需说服或原谅
                 </span>
-              )}
+              ) : null}
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -983,7 +859,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   type="button"
                   data-testid="friend-step-back-btn"
                   onClick={handleStepBackTurn}
-                  className="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer transition-colors"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-2.5 py-1.5 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs font-bold cursor-pointer transition-colors"
                 >
                   ← 返回上一句
                 </button>
@@ -992,30 +868,30 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                 type="button"
                 data-testid="friend-restart-scenario-btn"
                 onClick={handleRestartScenario}
-                className="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold cursor-pointer transition-colors"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-2.5 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] text-xs font-bold cursor-pointer transition-colors"
               >
                 重玩本场景
               </button>
             </div>
           </div>
 
-          <p className="text-xs text-stone-600 font-medium">{adaptedContextSummary}</p>
+          <p className="text-xs text-[var(--qy-pebble-ink)] font-medium">{adaptedContextSummary}</p>
 
           {/* 历史对话轨迹（当进入第 2 轮或第 3 轮时可见，体现多轮因果关系） */}
           {chosenChoiceLabels.length > 0 && (
             <div
               data-testid="friend-dialogue-history"
-              className="bg-stone-50 rounded-xl border border-stone-200 p-2.5 space-y-1"
+              className="bg-[var(--qy-pebble-bg)] rounded-xl border border-[var(--qy-pebble-border)] p-2.5 space-y-1"
             >
-              <div className="text-[11px] font-black text-stone-500">
-                刚才你的表达轨迹：
+              <div className="text-xs font-black text-[var(--qy-pebble-ink)]">
+                刚才你说的话：
               </div>
               {chosenChoiceLabels.map((lbl, idx) => (
                 <div
                   key={`${idx}-${lbl}`}
-                  className="text-xs font-bold text-stone-800 flex items-start gap-1.5"
+                  className="text-xs font-bold text-[var(--qy-pebble-ink)] flex items-start gap-1.5"
                 >
-                  <span className="bg-rose-200 text-rose-950 px-2 py-0.5 rounded-full text-[10px] font-black shrink-0">
+                  <span className="bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] px-2 py-0.5 rounded-full text-xs font-black shrink-0">
                     第 {idx + 1} 轮
                   </span>
                   <span className="min-w-0 break-words">{lbl}</span>
@@ -1025,26 +901,29 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
           )}
 
           {/* 同伴角色当前神态与对话气泡 + 孩子的边界护盾 */}
-          <div className="flex flex-col sm:flex-row items-center gap-3.5 bg-linear-to-r from-amber-50/70 via-white to-rose-50/70 p-3.5 rounded-2xl border border-stone-200">
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex flex-col items-center">
-                <PeerCharacterSvg
+          <div
+            className="flex flex-col sm:flex-row items-center gap-3.5 p-3.5 min-w-0 rounded-2xl border-2 border-[#C6A982]/70 shadow-sm bg-[#FAF7F0]"
+            style={{ backgroundImage: "linear-gradient(to bottom, rgba(250,247,240,0.58), #FAF7F0 90%), url('/visual-v2/scene-stage/game_friend_asks_home.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+          >
+            <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-3 max-w-full shrink-0">
+              <div className="flex flex-col items-center min-w-0">
+                <PeerCharacterPortrait
                   avatarType={scenario.peerAvatarType}
                   mood={currentNode.peerMood}
-                  className="w-16 h-16 sm:w-20 sm:h-20"
+                  className="w-20 h-20 sm:w-28 sm:h-28"
                 />
-                <span className="text-xs font-black text-stone-800 mt-1">
+                <span className="text-xs font-black text-[var(--qy-pebble-ink)] mt-1">
                   {framedNode.speakerName}
                 </span>
               </div>
 
               <div className="flex flex-col items-center">
-                <PrivacyBoundaryBubbleSvg
+                <PrivacyBoundaryBubble
                   activeMode={lastChosenMode}
                   isSafetyAlert={Boolean(currentNode.isSafetyProtectionActive)}
                   className="w-15 h-15 sm:w-18 sm:h-18"
                 />
-                <span className="text-[10px] font-bold text-rose-800 mt-1">
+                <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] mt-1">
                   {lastChosenMode
                     ? EXPRESSION_MODE_META[lastChosenMode].label
                     : '我的边界花园'}
@@ -1055,7 +934,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             <div className="flex-1 space-y-2 text-center sm:text-left min-w-0 w-full">
               <div
                 data-testid="peer-current-speech"
-                className="text-sm sm:text-lg font-black text-stone-900 leading-snug bg-white p-3 rounded-2xl border-2 border-rose-200 shadow-2xs"
+                className="text-sm sm:text-lg font-black text-[var(--qy-pebble-ink)] leading-snug break-words bg-[#FAF7F0] p-3 rounded-2xl border-2 border-[#C6A982] shadow-2xs"
               >
                 {adaptedPeerSpeech}
               </div>
@@ -1065,13 +944,13 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                 data-testid="peer-reaction-visual-cue"
                 className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5"
               >
-                <span className="text-[11px] font-bold bg-amber-100 text-amber-950 px-2 py-0.5 rounded-lg border border-amber-300">
+                <span className="text-xs font-bold bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] px-2 py-0.5 rounded-lg border border-[var(--qy-ochre-border)]">
                   {visualCues.expressionTag}
                 </span>
-                <span className="text-[11px] font-bold bg-sky-100 text-sky-950 px-2 py-0.5 rounded-lg border border-sky-300">
+                <span className="text-xs font-bold bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] px-2 py-0.5 rounded-lg border border-[var(--qy-twilight-border)]">
                   {visualCues.gestureTag}
                 </span>
-                <span className="text-[11px] font-bold bg-rose-100 text-rose-950 px-2 py-0.5 rounded-lg border border-rose-300">
+                <span className="text-xs font-bold bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] px-2 py-0.5 rounded-lg border border-[var(--qy-hibiscus-border)]">
                   {visualCues.toneTag}
                 </span>
               </div>
@@ -1079,29 +958,128 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
               {/* P1-F: 390px 手机端减负——思考提示改为可折叠或语音点读，避免长段说教文字挤压首屏 */}
               <details
                 data-testid="cognitive-reflection-banner"
-                className="group bg-amber-50/90 border border-amber-300 rounded-xl px-3 py-1.5 text-left"
+                className="group bg-[var(--qy-ochre-bg)]/90 border border-[var(--qy-ochre-border)] rounded-xl px-3 py-1.5 text-left"
               >
-                <summary className="text-xs font-black text-amber-950 cursor-pointer flex items-center justify-between gap-2 list-none">
+                <summary className="text-xs font-black text-[var(--qy-ochre-ink)] cursor-pointer flex flex-wrap items-center justify-between gap-2 list-none min-h-[56px]">
                   <span>💡 点开看思考小锦囊（或点右侧听语音）</span>
                   <button
                     type="button"
                     onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
+                      e?.preventDefault?.();
+                      e?.stopPropagation?.();
                       sounds.playClick();
-                      speechNarrator.speak(framedNode.cognitiveReflectionNote);
+                      speechNarrator.speak(
+                        currentNode.nodeSpokenText || framedNode.cognitiveReflectionNote, undefined, undefined, { speakerId: personalization.companionId }
+                      );
                     }}
-                    className="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-black cursor-pointer shrink-0"
+                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 px-2 py-0.5 rounded-lg bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] text-xs font-black cursor-pointer shrink-0"
                   >
                     🔊 听锦囊
                   </button>
                 </summary>
-                <p className="text-xs text-amber-950 font-bold mt-1.5 pt-1.5 border-t border-amber-200/80 leading-relaxed">
+                <p className="text-xs text-[var(--qy-ochre-ink)] font-bold mt-1.5 pt-1.5 border-t border-[var(--qy-ochre-border)]/80 leading-relaxed">
                   {framedNode.cognitiveReflectionNote}
                 </p>
               </details>
             </div>
           </div>
+
+          {/* Wave 14：非打分式内心舒服度护盾指示器（零分数、零评判 + 同伴神态联动） */}
+          {(() => {
+            const activeComfortState =
+              comfortShieldFocus ||
+              (currentNode.isSafetyProtectionActive || lastChosenMode === 'SEEK_ADULT_HELP'
+                ? 'FIND_ADULT'
+                : lastChosenMode === 'STATE_BOUNDARY' ||
+                    lastChosenMode === 'PAUSE_CONVERSATION' ||
+                    endedEarlyVoluntarily
+                  ? 'GUARD_BOUNDARY'
+                  : 'AT_EASE');
+            const curiousMood =
+              currentNode.peerMood === 'MOCKING' || currentNode.peerMood === 'PROBING'
+                ? 'concerned'
+                : currentNode.peerMood === 'CURIOUS' || currentNode.peerMood === 'CONFUSED'
+                  ? 'waiting'
+                  : 'calm';
+            const warmMood =
+              activeComfortState === 'FIND_ADULT' || activeComfortState === 'AT_EASE'
+                ? 'calm'
+                : 'waiting';
+            return (
+              <div
+                data-testid="friend-comfort-shield-indicator"
+                data-comfort-state={activeComfortState}
+                className="bg-[var(--qy-moss-bg)]/85 rounded-2xl border-2 border-[var(--qy-moss-border)] p-3 space-y-2.5 shadow-2xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <StorybookSymbol kind="shield" className="w-6 h-6 text-[var(--qy-moss-ink)]" />
+                    <span className="text-xs sm:text-sm font-black text-[var(--qy-moss-ink)]">
+                      安心小护盾（不打分 · 只照顾你心里的舒服感）：
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <StorybookCastPortrait
+                      cast="peer_friend_curious"
+                      mood={curiousMood}
+                      active={currentNode.roundNumber >= 1}
+                      className="w-12 h-12"
+                    />
+                    <StorybookCastPortrait
+                      cast="peer_friend_warm"
+                      mood={warmMood}
+                      active={Boolean(lastChosenMode || currentNode.isTerminal)}
+                      className="w-12 h-12"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    {
+                      id: 'AT_EASE' as const,
+                      label: '心里很自在',
+                      desc: '想聊多少、聊什么，按自己的节奏来',
+                    },
+                    {
+                      id: 'GUARD_BOUNDARY' as const,
+                      label: '护住小边界',
+                      desc: '不想说的私事，随时可以说停或换话题',
+                    },
+                    {
+                      id: 'FIND_ADULT' as const,
+                      label: '随时找大人',
+                      desc: '拿不定主意或不舒服，回家问家人或找老师',
+                    },
+                  ].map((item) => {
+                    const isPicked = activeComfortState === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-testid={`comfort-shield-pill-${item.id}`}
+                        aria-pressed={isPicked}
+                        onClick={() => {
+                          sounds.playClick();
+                          setComfortShieldFocus(item.id);
+                        }}
+                        className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between ${
+                          isPicked
+                            ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-ink)] text-[var(--qy-moss-ink)] shadow-2xs ring-2 ring-[var(--qy-moss-border)]'
+                            : 'bg-[var(--qy-paper-cream-0)]/75 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:border-[var(--qy-moss-border)]'
+                        }`}
+                      >
+                        <span className="text-xs font-black">{item.label}</span>
+                        <span className="text-xs font-medium text-[var(--qy-pebble-ink)] mt-0.5">
+                          {item.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Sprint 3 A1：场景一（朋友好奇询问）专属「三维独立生效表达组合台」 */}
           {scenario.id === 'scenario_curious_friend_pickup' &&
@@ -1109,21 +1087,21 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             !endedEarlyVoluntarily && (
               <div
                 data-testid="scenario1-expression-composer"
-                className="bg-rose-50/80 border-2 border-rose-300 rounded-2xl p-3 space-y-2.5"
+                className="qy-oak-desk bg-[var(--qy-hibiscus-bg)]/80 border-2 border-[var(--qy-hibiscus-border)] rounded-2xl p-3 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm font-black text-rose-950">
-                    🎛️ 动手组合你的回答方式（说多少 × 语气 × 下一步行动独立生效）：
+                  <span className="text-xs sm:text-sm font-black text-[var(--qy-hibiscus-ink)]">
+                    🎛️ 动手拼一拼你的回答：说多少、怎么说、接下来做什么
                   </span>
-                  <span className="text-[11px] font-bold text-rose-800 bg-white px-2 py-0.5 rounded-full border border-rose-200">
-                    点选下方三个维度，立即执行你的真实意图
+                  <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] bg-[var(--qy-paper-cream-0)] px-2 py-0.5 rounded-full border border-[var(--qy-hibiscus-border)]">
+                    选好三张小卡，再试试你的回答
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="qy-expression-tray grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* 维度 1：我想说多少 */}
-                  <div className="bg-white rounded-xl p-2 border border-rose-200 space-y-1.5">
-                    <div className="text-[11px] font-black text-stone-700">① 我想说多少：</div>
+                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2 border border-[var(--qy-hibiscus-border)] space-y-1.5">
+                    <div className="text-xs font-black text-[var(--qy-pebble-ink)]">① 我想说多少：</div>
                     <div className="flex flex-wrap gap-1">
                       {[
                         { id: 'DIRECT' as const, label: '💬 坦诚多说点' },
@@ -1138,10 +1116,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                             sounds.playClick();
                             setComposerAmount(item.id);
                           }}
-                          className={`min-h-[36px] px-2 py-1 rounded-lg text-[11px] font-black border cursor-pointer ${
+                          className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2 py-1 rounded-lg text-xs font-black border cursor-pointer ${
                             composerAmount === item.id
-                              ? 'bg-rose-600 text-white border-rose-700'
-                              : 'bg-stone-50 text-stone-700 border-stone-200'
+                              ? 'bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)]'
+                              : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
                           }`}
                         >
                           {item.label}
@@ -1151,8 +1129,8 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   </div>
 
                   {/* 维度 2：我想用什么语气 */}
-                  <div className="bg-white rounded-xl p-2 border border-rose-200 space-y-1.5">
-                    <div className="text-[11px] font-black text-stone-700">② 我想用什么语气：</div>
+                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2 border border-[var(--qy-hibiscus-border)] space-y-1.5">
+                    <div className="text-xs font-black text-[var(--qy-pebble-ink)]">② 我想用什么语气：</div>
                     <div className="flex flex-wrap gap-1">
                       {[
                         { id: 'GENTLE' as const, label: '😊 轻松平静' },
@@ -1167,10 +1145,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                             sounds.playClick();
                             setComposerTone(item.id);
                           }}
-                          className={`min-h-[36px] px-2 py-1 rounded-lg text-[11px] font-black border cursor-pointer ${
+                          className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2 py-1 rounded-lg text-xs font-black border cursor-pointer ${
                             composerTone === item.id
-                              ? 'bg-amber-500 text-stone-950 border-amber-600'
-                              : 'bg-stone-50 text-stone-700 border-stone-200'
+                              ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)]'
+                              : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
                           }`}
                         >
                           {item.label}
@@ -1180,8 +1158,8 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   </div>
 
                   {/* 维度 3：下一步行动 / 聊什么 */}
-                  <div className="bg-white rounded-xl p-2 border border-rose-200 space-y-1.5">
-                    <div className="text-[11px] font-black text-stone-700">③ 下一步行动：</div>
+                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2 border border-[var(--qy-hibiscus-border)] space-y-1.5">
+                    <div className="text-xs font-black text-[var(--qy-pebble-ink)]">③ 下一步行动：</div>
                     <div className="flex flex-wrap gap-1">
                       {[
                         { id: 'PICKUP' as const, label: '🎒 回应接送' },
@@ -1197,10 +1175,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                             sounds.playClick();
                             setComposerTopic(item.id);
                           }}
-                          className={`min-h-[36px] px-2 py-1 rounded-lg text-[11px] font-black border cursor-pointer ${
+                          className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2 py-1 rounded-lg text-xs font-black border cursor-pointer ${
                             composerTopic === item.id
-                              ? 'bg-sky-600 text-white border-sky-700'
-                              : 'bg-stone-50 text-stone-700 border-stone-200'
+                              ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)]'
+                              : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
                           }`}
                         >
                           {item.label}
@@ -1211,16 +1189,16 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                 </div>
 
                 {composedOption && composedFramed && (
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-rose-200">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-[var(--qy-paper-cream-0)] p-2.5 rounded-xl border border-[var(--qy-hibiscus-border)]">
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] text-rose-700 font-black">
+                        <span className="text-xs text-[var(--qy-hibiscus-ink)] font-black">
                           拼出的回应：
                         </span>
                         <span
                           data-testid="composed-expression-mode-badge"
                           data-composed-mode={composedOption.mode}
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                          className={`text-xs font-black px-2 py-0.5 rounded-full border ${
                             EXPRESSION_MODE_META[composedOption.mode].badgeColor
                           }`}
                         >
@@ -1229,7 +1207,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       </div>
                       <div
                         data-testid="composed-expression-preview-text"
-                        className="text-xs font-bold text-stone-800 break-words"
+                        className="text-xs font-bold text-[var(--qy-pebble-ink)] break-words"
                       >
                         {composedFramed.childSpokenText}
                       </div>
@@ -1240,7 +1218,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       data-composed-mode={composedOption.mode}
                       data-composed-next-node={composedOption.nextNodeId}
                       onClick={() => handleSelectTurnOption(composedOption)}
-                      className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shrink-0 cursor-pointer shadow-2xs"
+                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3.5 py-1.5 rounded-xl bg-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black shrink-0 cursor-pointer shadow-2xs"
                     >
                       ✨ 用这句回应小明
                     </button>
@@ -1255,35 +1233,35 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             !endedEarlyVoluntarily && (
               <div
                 data-testid="scenario2-boundary-loop-panel"
-                className="bg-indigo-50/80 border-2 border-indigo-300 rounded-2xl p-3 space-y-2"
+                className="bg-[var(--qy-moonlit-bg)]/80 border-2 border-[var(--qy-moonlit-border)] rounded-2xl p-3 space-y-2"
               >
-                <div className="text-xs sm:text-sm font-black text-indigo-950">
+                <div className="text-xs sm:text-sm font-black text-[var(--qy-moonlit-ink)]">
                   🛡️ 边界守护三步法（观察豆豆反应，决定要不要继续聊）：
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 text-center">
                   <div
-                    className={`p-2 rounded-xl border text-[11px] font-black ${
+                    className={`p-2 rounded-xl border text-xs font-black ${
                       currentNode.roundNumber === 1
-                        ? 'bg-indigo-600 text-white border-indigo-700'
-                        : 'bg-white text-indigo-900 border-indigo-200'
+                        ? 'bg-[var(--qy-moonlit-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moonlit-border)]'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moonlit-ink)] border-[var(--qy-moonlit-border)]'
                     }`}
                   >
                     ① 表达我的边界
                   </div>
                   <div
-                    className={`p-2 rounded-xl border text-[11px] font-black ${
+                    className={`p-2 rounded-xl border text-xs font-black ${
                       currentNode.roundNumber >= 2
-                        ? 'bg-amber-500 text-stone-950 border-amber-600'
-                        : 'bg-white text-stone-700 border-indigo-200'
+                        ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)]'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-moonlit-border)]'
                     }`}
                   >
                     ② 观察豆豆表情语气
                   </div>
                   <div
-                    className={`p-2 rounded-xl border text-[11px] font-black ${
+                    className={`p-2 rounded-xl border text-xs font-black ${
                       currentNode.roundNumber >= 2
-                        ? 'bg-emerald-600 text-white border-emerald-700'
-                        : 'bg-white text-stone-700 border-indigo-200'
+                        ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-moonlit-border)]'
                     }`}
                   >
                     ③ 决定继续/换座/找老师
@@ -1297,24 +1275,24 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             <div
               data-testid="voluntary-pause-affirmation"
               data-outcome-status="PAUSED_VOLUNTARILY"
-              className="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 space-y-3"
+              className="bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] rounded-2xl p-4 space-y-3"
             >
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-base sm:text-lg font-black text-emerald-950">
+                <h3 className="text-base sm:text-lg font-black text-[var(--qy-moss-ink)]">
                   🌟 你成功使用了「暂停对话」的权利！
                 </h3>
-                <span className="text-xs bg-rose-100 text-rose-900 border border-rose-300 px-3 py-1 rounded-full font-black">
+                <span className="text-xs bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border border-[var(--qy-hibiscus-border)] px-3 py-1 rounded-full font-black">
                   已记录：自主暂停保护边界
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-emerald-900 font-bold leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--qy-moss-ink)] font-bold leading-relaxed">
                 在任何时候，只要你觉得不想继续回答或者想安静待一会儿，都可以停下对话。这不是逃避，也不是失败，而是你懂得保护自己的心！
               </p>
               <div className="flex flex-wrap gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={handleRestartScenario}
-                  className="min-h-[48px] px-4 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-400 text-xs sm:text-sm font-black cursor-pointer"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black cursor-pointer"
                 >
                   试试这个情境的其他回应方式
                 </button>
@@ -1324,16 +1302,16 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             /* 当前轮次可选的不同表达方式卡片（精简文字密度，突出核心动作） */
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs sm:text-sm font-black text-stone-900">
+                <h3 className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)]">
                   第 {currentNode.roundNumber} 轮回应选择（选你觉得最舒服的方式）：
                 </h3>
                 <button
                   type="button"
                   data-testid="pause-conversation-anytime-btn"
                   onClick={handlePauseConversationAnytime}
-                  className="min-h-[42px] px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 text-xs font-black cursor-pointer transition-colors"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-1.5 rounded-xl bg-[#F5EFE4] hover:bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-2 border-[var(--qy-hibiscus-border)] text-xs font-black cursor-pointer transition-colors"
                 >
-                  ✋ 我不想聊了，现在暂停对话
+                  <StorybookSymbol kind="shield" className="w-5 h-5 mr-1" /> 我不想聊了，现在暂停对话
                 </button>
               </div>
 
@@ -1355,25 +1333,26 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       data-testid={`dialogue-option-${opt.id}`}
                       data-expression-mode={opt.mode}
                       onClick={() => handleSelectTurnOption(opt)}
-                      className={`min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs ${
+                      className={`min-w-[56px] focus-visible:ring-4 min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs ${
                         isHighlightedByComposer
-                          ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-300'
-                          : 'border-stone-200 bg-white hover:border-rose-400 hover:bg-rose-50/40'
+                          ? 'border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)]/70 ring-2 ring-[var(--qy-hibiscus-border)]'
+                          : 'border-[#C6A982]/80 bg-[#FAF7F0] hover:border-[var(--qy-hibiscus-border)] hover:bg-[#F5EFE4]'
                       }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StorybookSymbol kind={opt.mode === 'SEEK_ADULT_HELP' || opt.mode === 'STATE_BOUNDARY' || opt.mode === 'PAUSE_CONVERSATION' ? 'shield' : opt.mode === 'CHANGE_TOPIC' ? 'leaf' : 'chat'} className="w-6 h-6 text-[var(--qy-hibiscus-ink)]" />
                           <span
-                            className={`text-[11px] font-black px-2 py-0.5 rounded-full border ${meta.badgeColor}`}
+                            className={`text-xs font-black px-2 py-0.5 rounded-full border ${meta.badgeColor}`}
                           >
                             {meta.label} · {meta.shortTag}
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm font-black text-stone-900 leading-snug">
+                        <p className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-snug">
                           {framedOpt.childSpokenText}
                         </p>
                       </div>
-                      <p className="text-[11px] text-stone-500 font-medium mt-1.5 pt-1 border-t border-stone-100">
+                      <p className="text-xs text-[var(--qy-pebble-ink)] font-medium mt-1.5 pt-1 border-t border-[var(--qy-pebble-border)]">
                         💡 {framedOpt.innerThoughtHint}
                       </p>
                     </button>
@@ -1393,10 +1372,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   chosenExpressionModes
                 )
               }
-              className="bg-emerald-50/90 border-2 border-emerald-400 rounded-2xl p-4 sm:p-5 space-y-3"
+              className="bg-[var(--qy-moss-bg)]/90 border-2 border-[var(--qy-moss-border)] rounded-2xl p-4 sm:p-5 space-y-3"
             >
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-base sm:text-lg font-black text-emerald-950">
+                <h3 className="text-base sm:text-lg font-black text-[var(--qy-moss-ink)]">
                   {computeOutcomeStatus(
                     currentNode.nodeId,
                     true,
@@ -1406,7 +1385,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                     ? '🌿 你主动暂停了这段对话，保护了自己的舒服空间！'
                     : '✨ 本轮社交情境体验完成！'}
                 </h3>
-                <span className="text-xs bg-emerald-200 text-emerald-950 px-3 py-1 rounded-full font-black">
+                <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-3 py-1 rounded-full font-black">
                   {computeOutcomeStatus(
                     currentNode.nodeId,
                     true,
@@ -1417,7 +1396,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                     : '小岛伙伴已记住你的真实完成'}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-emerald-900 font-bold leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--qy-moss-ink)] font-bold leading-relaxed">
                 {framedNode.cognitiveReflectionNote}
               </p>
               <div className="flex flex-wrap gap-2.5 pt-1">
@@ -1425,17 +1404,17 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   type="button"
                   data-testid="retry-different-expression-btn"
                   onClick={handleRestartScenario}
-                  className="min-h-[48px] px-4 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-400 text-xs sm:text-sm font-black cursor-pointer"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black cursor-pointer"
                 >
                   换一种表达方式再试一次
                 </button>
-                {FRIEND_HOME_SCENARIOS.map((sc) =>
+                {ALL_FRIEND_HOME_SCENARIOS.map((sc) =>
                   sc.id !== scenario.id ? (
                     <button
                       key={sc.id}
                       type="button"
                       onClick={() => handleSelectScenario(sc.id)}
-                      className="min-h-[48px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer"
+                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-2 rounded-xl bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black cursor-pointer"
                     >
                       去体验：{sc.categoryBadge}
                     </button>
@@ -1444,6 +1423,30 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
               </div>
             </div>
           )}
+
+          {(() => {
+            const activeScenarioIdx = Math.max(
+              0,
+              ALL_FRIEND_HOME_SCENARIOS.findIndex((s) => s.id === scenario.id)
+            );
+            return renderStorybookPageFooter({
+              pageIndex: activeScenarioIdx,
+              pageCount: ALL_FRIEND_HOME_SCENARIOS.length,
+              onPrev:
+                activeScenarioIdx > 0
+                  ? () => handleSelectScenario(ALL_FRIEND_HOME_SCENARIOS[activeScenarioIdx - 1].id)
+                  : undefined,
+              onNext:
+                activeScenarioIdx < ALL_FRIEND_HOME_SCENARIOS.length - 1
+                  ? () => handleSelectScenario(ALL_FRIEND_HOME_SCENARIOS[activeScenarioIdx + 1].id)
+                  : undefined,
+              prevLabel: '← 上一情境',
+              nextLabel: '下一情境 →',
+              prevAriaLabel: '上一页 · 朋友问起我的家',
+              nextAriaLabel: '下一页 · 朋友问起我的家',
+              pageDotLabels: ALL_FRIEND_HOME_SCENARIOS.map((s) => s.categoryBadge),
+            });
+          })()}
         </div>
       </div>
     </div>

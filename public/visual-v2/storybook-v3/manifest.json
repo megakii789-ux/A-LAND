@@ -1,0 +1,118 @@
+{
+  "version": "wave11-storybook-v3",
+  "totalAssets": 14,
+  "assets": [
+    {
+      "id": "companions/avatar_beibei_otter",
+      "publicUrl": "/visual-v2/storybook-v3/companions/avatar_beibei_otter.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 23014,
+      "sha256": "cdbef9a5dfbcd7574629dc9ced97c4950cb1bcce7c614881729679ff5da49db5"
+    },
+    {
+      "id": "companions/avatar_guoguo_squirrel",
+      "publicUrl": "/visual-v2/storybook-v3/companions/avatar_guoguo_squirrel.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 24336,
+      "sha256": "7b7d401c31777f3c6903a2cba0461c12282942dcaa448ae734e2338917975b2b"
+    },
+    {
+      "id": "companions/avatar_qiqi_deer",
+      "publicUrl": "/visual-v2/storybook-v3/companions/avatar_qiqi_deer.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 19812,
+      "sha256": "29941cd7494f040dd76dbfe825e8ffab4560df28a0a304f4417e1aef65e8245f"
+    },
+    {
+      "id": "companions/avatar_tiantian_raccoon",
+      "publicUrl": "/visual-v2/storybook-v3/companions/avatar_tiantian_raccoon.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 21890,
+      "sha256": "d0bc33215f5053a42201a8d7d743329e277398b9c35e498a448f202173615f1d"
+    },
+    {
+      "id": "companions/beibei_otter",
+      "publicUrl": "/visual-v2/storybook-v3/companions/beibei_otter.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 78804,
+      "sha256": "f84c8e24bf916f377ddfa2e5fad23acb84887ef4eefc600ad66bdbf9f1874788"
+    },
+    {
+      "id": "companions/fallback_portrait_calm",
+      "publicUrl": "/visual-v2/storybook-v3/companions/fallback_portrait_calm.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 78804,
+      "sha256": "f84c8e24bf916f377ddfa2e5fad23acb84887ef4eefc600ad66bdbf9f1874788"
+    },
+    {
+      "id": "companions/guoguo_squirrel",
+      "publicUrl": "/visual-v2/storybook-v3/companions/guoguo_squirrel.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 89312,
+      "sha256": "a8b4cd4042eaa30206ca16aee779d2750df62d094bd614b66c392af161a5f945"
+    },
+    {
+      "id": "companions/qiqi_deer",
+      "publicUrl": "/visual-v2/storybook-v3/companions/qiqi_deer.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 59582,
+      "sha256": "d8d957f577a839723967114493c48757ba0b772a7188e3e76870967bfe3bec40"
+    },
+    {
+      "id": "companions/tiantian_raccoon",
+      "publicUrl": "/visual-v2/storybook-v3/companions/tiantian_raccoon.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 70918,
+      "sha256": "e89a8b68ad542c7a4489060100c147f402624dedc91475bdd3cc9b659f3739b6"
+    },
+    {
+      "id": "cast/bobo_bear",
+      "publicUrl": "/visual-v2/storybook-v3/cast/bobo_bear.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 49750,
+      "sha256": "5568aacd87861a670628c10e6f37f29ac58dce0aac58921c52f4d6f5fed977d5"
+    },
+    {
+      "id": "cast/calm_sleeping_bear",
+      "publicUrl": "/visual-v2/storybook-v3/cast/calm_sleeping_bear.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 54802,
+      "sha256": "2c2ffef6e292231c210f115e7093e3f7d58cda03b2ca66ca80614c3801d59fdb"
+    },
+    {
+      "id": "cast/peer_friend_curious",
+      "publicUrl": "/visual-v2/storybook-v3/cast/peer_friend_curious.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 56830,
+      "sha256": "67c9ad68124dedfe7687aec1dd10336b9b53fbdf4be8cabe87cf87989eeab493"
+    },
+    {
+      "id": "cast/peer_friend_warm",
+      "publicUrl": "/visual-v2/storybook-v3/cast/peer_friend_warm.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 43170,
+      "sha256": "90d543ab7ccdb05d71289002d478cf95c8d2551aef9581ccc878f8ad2971c22f"
+    },
+    {
+      "id": "cast/timo_rabbit",
+      "publicUrl": "/visual-v2/storybook-v3/cast/timo_rabbit.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 36842,
+      "sha256": "c529250f5ba0e9333d4b86c7911c369cb89b7f7f36908b5ebdf4885a30f1b8ed"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
     subtitle: '认识物与名：同一个东西换个位置看就不一样',
     category: '物与名',
     weight: 'light',
-    character: '小松鼠',
+    character: '小松鼠跳跳与小象噗噗',
     boundary: 'NONE',
     summary: '桌上放着一只蓝色的水杯。小松鼠拿着一块小积木走过来，小象拿着大水桶走过来。他们为了杯子是大还是小争吵起来……',
     doors: {
@@ -80,7 +80,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
     subtitle: '一事多面：同一场雨，两张不同的笑脸',
     category: '一事多面',
     weight: 'light',
-    character: '小青蛙与小兔子',
+    character: '小青蛙呱呱与小兔提莫',
     boundary: 'NONE',
     summary: '天空中乌云密布，哗啦啦下起了一场大雨。小青蛙跳进池塘呱呱欢呼，拿着风筝准备去草地野餐的小兔子却难过地低下了头……',
     doors: {
@@ -150,7 +150,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
   {
     id: 'not-my-fault',
     title: '小熊的心事：不是我的错',
-    subtitle: '家的形状（需成人共读 · 待独立审查）：大人的决定在大人圈',
+    subtitle: '家的形状：大人的决定在大人圈，不是小孩的错',
     category: '家的形状',
     weight: 'deep',
     character: '小熊波波',
@@ -224,7 +224,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
   {
     id: 'two-homes-rules',
     title: '两个地方的规则不一样',
-    subtitle: '对错与规则（需成人共读 · 待独立审查）：不同环境有不同习惯',
+    subtitle: '对错与规则：不同环境有不同习惯，安全底线一样稳',
     category: '对错与规则',
     weight: 'medium',
     character: '小兔米米',
@@ -298,12 +298,12 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
   {
     id: 'rain-play',
     title: '下雨天出不了门，是好事还是坏事？',
-    subtitle: '一事多面：普通客观事件，允许完整多视角与利弊权衡',
+    subtitle: '一事多面：窗外下雨去不了球场，屋里也能搭起温暖小天地',
     category: '一事多面',
     weight: 'light',
-    character: '小水獭',
+    character: '小海獭贝贝与小浣熊天天',
     boundary: 'NONE',
-    summary: '外面下起了大雨，原定去草地踢球的计划泡汤了。小水獭趴在窗前，脑子里想着下雨的好处与坏处……',
+    summary: '外面下起了大雨，原定去草地踢球的计划泡汤了。小海獭贝贝趴在窗前，脑子里想着下雨的好处与坏处……',
     doors: {
       fen: {
         question: '发生了什么？事实是怎样的？',
@@ -321,7 +321,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
     walkSteps: {
       fenContent: {
         fact: '事实：今天下雨不能去球场。',
-        guess: '小水獭猜：“下雨天太讨厌了，今天全毁了！”',
+        guess: '小海獭猜：“下雨天太讨厌了，今天全毁了！”',
         feeling: '心里有点失望，腿想跑跑动动。'
       },
       tongContent: {
@@ -371,10 +371,10 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
   {
     id: 'toy-share',
     title: '两个人想玩同一辆小火车',
-    subtitle: '物与名 / 协作选择：同伴玩具冲突，允许正常利弊权衡与商量',
+    subtitle: '物与名 · 协作商量：一辆红色小火车，试试轮流开或分工搭车站',
     category: '物与名',
     weight: 'light',
-    character: '小刺猬与小浣熊',
+    character: '小熊波波与小刺猬绒绒',
     boundary: 'NONE',
     summary: '活动角只有一辆红色的小火车，小刺猬先拿到了，小浣熊也急着想玩。他们两个都抓着车头不放……',
     doors: {
@@ -444,7 +444,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
   {
     id: 'hitting-boundary',
     title: '他动手打了人，可以吗？',
-    subtitle: '绝对红线围栏（需成人共读 · 待独立审查）：身体伤害绝不商量，先保护身体找大人',
+    subtitle: '身体安全保护盾：生气可以有，伤害身体绝不可以，先保护身体找大人',
     category: '对错与规则',
     weight: 'deep',
     character: '小野猪皮皮',
