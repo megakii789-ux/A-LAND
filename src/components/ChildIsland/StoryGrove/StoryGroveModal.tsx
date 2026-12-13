@@ -1255,14 +1255,16 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         {leaf.title}
                       </h4>
                       <p className="text-xs sm:text-sm text-[#5B5248] mt-1 line-clamp-2 leading-relaxed">
-                        {leaf.summary}
+                        {isAudited
+                          ? leaf.summary
+                          : '身边的大人在家庭设置里暂时收起了这片故事叶，可以先看看其他故事叶哦。'}
                       </p>
                     </div>
 
                     <div className="mt-3 pt-2.5 border-t border-[#CBBBA0]/50 flex items-center justify-between text-xs sm:text-sm text-[#5A3F1B] font-bold">
-                      <span>主角：{leaf.character}</span>
+                      <span>{isAudited ? `主角：${leaf.character}` : '已由大人暂时收起'}</span>
                       <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                        看看详情 <ArrowRight className="w-4 h-4" />
+                        {isAudited ? '看看详情' : '查看提示'} <ArrowRight className="w-4 h-4" />
                       </span>
                     </div>
                   </button>

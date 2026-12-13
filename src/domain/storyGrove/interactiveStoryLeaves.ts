@@ -652,7 +652,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
       '小熊波波在担心是不是自己打翻果酱才让大人变得这么忙、还要调整工作和居住安排。点点桌面和两道圈子，帮波波看清真相吧！',
     characters: [
       { id: 'bobo_bear', name: '小熊波波', roleNote: '抱着软抱枕，悄悄担心打翻果酱惹了祸' },
-      { id: 'qiqi_deer', name: '小梅花鹿奇奇', roleNote: '温柔陪波波分清小孩日常圈与大人决定圈' },
+      { id: 'qiqi_deer', name: '小鹿奇奇', roleNote: '温柔陪波波分清小孩日常圈与大人决定圈' },
     ],
     hotspots: [
       {
@@ -678,7 +678,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
           '大人最近的工作变动和居住安排写在大人自己的笔记本里，那是爸爸妈妈作为成年人经过商量做的决定，属于大人圈。',
         inspectCharacterLine:
           '奇奇温和而坚定地说：“大人怎么安排工作与住处，100%是大人的事情，跟果酱和小熊乖不乖一点关系都没有！”',
-        speakerName: '小梅花鹿奇奇',
+        speakerName: '小鹿奇奇',
         isKeyObservation: true,
       },
       {
@@ -723,7 +723,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
             line: '呼……把不该我背的大石头放回大人圈里，胸口一下子轻松好多！',
           },
           {
-            speaker: '小梅花鹿奇奇',
+            speaker: '小鹿奇奇',
             mood: 'HAPPY',
             line: '记住啦：你的任务是安心长大和玩耍，大人的决定永远由大人自己负责，100%不是你的错。',
           },
@@ -776,7 +776,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
             line: '背着这么重的大石头，我连画画和吃点心都不敢开心了……',
           },
           {
-            speaker: '小梅花鹿奇奇',
+            speaker: '小鹿奇奇',
             mood: 'THOUGHTFUL',
             line: '快停下！洒果酱只是擦擦桌子的日常小事，大人的工作和居住决定100%属于大人圈，去点点两道圈子重新看看吧！',
           },

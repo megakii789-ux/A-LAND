@@ -683,6 +683,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   </span>
                   <span
                     data-testid="transition-voice-badge"
+                    data-neural-voice-id={activeVoiceCfg.neuralVoiceId}
                     className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B]"
                   >
                     {activeVoiceCfg.companionName} · 温暖伴读

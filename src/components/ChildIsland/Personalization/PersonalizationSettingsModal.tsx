@@ -510,7 +510,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   </span>
                 </div>
                 <p className="text-xs text-[var(--qy-ochre-ink)] leading-relaxed">
-                  本版本针对 6 岁左右儿童认知发展进行了全面适配（触控目标 &gt;= 56px、语音先行、不设倒计时）。其他年龄段已预留架构接口，未经严格验证前不开放运行。
+                  本版本针对 6 岁左右儿童认知发展进行了全面适配（大尺寸防误触按钮、语音先行、不设倒计时）。其他年龄段已预留架构接口，未经严格验证前不开放运行。
                 </p>
               </div>
             </div>
@@ -540,7 +540,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     <h4 className="font-black text-[var(--qy-pebble-ink)] text-base">保存在本设备存储</h4>
                     <p className="text-xs text-[var(--qy-pebble-ink)]">
                       {personalization.consentForLocalStorage
-                        ? '当前已许可保存在本机 localStorage，刷新后依然有效。'
+                        ? '当前已许可保存在本机浏览器存储中，刷新后依然有效。'
                         : '当前已撤回本地保存许可，所有偏好仅在本次会话内存中生效。'}
                     </p>
                   </div>

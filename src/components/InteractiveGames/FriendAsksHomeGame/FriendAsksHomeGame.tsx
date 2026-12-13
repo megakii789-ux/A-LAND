@@ -591,7 +591,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
         </div>
         <h3 className="text-lg sm:text-xl font-black text-[var(--qy-ochre-ink)]">这个小游戏暂时休息中</h3>
         <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] leading-relaxed font-medium">
-          爸爸妈妈在家庭设置里暂时收起了「朋友问起我的家」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
+          身边的大人在家庭设置里暂时收起了「朋友来做客」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <button
@@ -1442,8 +1442,8 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   : undefined,
               prevLabel: '← 上一情境',
               nextLabel: '下一情境 →',
-              prevAriaLabel: '上一页 · 朋友问起我的家',
-              nextAriaLabel: '下一页 · 朋友问起我的家',
+              prevAriaLabel: '上一页 · 朋友来做客',
+              nextAriaLabel: '下一页 · 朋友来做客',
               pageDotLabels: ALL_FRIEND_HOME_SCENARIOS.map((s) => s.categoryBadge),
             });
           })()}

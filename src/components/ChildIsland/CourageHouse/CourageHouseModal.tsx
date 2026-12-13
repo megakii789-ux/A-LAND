@@ -51,7 +51,7 @@ const COURAGE_COMPANION_PROFILES: Record<
     portraitSrc: '/visual-v2/storybook-v3/companions/avatar_tiantian_raccoon.webp',
   },
   qiqi_deer: {
-    name: '小梅花鹿奇奇',
+    name: '小鹿奇奇',
     portraitSrc: '/visual-v2/storybook-v3/companions/avatar_qiqi_deer.webp',
   },
 };

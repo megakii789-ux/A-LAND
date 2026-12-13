@@ -320,7 +320,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <div className="flex-1 text-center sm:text-left space-y-1.5">
                 <h4 className="text-base sm:text-lg font-black text-[#2A2622]">六块等大星光拼图盘 · 看见完整的自己</h4>
                 <p className="text-sm text-[#5B5248] font-medium">
-                  直接点转盘上的小块或下面卡片：家庭和其他 5 块一样大，没有哪一块能单独决定全部的你！
+                  直接点转盘上的小块或下面卡片：每一块星光拼图都同样珍贵，它们一起照亮独一无二的你！
                 </p>
                 {(() => {
                   const selectedPiece = PUZZLE_PIECES.find((p) => p.id === activePieceId) || PUZZLE_PIECES[0];
