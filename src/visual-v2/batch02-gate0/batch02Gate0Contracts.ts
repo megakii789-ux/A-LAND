@@ -223,10 +223,10 @@ export const THOUGHT_DETECTIVE_INITIAL_BOX_ITEMS: readonly ThoughtDetectiveBoxIt
  * Items 'c1' and 'c2' start pre-placed as concrete examples; 'c3', 'c4', 'c5' start with `placed: null`.
  */
 export const THOUGHT_DETECTIVE_INITIAL_CIRCLE_ITEMS: readonly ThoughtDetectiveCircleItemState[] = [
-  { id: 'c1', text: '大人分开住在不同房子里', target: 'adult', placed: 'adult' },
+  { id: 'c1', text: '大人决定工作调动和搬家计划', target: 'adult', placed: 'adult' },
   { id: 'c2', text: '难过了跟大人要一个抱抱', target: 'mine', placed: 'mine' },
   { id: 'c3', text: '周末一起去公园还是去看绘本', target: 'together', placed: null },
-  { id: 'c4', text: '大人之间商量生活费和日程', target: 'adult', placed: null },
+  { id: 'c4', text: '大人之间商量上班时间和家里大额开销', target: 'adult', placed: null },
   { id: 'c5', text: '晚上按时刷牙洗脸睡觉', target: 'mine', placed: null },
 ] as const;
 
@@ -465,9 +465,9 @@ export const DIFFICULTY_BREAKER_STAGES: readonly BreakerStageId[] = [
 ] as const;
 
 export const DIFFICULTY_BREAKER_PRESETS: readonly BreakerPresetId[] = [
-  'diff-two-homes',
   'diff-blocks-broken',
   'diff-friend-ask',
+  'diff-two-homes',
 ] as const;
 
 export const DIFFICULTY_BREAKER_TRANSITION_SUBBRANCHES: readonly BreakerTransitionSubBranchId[] = [

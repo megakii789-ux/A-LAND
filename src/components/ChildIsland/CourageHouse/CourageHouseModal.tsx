@@ -274,7 +274,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <div className="flex items-center gap-2.5">
             <span className="text-2xl" aria-hidden="true">💬</span>
             <span className="text-left">
-              <span>开始真实互动演练：《朋友问起我的家》</span>
+              <span>开始真实互动演练：《朋友来做客》</span>
               <span className="block text-xs font-normal text-[#F6ECE8] mt-0.5">选择怎么说、跟谁说，面对起哄立刻保护自己</span>
             </span>
           </div>
@@ -523,8 +523,8 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 {
                   id: 'fact',
                   tag: '简短事实 · 平静说出',
-                  text: '“我爸爸妈妈分开住，我有两个家。”',
-                  desc: '大方平静地说出事实，不用过多解释。',
+                  text: '“今天奶奶有空，接送安排我们家里大人定好啦。”',
+                  desc: '简单自然地说出接送安排，不用过多解释。',
                   icon: '🏡'
                 },
                 {
@@ -821,7 +821,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       <span>🏡 家人房里的信息：</span>
                     </span>
                     <button
-                      onClick={() => handleSpeak("家人房里的信息：两个家里的秘密小事、大人的安排。只留给家人和真正信任的人知道。")}
+                      onClick={() => handleSpeak("家人房里的信息：家里的小秘密、大人的日程安排。只留给家人和真正信任的人知道。")}
                       className="min-w-[56px] min-h-[56px] p-2 flex items-center justify-center text-[#6D342B] hover:bg-[#F6ECE8] rounded-xl cursor-pointer"
                       aria-label="朗读家人房信息"
                     >
@@ -829,7 +829,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     </button>
                   </div>
                   <p className="text-[#2A2622] font-medium text-base leading-relaxed">
-                    两个家里的秘密小事、大人的安排。只留给家人和真正信任的人知道。
+                    家里的小秘密、大人的日程安排。只留给家人和真正信任的人知道。
                   </p>
                 </div>
               )}

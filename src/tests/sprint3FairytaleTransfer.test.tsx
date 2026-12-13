@@ -410,7 +410,7 @@ describe('Sprint 3 Fairytale World & Cognitive Transfer Deep R&D', () => {
 
     view.click(applyBtn);
     expect(view.findByTestId('friend-scenario-terminal-card')).toBeTruthy();
-    expect(view.findByTestId('peer-current-speech')?.text).toContain('随时可以来找妈妈');
+    expect(view.findByTestId('peer-current-speech')?.text).toContain('随时可以来找大人帮忙');
 
     view.unmount();
   });

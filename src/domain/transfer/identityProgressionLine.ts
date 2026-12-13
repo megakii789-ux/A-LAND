@@ -47,9 +47,9 @@ export const IDENTITY_AND_RELATION_PROGRESSION_LINE: ReadonlyArray<FiveStageProg
   },
   {
     stageOrder: 5,
-    stageTitle: '家庭结构转变中的亲子爱永恒',
+    stageTitle: '生活环境变动中的亲情联结永恒',
     structureId: StructureId.RELATION_CHANGE_CONTINUITY,
-    psychologicalCore: '大人分开居住，生活形态重组，但父母对孩子的爱与保护承诺永恒延续。',
+    psychologicalCore: '即使生活节奏或居住安排调整，父母与家人对孩子的爱与保护承诺依然稳固延续。',
     sampleLeafId: 'relation_heldout',
   },
 ];

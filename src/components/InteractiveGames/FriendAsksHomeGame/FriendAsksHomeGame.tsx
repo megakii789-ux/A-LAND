@@ -159,7 +159,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       : initialScenario.initialNodeId;
 
   const [framingMode, setFramingMode] = useState<FriendHomeFramingMode>(
-    initialSavedState?.framingMode || 'STORY_CHILD'
+    initialSavedState?.framingMode || (hasTwoHomesContext ? 'STORY_CHILD' : 'OWN_EXPRESSION')
   );
   const [scenarioStatesById, setScenarioStatesById] = useState<
     Record<string, FriendHomeScenarioProgressSnapshot>

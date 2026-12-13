@@ -605,7 +605,7 @@ describe('A-LAND Sprint 4.3｜转变体验状态真实性 + 语音暂停续播 +
   it('P1-4: 暂停状态下切换角色立即终止旧声源，保留 paused 状态；调用 resume() 时以新角色建立安全的播放会话', () => {
     speechNarrator.syncWithCompanion('guoguo_squirrel');
     speechNarrator.speak(
-      '这里是双向桥小驿。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
+      '这里是双向小桥。去长辈家或另一边小住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
       undefined,
       undefined,
       {
@@ -718,11 +718,11 @@ describe('A-LAND Sprint 4.3｜转变体验状态真实性 + 语音暂停续播 +
     expect(view.findByTestId('slice-b-sorting-conclusion-card')).toBeTruthy();
     expect(view.findByTestId('slice-b-sorting-progress-badge')?.text).toContain('已归类 3/3');
 
-    // 7. Switch to "小水獭乐乐的故事" (third-person story mode) and execute the action -> both scene outcome and Lele third-person story outcome appear!
+    // 7. Switch to "小刺猬乐乐的故事" (third-person story mode) and execute the action -> both scene outcome and Lele third-person story outcome appear!
     view.click(view.findByTestId('transition-context-story_experience')!);
     const storyCard = view.findByTestId('lele-third-person-story-card');
     expect(storyCard).toBeTruthy();
-    expect(storyCard?.props['data-character-name']).toBe('小水獭乐乐');
+    expect(storyCard?.props['data-character-name']).toBe('小刺猬乐乐');
     expect(view.findByTestId('lele-story-event-text')?.text).toContain(
       LELE_THIRD_PERSON_STORIES.SLICE_B_LOYALTY_CONFLICT.storyEvent
     );
@@ -734,7 +734,7 @@ describe('A-LAND Sprint 4.3｜转变体验状态真实性 + 语音暂停续播 +
 
     const leleStoryOutcome = view.findByTestId('lele-third-person-story-outcome');
     expect(leleStoryOutcome).toBeTruthy();
-    expect(leleStoryOutcome?.text).toContain('小水獭乐乐用分界镜核对了证据');
+    expect(leleStoryOutcome?.text).toContain('小刺猬乐乐用分界镜核对了证据');
 
     view.unmount();
   });

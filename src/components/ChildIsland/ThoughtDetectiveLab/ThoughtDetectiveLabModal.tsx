@@ -135,10 +135,10 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
 
   // Responsibility Circles state
   const [circleItems, setCircleItems] = useState([
-    { id: 'c1', text: '大人分开住在不同房子里', target: 'adult', placed: 'adult' },
+    { id: 'c1', text: '大人决定工作调动和搬家计划', target: 'adult', placed: 'adult' },
     { id: 'c2', text: '难过了跟大人要一个抱抱', target: 'mine', placed: 'mine' },
     { id: 'c3', text: '周末一起去公园还是去看绘本', target: 'together', placed: null as string | null },
-    { id: 'c4', text: '大人之间商量生活费和日程', target: 'adult', placed: null as string | null },
+    { id: 'c4', text: '大人之间商量上班时间和家里大额开销', target: 'adult', placed: null as string | null },
     { id: 'c5', text: '晚上按时刷牙洗脸睡觉', target: 'mine', placed: null as string | null },
     { id: 'c6', text: '天空下雨', target: 'outside', placed: null as string | null },
     { id: 'c7', text: '别人心里怎么想', target: 'outside', placed: null as string | null }
@@ -1276,7 +1276,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                 <div className="p-2.5 bg-[#ECEFF6] border-1.5 border-[#96A1C7] rounded-xl text-left">
                   <span className="text-xs font-black text-[#2C365C] block">大人的事</span>
                   <span className="text-xs text-[#4A5580] leading-relaxed block">
-                    婚姻、住址安排<span className="whitespace-nowrap">（不用我扛）</span>
+                    大人之间的决定、工作与家务大事<span className="whitespace-nowrap">（不用我扛）</span>
                   </span>
                 </div>
                 <div className="p-2.5 bg-[#F8F0DF] border-1.5 border-[#CFA66B] rounded-xl text-left">
@@ -1285,7 +1285,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                 </div>
                 <div className="p-2.5 bg-[#EBF2EA] border-1.5 border-[#8EB296] rounded-xl text-left">
                   <span className="text-xs font-black text-[#254A33] block">一起商量的事</span>
-                  <span className="text-xs text-[#3B6E4C]">周末计划、换家带什么</span>
+                  <span className="text-xs text-[#3B6E4C]">周末去哪玩、出门带什么</span>
                 </div>
                 <div className="p-2.5 bg-[#EAF1F5] border-1.5 border-[#8AAEC3] rounded-xl text-left">
                   <span className="text-xs font-black text-[#234358] block">我决定不了的事</span>

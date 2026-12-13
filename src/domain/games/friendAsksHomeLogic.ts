@@ -850,7 +850,7 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
         roundNumber: 1,
         speakerName: '同学乐乐',
         peerMood: 'CONFUSED',
-        peerSpokenText: '“啊？你爸爸妈妈不住在一起呀？那是不是因为你不听话，有一边不要你了呀？”',
+        peerSpokenText: '“啊？你爸爸妈妈不住在一起呀？那是不是因为你不听话，大人们才各自忙、顾不上你了呀？”',
         peerSpokenTextOwn: '“啊？今天你们家大人怎么没来参加开放日活动呀？是不是因为你不听话，家里人不疼你了呀？”',
         sceneActionNote: '乐乐抓着滑梯扶手，因为不懂大人的事，说出了让你心里一紧的误解。',
         cognitiveReflectionNote: '同伴说出错误的猜测，是因为他不了解事实。大人的安排绝不是小孩的错，你可以澄清，也可以不理会他的瞎猜！',
@@ -1149,7 +1149,7 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
         roundNumber: 1,
         speakerName: '知心伙伴朵朵',
         peerMood: 'RESPECTFUL',
-        peerSpokenText: '“刚才听你说周末要去爸爸的新家住，那儿好玩吗？如果你想跟我讲讲，我特别想听；要是你想保密也没关系哦！”',
+        peerSpokenText: '“刚才听你说周末要去长辈家或爸爸那边小住，那儿好玩吗？如果你想跟我讲讲，我特别想听；要是你想保密也没关系哦！”',
         peerSpokenTextOwn: '“周末你们家有什么特别安排呀？如果你想跟我讲讲，我特别想听；要是你想保密也没关系哦！”',
         sceneActionNote: '朵朵捧着两片好看的梧桐叶，眼神温和又真诚。',
         cognitiveReflectionNote: '面对尊重你、愿意倾听的好朋友，你可以放心地多聊一点，也可以只说一点点，或者问问她的周末！',
@@ -1302,7 +1302,7 @@ export const SCENARIO_WEEKEND_INVITE_TWO_HOMES: FriendHomeScenario = {
   contextSummaryOwn:
     '星期五放学前，热情的好朋友暖暖递给你一张草莓蛋糕邀请卡，想请你周六下午去参加生日会，可你还不太确定家里大人周六有什么安排。',
   openingSpokenText:
-    '周末生日会邀约怎么回。好朋友暖暖真诚邀请你周六去参加生日会，还不确定周末住哪边时，怎么回答最自在呢？',
+    '周末生日会邀约怎么回。好朋友暖暖真诚邀请你周六去参加生日会，还不确定周末家里怎么安排时，怎么回答最自在呢？',
   initialNodeId: 'w_round1',
   nodes: {
     w_round1: {

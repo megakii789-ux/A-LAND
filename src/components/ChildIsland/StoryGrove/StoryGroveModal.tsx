@@ -178,8 +178,12 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
   useEffect(() => {
     if (!isOpen) {
       setStage('catalog');
+      return;
     }
-  }, [isOpen]);
+    if (initialLeafId) {
+      setActiveLeafId(initialLeafId);
+    }
+  }, [isOpen, initialLeafId]);
 
   const isCurrentHeavyWeather = todayWeather
     ? isHeavyWeather(
@@ -190,9 +194,16 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
 
   const currentLeaf: LeafScenario =
     INITIAL_LEAF_SCENARIOS.find((l) => l.id === activeLeafId) || INITIAL_LEAF_SCENARIOS[0];
-  const isStoryItemEnabled = (contentId: string) =>
-    !ContentAuditRegistry.getAuditRecord(contentId) ||
-    ContentAuditRegistry.canRenderContent(contentId);
+  const AUDIT_LEAF_ALIAS: Record<string, string> = {
+    'not-my-fault': 'family-transition',
+  };
+  const isStoryItemEnabled = (contentId: string) => {
+    const resolvedId = AUDIT_LEAF_ALIAS[contentId] || contentId;
+    return (
+      !ContentAuditRegistry.getAuditRecord(resolvedId) ||
+      ContentAuditRegistry.canRenderContent(resolvedId)
+    );
+  };
   const isCurrentLeafApproved =
     stage === 'transferChallenge'
       ? isStoryItemEnabled('cup-size')
@@ -2552,7 +2563,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                               viewBox="0 0 420 220"
                               className="relative z-10 w-full h-full"
                               role="img"
-                              aria-label="两个地方的规则不一样双岸暖屋与作息小拨盘水彩场景"
+                              aria-label="不同屋檐下的规则不一样双岸暖屋与作息小拨盘水彩场景"
                             >
                               {/* 左岸绿屋顶暖屋热区 */}
                               <g
@@ -2733,7 +2744,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                             🧸 安心软抱枕与画纸：可以先抱抱休息
                           </div>
                           <div className="rounded-xl bg-[#F8F0DF] border border-[#C2813B] px-3 py-2 text-[#5A3F1B]">
-                            🏡 大人决定圈：住处安排由大人负责，不是我的错
+                            🏡 大人决定圈：工作与住处安排由大人负责，不是我的错
                           </div>
                         </div>
                       )}

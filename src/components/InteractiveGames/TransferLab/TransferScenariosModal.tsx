@@ -307,6 +307,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
     setEvaluationNote(null);
     setAdultPromptCount(0);
     setTaskStatus('NOT_STARTED');
+    setActiveFoldStep(0);
   };
 
   const switchScenarioTo = (idx: number) => {

@@ -22,10 +22,10 @@ export const COURAGE_HOUSE_PAYLOAD = {
 export const TWO_HOMES_BRIDGE_PAYLOAD = {
   id: 'two-homes-bridge',
   version: '1.0.0',
-  title: '两家小桥',
-  description: '换家日程、物品行李清单与两边生活仪式感。',
+  title: '双向小桥',
+  description: '出行与小住日程、物品行李清单与生活过渡仪式感。',
   features: ['schedule_calendar', 'packing_checklist', 'connecting_ritual'],
-  privacyNote: '换家日期与家庭安排为家庭内部隐私，不向外部公开。',
+  privacyNote: '出行小住日期与家庭安排为家庭内部隐私，不向外部公开。',
 };
 
 export const THOUGHT_DETECTIVE_LAB_PAYLOAD = {
@@ -56,8 +56,8 @@ export const DIFFICULTY_BREAKER_PAYLOAD = {
 export const GAME_FRIEND_ASKS_PAYLOAD = {
   id: 'game_friend_asks_home',
   version: '1.0.0',
-  title: '朋友问起我的家',
-  description: '面对同伴询问居住安排时的自主边界与三层回答深度。',
+  title: '朋友来做客',
+  description: '面对同伴好奇询问家里事时的自主边界与三层回答深度。',
 };
 
 export const GAME_CRAYON_PAYLOAD = {

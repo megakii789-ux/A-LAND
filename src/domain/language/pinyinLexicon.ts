@@ -116,7 +116,7 @@ export const LANDMARK_PINYIN_LEXICON: Record<
       { char: '屋', py: 'wū' },
     ],
     canonicalVoicePrompt:
-      '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。',
+      '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。',
   },
   detective: {
     id: 'detective',
@@ -151,7 +151,7 @@ export const LANDMARK_PINYIN_LEXICON: Record<
       { char: '桥', py: 'qiáo' },
     ],
     canonicalVoicePrompt:
-      '这里是双向小桥。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
+      '这里是双向小桥。去长辈家或另一边小住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
   },
   story: {
     id: 'story',
@@ -238,7 +238,7 @@ export const LANDMARK_PINYIN_LEXICON: Record<
       { char: '屋', py: 'wū' },
     ],
     canonicalVoicePrompt:
-      '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。',
+      '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。',
   },
 };
 
@@ -490,7 +490,7 @@ export const CHILD_POLYPHONE_CALIBRATION_TABLE: readonly PolyphoneCalibrationEnt
  */
 export const FORBIDDEN_COPY_TYPOS_AND_MISMATCHES: readonly string[] = [
   '猫头鹰博土', // “博士”误写为“博土”
-  '小水獭贝贝', // 贝贝在 ANIMAL_COMPANIONS 中统一为“小海獭贝贝”（小水獭为第三人称故事主角“乐乐”）
+  '小水獭贝贝', // 贝贝在 ANIMAL_COMPANIONS 中统一为“小海獭贝贝”（禁用旧词“小水獭”，故事主角为“小刺猬乐乐”）
   '云朵晴晴',   // 非标准伙伴名（应为小松鼠果果/小海獭贝贝/小浣熊天天/小鹿奇奇）
   '水滴阿噗',   // 非标准伙伴名
   '松果小灯',   // 非标准伙伴名

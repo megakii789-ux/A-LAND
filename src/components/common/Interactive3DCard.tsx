@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 
 export interface Interactive3DCardProps {
   children: React.ReactNode;
@@ -51,7 +51,7 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
     }
   }, []);
 
-  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled || prefersReducedMotion || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -70,19 +70,19 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
       y: (y / rect.height) * 100,
       opacity: glareOpacity
     });
-  }, [disabled, maxTilt, glareOpacity, prefersReducedMotion]);
+  };
 
-  const handlePointerEnter = useCallback(() => {
+  const handlePointerEnter = () => {
     if (disabled || prefersReducedMotion) return;
     setIsHovered(true);
-  }, [disabled, prefersReducedMotion]);
+  };
 
-  const handlePointerLeave = useCallback(() => {
+  const handlePointerLeave = () => {
     if (disabled || prefersReducedMotion) return;
     setIsHovered(false);
     setTilt({ x: 0, y: 0 });
     setGlare(prev => ({ ...prev, opacity: 0 }));
-  }, [disabled, prefersReducedMotion]);
+  };
 
   const transformStyle = prefersReducedMotion || disabled
     ? undefined

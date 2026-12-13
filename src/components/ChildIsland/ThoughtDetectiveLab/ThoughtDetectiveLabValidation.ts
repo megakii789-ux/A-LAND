@@ -4,7 +4,7 @@
  *   1. Validates `chosenBox === item.target` in Three Boxes (`看得见的 / 心里的 / 猜的`).
  *   2. Validates `chosenCircle === item.target` in Responsibility Circles (`大人的事 / 我的事 / 一起商量 / 我决定不了`).
  *   3. Provides a psychological safety guardrail when a child places adult responsibilities
- *      (e.g., "大人分开住在不同房子里" or "大人之间商量生活费和日程") into "我的事" (`mine`),
+ *      (e.g., "大人决定工作调动和搬家计划" or "大人之间商量上班时间和家里大额开销") into "我的事" (`mine`),
  *      immediately delivering gentle, non-shaming voice + visual guidance.
  */
 

@@ -9,9 +9,6 @@ import {
   CheckCircle2,
   Play,
   Square,
-  Sliders,
-  Activity,
-  Waves,
   X
 } from 'lucide-react';
 import {
@@ -37,8 +34,6 @@ interface Props {
   onClose: () => void;
   onConfirmCompanionChange?: (companionId: 'guoguo_squirrel' | 'beibei_otter' | 'tiantian_raccoon' | 'qiqi_deer') => void;
 }
-
-const EQ_BAND_LABELS = ['60Hz', '125Hz', '250Hz', '500Hz', '1kHz', '2kHz', '4kHz', '8kHz'];
 
 export const VoiceSystemAuditionModal: React.FC<Props> = ({
   isOpen,
@@ -182,10 +177,10 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
       desc: '情绪优先，不讲大道理'
     },
     {
-      label: '事实分离（核心契约）',
+      label: '看清眼前事实',
       icon: '🛡️',
-      text: '大人不住在一个房子里，是大人的决定。这件事百分之百不是因为你。',
-      desc: '去除自责，坚守已知事实'
+      text: '桌上的牛奶洒了只是眼前发生的小意外，我们先拿抹布擦干净，这不是你的错。',
+      desc: '分清意外和自己，不自责'
     },
     {
       label: '现实安全求助',
@@ -199,7 +194,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="儿童自然人声与物理泛音声学系统"
+      aria-label="四位森林小伙伴声音试听屋"
       className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
     >
       <div
@@ -215,8 +210,8 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] px-2 py-0.5 rounded-full border border-[var(--qy-ochre-border)]">
-                  Web Audio API 多级声学滤波与调制引擎
+                <span className="text-xs font-bold text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] px-2.5 py-0.5 rounded-full border border-[var(--qy-ochre-border)]">
+                  森林伙伴真实声音试听屋
                 </span>
                 <span
                   data-testid="audition-mode-status-badge"
@@ -232,7 +227,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-[var(--qy-pebble-ink)] mt-1">
-                儿童自然人声与物理泛音声学系统
+                选一只森林小伙伴，听听它的温柔声音
               </h2>
             </div>
           </div>
@@ -253,19 +248,19 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <Sparkles className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
               <span className="text-xs font-bold text-[var(--qy-ochre-ink)]">
-                当前匹配声源与 DSP 链路：
+                当前正在试听的小伙伴：
               </span>
-              <span className="text-xs font-extrabold text-[var(--qy-pebble-ink)] bg-[var(--qy-paper-cream-0)] px-2 py-0.5 rounded-lg border border-[var(--qy-ochre-border)] shadow-2xs">
-                { `${previewCompanionCfg.companionName}专属神经语音 (${previewCompanionCfg.neuralVoiceId})` }
+              <span className="text-xs font-extrabold text-[var(--qy-pebble-ink)] bg-[var(--qy-paper-cream-0)] px-2.5 py-0.5 rounded-lg border border-[var(--qy-ochre-border)] shadow-2xs">
+                {`${previewCompanionCfg.companionName} · ${previewCompanionCfg.name}`}
               </span>
-              <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)]/80 px-2 py-0.5 rounded-lg">
+              <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)]/80 px-2.5 py-0.5 rounded-lg">
                 {activeAcousticProfile.timbreModulation.instrumentModelName}
               </span>
             </div>
             <p className="text-xs sm:text-sm qy-reading-body text-[var(--qy-pebble-ink)]">
               {hasUncommittedPreview
-                ? `🎧 正在临时试听【${previewCompanionCfg.companionName} · ${previewCompanionCfg.name}】。直接关闭窗口将自动恢复原伙伴【${committedCompanionCfg.companionName}】；点击下方“确认切换全岛伙伴”可正式设为全岛伴读伙伴。`
-                : `🌟 当前全岛已绑定【${committedCompanionCfg.companionName} · ${committedCompanionCfg.name}】专属预制神经音源与三段声学滤波链路。`}
+                ? `🎧 正在试听【${previewCompanionCfg.companionName} · ${previewCompanionCfg.name}】的声音。直接关闭会变回原本的【${committedCompanionCfg.companionName}】；点下面的绿色确认按钮，就会带它一起逛全岛。`
+                : `🌟 现在陪你逛全岛的是【${committedCompanionCfg.companionName} · ${committedCompanionCfg.name}】，点下面的小卡片就能听它轻轻打招呼。`}
             </p>
           </div>
 
@@ -286,20 +281,26 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 1. Four Templates with Distinct Frequency Curves & Timbre Modulation */}
+        {/* 1. Four Companion Voice Cards (Kid-friendly pure view) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-sm font-black text-[var(--qy-pebble-ink)] flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
-              <span>四种儿童声学模板（点击卡片为临时试听，确认后同步全岛伙伴）</span>
+              <Sparkles className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
+              <span>四位森林小伙伴（先点一张卡片试听，确认后就会陪你逛全岛）</span>
             </h3>
-            <span className="text-xs text-[var(--qy-pebble-ink)]">点击卡片临时试听专属泛音信标</span>
+            <button
+              type="button"
+              onClick={() => handlePlaySoundSample('signature')}
+              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-ochre-border)] font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
+              <span>听听当前小伙伴的小音乐</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {(Object.keys(VOICE_PROFILES) as VoiceProfileType[]).map((key) => {
               const cfg = VOICE_PROFILES[key];
-              const dsp = cfg.acousticProfile;
               const isSelected = currentProfile === key;
               const isCommitted = committedProfile === key;
 
@@ -332,7 +333,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
                       {isSelected && isCommitted && (
                         <span className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)]/80 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
-                          当前模板
+                          当前伙伴
                         </span>
                       )}
                     </div>
@@ -346,25 +347,14 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
                     </p>
                   </div>
 
-                  {/* Distinct Frequency Curve & Modulation Specs */}
                   <div className="bg-[var(--qy-paper-cream-0)]/90 rounded-xl p-2 border border-[var(--qy-pebble-border)]/80 space-y-1 text-xs text-[var(--qy-pebble-ink)]">
-                    <div className="flex items-center justify-between font-bold text-[var(--qy-pebble-ink)]">
-                      <span>共振峰: {dsp.frequencyCurve.formantCenterFreq}Hz</span>
-                      <span className="text-[var(--qy-ochre-ink)]">+{dsp.frequencyCurve.formantGainDb}dB</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>高频柔化: {dsp.frequencyCurve.highCutFreq}Hz</span>
-                      <span>LFO: {dsp.timbreModulation.vibratoRateHz}Hz</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[var(--qy-pebble-ink)]">
-                      <span>神经声源: {cfg.neuralVoiceId.replace('zh-CN-', '')}</span>
-                      <span>停顿: {cfg.breathPauseMs}ms</span>
-                    </div>
+                    <div className="font-bold text-[var(--qy-ochre-ink)]">陪伴场景</div>
+                    <div className="line-clamp-2 leading-snug">{cfg.suitableScenarios}</div>
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-[var(--qy-pebble-ink)] pt-1 border-t border-[var(--qy-pebble-border)]/60">
-                    <span>语速 {(cfg.rate * 100).toFixed(0)}% · 音高 {(cfg.pitch * 100).toFixed(0)}%</span>
-                    <span className="font-bold text-[var(--qy-ochre-ink)]">点击临时试听</span>
+                    <span>节奏温润 · 轻轻陪伴</span>
+                    <span className="font-bold text-[var(--qy-ochre-ink)]">点击听一听</span>
                   </div>
                 </button>
               );
@@ -372,112 +362,17 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 2. Real-time Web Audio API Frequency Curve & Timbre Modulation Inspector */}
-        <div className="qy-glass-wood text-[var(--qy-pebble-ink)] rounded-2xl p-4 sm:p-5 space-y-3 shadow-inner">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--qy-pebble-border)] pb-3">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
-              <span className="text-xs sm:text-sm font-black text-[var(--qy-ink)]">
-                Web Audio API 音频节点链路与频响曲线 ({activeAcousticProfile.name})
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => handlePlaySoundSample('signature')}
-              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              <Waves className="w-3.5 h-3.5" />
-              <span>播放当前模板 4 音符专属泛音信标</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-            {/* 8-Band Frequency Response Curve Visualizer */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-[var(--qy-pebble-ink)]">
-                <span>8 段双二阶滤波器 (BiquadFilterNode) 频响曲线</span>
-                <span className="text-[var(--qy-ochre-ink)] font-mono">
-                  LowShelf {activeAcousticProfile.frequencyCurve.lowShelfFreq}Hz / Peaking {activeAcousticProfile.frequencyCurve.formantCenterFreq}Hz / LPF {activeAcousticProfile.frequencyCurve.highCutFreq}Hz
-                </span>
-              </div>
-              <div className="grid grid-cols-8 gap-1.5 items-end h-24 pt-3 px-2 bg-[var(--qy-paper-cream-2)] rounded-xl border border-[var(--qy-pebble-border)]">
-                {activeAcousticProfile.frequencyCurve.responseCurveDb.map((db, i) => {
-                  // Normalize -18dB .. +6dB to 16% .. 100% height
-                  const normHeight = Math.max(16, Math.min(100, Math.round(((db + 18) / 24) * 100)));
-                  return (
-                    <div key={EQ_BAND_LABELS[i]} className="flex flex-col items-center gap-1 h-full justify-end">
-                      <span className="text-xs font-mono text-[var(--qy-ochre-ink)]/90">
-                        {db > 0 ? `+${db}` : db}
-                      </span>
-                      <div
-                        className={`w-full rounded-t-md transition-all duration-300 ${
-                          db >= 0 ? 'bg-[var(--qy-ochre-bg)]' : 'bg-[var(--qy-moss-ink)]/70'
-                        }`}
-                        style={{ height: `${normHeight}%` }}
-                      />
-                      <span className="text-xs text-[var(--qy-pebble-ink)] font-mono">{EQ_BAND_LABELS[i]}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Timbre Modulation Parameters */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-[var(--qy-paper-cream-0)]/95 p-2.5 rounded-xl border border-[var(--qy-pebble-border)]/80">
-                <div className="text-xs text-[var(--qy-pebble-ink)]">傅里叶谐波权重 (PeriodicWave)</div>
-                <div className="font-mono text-[var(--qy-ochre-ink)] font-bold mt-0.5">
-                  [{activeAcousticProfile.timbreModulation.harmonicPartials.join(', ')}]
-                </div>
-                <div className="text-xs text-[var(--qy-pebble-ink)] mt-1">
-                  非谐波泛音比: {activeAcousticProfile.timbreModulation.overtoneRatios.join(' : ')}
-                </div>
-              </div>
-
-              <div className="bg-[var(--qy-paper-cream-0)]/95 p-2.5 rounded-xl border border-[var(--qy-pebble-border)]/80">
-                <div className="text-xs text-[var(--qy-pebble-ink)]">LFO 颤音与震音调制节点</div>
-                <div className="font-mono text-[var(--qy-moss-ink)] font-bold mt-0.5">
-                  Vibrato {activeAcousticProfile.timbreModulation.vibratoRateHz}Hz (±{activeAcousticProfile.timbreModulation.vibratoDepthCents}c)
-                </div>
-                <div className="text-xs text-[var(--qy-pebble-ink)] mt-1">
-                  Tremolo: {activeAcousticProfile.timbreModulation.tremoloRateHz}Hz · 深度 {(activeAcousticProfile.timbreModulation.tremoloDepth * 100).toFixed(0)}%
-                </div>
-              </div>
-
-              <div className="bg-[var(--qy-paper-cream-0)]/95 p-2.5 rounded-xl border border-[var(--qy-pebble-border)]/80">
-                <div className="text-xs text-[var(--qy-pebble-ink)]">WaveShaper 暖管谐波饱和度</div>
-                <div className="font-mono text-[var(--qy-twilight-ink)] font-bold mt-0.5">
-                  Drive {(activeAcousticProfile.timbreModulation.saturationDrive * 100).toFixed(0)}% · 2x Oversample
-                </div>
-                <div className="text-xs text-[var(--qy-pebble-ink)] mt-1">
-                  木腔反射延迟: {(activeAcousticProfile.timbreModulation.chamberDelaySec * 1000).toFixed(0)}ms
-                </div>
-              </div>
-
-              <div className="bg-[var(--qy-paper-cream-0)]/95 p-2.5 rounded-xl border border-[var(--qy-pebble-border)]/80">
-                <div className="text-xs text-[var(--qy-pebble-ink)]">防机械重复五声音阶轮询池</div>
-                <div className="font-mono text-[var(--qy-hibiscus-ink)] font-bold mt-0.5 truncate">
-                  {activeAcousticProfile.timbreModulation.scaleFrequencies.map(f => Math.round(f)).join(' / ')}Hz
-                </div>
-                <div className="text-xs text-[var(--qy-pebble-ink)] mt-1">
-                  每次点击自动轮换音高与微失谐
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Audition Live Presets */}
+        {/* 2. Audition Live Presets */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-[var(--qy-pebble-ink)] flex items-center gap-2">
               <Play className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
-              <span>经典儿童脚本发音实测（动态语调曲线 + 呼吸停顿 + 泛音伴随）</span>
+              <span>点一点听故事例句</span>
             </h3>
             {isSpeaking && (
               <span className="text-xs text-[var(--qy-ochre-ink)] font-bold animate-pulse flex items-center gap-1">
                 <Volume2 className="w-3.5 h-3.5" />
-                正在按 [{VOICE_PROFILES[currentProfile].name}] 曲线朗读...
+                正在用【{VOICE_PROFILES[currentProfile].companionName}】的声音慢慢读给你听...
               </span>
             )}
           </div>
@@ -512,11 +407,11 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 4. Custom text audition & Controls */}
+        {/* 3. Custom text audition & Controls */}
         <div className="bg-[var(--qy-pebble-bg)] p-4 rounded-2xl border border-[var(--qy-pebble-border)] space-y-3">
           <div className="flex items-center justify-between">
             <label htmlFor="custom-voice-text" className="text-xs font-bold text-[var(--qy-pebble-ink)]">
-              自由测试文本（支持家长自定义输入测试）：
+              想听哪句话（大人也可以输入一句小故事试试看）：
             </label>
             <div className="flex items-center gap-2">
               {isSpeaking ? (
@@ -550,40 +445,40 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           />
         </div>
 
-        {/* 5. Organic Acoustic Sound Effects (Modulated by Active Template DSP) */}
+        {/* 4. Forest Instruments Chime Preview */}
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-sm font-black text-[var(--qy-pebble-ink)] flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[var(--qy-moss-ink)]" />
-              <span>实体有机声学音效（随当前所选模板的滤波器与调式实时变化）</span>
+              <span>森林小乐器点一点（随当前小伙伴换不同音色）</span>
             </h3>
-            <span className="text-xs text-[var(--qy-pebble-ink)]">连续点击自动轮换五声音阶，杜绝单频死板重复</span>
+            <span className="text-xs text-[var(--qy-pebble-ink)]">每次轻点都有柔和的小铃声</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
               {
                 id: 'marimba' as const,
-                label: '木质马林巴轮询',
-                desc: '五声音阶微失谐轻点',
+                label: '木头小琴块',
+                desc: '轻轻敲一下木琴',
                 icon: '🪵'
               },
               {
                 id: 'kalimba' as const,
-                label: '卡林巴拇指琴琶音',
-                desc: '模板专属动机绽放',
+                label: '森林拇指琴',
+                desc: '拨动清亮小琴弦',
                 icon: '🎶'
               },
               {
                 id: 'bell' as const,
-                label: '晨风泛音风铃',
-                desc: '非谐波金属泛音列',
+                label: '晨风小风铃',
+                desc: '迎风响起清脆铃声',
                 icon: '🎐'
               },
               {
                 id: 'hug' as const,
-                label: '暖心大提琴低颂',
-                desc: 'LFO呼吸调制共鸣',
+                label: '暖暖大提琴',
+                desc: '低低柔柔像抱抱',
                 icon: '🫂'
               }
             ].map((snd) => (
@@ -610,30 +505,24 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 6. Anti-AI-Taste Engineering Standards Disclosure */}
+        {/* 5. Warm Local Privacy Note (Kid & Parent Friendly) */}
         <div className="bg-[var(--qy-ochre-bg)]/60 border border-[var(--qy-ochre-border)] rounded-2xl p-4 space-y-2 text-xs text-[var(--qy-pebble-ink)]">
           <div className="flex items-center gap-2 text-[var(--qy-ochre-ink)] font-bold">
             <ShieldCheck className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
-            <span>声学系统去“AI味”三大研发准则与儿童安全底线</span>
+            <span>森林小伙伴的三个温柔约定</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs leading-relaxed text-[var(--qy-pebble-ink)]">
             <div className="space-y-1">
-              <strong className="text-[var(--qy-pebble-ink)] block">1. 独立频响曲线与泛音调制</strong>
-              <p>
-                四套模板分别配置专属双二阶滤波器（LowShelf + Peaking共振峰 + LPF）、PeriodicWave 谐波列与 LFO 调制深度，彻底消除同质化假音质。
-              </p>
+              <strong className="text-[var(--qy-pebble-ink)] block">1. 每位伙伴都有专属声音</strong>
+              <p>果果清脆、贝贝温柔、天天沉稳、奇奇轻灵，挑最喜欢的一位陪你慢慢探索。</p>
             </div>
             <div className="space-y-1">
-              <strong className="text-[var(--qy-pebble-ink)] block">2. 过滤设计者代码与术语</strong>
-              <p>
-                自动过滤括号内设计者术语（如“引导大人负责”），杜绝技术元数据外泄，只向孩子传递已知温暖事实。
-              </p>
+              <strong className="text-[var(--qy-pebble-ink)] block">2. 只说看得懂的温暖话</strong>
+              <p>用简单好听的儿童故事语调陪伴，不讲难懂的大道理，也不催促你赶快回答。</p>
             </div>
             <div className="space-y-1">
-              <strong className="text-[var(--qy-pebble-ink)] block">3. 100% 本地端离线与隐私</strong>
-              <p>
-                严禁开放自由聊天 LLM，所有发音与 Web Audio 节点合成均在设备端本地执行，零网络延迟、零孩子原话上云。
-              </p>
+              <strong className="text-[var(--qy-pebble-ink)] block">3. 安安静静陪在本地</strong>
+              <p>所有声音都在这台设备本地播放，没有外部聊天机器人，也不会把你的话传到外面。</p>
             </div>
           </div>
         </div>

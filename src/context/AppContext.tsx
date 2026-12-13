@@ -10,6 +10,7 @@ import { INITIAL_PARENT_OBSERVATIONS, INITIAL_MEDALS } from '../data/mockData';
 import { sounds, ambientSound } from '../utils/sound';
 import { speechNarrator } from '../utils/speech';
 import { hasParentAccess, lockParentAccess, resetParentPasscode } from '../domain/privacy/parentAccess';
+import { OfflineHugController } from '../domain/hug/offlineHugService';
 import { resetProductExperienceMetrics } from '../domain/cognitive/productExperienceMetrics';
 import {
   wipeAllCaregiverPersistence,
@@ -27,7 +28,7 @@ import {
 } from '../domain/personalization';
 
 export type IslandPlace = 'island' | 'weather' | 'story' | 'detective' | 'courage' | 'bridge' | 'starlight' | 'calm' | 'medals';
-export type TonightResidenceState = '妈妈家' | '爸爸家' | '尚未设置';
+export type TonightResidenceState = '自己家' | '长辈家/另一边' | '妈妈家' | '爸爸家' | '尚未设置';
 
 interface AppContextType {
   currentView: 'child' | 'parent';
@@ -181,7 +182,12 @@ function readInitialAppStorage(): InitialAppStorage {
             defaults.presenceTier = parsed.presenceTier;
           }
           if (careScheduleSaveConsent) {
-            if (parsed.tonightAt === '妈妈家' || parsed.tonightAt === '爸爸家') {
+            if (
+              parsed.tonightAt === '自己家' ||
+              parsed.tonightAt === '长辈家/另一边' ||
+              parsed.tonightAt === '妈妈家' ||
+              parsed.tonightAt === '爸爸家'
+            ) {
               defaults.tonightAt = parsed.tonightAt;
             }
             if (typeof parsed.daysToNextSwitch === 'number') {
@@ -408,7 +414,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setTodayWeather(demoWeather);
       setWeatherHistory([demoWeather]);
-      setTonightAt('妈妈家');
+      setTonightAt('长辈家/另一边');
       setDaysToNextSwitch(2);
       setMissNotes([{ id: 'demo-miss-1', text: '【演示样本】今天画了一只小恐龙', date: '演示模式' }]);
       setStarlightTraits(['喜欢搭积木的小建筑师（演示）']);
@@ -601,11 +607,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
     wipeAllCaregiverPersistence();
+    OfflineHugController.clearActiveState();
     clearAllPersonalizationData();
     const reset = resetPersonalizationProfile();
     speechNarrator.syncWithCompanion(reset.companionId);
     speechNarrator.setVoiceEnabled(reset.accessibility.voiceEnabled);
     setPersonalization(reset);
+    setPresenceTier('A');
     setTodayWeather(null);
     setWeatherHistory([]);
     setHugEvents([]);

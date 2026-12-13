@@ -283,7 +283,7 @@ describe('Phase J: Content Engine Multi-Dimensional Filter', () => {
     const filtered = filterLeaves(SEED_TRANSFER_LEAVES, {
       surfaceDomain: 'two_homes',
     });
-    expect(filtered.length).toBeGreaterThanOrEqual(4);
+    expect(filtered.length).toBeGreaterThanOrEqual(2);
     expect(filtered.every((l) => l.surfaceDomain === 'two_homes')).toBe(true);
   });
 

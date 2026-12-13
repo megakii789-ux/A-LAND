@@ -469,7 +469,7 @@ export const LocationBadgeIllustration: React.FC<{
       );
     case 'bridge':
       return (
-        <svg viewBox="0 0 64 64" fill="none" className={className} role="img" aria-label="两个家的桥">
+        <svg viewBox="0 0 64 64" fill="none" className={className} role="img" aria-label="双向小桥">
           <path d="M 8 46 Q 32 24 56 46" stroke="#92400E" strokeWidth="4.5" strokeLinecap="round" fill="none" />
           <path d="M 8 50 Q 32 28 56 50" stroke="#B45309" strokeWidth="2.5" strokeLinecap="round" fill="none" />
           <line x1="20" y1="36" x2="20" y2="52" stroke="#78350F" strokeWidth="2" />
@@ -646,12 +646,12 @@ export const StarlightPuzzleIllustration: React.FC<{ className?: string }> = ({
       <polygon points="152,14 154,19 159,19 155,22 157,27 152,24 147,27 149,22 145,19 150,19" fill="#FFFFFF" />
       <text x="152" y="44" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">我的强项</text>
 
-      {/* 拼图 3：两个家之一 */}
+      {/* 拼图 3：温暖的家 */}
       <rect x="0" y="62" width="95" height="54" rx="10" fill="#3B82F6" stroke="#93C5FD" strokeWidth="2" />
       {/* 矢量温馨小家 */}
       <polygon points="47,74 38,82 56,82" fill="#FFFFFF" />
       <rect x="41" y="82" width="12" height="7" fill="#FFFFFF" />
-      <text x="47" y="106" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">两个家之一</text>
+      <text x="47" y="106" fontSize="12" fill="#FFFFFF" textAnchor="middle" fontWeight="bold">温暖的家</text>
 
       {/* 拼图 4：正在长大 */}
       <rect x="105" y="62" width="95" height="54" rx="10" fill="#10B981" stroke="#6EE7B7" strokeWidth="2" />
@@ -668,7 +668,7 @@ export const StarlightPuzzleIllustration: React.FC<{ className?: string }> = ({
     <g transform="translate(80, 142)">
       <rect width="300" height="26" rx="13" fill="#312E81" stroke="#6366F1" strokeWidth="1" />
       <text x="150" y="18" fontSize="12" fill="#E0E7FF" textAnchor="middle" fontWeight="medium">
-        家庭只是拼图中的一块 · 完整的你无比灿烂
+        爱好、善良与勇气 · 每一块都闪闪发光
       </text>
     </g>
   </svg>
@@ -686,7 +686,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{ className?: string }> = 
     xmlns="http://www.w3.org/2000/svg"
     className={className}
     role="img"
-    aria-label="两个家的桥亲子近景插画"
+    aria-label="双向小桥亲子近景插画"
   >
     <defs>
       <linearGradient id="si-bridgeSky" x1="0" y1="0" x2="460" y2="170" gradientUnits="userSpaceOnUse">
@@ -715,7 +715,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{ className?: string }> = 
       {/* 矢量樱花 */}
       <circle cx="58" cy="74" r="3" fill="#F43F5E" />
       <circle cx="58" cy="74" r="1" fill="#FEF08A" />
-      <text x="30" y="80" fontSize="12" fill="#78350F" textAnchor="middle" fontWeight="bold">妈妈家</text>
+      <text x="30" y="80" fontSize="12" fill="#78350F" textAnchor="middle" fontWeight="bold">熟悉小家</text>
     </g>
 
     {/* 爸爸家（纯矢量小火箭，无 emoji） */}
@@ -726,7 +726,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{ className?: string }> = 
       <rect x="10" y="35" width="12" height="12" rx="2" fill="#FEF08A" stroke="#0284C7" strokeWidth="1.5" />
       {/* 矢量小星光 */}
       <polygon points="60,70 61,73 64,74 61,75 60,78 59,75 56,74 59,73" fill="#0284C7" />
-      <text x="30" y="80" fontSize="12" fill="#0369A1" textAnchor="middle" fontWeight="bold">爸爸家</text>
+      <text x="30" y="80" fontSize="12" fill="#0369A1" textAnchor="middle" fontWeight="bold">外婆小屋</text>
     </g>
 
     {/* 连接两岸的温暖木拱桥 */}

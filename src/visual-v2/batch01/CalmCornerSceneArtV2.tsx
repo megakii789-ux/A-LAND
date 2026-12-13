@@ -218,7 +218,7 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
         data-testid="v2-calm-companion-switcher"
         className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl bg-linear-to-r from-[#13384C] via-[#1B4D63] to-[#13384C] border-2 border-[#FDE68A]/85 shadow-md"
       >
-        <span className="hidden sm:inline text-xs sm:text-sm font-black text-amber-100 shrink-0">
+        <span className="hidden sm:inline text-xs sm:text-sm font-black text-[#F8F0DF] shrink-0">
           平静伙伴：
         </span>
         <div className="grid grid-cols-4 gap-1.5 flex-1">
@@ -301,7 +301,7 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
         {/* 2. Theme & Pacing Status Pill (top-left, warm lantern badge) */}
         <div
           data-testid="v2-calm-status-pill"
-          className="absolute top-3 left-3 z-10 px-3.5 py-1 rounded-full bg-[#FFFBEB]/95 border-2 border-[#D97706] shadow-sm text-xs font-black text-[#78350F] pointer-events-none flex items-center gap-1.5"
+          className="absolute top-3 left-3 z-10 px-3.5 py-1 rounded-full bg-[#FAF7F0]/95 border-2 border-[#C89D5C] shadow-sm text-xs font-black text-[#5A3F1B] pointer-events-none flex items-center gap-1.5"
         >
           <span>
             {isPaused ? '已暂停呼吸节律' : PHASE_DISPLAY_LABELS[phase]} · 主题：
@@ -325,9 +325,9 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
           />
           <div
             data-testid="v2-calm-companion-speech-bubble"
-            className="mb-1.5 px-3 py-2 rounded-2xl bg-linear-to-b from-[#FFFDF7]/95 to-[#FEF3C7]/95 border-2 border-[#D97706] shadow-md text-left min-w-0"
+            className="mb-1.5 px-3 py-2 rounded-2xl bg-[#FAF7F0]/95 border-2 border-[#C89D5C] shadow-md text-left min-w-0"
           >
-            <div className="text-[11px] font-black text-[#B45309]">
+            <div className="text-xs font-black text-[#6B4A23]">
               {activeCompanionSpec.roleTitle}
             </div>
             <p className="text-xs font-extrabold text-[#451A03] leading-snug line-clamp-2">

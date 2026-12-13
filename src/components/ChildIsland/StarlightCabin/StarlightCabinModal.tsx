@@ -127,7 +127,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
     { id: 'p2', label: '我擅长的事', example: '搭高高积木、跑得很快', emoji: '🏃' },
     { id: 'p3', label: '对别人好的方式', example: '递纸巾、借玩具', emoji: '🤝' },
     { id: 'p4', label: '我被爱的方式', example: '晚安拥抱、听故事', emoji: '💛' },
-    { id: 'p5', label: '我的家', example: '我有两个温暖的家', emoji: '🏡' },
+    { id: 'p5', label: '温暖的陪伴', example: '和家人散步、听睡前故事', emoji: '🏡' },
     { id: 'p6', label: '我在学的新本领', example: '自己系鞋带、收拾书包', emoji: '🌱' }
   ];
 
@@ -169,7 +169,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <button
                 onClick={() =>
                   handleSpeak(
-                    '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。'
+                    '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。'
                   )
                 }
                 className="p-2 rounded-xl text-[#2C365C] hover:bg-[#ECEFF6] min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
@@ -178,7 +178,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <Volume2 className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-sm sm:text-base text-[#5B5248] font-medium">家庭形态只是拼图中的一块，完整的你很大很大</p>
+            <p className="text-sm sm:text-base text-[#5B5248] font-medium">爱好、善良、勇气和被爱——拼在一起就是无比灿烂的你</p>
           </div>
         </div>
 
@@ -201,7 +201,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
           }
           onReplaySpeech={() =>
             handleSpeak(
-              '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。'
+              '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。'
             )
           }
         />

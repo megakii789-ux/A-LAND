@@ -388,7 +388,7 @@ function createDefaultOpenCatalog(): ContentAuditRecord[] {
       reviewTier: ReviewTier.EDITORIAL_REVIEW,
       entryComponent: 'ToyBoatNegotiationGame',
     },
-    // 4. 游戏整体：朋友问起我的家 (game_friend_asks_home)
+    // 4. 游戏整体：朋友来做客 (game_friend_asks_home)
     {
       contentId: 'game_friend_asks_home',
       sceneVersion: '1.0.0',
@@ -453,13 +453,13 @@ function createDefaultOpenCatalog(): ContentAuditRecord[] {
       reviewTier: ReviewTier.EDITORIAL_REVIEW,
       entryComponent: 'StoryGroveModal',
     },
-    // 9. 故事叶：家庭转换 (family-transition)
+    // 9. 故事叶：家庭变化与不自责 (family-transition / not-my-fault)
     {
       contentId: 'family-transition',
       sceneVersion: '1.0.0',
       versionSha256: '1f71bce43605d728190123456789abcdef0123456789abcdef0123456789d012',
       ...DEFAULT_OPEN_FIELDS,
-      pedagogicalNotes: '家庭生活形态转换，温柔去自责归因。',
+      pedagogicalNotes: '生活与家庭变动情境下的温柔去自责归因。',
       auditScope: 'STORY_GROVE_SENSITIVE_LEAF',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,
@@ -505,13 +505,13 @@ function createDefaultOpenCatalog(): ContentAuditRecord[] {
       reviewTier: ReviewTier.DEVELOPMENTAL_PSYCHOLOGY,
       entryComponent: 'CourageHouseModal',
     },
-    // 13. 两家小桥 (two-homes-bridge / TWO_HOMES_BRIDGE_V1)
+    // 13. 双向小桥 (two-homes-bridge / TWO_HOMES_BRIDGE_V1)
     {
       contentId: 'two-homes-bridge',
       sceneVersion: '1.0.0',
       versionSha256: '53b5f0287a49b16c5d456789abcdef0123456789abcdef0123456789123456',
       ...DEFAULT_OPEN_FIELDS,
-      pedagogicalNotes: '换家日程日历、物品打包清单、两边生活仪式感。',
+      pedagogicalNotes: '出行小住日程、物品打包清单、跨环境生活过渡仪式与安全护盾。',
       auditScope: 'CHILD_EXPLORATION_MODAL',
       ageBand: 'AGE_6_8',
       riskTier: ContentRiskTier.MEDIUM_FAMILY_PEER_PRIVACY,

@@ -172,10 +172,10 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
   },
   {
     leafId: 'persp_heldout',
-    title: '爸爸妈妈的不同作息',
+    title: '上学日和周末的不同作息',
     structureId: StructureId.PERSPECTIVE_DEPENDENT_EFFECT,
     posture: 'TONG',
-    surfaceDomain: 'two_homes', // 跨情境：两个家
+    surfaceDomain: 'daily_routine', // 日常作息视角转换
     emotionalWeight: 'medium',
     personalDistance: 'peer',
     cognitiveLoad: 'moderate',
@@ -184,24 +184,24 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
     scaffoldTier: 3,
     targetAgeMin: 6,
     associatedToolName: '双面币', // 铁律：在 held-out 的 prompt 和 options 中绝不出现“双面币”
-    promptSpokenText: '在爸爸家晚上八点就要上床听故事，在妈妈家可以搭积木到八点半。两边为什么不一样呢？',
+    promptSpokenText: '上学日晚上八点就要关灯睡觉，星期六晚上家里却会一起读完绘本再睡。为什么这两天不一样呢？',
     stepsOrOptions: [
-      { id: 'opt_1', labelSpokenText: '爸爸早上要早起上班，妈妈晚上有更多时间陪我', isKeyAction: true },
-      { id: 'opt_2', labelSpokenText: '两个家的时间表不同，但都在照顾我', isKeyAction: true },
+      { id: 'opt_1', labelSpokenText: '上学日早上要准时起床上幼儿园，周末大家早上可以多睡一会儿', isKeyAction: true },
+      { id: 'opt_2', labelSpokenText: '不同的日子安排不一样，都是在陪我规律休息、好好长大', isKeyAction: true },
     ],
     reflectionComparison: {
       comparedLeafId: 'persp_train_1',
-      situationA: '爸爸家和妈妈家的作息时间不一样',
+      situationA: '上学日和周末的作息时间不一样',
       situationB: '下雨天青蛙高兴而小兔子不高兴',
-      sharedCoreQuestion: '每个人有自己的节奏和位置，两边都有各自的道理。',
+      sharedCoreQuestion: '每个人每天有不同的节奏和位置，两边都有各自的道理。',
     },
   },
   {
     leafId: 'persp_foil',
-    title: '收拾两个家的书包',
-    structureId: StructureId.CHOICE_TRADEOFF, // 表面相似：两家往返；结构不同：权衡取舍，非视角效应
+    title: '收拾出门游玩的小书包',
+    structureId: StructureId.CHOICE_TRADEOFF, // 表面相似：整理出行背包；结构不同：权衡取舍，非视角效应
     posture: 'ZE',
-    surfaceDomain: 'two_homes',
+    surfaceDomain: 'daily_routine',
     emotionalWeight: 'medium',
     personalDistance: 'peer',
     cognitiveLoad: 'moderate',
@@ -210,10 +210,10 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
     isFoil: true,
     scaffoldTier: 2,
     targetAgeMin: 6,
-    promptSpokenText: '书包容量只有这么大，装了画画彩笔就装不下大恐龙玩具了，该怎么选？',
+    promptSpokenText: '小书包容量只有这么大，装了画画彩笔就装不下大恐龙玩具了，出门游玩该怎么选？',
     stepsOrOptions: [
-      { id: 'opt_1', labelSpokenText: '这次带彩笔画画，恐龙留在这边下次玩', isKeyAction: true },
-      { id: 'opt_2', labelSpokenText: '无论选哪样，都能开心地玩', isKeyAction: true },
+      { id: 'opt_1', labelSpokenText: '这次先带轻巧的彩笔，大恐龙留在家里下次玩', isKeyAction: true },
+      { id: 'opt_2', labelSpokenText: '无论选哪样，都能高高兴兴去玩', isKeyAction: true },
     ],
   },
 
@@ -379,7 +379,7 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
     title: '生气的妈妈和温柔的妈妈',
     structureId: StructureId.MULTI_ATTRIBUTE_IDENTITY,
     posture: 'FEN',
-    surfaceDomain: 'two_homes', // 跨情境：家庭情感认知
+    surfaceDomain: 'daily_routine', // 修正归类：家长日常下班疲惫情绪识别
     emotionalWeight: 'deep',
     personalDistance: 'peer',
     cognitiveLoad: 'moderate',
@@ -478,10 +478,10 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
   },
   {
     leafId: 'context_heldout',
-    title: '两个家里的不同规矩',
+    title: '家里和外婆家的不同小规矩',
     structureId: StructureId.CONTEXT_DEPENDENT_BEHAVIOR,
     posture: 'TONG',
-    surfaceDomain: 'two_homes', // 跨情境：两个家规则差异
+    surfaceDomain: 'two_homes', // 跨场景：不同照护环境规则差异
     emotionalWeight: 'medium',
     personalDistance: 'peer',
     cognitiveLoad: 'moderate',
@@ -490,14 +490,14 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
     scaffoldTier: 3,
     targetAgeMin: 6,
     associatedToolName: '环境温度计', // 铁律：在 held-out 的 prompt 和 options 中绝不出现“环境温度计”
-    promptSpokenText: '在爸爸家吃完饭要自己把碗放进水槽，在妈妈家妈妈习惯先擦桌子再一起洗碗。两边都可以吗？',
+    promptSpokenText: '在外婆家吃完饭要自己把碗放进水槽，在自己家里妈妈习惯先擦桌子再一起洗碗。两边都可以吗？',
     stepsOrOptions: [
-      { id: 'opt_1', labelSpokenText: '在爸爸家按照爸爸家的习惯做，在妈妈家按照妈妈家的习惯做', isKeyAction: true },
-      { id: 'opt_2', labelSpokenText: '不同的房子有不同的节奏，两边都是我的家', isKeyAction: true },
+      { id: 'opt_1', labelSpokenText: '在外婆家按照外婆家的习惯做，在自己家里按照家里的习惯做', isKeyAction: true },
+      { id: 'opt_2', labelSpokenText: '不同屋檐有不同的生活节奏，两边都在好好照顾我', isKeyAction: true },
     ],
     reflectionComparison: {
       comparedLeafId: 'context_train_1',
-      situationA: '在爸爸家和妈妈家有不同的收碗规矩',
+      situationA: '在外婆家和家里有不同的收碗规矩',
       situationB: '在操场和图书馆有不同的说话音量',
       sharedCoreQuestion: '在哪儿就遵守哪儿的规矩，不用非争谁对谁错。',
     },
@@ -580,10 +580,10 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
   },
   {
     leafId: 'relation_heldout',
-    title: '爸爸妈妈分开住之后',
+    title: '住处变化之后的温暖联结',
     structureId: StructureId.RELATION_CHANGE_CONTINUITY,
     posture: 'TONG',
-    surfaceDomain: 'two_homes', // 跨情境：两家生活形式转变
+    surfaceDomain: 'two_homes', // 保留：居住或照护场景变化下的关系延续（ADR-003 非强迫陪伴）
     emotionalWeight: 'deep',
     personalDistance: 'peer',
     cognitiveLoad: 'moderate',
@@ -592,24 +592,24 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
     scaffoldTier: 3,
     targetAgeMin: 6,
     associatedToolName: '隐形爱心线', // 铁律：在 held-out 的 prompt 和 options 中绝不出现“隐形爱心线”
-    promptSpokenText: '爸爸和妈妈不住在同一个大房子里了。小鹿看着两把不同颜色的大门钥匙，想：“我们的家还在吗？”',
+    promptSpokenText: '大人按工作和生活安排调整了住处，有时在不同时间陪伴小鹿。小鹿看着两把不同颜色的小钥匙，想：“家人的关爱还在吗？”',
     stepsOrOptions: [
-      { id: 'opt_1', labelSpokenText: '大人的生活形式变了，但爸爸依然是爸爸，妈妈依然是妈妈', isKeyAction: true },
-      { id: 'opt_2', labelSpokenText: '我有两把钥匙，两边的门打开，里面都有爱我的人', isKeyAction: true },
+      { id: 'opt_1', labelSpokenText: '大人的生活安排变了，但爸爸妈妈和家人的关爱一直都在', isKeyAction: true },
+      { id: 'opt_2', labelSpokenText: '两把钥匙打开不同的门，里面都有记住我、照顾我的人', isKeyAction: true },
     ],
     reflectionComparison: {
       comparedLeafId: 'relation_train_1',
-      situationA: '爸爸妈妈分开住在两个房子里',
+      situationA: '大人们在不同地方住或照护，对孩子的关爱没断',
       situationB: '松鼠兄弟住在一溪之隔的两棵树上',
-      sharedCoreQuestion: '房子的形状变了，但爸爸妈妈对我的爱永远不会变。',
+      sharedCoreQuestion: '日常安排变了，但大人对孩子的爱护和守护一直在。',
     },
   },
   {
     leafId: 'relation_foil',
-    title: '在两边家轮流换衣服',
-    structureId: StructureId.FEN_SINGLE_BURDEN_SPLIT, // 表面相似：两家往返生活；结构不同：单一负荷分切，非关系延续
+    title: '换季整理一堆衣服玩具',
+    structureId: StructureId.FEN_SINGLE_BURDEN_SPLIT, // 表面相似：整理大量衣物；结构不同：单一负荷分切，非关系延续
     posture: 'FEN',
-    surfaceDomain: 'two_homes',
+    surfaceDomain: 'daily_routine',
     emotionalWeight: 'medium',
     personalDistance: 'peer',
     cognitiveLoad: 'moderate',
@@ -618,10 +618,10 @@ export const SEED_TRANSFER_LEAVES: ReadonlyArray<LeafDefinition> = [
     isFoil: true,
     scaffoldTier: 2,
     targetAgeMin: 6,
-    promptSpokenText: '今天要换到另一个家住，衣服、鞋子、玩具乱糟糟堆成一座小山，不知道怎么收拾。',
+    promptSpokenText: '换季或出门收拾时，衣服、鞋子、玩具乱糟糟堆成一座小山，不知道从哪里开始收拾。',
     stepsOrOptions: [
-      { id: 'opt_1', labelSpokenText: '先收拾今天穿的小衣服，剩下的玩具等会儿收', isKeyAction: true },
-      { id: 'opt_2', labelSpokenText: '一步一步来，大山就变成小积木了', isKeyAction: true },
+      { id: 'opt_1', labelSpokenText: '先收拾今天要穿的小衣服，剩下的玩具等会儿收', isKeyAction: true },
+      { id: 'opt_2', labelSpokenText: '一步一步来，大山就变成好收拾的小积木了', isKeyAction: true },
     ],
   },
 

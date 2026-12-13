@@ -43,8 +43,8 @@ export const INITIAL_PARENT_MEDALS: ParentMedal[] = [
     iconName: 'Scale',
     triggerDescription: '在安全围栏内为孩子提供有限二选一，并支持孩子尝试自己的小选择。',
     developmentalSignificance:
-      '面对家庭结构变化，孩子最容易产生失控恐慌与全面抗拒。在坚固安全边界内提供有限选择权，能激活儿童内控点（Internal Locus of Control），告别权力斗争。',
-    practicalParentTip: '在出发换家前提供两个大人都能接受的选项：“先装小熊还是先装水壶？你来做决定”。',
+      '面对作息或环境变化，孩子容易产生失控恐慌与抗拒。在坚固安全边界内提供有限选择权，能激活儿童内控点（Internal Locus of Control），告别权力斗争。',
+    practicalParentTip: '出门小住或睡前准备前提供两个大人都能接受的选项：“先装小熊还是先装水壶？你来做决定”。',
     unlocked: true,
     unlockedAt: '观察卡验证解锁',
     criteriaHint: '记录 1 次以上“做完选择之后”行为变化'
@@ -89,10 +89,10 @@ export const INITIAL_PARENT_MEDALS: ParentMedal[] = [
     badgeTheme: 'indigo',
     emoji: '📋',
     iconName: 'ListChecks',
-    triggerDescription: '践行两个家的核心睡眠流程或安全底线一致性核对。',
+    triggerDescription: '践行家庭与长辈/多照护人之间的核心睡眠流程或安全底线一致性核对。',
     developmentalSignificance:
       '环境的可预测性（Predictability）是帮助儿童建立内心安全感的重要屏障。不需要所有琐事完全一样，但睡前与安全底线的一致让孩子感到踏实稳定。',
-    practicalParentTip: '在玄关或书包边贴一张两个家通行清单，守住睡前温和与不打人底线。',
+    practicalParentTip: '在玄关或书包边贴一张跨照护通用清单，守住睡前温和与不打人底线。',
     unlocked: true,
     unlockedAt: '一致性核对解锁',
     criteriaHint: '在一致性清单中完成核心项的核对践行'

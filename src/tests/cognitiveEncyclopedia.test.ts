@@ -26,7 +26,8 @@ describe('Cognitive Development Encyclopedia Contracts & Psychological Logic', (
     expect(fen.developmentalCore.scientificBasis).toContain('自我中心');
     expect(fen.oneLinerFormula).toContain('事实');
     expect(fen.oneLinerFormula).toContain('大人的事情大人担');
-    expect(fen.safetyFenceBoundary).toContain('婚姻');
+    expect(fen.safetyFenceBoundary).toContain('关系决定');
+    expect(fen.safetyFenceBoundary).toContain('严禁让孩子充当传话筒或小裁判');
   });
 
   it('CONTRACT (Tong): Theory of Mind must teach perspective-taking without compromising physical/privacy boundaries', () => {

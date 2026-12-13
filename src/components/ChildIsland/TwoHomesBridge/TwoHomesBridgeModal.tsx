@@ -79,15 +79,7 @@ interface Props {
   onClose: () => void;
 }
 
-const WEEK_SCHEDULE = [
-  { day: '周一', home: '妈妈家' as const },
-  { day: '周二', home: '妈妈家' as const },
-  { day: '周三', home: '妈妈家' as const },
-  { day: '周四', home: '妈妈家' as const, isToday: true },
-  { day: '周五', home: '爸爸家' as const },
-  { day: '周六', home: '爸爸家' as const },
-  { day: '周日', home: '爸爸家' as const },
-];
+const WEEK_SCHEDULE_DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] as const;
 
 const COMPANION_ORDER: CompanionVoiceId[] = [
   'guoguo_squirrel',
@@ -144,7 +136,7 @@ const NEUTRAL_ENTRY_CHOICES = [
     id: 'ordinary_happy' as const,
     testId: 'bridge-entry-ordinary-happy',
     title: '今天轻松开心',
-    subtitle: '平平常常去另一边，带日常小物品出发',
+    subtitle: '平平常常出门小住，带日常小物品出发',
     badge: '轻松日常',
   },
   {
@@ -172,7 +164,7 @@ const NEUTRAL_ENTRY_CHOICES = [
     id: 'story_mode' as const,
     testId: 'bridge-entry-story-mode',
     title: '想先体验一个小朋友的故事',
-    subtitle: '不先说自己的事，看看小动物乐乐怎么过桥',
+    subtitle: '不先说自己的事，看看小刺猬乐乐怎么过桥',
     badge: '故事模式',
   },
 ];
@@ -319,6 +311,35 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
     });
   }, [isOpen]);
 
+  // 响应家长清空全域数据：同步复位桥上未持久化内存状态
+  useEffect(() => {
+    const handleCaregiverWipe = () => {
+      setSliceStatesById({
+        SLICE_A_BIDIRECTIONAL_ATTACHMENT: createInitialTransitionExperienceState(
+          'SLICE_A_BIDIRECTIONAL_ATTACHMENT',
+          'own_life_practice',
+          true
+        ),
+        SLICE_B_LOYALTY_CONFLICT: createInitialTransitionExperienceState('SLICE_B_LOYALTY_CONFLICT'),
+        SLICE_C_SPECIFIC_FEAR_OR_CONCERN: createInitialTransitionExperienceState('SLICE_C_SPECIFIC_FEAR_OR_CONCERN'),
+        ORDINARY_HAPPY_TRANSITION: createInitialTransitionExperienceState('ORDINARY_HAPPY_TRANSITION'),
+      });
+      setActiveSliceId('SLICE_A_BIDIRECTIONAL_ATTACHMENT');
+      setShowNeutralEntryGate(true);
+      setSelectedSliceBBubbleId(null);
+      setEphemeralComfortItems([]);
+      setIsBridgeLanternLit(false);
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('qy:caregiver-storage-wiped', handleCaregiverWipe);
+    }
+    return () => {
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('qy:caregiver-storage-wiped', handleCaregiverWipe);
+      }
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const speakWithCurrentCompanion = (
@@ -347,8 +368,8 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
 
     const memorySummary = nextState.observedOutcome
-      ? `在双向小桥体验了「${SLICE_TABS.find((s) => s.id === targetSlice)?.shortTitle || '换家探索'}」`
-      : `正在双向小桥探索「${SLICE_TABS.find((s) => s.id === targetSlice)?.shortTitle || '换家心情'}」`;
+      ? `在双向小桥体验了「${SLICE_TABS.find((s) => s.id === targetSlice)?.shortTitle || '出行探索'}」`
+      : `正在双向小桥探索「${SLICE_TABS.find((s) => s.id === targetSlice)?.shortTitle || '过桥心情'}」`;
 
     recordTransitionExperienceProgress(nextState, {
       gameId: 'two_homes_bridge',
@@ -506,9 +527,30 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const availableActions = getAvailableActionsForState(currentState);
 
   const isScheduleConfigured = tonightAt !== '尚未设置' && daysToNextSwitch !== null;
+  const pairedDestinationLabel =
+    tonightAt === '妈妈家'
+      ? '爸爸家'
+      : tonightAt === '爸爸家'
+        ? '妈妈家'
+        : tonightAt === '自己家'
+          ? '长辈家/另一边'
+          : '自己家';
   const spokenTonightSchedule = isScheduleConfigured
-    ? `今晚睡在${tonightAt}。还有${daysToNextSwitch}个晚上换到${tonightAt === '妈妈家' ? '爸爸家' : '妈妈家'}。`
-    : '大人还没有设置今晚住哪个地方，需要时可以请大人在家长区填写日程。';
+    ? `今晚住在${tonightAt}。还有${daysToNextSwitch}个晚上去${pairedDestinationLabel}。`
+    : '大人还没有设置今晚的出行或小住日程，需要时可以请大人在家长区填写。';
+
+  const activeWeekSchedule = (() => {
+    const jsDay = new Date().getDay();
+    const todayIndex = jsDay === 0 ? 6 : jsDay - 1;
+    const isParentPair = tonightAt === '妈妈家' || tonightAt === '爸爸家';
+    const firstLabel = isParentPair ? '妈妈家' : '自己家';
+    const secondLabel = isParentPair ? '爸爸家' : '长辈家/另一边';
+    return WEEK_SCHEDULE_DAYS.map((day, idx) => ({
+      day,
+      home: idx < 4 ? firstLabel : secondLabel,
+      isToday: idx === todayIndex,
+    }));
+  })();
 
   const PACKING_CANDIDATES = [
     { text: '熟悉的小熊玩偶', emoji: '🧸' },
@@ -566,7 +608,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
               <h3 className="text-lg sm:text-2xl font-black text-[#2A2622]">
-                双向小桥 · 换家心意探索
+                双向小桥 · 出行与小住心情
               </h3>
               <button
                 type="button"
@@ -761,7 +803,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           >
             <span className="font-bold text-[#254A33]">
               ✨ 已为你保留当前探索状态：{SLICE_TABS.find((t) => t.id === activeSliceId)?.shortTitle}
-              {currentState.context === 'story_experience' ? '（小水獭乐乐·故事体验模式）' : ''}
+              {currentState.context === 'story_experience' ? '（小刺猬乐乐·故事体验模式）' : ''}
             </span>
             <button
               type="button"
@@ -809,12 +851,12 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
                 } qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
               >
-                小水獭乐乐的故事
+                小刺猬乐乐的故事
               </button>
             </div>
           </div>
 
-          {/* Sprint 4.3 第二阶段：真实第三人称角色「小水獭乐乐」的故事事件与情境舞台 */}
+          {/* Sprint 4.3 第二阶段：真实第三人称角色「小刺猬乐乐」的故事事件与情境舞台 */}
           {currentState.context === 'story_experience' && (
             <div
               data-testid="lele-third-person-story-card"
@@ -896,7 +938,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* 情境分支切换栏 (3 个完整 Vertical Slices + 轻松日常过桥) */}
         <div
           role="tablist"
-          aria-label="换家情境体验分支"
+          aria-label="过桥情境体验分支"
           className="grid grid-cols-2 sm:grid-cols-4 gap-2"
         >
           {SLICE_TABS.map((item) => {
@@ -1248,7 +1290,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   }`}
                 >
                   {currentState.safetyConcern === 'specific_person_or_harm_behavior'
-                    ? '🛡️ 安全保护护盾开启：停用普通换家仪式'
+                    ? '🛡️ 安全保护护盾开启：停用普通出行仪式'
                     : '🧭 先点下方路标查清具体原因（或暂不回答）'}
                 </span>
               )}
@@ -1988,7 +2030,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 })}
               </div>
 
-              {/* 反例 #7：当涉及具体伤害时，展示醒目安全护盾并明确禁用普通换家安抚仪式 */}
+              {/* 反例 #7：当涉及具体伤害时，展示醒目安全护盾并明确禁用普通出行安抚仪式 */}
               {currentState.safetyConcern === 'specific_person_or_harm_behavior' && (
                 <div
                   data-testid="slice-c-safety-shield-banner"
@@ -1996,7 +2038,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 >
                   <div className="flex items-center gap-2 font-black text-xs sm:text-sm">
                     <ShieldAlert className="w-5 h-5 text-[#B85F52] shrink-0" />
-                    <span>安全保护优先：已停用普通换家书包、放松与拥抱仪式</span>
+                    <span>安全保护优先：已停用普通出行书包、放松与拥抱仪式</span>
                   </div>
                   <p
                     data-testid="slice-c-ordinary-rituals-blocked"
@@ -2016,7 +2058,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 data-testid="ordinary-no-anxiety-soothing"
                 className="p-3 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] text-xs sm:text-sm font-bold text-[#254A33]"
               >
-                ☀️ 今天去另一边心情轻松愉快！系统不会启动焦虑安抚或担心测试，直接带好日常爱玩的小物品出发吧。
+                ☀️ 今天出门小住心情轻松愉快！系统不会启动焦虑安抚或担心测试，直接带好日常爱玩的小物品出发吧。
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -2369,7 +2411,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       className="w-6 h-6 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3]/70 shrink-0"
                     />
                     <span>
-                      <strong>小水獭乐乐的故事结果：</strong>
+                      <strong>小刺猬乐乐的故事结果：</strong>
                       {
                         LELE_THIRD_PERSON_STORIES[activeSliceId].storyOutcomesByAction[
                           currentState.observedOutcome.actionId
@@ -2498,23 +2540,32 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
-                      {WEEK_SCHEDULE.map(({ day, home, isToday }) => (
-                        <button
-                          key={day}
-                          type="button"
-                          onClick={() => speakWithCurrentCompanion(`${day}，住在${home}`)}
-                          className={`min-w-[56px] min-h-[56px] p-2 rounded-xl border text-center cursor-pointer ${
-                            isToday
-                              ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239] font-black'
-                              : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
-                          }`}
-                        >
-                          <div className="text-xs font-bold">{day}</div>
-                          <div className="text-xs mt-0.5">{home}</div>
-                        </button>
-                      ))}
-                    </div>
+                    {isScheduleConfigured ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                        {activeWeekSchedule.map(({ day, home, isToday }) => (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => speakWithCurrentCompanion(`${day}，住在${home}`)}
+                            className={`min-w-[56px] min-h-[56px] p-2 rounded-xl border text-center cursor-pointer ${
+                              isToday
+                                ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239] font-black'
+                                : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
+                            }`}
+                          >
+                            <div className="text-xs font-bold">{day}</div>
+                            <div className="text-xs mt-0.5">{home}</div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div
+                        data-testid="bridge-schedule-unconfigured-note"
+                        className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#CBBBA0] text-xs font-medium text-[#5B5248] leading-relaxed"
+                      >
+                        大人还没开启每周小住日历，需要时可以在家长区填写具体日程。
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -2615,8 +2666,8 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {showParentCoRead && (
             <div className="p-3.5 border-t border-stone-200 text-xs text-stone-600 space-y-1.5 leading-relaxed">
               <p>
-                <strong>• 为什么不再默认“两个家一样温暖 / 换家必然焦虑”：</strong>
-                6岁儿童在换家时的真实体验可能是双向不舍、忠诚冲突、对某一边环境不习惯、具体日程不明，或者平平常常开心地出发。强行要求孩子相信“两个地方一模一样”或要求必须拥抱，反而会压抑真实感受。
+                <strong>• 为什么不再默认“出门小住一定快乐或必然焦虑”：</strong>
+                6岁儿童在去长辈家或另一边小住时的真实体验可能是双向不舍、忠诚冲突、对某一边环境不习惯、具体日程不明，或者平平常常开心地出发。强行要求孩子相信“两边必须一模一样”或要求必须拥抱，反而会压抑真实感受。
               </p>
               <p>
                 <strong>• 三条核心认知训练链路：</strong>

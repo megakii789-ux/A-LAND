@@ -1,6 +1,6 @@
 import { MINI_GAME_PINYIN_LEXICON } from '../../domain/language/pinyinLexicon';
 import { StorybookSymbol } from './StorybookPresentation';
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { CrayonDetectiveGame } from './CrayonDetectiveGame/CrayonDetectiveGame';
 import { FriendAsksHomeGame } from './FriendAsksHomeGame/FriendAsksHomeGame';
 import { ToyBoatNegotiationGame } from './ToyBoatNegotiationGame/ToyBoatNegotiationGame';
@@ -24,8 +24,14 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
   const [activeGame, setActiveGame] = useState<'detective' | 'friend_asks' | 'boat' | 'transfer'>(
     initialGame
   );
-  const [isTransferOpen, setIsTransferOpen] = useState(false);
+  const [isTransferOpen, setIsTransferOpen] = useState(initialGame === 'transfer');
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setActiveGame(initialGame);
+    setIsTransferOpen(initialGame === 'transfer');
+  }, [isOpen, initialGame]);
 
   const handleCloseHub = () => {
     speechNarrator.stop();

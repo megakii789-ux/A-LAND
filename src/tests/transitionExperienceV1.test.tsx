@@ -661,7 +661,7 @@ describe('A-LAND｜换家场景多维心理体验与认知逻辑重构 V1.0 (3 S
 
     const outcome = view.findByTestId('transition-observed-outcome');
     expect(outcome?.props['data-safety-route']).toBe('true');
-    expect(outcome?.text).toContain('普通换家书包与拥抱仪式全部停用');
+    expect(outcome?.text).toContain('普通出行书包与拥抱仪式全部停用');
 
     // Direct engine-level guard: attempting to execute a non-safety action when safetyConcern is specific_person_or_harm_behavior is rejected
     const harmState = investigateSliceCFearReason(
@@ -912,7 +912,7 @@ describe('A-LAND｜换家场景多维心理体验与认知逻辑重构 V1.0 (3 S
       expect(fullPickText).not.toContain('换家时有点害怕睡不着');
       expect(fullPickText).not.toContain('把小床单洗得香喷喷的');
       expect(fullPickText).not.toContain('两个爱我的港湾');
-      expect(fullPickText).toContain('要去另一边住，手头或心里有不同头绪');
+      expect(fullPickText).toContain('要去长辈家或另一边小住几天，手头或心里有不同头绪');
 
       // Enter diff-two-homes preset
       view.click(view.findByTestId('breaker-pick-diff-two-homes')!);
@@ -934,7 +934,7 @@ describe('A-LAND｜换家场景多维心理体验与认知逻辑重构 V1.0 (3 S
       // Switch to sub_ordinary_transition -> zero anxiety soothing
       view.click(view.findByTestId('breaker-sub-sub_ordinary_transition')!);
       expect(view.findByTestId('breaker-active-headline')?.text).toContain(
-        '心情轻松去另一边，只需分步理好日常物品'
+        '心情轻松出门小住，只需分步理好日常物品'
       );
 
       // Switch to sub_specific_concern -> includes safety shield action

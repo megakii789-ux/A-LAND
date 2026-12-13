@@ -299,7 +299,7 @@ export const StarlightPuzzleIllustration: React.FC<{
         ⭐ 我的爱好 · 我的强项 · 温暖陪伴 · 正在长大
       </span>
       <span className="px-2.5 py-1 rounded-full bg-[#ECEFF6] border border-[#96A1C7]/80 text-[#2C365C]">
-        家庭只是拼图中的一块 · 完整的你丰富而闪亮
+        爱好、善良与勇气 · 每一块都在点亮闪闪发光的你
       </span>
     </div>
     {showCompanion && (
@@ -343,7 +343,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{
         🏡 左岸花园暖屋
       </span>
       <span className="px-2.5 py-1 rounded-full bg-[#F5EFE4] border border-[#CFA66B]/80 text-[#5A3F1B]">
-        🌉 桥的两头都有爱 · 安心往来
+        🌉 牵挂与温暖 · 安心往来
       </span>
       <span className="px-2.5 py-1 rounded-full bg-[#EAF1F5] border border-[#8AAEC3]/80 text-[#234358]">
         ⛵ 右岸海湾暖屋
@@ -355,7 +355,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{
           sceneKey="plate-two-homes-bridge"
           mood="comforting"
           compact={true}
-          bubbleText="不管今天住在哪一边，小背包里的安心陪伴都会一直跟着你。"
+          bubbleText="不管去哪里小住还是在家里，小背包里的安心陪伴都会一直跟着你。"
         />
       </div>
     )}

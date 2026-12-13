@@ -369,15 +369,14 @@ describe('Sprint 2 & Sprint 2.1 Interactive Depth — FriendAsksHomeGame, ToyBoa
       </AppProvider>
     );
 
-    // P1-C: Framing selector defaults to STORY_CHILD and switching to OWN_EXPRESSION uses neutral family wording when two-homes schedule is not configured
-    expect(view.findByTestId('active-framing-status')?.props['data-framing-mode']).toBe('STORY_CHILD');
-    view.click(view.findByTestId('framing-mode-OWN_EXPRESSION'));
+    // P1-C: Framing selector defaults to OWN_EXPRESSION when two-homes schedule is not configured, and allows toggling between modes
     expect(view.findByTestId('active-framing-status')?.props['data-framing-mode']).toBe('OWN_EXPRESSION');
     expect(view.findByTestId('active-framing-status')?.props['data-two-homes-configured']).toBe('false');
     expect(view.findByTestId('dialogue-option-opt_c1_direct')?.text).toContain('因为我们家每天接送的安排不一样');
 
-    // Switch back to STORY_CHILD to test Scenario 1 Round 1 -> Round 2
+    // Switch to STORY_CHILD to test Scenario 1 Round 1 -> Round 2
     view.click(view.findByTestId('framing-mode-STORY_CHILD'));
+    expect(view.findByTestId('active-framing-status')?.props['data-framing-mode']).toBe('STORY_CHILD');
     expect(view.findByTestId('scenario1-expression-composer')).toBeTruthy();
     expect(view.findByTestId('friend-dialogue-round-badge')?.text.replace(/\s+/g, '')).toContain('第1轮互动');
     view.click(view.findByTestId('dialogue-option-opt_c1_direct'));

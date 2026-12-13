@@ -649,7 +649,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
     title: '小熊的心事：不是我的错',
     subtitle: '点点果酱吐司和大人的日程本，把大人的决定放回大人圈',
     sceneSettingPrompt:
-      '小熊波波在担心是不是自己打翻果酱才让大人分开住。点点桌面和两道圈子，帮波波看清真相吧！',
+      '小熊波波在担心是不是自己打翻果酱才让大人变得这么忙、还要调整工作和居住安排。点点桌面和两道圈子，帮波波看清真相吧！',
     characters: [
       { id: 'bobo_bear', name: '小熊波波', roleNote: '抱着软抱枕，悄悄担心打翻果酱惹了祸' },
       { id: 'qiqi_deer', name: '小梅花鹿奇奇', roleNote: '温柔陪波波分清小孩日常圈与大人决定圈' },
@@ -670,14 +670,14 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
       },
       {
         id: 'obj_adult_housing_circle',
-        label: '大人住处决定圈',
+        label: '大人的工作与住处决定圈',
         shortHint: '由大人自己负责的安排',
         xPercent: 74,
         yPercent: 48,
         inspectObservation:
-          '大人的居住安排写在大人自己的笔记本里，那是爸爸妈妈作为成年人经过商量做的决定，属于大人圈。',
+          '大人最近的工作变动和居住安排写在大人自己的笔记本里，那是爸爸妈妈作为成年人经过商量做的决定，属于大人圈。',
         inspectCharacterLine:
-          '奇奇温和而坚定地说：“大人住不住同一间房子，100%是大人的事情，跟果酱和小熊乖不乖一点关系都没有！”',
+          '奇奇温和而坚定地说：“大人怎么安排工作与住处，100%是大人的事情，跟果酱和小熊乖不乖一点关系都没有！”',
         speakerName: '小梅花鹿奇奇',
         isKeyObservation: true,
       },
@@ -709,10 +709,10 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
     actions: [
       {
         id: 'act_fault_separate_circles',
-        label: '分清两道圈子：擦干果酱放回小孩日常圈，把大人分开住的决定放回大人圈',
+        label: '分清两道圈子：擦干果酱放回小孩日常圈，把大人的工作和住处决定放回大人圈',
         shortTag: '归位大人圈·卸下自责',
         childActionLine:
-          '洒果酱擦干净就好，大人分开住100%是大人的决定，100%不是小熊波波的错！',
+          '洒果酱擦干净就好，大人的工作和居住决定100%是大人的事，100%不是小熊波波的错！',
         sceneVisualEffect: 'FAULT_SEPARATE_CIRCLES',
         consequenceSummary:
           '灰蒙蒙的自责猜测泡泡轻轻散开，两道清晰柔和的光圈各归各位，波波紧皱的眉头终于松开了！',
@@ -729,7 +729,7 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
           },
         ],
         cognitiveTakeaway:
-          '小朋友不小心洒果酱和大人决定分开住之间没有任何因果关系。大人的关系由大人负责，100%不是孩子的错。',
+          '小朋友不小心洒果酱和大人工作或居住安排调整之间没有任何因果关系。大人的事情由大人负责，100%不是孩子的错。',
         encouragesRevision: false,
         islandLinkNote: '故事林亮起了温暖守护星光，小熊波波记住了“大人的事在大人圈，100%不是我的错”。',
         requiredHotspotIds: ['obj_jam_toast_child_circle', 'obj_adult_housing_circle'],
@@ -763,9 +763,9 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
       },
       {
         id: 'act_fault_carry_self_blame',
-        label: '把大人分开住的事揽进小孩圈，继续悄悄怪自己打翻了果酱',
+        label: '把大人的调整和烦心事揽进小孩圈，继续悄悄怪自己打翻了果酱',
         shortTag: '把大人决定揽到自己身上',
-        childActionLine: '肯定是因为我那次打翻果酱不听话，大人才不住在一起的……',
+        childActionLine: '肯定是因为我那次打翻果酱不听话，大人才这样调整安排的……',
         sceneVisualEffect: 'FAULT_SELF_BLAME_HEAVY',
         consequenceSummary:
           '灰蒙蒙的猜测泡泡压在波波肩膀上，把本该属于大人圈的大事错塞进了小小的日常圈里，波波难过地低下了头。',
@@ -778,13 +778,13 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
           {
             speaker: '小梅花鹿奇奇',
             mood: 'THOUGHTFUL',
-            line: '快停下！洒果酱只是擦擦桌子的日常小事，大人的居住决定100%属于大人圈，去点点两道圈子重新看看吧！',
+            line: '快停下！洒果酱只是擦擦桌子的日常小事，大人的工作和居住决定100%属于大人圈，去点点两道圈子重新看看吧！',
           },
         ],
         cognitiveTakeaway:
           '“都怪我”只是难过时脑海里的错误猜测，绝不是事实！大人的决定100%不是小孩的错，快把重担放回大人圈吧。',
         encouragesRevision: true,
-        revisionPrompt: '点点果酱吐司与大人住处决定圈，试着把大人的事放回大人圈，帮波波卸下重担吧！',
+        revisionPrompt: '点点果酱吐司与大人的工作和住处决定圈，试着把大人的事放回大人圈，帮波波卸下重担吧！',
         islandLinkNote: '随时可以在场景里把大人决定放回大人圈，记住这件事100%不是你的错。',
         requiredHotspotIds: ['obj_jam_toast_child_circle', 'obj_adult_housing_circle'],
       },
@@ -792,12 +792,12 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
   },
   'two-homes-rules': {
     id: 'two-homes-rules',
-    title: '两个地方的规则不一样',
+    title: '不同屋檐下的规则不一样',
     subtitle: '拨动双屋檐作息小拨盘，不同生活习惯不需要小孩判对错',
     sceneSettingPrompt:
-      '两座小房子的作息习惯不一样。拨动屋顶作息盘点点看，不用评判谁对谁错，看看怎么记下来更安心！',
+      '自己家和外婆家的作息习惯不一样。拨动屋顶作息盘点点看，不用评判谁对谁错，看看怎么记下来更安心！',
     characters: [
-      { id: 'timo_rabbit', name: '小兔米米', roleNote: '在两座温暖小屋生活，想轻松记住各自作息' },
+      { id: 'timo_rabbit', name: '小兔米米', roleNote: '平时在自己家、周末常去外婆家小住，想轻松记住各自作息' },
       { id: 'tiantian_raccoon', name: '小浣熊天天', roleNote: '帮米米转动双屋檐作息提醒小拨盘' },
     ],
     hotspots: [

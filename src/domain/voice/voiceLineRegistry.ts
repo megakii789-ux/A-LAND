@@ -106,7 +106,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
     sharedText:
-      '欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥两边是温暖的家，还有放大镜木屋与星光树屋。你想先去哪里探险呢？',
+      '欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥连着温暖的小屋，还有放大镜木屋与星光树屋。你想先去哪里探险呢？',
   },
   {
     lineId: 'island.landmark.weather',
@@ -146,7 +146,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
     sharedText:
-      '这里是双向桥小驿，也就是照顾小桥。桥的两边都是爱你的家，日程清清楚楚，两边的爸爸妈妈都深深爱着你。',
+      '欢迎来到双向小桥，出门小住还是想念家人，都可以先停下来听听心里的声音。',
   },
   {
     lineId: 'island.landmark.starlight',
@@ -154,7 +154,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
     sharedText:
-      '这里是星光树屋，也是星光小屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。',
+      '这里是星光树屋，也是星光小屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。',
   },
   {
     lineId: 'island.landmark.calm',
@@ -213,7 +213,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: 'island_landmarks',
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
-    sharedText: '照顾小桥。看交接日历、收拾小书包与安心想念',
+    sharedText: '双向小桥。看出行小日历、收拾小书包与安心想念',
   },
   {
     lineId: 'island.card.starlight',
@@ -515,7 +515,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
     sharedText:
-      '这里是双向桥小驿。今天去另一边住，你是觉得轻松开心、有点舍不得、担心别人的感受、有些害怕或说不清，还是想先听一个小朋友的故事呢？',
+      '这里是双向小桥。今天要出门小住，你是觉得轻松开心、有点舍不得、担心别人的感受、有些害怕或说不清，还是想先听一个小朋友的故事呢？',
   },
   {
     lineId: 'bridge.entry.story_mode',
@@ -530,7 +530,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
     sharedText:
-      '这里是双向桥小驿。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
+      '这里是双向小桥。去长辈家或另一边小住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
   },
   {
     lineId: 'bridge.ordinary.intro',
@@ -538,7 +538,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
     sharedText:
-      '今天去另一边心情挺轻松！换地方住不一定都会害怕，你可以直接点点桥上的路标或带一件日常物品，轻快过桥。',
+      '今天出门小住心情挺轻松！换环境小住不一定都会害怕，你可以直接点点桥上的路标或带一件日常物品，轻快过桥。',
   },
   {
     lineId: 'bridge.ordinary.outcome',
@@ -753,7 +753,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
     sharedText:
-      '你启动了安全护盾：拒绝普通的换家安抚仪式，立即向信任的安全大人或老师求助，清楚说出我在那边觉得不安全。',
+      '你启动了安全护盾：拒绝普通的出行安抚仪式，立即向信任的安全大人或老师求助，清楚说出我在那边觉得不安全。',
   },
   {
     lineId: 'bridge.slice_c.outcome_stay_safe',
@@ -798,7 +798,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: 'difficulty_breaker',
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
-    sharedText: '去另一边住时，同时想念两个地方是很自然的事。不需要二选一，也不必勉强拥抱或写信。',
+    sharedText: '出门小住或去另一边时，同时想念家人和期待新去处是很自然的事。不需要二选一，也不必勉强拥抱或写信。',
   },
   {
     lineId: 'breaker.transition.loyalty_conflict',
@@ -806,7 +806,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
     sharedText:
-      '你在这边玩得开心是真实发生的事实，担心另一边大人难过只是心里的猜测。大人的情绪由大人负责，你也不需要违心说两个地方一样好。',
+      '你在这边玩得开心是真实发生的事实，担心另一边大人难过只是心里的猜测。大人的情绪由大人负责，你也不需要违心说两边一模一样习惯。',
   },
   {
     lineId: 'breaker.transition.specific_concern',
@@ -814,7 +814,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
     sharedText:
-      '如果对去另一边有具体担忧，我们先查清是日程不明、环境不习惯，还是暂时说不清楚。要是遇到有人凶你或伤害你，立刻启动安全护盾找信任的大人！',
+      '如果对出门小住有具体担忧，我们先查清是日程不明、环境不习惯，还是暂时说不清楚。要是遇到有人凶你或伤害你，立刻启动安全护盾找信任的大人！',
   },
   {
     lineId: 'breaker.transition.ordinary_happy',
@@ -822,7 +822,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     category: 'FINITE_PARAM_COMBO',
     isCompanionSelfIntro: false,
     sharedText:
-      '今天去另一边心情挺轻松，没有任何害怕！我们不需要做心理安抚，只要把收拾日常物品拆成两三个轻快的小动作就能出发。',
+      '今天出门去小住心情挺轻松，没有任何害怕！我们不需要做心理安抚，只要把收拾日常物品拆成两三个轻快的小动作就能出发。',
   },
   {
     lineId: 'breaker.outcome.step_selected',
@@ -929,7 +929,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: 'personalization_audition',
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
-    sharedText: '大人不住在一个房子里，是大人的决定。这件事百分之百不是因为你。',
+    sharedText: '桌上的牛奶洒了只是眼前发生的小意外，我们先拿抹布擦干净，这不是你的错。',
   },
   {
     lineId: 'audition.preset.sleeve',
@@ -1020,7 +1020,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: 'starlight_medals',
     category: 'FIXED_LINE',
     isCompanionSelfIntro: false,
-    sharedText: '星光小屋：家庭形态只是拼图中的一块。你有很多特长，也在学新本领，完整的你很大很大！',
+    sharedText: '星光木屋：爱好、善良、勇气和被爱——拼在一起就是无比灿烂的你！',
   },
   // --- Wave 10 (T-022): 全站四角色神经语音覆盖登记 ---
   {
@@ -1175,7 +1175,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "difficulty_breaker",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "已知事实：我要从这边住处去另一边住处，两边都有我熟悉或记挂的事。",
+    sharedText: "已知事实：我要出门去小住几天，两边都有我熟悉或记挂的家人和事物。",
   },
   {
     lineId: "wave10.difficulty_breaker.023",
@@ -1238,7 +1238,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "difficulty_breaker",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "没有人规定必须说“两个地方一样好”——喜欢一边多一点，或者对另一边不太喜欢、还不习惯，都是诚实自然的感受。",
+    sharedText: "没有人规定必须说“两边一模一样好”——喜欢一边多一点，或者对另一边不太喜欢、还不习惯，都是诚实自然的感受。",
   },
   {
     lineId: "wave10.difficulty_breaker.032",
@@ -1266,7 +1266,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "difficulty_breaker",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "先查清具体原因：日程不明就看日历路标，环境不熟就带习惯卡，说不清就先安静休息；若遇到有人凶我、打人或伤害行为，绝不用普通换家仪式应付！",
+    sharedText: "先查清具体原因：日程不明就看日历路标，环境不熟就带习惯卡，说不清就先安静休息；若遇到有人凶我、打人或伤害行为，绝不用普通出行安抚仪式应付！",
   },
   {
     lineId: "wave10.difficulty_breaker.036",
@@ -1280,7 +1280,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "difficulty_breaker",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "已知事实：今天要去另一边住，桌上有画画本、小足球和水壶要收进书包。",
+    sharedText: "已知事实：今天要出门小住两天，桌上有画画本、小足球和水壶要收进书包。",
   },
   {
     lineId: "wave10.difficulty_breaker.038",
@@ -2498,7 +2498,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "island_landmarks",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "咕咕！猫头鹰博士提醒你：一件事可以有好几种不同的可能哦。",
+    sharedText: "哇！用黄铜望远镜退后看一看，一件事可以有好几种不同的可能哦。",
   },
   {
     lineId: "wave10.island_landmarks.212",
@@ -2512,21 +2512,21 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "island_landmarks",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "呜——传声海螺把你的想念送到桥那头，两边的大人都很爱你。",
+    sharedText: "呜——传声海螺把你的想念传出去，身边和远方的家人都牵挂着你。",
   },
   {
     lineId: "wave10.island_landmarks.214",
     sceneId: "island_landmarks",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "小纸船顺着清澈的溪水漂呀漂，把两座温暖的小屋连在一起。",
+    sharedText: "小纸船顺着清澈的溪水漂呀漂，把暖暖的小屋和远方连在一起。",
   },
   {
     lineId: "wave10.island_landmarks.215",
     sceneId: "island_landmarks",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "桥头的暖灯亮起来啦，不管去哪一边，路上都亮堂堂的。",
+    sharedText: "桥头的暖灯亮起来啦，不管出门小住还是回家，路上都亮堂堂的。",
   },
   {
     lineId: "wave10.island_landmarks.216",
@@ -2743,7 +2743,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "difficulty_breaker",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "保留真实感受：不强迫自己说“两个地方一样好”",
+    sharedText: "保留真实感受：不强迫自己说“两边一模一样好”",
   },
   {
     lineId: "wave10.difficulty_breaker.247",
@@ -2778,7 +2778,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "difficulty_breaker",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "若涉及具体伤害行为：停用普通换家仪式，立即向信任的大人或老师求助",
+    sharedText: "若涉及具体伤害行为：停用普通出行仪式，立即向信任的大人或老师求助",
   },
   {
     lineId: "wave10.difficulty_breaker.252",
@@ -2925,7 +2925,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "starlight_medals",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "我的家：比如我有两个温暖的家",
+    sharedText: "温暖的陪伴：比如和家人散步、听睡前故事",
   },
   {
     lineId: "wave10.starlight_medals.273",
@@ -3009,7 +3009,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "general_narration",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "“我爸爸妈妈分开住，我有两个家。”",
+    sharedText: "“今天奶奶有空，接送安排我们家里大人定好啦。”",
   },
   {
     lineId: "wave10.general_narration.285",
@@ -3275,7 +3275,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "story_grove",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "小熊波波最近在不同的房子生活。一天晚上，波波突然掉了眼泪，他小声问：“是不是因为上周我把果酱打翻了，爸爸妈妈才分开的？”",
+    sharedText: "最近家里大人忙着工作调动和居住安排调整，脸上常有些发愁。一天晚上，小熊波波掉了眼泪，小声问：“是不是因为上周我打翻了果酱，大人才变这么忙的？”",
   },
   {
     lineId: "wave10.story_grove.331",
@@ -3310,7 +3310,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "story_grove",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "在妈妈家，晚上要把玩具收进箱子里，8点半上床看绘本；在爸爸家，积木可以留在客厅地板上，9点喝牛奶睡觉。米米有点困惑：“到底谁的规则才是对的呢？”",
+    sharedText: "在自己家，晚上要把玩具收进箱子里，8点半上床看绘本；去外婆家小住时，积木可以留在客厅地毯上，9点喝温牛奶睡觉。米米有点困惑：“到底谁的规则才是对的呢？”",
   },
   {
     lineId: "wave10.story_grove.336",
@@ -4619,7 +4619,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "friend_asks_home",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "“啊？你爸爸妈妈不住在一起呀？那是不是因为你不听话，有一边不要你了呀？” 同伴说出错误的猜测，是因为他不了解事实。大人的安排绝不是小孩的错，你可以澄清，也可以不理会他的瞎猜！",
+    sharedText: "“啊？你爸爸妈妈不住在一起呀？那是不是因为你不听话，大人们才各自忙、顾不上你了呀？” 同伴说出错误的猜测，是因为他不了解事实。大人的安排绝不是小孩的错，你可以澄清，也可以不理会他的瞎猜！",
   },
   {
     lineId: "wave10.friend_asks_home.523",
@@ -4752,7 +4752,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "friend_asks_home",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "“刚才听你说周末要去爸爸的新家住，那儿好玩吗？如果你想跟我讲讲，我特别想听；要是你想保密也没关系哦！” 面对尊重你、愿意倾听的好朋友，你可以放心地多聊一点，也可以只说一点点，或者问问她的周末！",
+    sharedText: "“刚才听你说周末要去长辈家或爸爸那边小住，那儿好玩吗？如果你想跟我讲讲，我特别想听；要是你想保密也没关系哦！” 面对尊重你、愿意倾听的好朋友，你可以放心地多聊一点，也可以只说一点点，或者问问她的周末！",
   },
   {
     lineId: "wave10.friend_asks_home.542",
@@ -5313,14 +5313,14 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "story_grove",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "小熊波波在担心是不是自己打翻果酱才让大人分开住。点点桌面和两道圈子，帮波波看清真相吧！",
+    sharedText: "小熊波波在担心是不是自己打翻果酱才让大人变得这么忙、还要调整工作和居住安排。点点桌面和两道圈子，帮波波看清真相吧！",
   },
   {
     lineId: "wave14.story_grove.004",
     sceneId: "story_grove",
     category: "FIXED_LINE",
     isCompanionSelfIntro: false,
-    sharedText: "两座小房子的作息习惯不一样。拨动屋顶作息盘点点看，不用评判谁对谁错，看看怎么记下来更安心！",
+    sharedText: "自己家和外婆家的作息习惯不一样。拨动屋顶作息盘点点看，不用评判谁对谁错，看看怎么记下来更安心！",
   },
   {
     lineId: "wave14.story_grove.005",
@@ -5488,7 +5488,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
     sceneId: "friend_asks_home",
     category: "FINITE_PARAM_COMBO",
     isCompanionSelfIntro: false,
-    sharedText: "周末生日会邀约怎么回。好朋友暖暖真诚邀请你周六去参加生日会，还不确定周末住哪边时，怎么回答最自在呢？",
+    sharedText: "周末生日会邀约怎么回。好朋友暖暖真诚邀请你周六去参加生日会，还不确定周末家里怎么安排时，怎么回答最自在呢？",
   },
   {
     lineId: "wave14.friend_asks_home.029",
@@ -7378,7 +7378,7 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
   { lineId: 'wave18.voice_parity.006', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '故事林。打开三扇思考小门，听听森林里发生的故事。' },
   { lineId: 'wave18.voice_parity.007', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '想法侦探社。拿起放大镜，找一找哪些是眼睛看到的事实，哪些是心里的猜想。' },
   { lineId: 'wave18.voice_parity.008', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '勇气说话屋。遇到不舒服或者想不清楚的事，练习温和又清楚地说出来。' },
-  { lineId: 'wave18.voice_parity.009', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '照顾小桥。不管今天住在哪一边，桥两头的爱都稳稳地连在一起。' },
+  { lineId: 'wave18.voice_parity.009', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '双向小桥。不论在家里还是去长辈家小住，家人的爱和安排都稳稳地连在一起。' },
   { lineId: 'wave18.voice_parity.010', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '星光小屋。收集你身上的闪光点，你是独一无二的自己。' },
   { lineId: 'wave18.voice_parity.011', sceneId: 'starlight_medals', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '我的小脚印。看看你在小岛上走过的每一步成长足迹。' },
   { lineId: 'wave18.voice_parity.012', sceneId: 'crayon_detective', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '桌上的红色水彩笔不见了！小熊觉得一定是小狐狸拿走的。我们先别急着下结论，点一点房间里的线索看看吧！' },
@@ -7396,24 +7396,24 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
   { lineId: 'wave18.voice_parity.024', sceneId: 'difficulty_breaker', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '第一小步：先深呼吸一下，只把四个角的拼图找出来。' },
   { lineId: 'wave18.voice_parity.025', sceneId: 'difficulty_breaker', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '第二小步：把带直边的拼图排成一排，搭好外框。' },
   { lineId: 'wave18.voice_parity.026', sceneId: 'difficulty_breaker', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '第三小步：按颜色一块一块放进去，大困难就变成轻松的小游戏啦！' },
-  { lineId: 'wave18.voice_parity.027', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '大人不住在一个房子里，是大人之间做的大人决定。这件事百分之百不是因为你。' },
-  { lineId: 'wave18.voice_parity.028', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '想念另一个家是非常自然的事。你可以把想说的话写进思念小信箱，或者画下来。' },
-  { lineId: 'wave18.voice_parity.029', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '不管今天住在妈妈家还是爸爸家，你都可以提前看看小书包清单，心里稳稳当当的。' },
-  { lineId: 'wave18.voice_parity.030', sceneId: 'starlight_medals', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '家庭只是你生活拼图里的一小块。你喜欢画画、会照顾小动物、还会自己想办法，你本身就闪闪发光！' },
+  { lineId: 'wave18.voice_parity.027', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '大人的工作变动或生活决定，都是大人之间的事情。这件事百分之百不是因为你。' },
+  { lineId: 'wave18.voice_parity.028', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '想念不在身边的家人是非常自然的事。你可以把想说的话写进思念小信箱，或者画下来。' },
+  { lineId: 'wave18.voice_parity.029', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '不论今天在家还是出门小住，你都可以提前看看小书包清单，心里稳稳当当的。' },
+  { lineId: 'wave18.voice_parity.030', sceneId: 'starlight_medals', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '你喜欢画画、会照顾小动物、还会自己想办法，每一片星光拼在一起，你本身就闪闪发光！' },
   { lineId: 'wave18.voice_parity.031', sceneId: 'hug_help_entry', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '想要一个真人的大拥抱对吗？快走到身边的大人面前，拉拉他的衣角说：我想抱一抱。' },
   { lineId: 'wave18.voice_parity.032', sceneId: 'hug_help_entry', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '如果现在想自己静一静，或者去找信任的老师和家人，都是非常好的选择。' },
   { lineId: 'wave18.voice_parity.033', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '念头侦探社。拿起放大镜，找一找哪些是眼睛看到的事实，哪些是心里的猜想。' },
   { lineId: 'wave18.voice_parity.034', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '勇气小屋。遇到不舒服或者想不清楚的事，练习温和又清楚地说出来。' },
-  { lineId: 'wave18.voice_parity.035', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '双向小桥。不管今天住在哪一边，桥两头的爱都稳稳地连在一起。' },
+  { lineId: 'wave18.voice_parity.035', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '双向小桥。不论在家里还是去长辈家小住，家人的爱和安排都稳稳地连在一起。' },
   { lineId: 'wave18.voice_parity.036', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '星光木屋。收集你身上的闪光点，你是独一无二的自己。' },
   { lineId: 'wave18.voice_parity.037', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是念头侦探社。在这里当个聪明的小侦探，用放大镜看清楚眼前发生的事情，不凭感觉瞎猜。' },
-  { lineId: 'wave18.voice_parity.038', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是双向小桥。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！' },
+  { lineId: 'wave18.voice_parity.038', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是双向小桥。去长辈家或另一边小住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！' },
   { lineId: 'wave18.voice_parity.039', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是故事林。古老的大树下有一本本好看的绘本，跟小动物们一起看看他们是怎样想办法的。' },
   { lineId: 'wave18.voice_parity.040', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是勇气小屋。在这里练习大声说出不，学会把心里的困惑和委屈讲给信任的大人听。' },
-  { lineId: 'wave18.voice_parity.041', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。' },
+  { lineId: 'wave18.voice_parity.041', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。' },
   { lineId: 'wave18.voice_parity.042', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '念头侦探社。用放大镜找线索，区分事实与猜测' },
   { lineId: 'wave18.voice_parity.043', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '勇气小屋。学会把心里话好好告诉可信大人' },
-  { lineId: 'wave18.voice_parity.044', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '双向小桥。看交接日历、收拾小书包与安心想念' },
+  { lineId: 'wave18.voice_parity.044', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '双向小桥。看出行小日历、收拾小书包与安心想念' },
   { lineId: 'wave18.voice_parity.045', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '星光木屋。点亮你的独特爱好与强项拼图' },
   { lineId: 'wave18.voice_parity.046', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '绿草平静角。跟随圆圈呼吸练习，放松身体平复情绪' },
   { lineId: 'wave18.voice_parity.047', sceneId: 'hug_help_entry', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '小提醒已关闭，你可以去找一个你信任的大人，慢慢来。' },
@@ -7426,7 +7426,12 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
   { lineId: 'wave18.voice_parity.054', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '玄关的小皮球。小皮球安安静静躺在竹篮里休息，等草地晒干了随时可以再带它出门奔跑。 贝贝摸摸小皮球：“今天去不了球场确实有点可惜，我们可以先承认这份失落。”' },
   { lineId: 'wave18.voice_parity.055', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '窗台风铃与绘本。窗沿挂着贝壳小风铃，微风带进湿润泥土香，翻开立体画册刚好能演手影戏。 果果笑着说：“雨天关上了一扇出门的门，也打开了一扇屋里慢下来玩的窗呢。”' },
   { lineId: 'wave18.voice_parity.056', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '果酱吐司与小孩圈。早餐木盘边有一点草莓果酱印子，用湿抹布擦一擦就干净了——这只是小朋友日常吃饭时很普通的小插曲。 波波低头小声说：“上周我不小心碰翻了果酱瓶……我一直在想是不是因为我不够乖。”' },
-  { lineId: 'wave18.voice_parity.057', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '大人住处决定圈。大人的居住安排写在大人自己的笔记本里，那是爸爸妈妈作为成年人经过商量做的决定，属于大人圈。 奇奇温和而坚定地说：“大人住不住同一间房子，100%是大人的事情，跟果酱和小熊乖不乖一点关系都没有！”' },
+  { lineId: 'wave18.voice_parity.057', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '大人的工作与住处决定圈。大人最近的工作变动和居住安排写在大人自己的笔记本里，那是爸爸妈妈作为成年人经过商量做的决定，属于大人圈。 奇奇温和而坚定地说：“大人怎么安排工作与住处，100%是大人的事情，跟果酱和小熊乖不乖一点关系都没有！”' },
+  { lineId: 'wave21.voice_parity.001', sceneId: 'island_landmarks', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这里是星光树屋，也是星光小屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。' },
+  { lineId: 'wave21.voice_parity.002', sceneId: 'general_narration', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '家人房里的信息：家里的小秘密、大人的日程安排。只留给家人和真正信任的人知道。' },
+  { lineId: 'wave21.voice_parity.003', sceneId: 'two_homes_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '大人还没有设置今晚的出行或小住日程，需要时可以请大人在家长区填写。' },
+  { lineId: 'wave21.voice_parity.004', sceneId: 'story_grove', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '大人的工作或居住安排调整是大人的决定，不是小孩的错。' },
+  { lineId: 'wave21.voice_parity.005', sceneId: 'difficulty_breaker', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '同学随口问家里事的时候，你拥有隐私决定权：想简单答一句、想礼貌换话题，或者不想回答都可以！' },
   { lineId: 'wave18.voice_parity.058', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '脑海里的猜测泡泡。灰蒙蒙的“是不是都怪我”泡泡漂在半空，它只是波波难过时脑海里冒出来的猜测，并不是真实发生的原因。 果果轻轻点破灰泡泡：“难过时脑子容易乱猜，把猜测和真实事实分开就不压心口啦。”' },
   { lineId: 'wave18.voice_parity.059', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '安心软抱枕与画纸。柔软的绒布抱枕和彩色画纸放在垫子上，不想马上开口说话时，也可以先抱着休息或画下来。 贝贝柔声说：“你可以直接去问信任的大人，也可以先抱抱玩偶按自己的节奏来。”' },
   { lineId: 'wave18.voice_parity.060', sceneId: 'story_grove', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '绿屋顶：收玩具读绘本。绿屋顶小屋里，睡前会把玩具收进藤编箱让地板清爽，8点半靠在床头读一本图画书。 米米点点头：“在这边收好玩具再听故事，第二天早上找东西很清楚！”' },

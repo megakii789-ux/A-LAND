@@ -43,7 +43,7 @@ export interface GenerateReportInput {
   medals: MedalRecord[];
   hugCount?: number;
   hugEvents?: HugEvent[];
-  tonightAt?: '妈妈家' | '爸爸家' | '尚未设置' | string;
+  tonightAt?: '自己家' | '长辈家/另一边' | '妈妈家' | '爸爸家' | '尚未设置' | string;
   postureCounts?: ExplicitPostureCounts;
   isWithdrawn?: boolean;
 }
@@ -291,7 +291,7 @@ export function generateLocalWeeklyReport(params: GenerateReportInput): WeeklyRe
       id: 'tip-4',
       category: '一致性建设',
       title: '可预测的日常：用事先说明替代临时催促',
-      advice: '不同住处或照顾者的具体生活习惯可以不同，但安全底线与提前告知应保持清楚。',
+      advice: '家里、长辈家或幼儿园的具体生活习惯可以不同，但安全底线与提前告知应保持清楚。',
       scriptAction: '在日程变动前提前告诉孩子：“今天下午由谁来接你，如果有变化我会提前和你说。”',
       why: '可预测的日常说明有助于降低 6 岁儿童的未知焦虑。'
     }

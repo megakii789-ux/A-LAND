@@ -27,6 +27,7 @@ import {
 import { useApp } from '../../../context/AppContext';
 import { ANIMAL_COMPANIONS } from '../../../domain/personalization';
 import { COMPANION_AURA_CLASS_MAP } from '../../../domain/companions/CompanionIdentity';
+import { TRANSITION_FIXED_VOICE_LINES } from '../../../domain/transition/transitionExperienceEngine';
 import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
 import { LANDMARK_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 import { CompanionAvatarSvg } from '../CompanionIcons';
@@ -106,13 +107,13 @@ export const BREAKER_FIXED_VOICE_LINES = {
   ENTRY_GREETING:
     '欢迎来到大困难拆解台！遇到手头事多或心里打结的时候，我们可以先看清事实和感受，换个镜头看一看，再挑一两块舒服的小踏脚石。',
   TRANSITION_DUAL_ENTRY:
-    '去另一边住时，同时想念两个地方是很自然的事。不需要二选一，也不必勉强拥抱或写信。',
+    '出门小住或去另一边时，同时想念家人和期待新去处是很自然的事。不需要二选一，也不必勉强拥抱或写信。',
   TRANSITION_LOYALTY_ENTRY:
-    '你在这边玩得开心是真实发生的事实，担心另一边大人难过只是心里的猜测。大人的情绪由大人负责，你也不需要违心说两个地方一样好。',
+    '你在这边玩得开心是真实发生的事实，担心另一边大人难过只是心里的猜测。大人的情绪由大人负责，你也不需要违心说两边一模一样习惯。',
   TRANSITION_SPECIFIC_ENTRY:
-    '如果对去另一边有具体担忧，我们先查清是日程不明、环境不习惯，还是暂时说不清楚。要是遇到有人凶你或伤害你，立刻启动安全护盾找信任的大人！',
+    '如果对出门小住有具体担忧，我们先查清是日程不明、环境不习惯，还是暂时说不清楚。要是遇到有人凶你或伤害你，立刻启动安全护盾找信任的大人！',
   TRANSITION_ORDINARY_ENTRY:
-    '今天去另一边心情挺轻松，没有任何害怕！我们不需要做心理安抚，只要把收拾日常物品拆成两三个轻快的小动作就能出发。',
+    '今天出门去小住心情挺轻松，没有任何害怕！我们不需要做心理安抚，只要把收拾日常物品拆成两三个轻快的小动作就能出发。',
   COMPLETE_SPEECH:
     '你把原本乱糟糟的大石头拆成了清楚的小踏脚石！按自己舒服的步子迈出这一小步就很棒啦。',
   PAUSE_SPEECH:
@@ -127,9 +128,9 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
     stoneHeadline: '两边都有记挂的事，不想二选一',
     entrySpeech: BREAKER_FIXED_VOICE_LINES.TRANSITION_DUAL_ENTRY,
     fenItems: {
-      fact: '已知事实：我要从这边住处去另一边住处，两边都有我熟悉或记挂的事。',
+      fact: '已知事实：我要出门去小住几天，两边都有我熟悉或记挂的家人和事物。',
       feeling:
-        '多种感受共存：既舍不得现在的照护者，也期待另一边的生活；或者现在只想安安静静待一会儿，不想马上笑。',
+        '多种感受共存：既舍不得现在的照护者，也期待即将到访的地方；或者现在只想安安静静待一会儿，不想马上笑。',
       guess:
         '脑中疑问：“我是不是必须只选一边喜欢？出门时是不是非要拥抱、写信或假装很开心？”',
       guessCategoryLabel: '脑中疑问或想法',
@@ -191,7 +192,7 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
       shiftContent:
         '我今天玩得开心是真实事实，另一边大人会不会难过只是心里的猜测！大人的情绪和大人之间的事归大人负责，不由小孩承担。',
       silverLining:
-        '没有人规定必须说“两个地方一样好”——喜欢一边多一点，或者对另一边不太喜欢、还不习惯，都是诚实自然的感受。',
+        '没有人规定必须说“两边一模一样好”——喜欢一边多一点，或者对另一边不太喜欢、还不习惯，都是诚实自然的感受。',
       tongSpeech: BREAKER_FIXED_VOICE_LINES.TRANSITION_LOYALTY_ENTRY,
     },
     availableActions: [
@@ -210,7 +211,7 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
       {
         id: 'act-th-loy-3',
         badge: '诚实感受',
-        text: '保留真实感受：不强迫自己说“两个地方一样好”',
+        text: '保留真实感受：不强迫自己说“两边一模一样好”',
         type: 'calm',
       },
       {
@@ -225,10 +226,10 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
     subId: 'sub_specific_concern',
     shortLabel: '具体担忧',
     subtitle: '先查原因 · 安全优先',
-    stoneHeadline: '去另一边前有具体担忧，或者暂时说不清楚',
+    stoneHeadline: '出门小住前有具体担忧，或者暂时说不清楚',
     entrySpeech: BREAKER_FIXED_VOICE_LINES.TRANSITION_SPECIFIC_ENTRY,
     fenItems: {
-      fact: '已知事实：去另一边前心里有具体挂念的事（可能是日程不明、新环境不习惯、暂时说不清，或担心某个具体的人/行为）。',
+      fact: '已知事实：出门小住前心里有具体挂念的事（可能是日程不明、新环境不习惯、暂时说不清，或担心某个具体的人/行为）。',
       feeling:
         '真实感受：胸口有点闷，脑子里有一串小问号；也允许现在找不到词说、不想回答。',
       guess:
@@ -240,7 +241,7 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
       frontStuckPoint:
         '如果不先查清具体原因就盲目塞玩偶或深呼吸，真正卡住的问题还是没解决。',
       shiftContent:
-        '先查清具体原因：日程不明就看日历路标，环境不熟就带习惯卡，说不清就先安静休息；若遇到有人凶我、打人或伤害行为，绝不用普通换家仪式应付！',
+        '先查清具体原因：日程不明就看日历路标，环境不熟就带习惯卡，说不清就先安静休息；若遇到有人凶我、打人或伤害行为，绝不用普通出行安抚仪式应付！',
       silverLining:
         '任何时候身体安全排第一：涉及具体伤害时立即停用普通书包与拥抱仪式，直接找信任的大人或老师保护我！',
       tongSpeech: BREAKER_FIXED_VOICE_LINES.TRANSITION_SPECIFIC_ENTRY,
@@ -267,7 +268,7 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
       {
         id: 'act-th-spec-4',
         badge: '安全护盾',
-        text: '若涉及具体伤害行为：停用普通换家仪式，立即向信任的大人或老师求助',
+        text: '若涉及具体伤害行为：停用普通出行仪式，立即向信任的大人或老师求助',
         type: 'safety',
         isSafetyAction: true,
       },
@@ -277,10 +278,10 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
     subId: 'sub_ordinary_transition',
     shortLabel: '轻松日常',
     subtitle: '平常出发 · 分步理物',
-    stoneHeadline: '心情轻松去另一边，只需分步理好日常物品',
+    stoneHeadline: '心情轻松出门小住，只需分步理好日常物品',
     entrySpeech: BREAKER_FIXED_VOICE_LINES.TRANSITION_ORDINARY_ENTRY,
     fenItems: {
-      fact: '已知事实：今天要去另一边住，桌上有画画本、小足球和水壶要收进书包。',
+      fact: '已知事实：今天要出门小住两天，桌上有画画本、小足球和水壶要收进书包。',
       feeling:
         '平稳日常感受：全身松松的，心情平平常常挺轻松，没有任何害怕，只是看一桌子东西不知先拿哪件。',
       guess:
@@ -291,7 +292,7 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
       lensName: '轻松日常分步镜（无需焦虑安抚）',
       frontStuckPoint: '桌上的画本、水壶和玩具摆在一起，不知道先装哪一样。',
       shiftContent:
-        '很多时候换地方住就像平时去公园一样，是一件普通又顺畅的日常小事，根本不需要启动焦虑安抚！',
+        '很多时候出门小住就像平时去公园一样，是一件普通又顺畅的日常小事，根本不需要启动焦虑安抚！',
       silverLining:
         '把整桌东西拆成「装画本 → 装水壶 → 穿鞋出发」三个小动作，一分钟就能开心出门。',
       tongSpeech: BREAKER_FIXED_VOICE_LINES.TRANSITION_ORDINARY_ENTRY,
@@ -326,14 +327,6 @@ const TRANSITION_SUB_BRANCHES: Record<BreakerTransitionSubBranchId, BreakerStage
 };
 
 export const PRESET_DIFFICULTIES: DifficultyPreset[] = [
-  {
-    id: 'diff-two-homes',
-    title: '要去另一边住，手头或心里有不同头绪',
-    tag: '多维拆解 · 不预设害怕',
-    desc: '可能两边都想念、可能担心大人心情、可能有具体问题想弄明白，也可能是平平常常想分步理好日常物品。',
-    defaultContent: TRANSITION_SUB_BRANCHES.sub_dual_attachment,
-    subBranches: TRANSITION_SUB_BRANCHES,
-  },
   {
     id: 'diff-blocks-broken',
     title: '辛辛苦苦搭的积木城堡塌了',
@@ -392,13 +385,13 @@ export const PRESET_DIFFICULTIES: DifficultyPreset[] = [
   },
   {
     id: 'diff-friend-ask',
-    title: '同学好奇问：“你爸爸/妈妈怎么没来？”',
+    title: '同学好奇问：“今天怎么不是爸爸/妈妈来接你呀？”',
     tag: '社交边界 · 隐私自己做主',
-    desc: '放学时别的小朋友随口问了一句，心里突然纠结不知道该说多少。',
+    desc: '放学时别的小朋友随口问了一句家里接送或作息，心里突然纠结不知道该说多少。',
     defaultContent: {
       shortLabel: '同伴追问',
       subtitle: '守住隐私边界 · 想说多少自己定',
-      stoneHeadline: '同学好奇问：“你爸爸/妈妈怎么没来？”',
+      stoneHeadline: '同学好奇问：“今天怎么不是爸爸/妈妈来接你呀？”',
       entrySpeech:
         '同学随口问家里事的时候，你拥有隐私决定权：想简单答一句、想礼貌换话题，或者不想回答都可以！',
       fenItems: {
@@ -422,7 +415,7 @@ export const PRESET_DIFFICULTIES: DifficultyPreset[] = [
         {
           id: 'act-9',
           badge: '轻描淡写',
-          text: '简短回应一句：“今天是我妈妈/爸爸来接我”',
+          text: '简短回应一句：“今天是外婆/妈妈来接我，我们约好去逛逛”',
           type: 'action',
         },
         {
@@ -447,12 +440,20 @@ export const PRESET_DIFFICULTIES: DifficultyPreset[] = [
       ],
     },
   },
+  {
+    id: 'diff-two-homes',
+    title: '要去长辈家或另一边小住几天，手头或心里有不同头绪',
+    tag: '多维拆解 · 出行小住过渡',
+    desc: '可能两边都想念、可能担心大人心情、可能有具体问题想弄明白，也可能是平平常常想分步理好日常物品。',
+    defaultContent: TRANSITION_SUB_BRANCHES.sub_dual_attachment,
+    subBranches: TRANSITION_SUB_BRANCHES,
+  },
 ];
 
 export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const { unlockMedal, personalization, updatePersonalization } = useApp();
 
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('diff-two-homes');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('diff-blocks-broken');
   const [transitionSubId, setTransitionSubId] =
     useState<BreakerTransitionSubBranchId>('sub_dual_attachment');
   const [currentStep, setCurrentStep] = useState<'pick' | 'fen' | 'tong' | 'ze' | 'complete'>(
@@ -480,6 +481,8 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     null,
   ]);
   const [pausedVoluntarily, setPausedVoluntarily] = useState<boolean>(false);
+  const [isHarmSafetyActive, setIsHarmSafetyActive] = useState<boolean>(false);
+  const isHarmShieldAction = (action: BreakerActionItem) => action.id === 'act-th-spec-4';
 
   const [isSpeaking, setIsSpeaking] = useState<boolean>(speechNarrator.getSpeaking());
   const [karaoke, setKaraoke] = useState<KaraokeSyncState>(speechNarrator.getKaraokeState());
@@ -521,6 +524,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   useEffect(() => {
     if (!isOpen) {
       setRiverHopStage(0);
+      setIsHarmSafetyActive(false);
       return;
     }
     speechNarrator.syncWithCompanion(activeCompanion.id);
@@ -556,6 +560,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     setIsCoinFlipped(false);
     setSteppingStones([null, null, null]);
     setPausedVoluntarily(false);
+    setIsHarmSafetyActive(false);
     setRiverHopStage(0);
     setCurrentStep('fen');
   };
@@ -801,8 +806,17 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   };
 
   const handlePlaceAction = (action: BreakerActionItem, slotIndex?: number) => {
+    if (isHarmSafetyActive && !isHarmShieldAction(action)) {
+      return;
+    }
     sounds.playScaleClink();
     setPausedVoluntarily(false);
+    if (isHarmShieldAction(action)) {
+      setIsHarmSafetyActive(true);
+      setSteppingStones([action, null, null]);
+      speakWithCompanion(action.text, 'protective-safety');
+      return;
+    }
     setSteppingStones((prev) => {
       const next = [...prev];
       if (typeof slotIndex === 'number') {
@@ -824,6 +838,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   };
 
   const handleRemoveStone = (index: number) => {
+    if (isHarmSafetyActive) {
+      return;
+    }
     sounds.playClick();
     setSteppingStones((prev) => {
       const next = [...prev];
@@ -1069,7 +1086,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               </button>
             </div>
 
-            {/* 当选择换家主题时，展示 4 个多维子情境切换栏（彻底消除“换家必然害怕睡不着”单一预设） */}
+            {/* 当选择出行小住主题时，展示 4 个多维子情境切换栏（不预设必然害怕） */}
             {selectedPresetId === 'diff-two-homes' && (
               <div
                 data-testid="breaker-transition-sub-selector"
@@ -1078,7 +1095,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-xs font-black text-[var(--qy-moss-ink)] flex items-center gap-1.5">
                     <Compass className="w-4 h-4 text-[var(--qy-moss-ink)] shrink-0" />
-                    <span>换地方住时，你现在更像哪一种情况？（点选切换，不预设害怕）：</span>
+                    <span>出门小住时，你现在更像哪一种情况？（点选切换，不预设害怕）：</span>
                   </span>
                   <span className="text-xs font-bold text-[var(--qy-moss-ink)] bg-[var(--qy-moss-bg)] px-2 py-0.5 rounded-full border border-[var(--qy-moss-border)]">
                     支持复杂心意与日常轻松过渡
@@ -1129,7 +1146,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   选一块你想拆解的生活情况：
                 </h4>
                 <p className="text-xs text-stone-600 mt-0.5">
-                  不管是两处生活的不同头绪、积木倒了，还是同伴追问，都可以拆成清楚的小步骤。
+                  不管是积木倒了、同伴追问，还是出门小住的新安排，都可以拆成清楚的小步骤。
                 </p>
               </div>
               <button
@@ -1675,6 +1692,32 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               </div>
             )}
 
+            {isHarmSafetyActive && (
+              <div
+                data-testid="breaker-harm-safety-banner"
+                className="p-3.5 rounded-2xl bg-[#F6ECE8] border-2 border-[#B85F52] text-xs text-[#6D342B] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="flex items-start gap-2 font-bold">
+                  <ShieldAlert className="w-4 h-4 text-[#B85F52] shrink-0 mt-0.5" />
+                  <span>
+                    🛡️ 已启动具体伤害安全护盾：普通出行与安抚步骤已停用，请立刻找信任的大人或老师帮忙。
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="breaker-exit-harm-safety-btn"
+                  onClick={() => {
+                    sounds.playClick();
+                    setIsHarmSafetyActive(false);
+                    setSteppingStones([null, null, null]);
+                  }}
+                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#C98E80] text-[#6D342B] text-xs font-black shrink-0 cursor-pointer"
+                >
+                  确认没有危险，返回重选普通步骤
+                </button>
+              </div>
+            )}
+
             {/* 三块溪流踏脚石插槽 */}
             <div
               data-testid="breaker-svg-stage-ze"
@@ -1700,14 +1743,16 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                           <span className="font-black px-1.5 py-0.5 rounded-md bg-[#FAF7F0]/90">
                             第 {slotIdx + 1} 步 · {stone.badge}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveStone(slotIdx)}
-                            className="min-h-[56px] min-w-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#6D342B] font-black px-2 rounded-xl cursor-pointer"
-                            aria-label={`移除第${slotIdx + 1}步`}
-                          >
-                            ✕
-                          </button>
+                          {!isHarmSafetyActive && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveStone(slotIdx)}
+                              className="min-h-[56px] min-w-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#6D342B] font-black px-2 rounded-xl cursor-pointer"
+                              aria-label={`移除第${slotIdx + 1}步`}
+                            >
+                              ✕
+                            </button>
+                          )}
                         </div>
                         <p className="text-xs font-black leading-snug line-clamp-2 my-1">
                           {stone.text}
@@ -1731,6 +1776,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
             <div className="grid sm:grid-cols-2 gap-2">
               {activeContent.availableActions.map((act) => {
                 const isUsed = steppingStones.some((s) => s?.id === act.id);
+                const isBlockedBySafety = isHarmSafetyActive && !isHarmShieldAction(act);
                 return (
                   <button
                     key={act.id}
@@ -1738,13 +1784,15 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     data-testid={`breaker-action-${act.id}`}
                     aria-pressed={isUsed}
                     onClick={() => handlePlaceAction(act)}
-                    disabled={isUsed}
-                    className={`min-w-[56px] qy-tactile-press min-h-[56px] p-3 rounded-2xl border-2 text-left flex items-center justify-between gap-2 cursor-pointer ${
+                    disabled={isUsed || isBlockedBySafety}
+                    className={`min-w-[56px] qy-tactile-press min-h-[56px] p-3 rounded-2xl border-2 text-left flex items-center justify-between gap-2 ${
                       isUsed
-                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
-                        : act.isSafetyAction
-                          ? 'bg-[#F6ECE8] hover:bg-[#EDD8D0] border-[#C98E80] text-[#6D342B]'
-                          : 'qy-glass-wood hover:bg-[#F8F0DF] border-[#CBBBA0] hover:border-[#C2813B] text-[#2A2622]'
+                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] cursor-pointer'
+                        : isBlockedBySafety
+                          ? 'bg-[#F3EFE8] border-[#D8CFC0] text-[#7D7469] opacity-50 cursor-not-allowed'
+                          : act.isSafetyAction
+                            ? 'bg-[#F6ECE8] hover:bg-[#EDD8D0] border-[#C98E80] text-[#6D342B] cursor-pointer'
+                            : 'qy-glass-wood hover:bg-[#F8F0DF] border-[#CBBBA0] hover:border-[#C2813B] text-[#2A2622] cursor-pointer'
                     }`}
                   >
                     <div className="space-y-0.5 min-w-0">
@@ -1760,10 +1808,12 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       className={`text-xs font-black px-2.5 py-1 rounded-xl shrink-0 border ${
                         isUsed
                           ? 'bg-[#DCEBD9] text-[#254A33] border-[#3B6E4C]'
-                          : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B]'
+                          : isBlockedBySafety
+                            ? 'bg-[#EAE4D9] text-[#7D7469] border-[#D8CFC0]'
+                            : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B]'
                       }`}
                     >
-                      {isUsed ? '✓ 已放入' : '+ 放入'}
+                      {isUsed ? '✓ 已放入' : isBlockedBySafety ? '安全优先已停用' : '+ 放入'}
                     </span>
                   </button>
                 );
@@ -1784,16 +1834,33 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-complete-btn"
                 disabled={!isStep3Ready}
                 onClick={() => {
+                  if (isHarmSafetyActive) {
+                    sounds.playClick();
+                    setCurrentStep('complete');
+                    speakWithCompanion(
+                      TRANSITION_FIXED_VOICE_LINES.SLICE_C_OUTCOME_SAFETY_TELL_ADULT,
+                      'protective-safety'
+                    );
+                    return;
+                  }
                   sounds.playBell();
                   unlockMedal('breaker-master');
                   unlockMedal('action-pioneer');
                   setCurrentStep('complete');
                   speakWithCompanion(BREAKER_FIXED_VOICE_LINES.COMPLETE_SPEECH, 'light-everyday');
                 }}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] disabled:opacity-50 text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-2.5 disabled:opacity-50 text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer ${
+                  isHarmSafetyActive
+                    ? 'bg-[#9B3B30] hover:bg-[#7F2E25]'
+                    : 'bg-[#3B6E4C] hover:bg-[#2F593D]'
+                }`}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>选好踏脚石啦（已选 {placedStonesCount} 步）</span>
+                {isHarmSafetyActive ? <ShieldAlert className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>
+                  {isHarmSafetyActive
+                    ? '确认安全护盾 · 立刻找信任的大人'
+                    : `选好踏脚石啦（已选 ${placedStonesCount} 步）`}
+                </span>
               </button>
             </div>
 
@@ -1801,63 +1868,116 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           </div>
         )}
 
-        {/* ================= STEP 4: 拆解完成总结（当前伙伴同步鼓励） ================= */}
+        {/* ================= STEP 4: 拆解完成总结（具体伤害安全退出 vs 普通步骤总结） ================= */}
         {currentStep === 'complete' && (
-          <div data-testid="breaker-step-complete" className="text-center py-3 space-y-4">
-            <div className="w-16 h-16 bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
-              <CompanionAvatarSvg companionId={activeCompanion.id} className="w-12 h-12" />
-            </div>
-
-            <div>
-              <h3 className="text-lg sm:text-xl font-black text-[#2A2622]">
-                踏脚石铺好啦！你可以按自己的节奏迈步
-              </h3>
-              <p className="text-xs text-[#5B5248] mt-1 max-w-md mx-auto">
-                刚才在「{activeContent.stoneHeadline}」里，你选出的小踏脚石是：
-              </p>
-            </div>
-
-            <div className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] text-left space-y-2 max-w-md mx-auto shadow-2xs">
-              {steppingStones.filter(Boolean).map((st, idx) => (
-                <div key={st!.id} className="flex items-center gap-2.5 text-xs text-[#2A2622]">
-                  <span className="w-6 h-6 rounded-full bg-[#3B6E4C] text-[#FAF7F0] flex items-center justify-center font-black text-xs shrink-0">
-                    {idx + 1}
-                  </span>
-                  <span className="text-xs font-black px-2 py-0.5 rounded-md bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] shrink-0">
-                    {st!.badge}
-                  </span>
-                  <span className="font-bold">{st!.text}</span>
+          <div
+            data-testid="breaker-step-complete"
+            data-safety-route={isHarmSafetyActive ? 'true' : 'false'}
+            className="text-center py-3 space-y-4"
+          >
+            {isHarmSafetyActive ? (
+              <>
+                <div className="w-16 h-16 bg-[#F6ECE8] border-2 border-[#B85F52] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
+                  <ShieldAlert className="w-9 h-9 text-[#9B3B30]" />
                 </div>
-              ))}
-            </div>
 
-            <div className="max-w-xl mx-auto">{renderRiverHopStage()}</div>
+                <div className="space-y-1.5">
+                  <h3 className="text-lg sm:text-xl font-black text-[#6D342B]">
+                    安全护盾已启动 · 立刻去找信任的大人
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#5B5248] mt-1 max-w-md mx-auto font-bold leading-relaxed">
+                    当有人凶你、打人或让你感到不安全时，立刻停用普通的出行安抚与踏脚石游戏，优先待在安全明亮的地方，向爸爸妈妈、老师或其他可信大人求助。
+                  </p>
+                </div>
 
-            <div className="p-3 bg-[#F8F0DF] rounded-2xl border border-[#CFA66B] text-xs font-bold text-[#5A3F1B] max-w-md mx-auto">
-              {activeCompanion.name}：“{BREAKER_FIXED_VOICE_LINES.COMPLETE_SPEECH}”
-            </div>
+                <div className="p-3.5 bg-[#F6ECE8] rounded-2xl border-2 border-[#C98E80] text-xs font-bold text-[#6D342B] max-w-md mx-auto">
+                  {activeCompanion.name}：“{TRANSITION_FIXED_VOICE_LINES.SLICE_C_OUTCOME_SAFETY_TELL_ADULT}”
+                </div>
 
-            <div className="flex gap-2.5 justify-center pt-1 max-w-md mx-auto">
-              <button
-                type="button"
-                data-testid="breaker-reset-btn"
-                onClick={() => {
-                  sounds.playClick();
-                  setCurrentStep('pick');
-                }}
-                className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>拆解另一个情况</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
-              >
-                完成拆解，回小岛
-              </button>
-            </div>
+                <div className="flex gap-2.5 justify-center pt-1 max-w-md mx-auto">
+                  <button
+                    type="button"
+                    data-testid="breaker-reset-btn"
+                    onClick={() => {
+                      sounds.playClick();
+                      setIsHarmSafetyActive(false);
+                      setSteppingStones([null, null, null]);
+                      setCurrentStep('pick');
+                    }}
+                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>拆解另一个情况</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#9B3B30] hover:bg-[#7F2E25] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
+                  >
+                    返回小岛找大人
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-16 h-16 bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
+                  <CompanionAvatarSvg companionId={activeCompanion.id} className="w-12 h-12" />
+                </div>
+
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-[#2A2622]">
+                    踏脚石铺好啦！你可以按自己的节奏迈步
+                  </h3>
+                  <p className="text-xs text-[#5B5248] mt-1 max-w-md mx-auto">
+                    刚才在「{activeContent.stoneHeadline}」里，你选出的小踏脚石是：
+                  </p>
+                </div>
+
+                <div className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] text-left space-y-2 max-w-md mx-auto shadow-2xs">
+                  {steppingStones.filter(Boolean).map((st, idx) => (
+                    <div key={st!.id} className="flex items-center gap-2.5 text-xs text-[#2A2622]">
+                      <span className="w-6 h-6 rounded-full bg-[#3B6E4C] text-[#FAF7F0] flex items-center justify-center font-black text-xs shrink-0">
+                        {idx + 1}
+                      </span>
+                      <span className="text-xs font-black px-2 py-0.5 rounded-md bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] shrink-0">
+                        {st!.badge}
+                      </span>
+                      <span className="font-bold">{st!.text}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="max-w-xl mx-auto">{renderRiverHopStage()}</div>
+
+                <div className="p-3 bg-[#F8F0DF] rounded-2xl border border-[#CFA66B] text-xs font-bold text-[#5A3F1B] max-w-md mx-auto">
+                  {activeCompanion.name}：“{BREAKER_FIXED_VOICE_LINES.COMPLETE_SPEECH}”
+                </div>
+
+                <div className="flex gap-2.5 justify-center pt-1 max-w-md mx-auto">
+                  <button
+                    type="button"
+                    data-testid="breaker-reset-btn"
+                    onClick={() => {
+                      sounds.playClick();
+                      setIsHarmSafetyActive(false);
+                      setSteppingStones([null, null, null]);
+                      setCurrentStep('pick');
+                    }}
+                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>拆解另一个情况</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
+                  >
+                    完成拆解，回小岛
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
 

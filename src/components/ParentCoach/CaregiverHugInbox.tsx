@@ -42,7 +42,7 @@ interface Props {
 const INITIAL_TRUSTED_CONTACTS: TrustedCaregiverContact[] = [
   { id: 'contact-1', name: '李老师（幼儿园班主任）', relationship: '老师', isOnsite: true },
   { id: 'contact-2', name: '外婆（同住长辈）', relationship: '外婆', isOnsite: true },
-  { id: 'contact-3', name: '爸爸（另一家监护人）', relationship: '爸爸', isOnsite: false },
+  { id: 'contact-3', name: '爸爸（外出工作中 / 另一位照护人）', relationship: '爸爸', isOnsite: false },
   { id: 'contact-4', name: '奶奶（邻近社区）', relationship: '奶奶', isOnsite: false },
 ];
 

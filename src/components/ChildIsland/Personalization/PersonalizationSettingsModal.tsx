@@ -455,7 +455,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-2xl" aria-hidden="true">🍃</span>
-                    <h4 className="font-black text-[var(--qy-pebble-ink)] text-base sm:text-lg">减少动效模式 (Reduced Motion)</h4>
+                    <h4 className="font-black text-[var(--qy-pebble-ink)] text-base sm:text-lg">画面稳稳模式 · 减少晃动</h4>
                   </div>
                   <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)]">
                     关闭镜头摇晃、微小浮动与强烈过渡，界面更平稳护眼。
@@ -614,11 +614,11 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 )}
               </div>
 
-              {/* 审计日志与当前匿名 ID 摘要 */}
-              <div className="p-3 bg-[var(--qy-pebble-bg)] rounded-xl text-xs text-[var(--qy-pebble-ink)] font-mono space-y-1">
-                <div>匿名设备标识: {personalization.pseudonymousId}</div>
-                <div>当前偏好更新时间: {new Date(personalization.updatedAt).toLocaleString()}</div>
-                <div>云端上传状态: 物理阻断 (Blocked / Zero Transmission)</div>
+              {/* 本机存放与无传输保护摘要 */}
+              <div className="p-3 bg-[var(--qy-pebble-bg)] rounded-xl text-xs text-[var(--qy-pebble-ink)] space-y-1">
+                <div>保存位置：只留在当前这台设备里，随时可清空</div>
+                <div>最近一次调整：{new Date(personalization.updatedAt).toLocaleString()}</div>
+                <div>网络保护：不会联网上传，也不提供外部对话</div>
               </div>
             </div>
           )}

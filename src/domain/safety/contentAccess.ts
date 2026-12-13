@@ -60,7 +60,7 @@ export function getLeafAccessBadgeText(leaf: LeafScenario): {
     return {
       badge: '亲子安心故事',
       requiresAdultCoPlay: false,
-      reviewNotice: '贴近家庭生活转换情境，孩子可独立阅读，也很适合家长陪伴共读。',
+      reviewNotice: '贴近生活变化与人际相处情境，孩子可独立阅读，也很适合家长陪伴共读。',
     };
   }
 

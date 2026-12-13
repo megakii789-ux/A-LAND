@@ -22,7 +22,7 @@ import {
   KeyRound
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { INITIAL_PARENT_SCRIPTS, INITIAL_WEEKLY_LESSONS } from '../../data/mockData';
+import { INITIAL_PARENT_SCRIPTS, INITIAL_WEEKLY_LESSONS, INITIAL_LEAF_SCENARIOS } from '../../data/mockData';
 import { PrivacyDeclarationModal } from '../Privacy/PrivacyDeclarationModal';
 import { ParentGateModal } from '../ParentGateModal';
 import { WeeklyReportView } from './WeeklyReportView';
@@ -157,11 +157,11 @@ export const ParentDashboard: React.FC = () => {
 
   // Consistency checklist states are derived from the sanitized stored IDs.
   const consistencyItems = [
-    { id: '1', title: '睡前流程一致', desc: '两个家都在睡前讲一个温和绘本或互道晚安' },
+    { id: '1', title: '睡前流程一致', desc: '在家里或长辈处睡前都保持温和绘本或道晚安' },
     { id: '2', title: '屏幕时间上限一致', desc: '每天屏幕娱乐不超过20分钟' },
     { id: '3', title: '核心安全底线一致', desc: '不打人、身体隐私保护、有不适必告知大人' },
-    { id: '4', title: '不让孩子当传话筒', desc: '大人的日程开销直接在手机上文字沟通' },
-    { id: '5', title: '换家安心物交接', desc: '心爱玩偶与书包随孩子在两个家自由流动' }
+    { id: '4', title: '不让孩子当传话筒', desc: '大人的日程与开销由大人在手机上直接沟通' },
+    { id: '5', title: '出行安心物交接', desc: '心爱玩偶与书包随孩子日常外出或小住安心携带' }
   ].map(item => ({ ...item, checked: prefs.consistencyCheckedIds.includes(item.id) }));
 
   const toggleConsistencyItem = (id: string) => {
@@ -278,7 +278,7 @@ export const ParentDashboard: React.FC = () => {
               真正的杠杆在大人：少把孩子夹在中间，多一点温暖与一致
             </h1>
             <p className="text-xs text-[#5B5248] mt-0.5 hidden sm:block">
-              这里不是监视后台，而是行动脚本库与行为观察卡。尊重两个家的中立与独立。
+              这里不是监视后台，而是行动脚本库与行为观察卡。尊重每位照护者与不同家庭生活节奏的中立与独立。
             </p>
           </div>
 
@@ -291,7 +291,7 @@ export const ParentDashboard: React.FC = () => {
               {[
                 { tier: 'A' as const, label: 'A 独立探索', desc: '天气与轻故事' },
                 { tier: 'B' as const, label: 'B 先看后放行', desc: '进阶工具' },
-                { tier: 'C' as const, label: 'C 必须共玩', desc: '谈论真实家庭' }
+                { tier: 'C' as const, label: 'C 必须共玩', desc: '涉及家庭复杂安排' }
               ].map(t => (
                 <button
                   key={t.tier}
@@ -443,7 +443,7 @@ export const ParentDashboard: React.FC = () => {
               }`}
             >
               <BookOpen className="w-4 h-4 text-[#C2813B]" />
-              <span>7大日常脚本库</span>
+              <span>{INITIAL_PARENT_SCRIPTS.length}大日常脚本库</span>
             </button>
 
             <button
@@ -631,7 +631,7 @@ export const ParentDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* ================= TAB 2: 7大日常脚本库 (SCRIPTS) ================= */}
+        {/* ================= TAB 2: 日常脚本库 (SCRIPTS) ================= */}
         {activeTab === 'scripts' && (
           <div className="grid md:grid-cols-12 gap-5">
             {/* Left list of 7 scenarios */}
@@ -794,7 +794,7 @@ export const ParentDashboard: React.FC = () => {
             <div className="bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border border-[#DFD6C5] shadow-xs space-y-4">
               <div>
                 <h3 className="text-base font-bold text-[#2A2622]">
-                  两个家的一致性核对清单
+                  跨照护场景一致性核对清单
                 </h3>
                 <p className="text-xs text-[#6C6359] mt-1">
                   不需要所有事情都一模一样，但核心安全与睡前惯例的一致，能给6岁孩子极大的安全感
@@ -831,11 +831,11 @@ export const ParentDashboard: React.FC = () => {
             {/* Parallel Parenting template for high-conflict situations */}
             <div className="bg-[#F6F3EC] border border-[#DFD6C5] rounded-3xl p-5 space-y-3">
               <span className="text-xs font-bold text-[var(--qy-moonlit-ink)] uppercase tracking-wide">
-                🛡️ 高冲突时的平行育儿模板（BIFF 原则）：
+                🛡️ 照护人沟通冲突时的平行育儿模板（BIFF 原则）：
               </span>
               <p className="text-xs text-[#5B5248] leading-relaxed">
-                若双方沟通存在张力，遵循 <strong>BIFF 沟通法</strong>（简短 Brief、信息性 Informative、友好 Friendly、坚定 Firm）：
-                仅使用书面文字、仅沟通孩子的交接与就医事实，不发表个人评论，不延伸过去的恩怨。
+                若双方照护人或分住父母之间沟通存在张力，遵循 <strong>BIFF 沟通法</strong>（简短 Brief、信息性 Informative、友好 Friendly、坚定 Firm）：
+                仅使用书面文字、仅沟通孩子的接送与就医事实，不发表个人评论，不延伸过去的恩怨。
               </p>
               <div className="p-3 bg-[#FFFCF7] rounded-2xl border border-[#DFD6C5] text-xs text-[#4A433B]">
                 <strong>示范模板：</strong>“孩子已带齐下周画具，周五下午4:30按时在校门口接送。周三需要带水彩笔已装在背包侧袋。祝顺利。”
@@ -883,9 +883,9 @@ export const ParentDashboard: React.FC = () => {
                 <div className="p-4 bg-[var(--qy-moss-bg)]/80 rounded-2xl border border-[var(--qy-moss-border)] text-center">
                   <span className="text-xs text-[var(--qy-moss-ink)] block">已完成叶片探索</span>
                   <span className="text-2xl font-black text-[var(--qy-moss-ink)] mt-1 block">
-                    {completedLeaves.length} / 4 片
+                    {completedLeaves.length} / {INITIAL_LEAF_SCENARIOS.length} 片
                   </span>
-                  <span className="text-xs text-[var(--qy-moss-ink)] mt-1 block">物与名、规则与家的形状</span>
+                  <span className="text-xs text-[var(--qy-moss-ink)] mt-1 block">多角度观察、规则与边界</span>
                 </div>
 
                 <div className="p-4 bg-[var(--qy-ochre-bg)]/80 rounded-2xl border border-[var(--qy-ochre-border)] text-center">
@@ -989,7 +989,7 @@ export const ParentDashboard: React.FC = () => {
                           data-testid="parent-transition-bridge-counts"
                           className="p-2.5 bg-[#FFFCF7] rounded-xl border border-[#DFD6C5]"
                         >
-                          <span className="text-xs text-[#6C6359] block">换家情境（探索 / 暂停）</span>
+                          <span className="text-xs text-[#6C6359] block">出行与小住情境（探索 / 暂停）</span>
                           <span className="text-base font-black text-[var(--qy-twilight-ink)]">
                             探索 {expMetrics.exploredTransitionSliceIds.length} 幕 / 主动暂停{' '}
                             {expMetrics.pausedTransitionSliceIds.length} 次

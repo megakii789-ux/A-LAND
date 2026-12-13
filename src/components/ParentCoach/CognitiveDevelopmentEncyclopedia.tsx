@@ -80,17 +80,17 @@ export const COGNITIVE_DEVELOPMENT_DATA: Record<CognitiveDimensionKey, Cognitive
         adultMistake: '急于批评或反向说教：“你怎么这么笨/又毛手毛脚？”，进一步加剧自我归因恐惧。'
       },
       {
-        scenario: '父母发生争执或家庭结构变动',
-        childMind: '“是不是因为我昨晚没好好吃蔬菜，爸爸才离开这个房子的？”',
+        scenario: '父母发生争执、工作调动或家庭居住安排变动',
+        childMind: '“是不是因为我昨晚没好好吃蔬菜，大人才脸色不好或者要分开忙？”',
         adultMistake: '对孩子含糊其辞或抱怨另一方，导致孩子长期背负沉重的道德内疚与自责。'
       }
     ],
     scaffoldingShift: {
       instinctReaction: '“这跟你没关系，别胡思乱想了！”（孩子大脑无法处理抽象否定）',
-      scientificGuidance: '具象拆分：第一步“看事实”（地上的水洒了/大人不住在一起是大人决定），第二步“分界线”（这不是你的错，百分之百不是因为你）。',
+      scientificGuidance: '具象拆分：第一步“看事实”（地上的水洒了/大人的日程与决定是大人的事），第二步“分界线”（这不是你的错，百分之百不是因为你）。',
       whyItWorks: '6岁孩子需要具体可见的外部线索（如把手掌放在胸口、用眼睛数看得见的物体），帮助神经系统从警觉恐慌中退后一步，切断虚假的内疚回路。'
     },
-    safetyFenceBoundary: '【不可突破底线】大人的婚姻与伴侣矛盾是大人的独立责任，严禁让孩子充当传话筒或裁判。'
+    safetyFenceBoundary: '【不可突破底线】大人的工作、情绪矛盾与关系决定是大人的独立责任，严禁让孩子充当传话筒或小裁判。'
   },
   tong: {
     key: 'tong',
@@ -119,9 +119,9 @@ export const COGNITIVE_DEVELOPMENT_DATA: Record<CognitiveDimensionKey, Cognitive
         adultMistake: '强迫孩子“赶紧跟人家说没关系/要懂事大度”，强行压抑真实愤怒。'
       },
       {
-        scenario: '在两个家里生活规矩不同',
-        childMind: '“在妈妈家可以看电视，在爸爸家不可以，肯定有一边是在故意整我！”',
-        adultMistake: '贬低另一方家庭的规则，让孩子在忠诚冲突中撕裂。'
+        scenario: '在家里和在外婆家/幼儿园生活规矩不同',
+        childMind: '“在外婆家吃完饭看电视，在自己家里要早点收玩具，肯定有一边是在故意整我！”',
+        adultMistake: '当着孩子贬低另一位照顾者的规则，让孩子陷入对立困惑。'
       }
     ],
     scaffoldingShift: {

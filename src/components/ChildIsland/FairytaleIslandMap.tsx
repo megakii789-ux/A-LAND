@@ -58,7 +58,7 @@ interface LandmarkData {
  *    - 绿草平静角：宁静水波、绿草坪、呼吸光晕与柔和花瓣；
  *    - 大困难拆解台：三级阶梯踏脚石台、木工工坊、拼插齿轮与积木；
  *    - 思考侦探所：铜质放大镜观测塔、好奇心之树、三色宝盒（事实/想法/感觉）；
- *    - 双向桥小驿：横跨清泉的双家木拱桥、两端温暖小屋与安心小书包；
+ *    - 双向小桥：横跨清泉的木拱桥、两岸温暖小屋与安心小书包；
  *    - 故事森林：发光思考之叶、巨大展开绘本亭、森林动物足迹；
  *    - 星光树屋 / 勇气小屋：双层古树树屋，下层勇气爱心庇护屋、上层星光天文望远镜；
  *    - 情绪天气站：海岛之巅晴雨气象台、旋转风速仪与彩虹云梯。
@@ -201,18 +201,18 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
     {
       id: 'bridge',
       placeKey: 'bridge',
-      title: '双向桥小驿',
+      title: '双向小桥',
       subTitle:
         completedToyBoatCount > 0
-          ? `小船已顺畅通航 ${completedToyBoatCount} 次 · 换家心意与小桥`
-          : '两处生活地点 · 换家心情与自主过渡',
+          ? `小船已顺畅通航 ${completedToyBoatCount} 次 · 出行小住心情`
+          : '出门小住 · 心情过渡与打包',
       tag: completedToyBoatCount > 0 ? `已通航 ${completedToyBoatCount} 次` : '双向小桥',
       desc:
         completedToyBoatCount > 0
-          ? `桥下溪流的小木船已完成 ${completedToyBoatCount} 项协商试航！来桥上探索换家的不同心情与办法吧。`
-          : '连接两处生活地点的木拱桥，支持双向想念、分清事实与猜测、调查具体担忧或轻松过桥。',
+          ? `桥下溪流的小木船已完成 ${completedToyBoatCount} 项协商试航！来桥上探索出门小住时的不同心情与办法吧。`
+          : '横跨溪流的木拱桥，支持双向想念、分清事实与猜测、调查具体担忧或轻松过桥。',
       actionText: '踏上双向小桥',
-      ariaLabel: '进入双向桥小驿（进入照顾小桥）：探索换家时的不同感受、原因与过渡方式',
+      ariaLabel: '进入双向小桥：探索去长辈家或另一边小住时的不同感受、原因与过渡方式',
       colorScheme: {
         bg: 'from-[var(--qy-twilight-bg)] to-[#FAF7F0]',
         border: 'border-[var(--qy-twilight-border)]',
@@ -222,7 +222,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
         badgeText: 'text-[var(--qy-twilight-ink)]',
         glow: '#5689A6',
       },
-      speechText: '这里是双向桥小驿。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
+      speechText: '这里是双向小桥。去长辈家或另一边小住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
       coords: {
         cx: 490,
         cy: 535,
@@ -326,7 +326,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
       tag: '多面自我',
       desc: '登上树梢的天文台，拿起望远镜探索星空拼图，你本身就是一个无比丰富的孩子。',
       actionText: '点亮闪亮星光',
-      ariaLabel: '进入星光树屋（进入星光小屋）：点亮你的爱好拼图，家庭只是其中一片，你本身无比丰富',
+      ariaLabel: '进入星光树屋（进入星光小屋）：点亮你的爱好拼图，每一份喜欢和勇气都让你无比丰富',
       colorScheme: {
         bg: 'from-[var(--qy-moonlit-bg)] to-[#FAF7F0]',
         border: 'border-[var(--qy-moonlit-border)]',
@@ -336,7 +336,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
         badgeText: 'text-[var(--qy-moonlit-ink)]',
         glow: '#7A88B8',
       },
-      speechText: '这里是星光树屋，也是星光小屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，家庭只是大拼图里的一片，你本身闪闪发光。',
+      speechText: '这里是星光树屋，也是星光小屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。',
       coords: {
         cx: 815,
         cy: 175,
@@ -469,7 +469,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
               </span>
             </div>
             <p className="text-xs sm:text-base text-[var(--qy-ink-muted)] font-medium mt-0.5">
-              宁静海湾、双家小桥、思考侦探木屋与星光树屋，点一点先听线索或直接进入
+              宁静海湾、双向小桥、思考侦探木屋与星光树屋，点一点先听线索或直接进入
             </p>
             <div
               data-testid="island-progress-summary"
@@ -551,7 +551,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
           type="button"
           onClick={() => {
             sounds.playClick();
-            speechNarrator.speak('欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥两边是温暖的家，还有放大镜木屋与星光树屋。你想先去哪里探险呢？');
+            speechNarrator.speak('欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥连着温暖的小屋，还有放大镜木屋与星光树屋。你想先去哪里探险呢？');
           }}
           className="w-full sm:w-auto min-w-[56px] min-h-[56px] px-5 py-3 bg-[#FAF7F0] hover:bg-[#FFFCF7] text-[var(--qy-ink)] border-2 border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] rounded-2xl font-black text-sm sm:text-base shadow-xs flex items-center justify-center gap-2.5 cursor-pointer transition-colors motion-reduce:transition-none whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
           aria-label="听一听小岛地图语音介绍"
@@ -568,7 +568,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
         <svg
           viewBox="0 0 1000 680"
           className="w-full h-auto max-h-[580px] block"
-          aria-label="晴雨小岛2.5D立体全景手绘地图：包含绿草平静角、大困难拆解台、思考侦探所、双向桥小驿、故事森林、星光树屋与情绪天气站"
+          aria-label="晴雨小岛2.5D立体全景手绘地图：包含绿草平静角、大困难拆解台、思考侦探所、双向小桥、故事森林、星光树屋与情绪天气站"
         >
           <defs>
             {/* 海洋柔波渐变 */}
@@ -810,9 +810,9 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
           {/* 4. 2.5D 故事书蜿蜒鹅卵石小径 (Storybook Winding Paths) */}
           {/* ======================================================= */}
           <g fill="none" stroke="#FDE68A" strokeWidth="12" strokeLinecap="round" opacity="0.85">
-            {/* 小径 1: 绿草平静角 <-> 双向桥小驿西端 */}
+            {/* 小径 1: 绿草平静角 <-> 双向小桥西端 */}
             <path d="M 220 480 Q 300 520, 440 535" />
-            {/* 小径 2: 双向桥小驿东端 <-> 大困难拆解台 */}
+            {/* 小径 2: 双向小桥东端 <-> 大困难拆解台 */}
             <path d="M 540 535 Q 670 540, 770 500" />
             {/* 小径 3: 双向桥 <-> 思考侦探所 */}
             <path d="M 490 510 Q 460 430, 485 365" />
@@ -935,7 +935,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
           </g>
 
           {/* ======================================================= */}
-          {/* 空间地标 4: 双向桥小驿 (Two Homes Bridge) */}
+          {/* 空间地标 4: 双向小桥 (Two Homes Bridge) */}
           {/* ======================================================= */}
           <g id="landmark-bridge" transform="translate(490, 535)">
             {/* 木拱桥主拱梁 */}

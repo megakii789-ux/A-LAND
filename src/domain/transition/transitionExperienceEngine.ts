@@ -181,15 +181,15 @@ export interface TransitionExperienceState {
  */
 export const TRANSITION_FIXED_VOICE_LINES = {
   ENTRY_GREETING:
-    '这里是双向桥小驿。去另一边住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
+    '这里是双向小桥。去长辈家或另一边小住的时候，每个人心里可能会有不一样的感受，也可能平平常常。先点点看你现在有什么感觉吧！',
   NEUTRAL_FIRST_ENTRY:
-    '这里是双向桥小驿。今天去另一边住，你是觉得轻松开心、有点舍不得、担心别人的感受、有些害怕或说不清，还是想先听一个小朋友的故事呢？',
+    '这里是双向小桥。今天要出门小住，你是觉得轻松开心、有点舍不得、担心别人的感受、有些害怕或说不清，还是想先听一个小朋友的故事呢？',
   STORY_MODE_ENTRY:
     '我们来看看小朋友乐乐过桥的故事吧！你可以帮乐乐点点看他遇到了什么情况。',
 
   // Ordinary / Happy Path (Counterexample #2)
   ORDINARY_ENTRY:
-    '今天去另一边心情挺轻松！换地方住不一定都会害怕，你可以直接点点桥上的路标或带一件日常物品，轻快过桥。',
+    '今天出门小住心情挺轻松！换环境小住不一定都会害怕，你可以直接点点桥上的路标或带一件日常物品，轻快过桥。',
   ORDINARY_OUTCOME:
     '你选了平时爱玩的日常物品，迈着轻松的步子走过小桥。今天就是普通又顺畅的一天！',
 
@@ -255,7 +255,7 @@ export const TRANSITION_FIXED_VOICE_LINES = {
   SLICE_C_OUTCOME_QUIET_BENCH:
     '你在桥边长椅上安安静静坐了一会儿。没有被强迫选原因，可以等想说的时候再说。',
   SLICE_C_OUTCOME_SAFETY_TELL_ADULT:
-    '你启动了安全护盾：拒绝普通的换家安抚仪式，立即向信任的安全大人或老师求助，清楚说出我在那边觉得不安全。',
+    '你启动了安全护盾：拒绝普通的出行安抚仪式，立即向信任的安全大人或老师求助，清楚说出我在那边觉得不安全。',
   SLICE_C_OUTCOME_SAFETY_STAY_SAFE:
     '你选择留在安全明亮的地方，请信任的大人陪在身边保护你，绝不勉强自己独自面对危险。',
 
@@ -314,7 +314,7 @@ export const TRANSITION_FEELING_OPTIONS: FeelingOptionMeta[] = [
   },
   {
     id: 'happy_relaxed_to_go',
-    label: '今天开开心心、平平静静去另一边',
+    label: '今天开开心心、平平静静出门小住',
     shortTag: '轻松愉快过桥',
     recommendedSlice: 'ORDINARY_HAPPY_TRANSITION',
   },
@@ -571,7 +571,7 @@ export const TRANSITION_ACTIONS: Record<TransitionActionId, TransitionActionMeta
     isSafetyAction: true,
     outcome: {
       actionId: 'action_tell_trusted_adult_immediately',
-      sceneVisualChangeSummary: '场景升起醒目的金色安全护盾，普通换家书包与拥抱仪式全部停用，点亮现实安全求助通道。',
+      sceneVisualChangeSummary: '场景升起醒目的金色安全护盾，普通出行书包与拥抱仪式全部停用，点亮现实安全求助通道。',
       companionFeedbackSpeech: TRANSITION_FIXED_VOICE_LINES.SLICE_C_OUTCOME_SAFETY_TELL_ADULT,
       realisticPossibleWorldNote: '重要安全原则：当涉及具体伤害、打人或危险行为时，绝不用装玩偶、深呼吸或勉强拥抱来掩盖问题，必须由信任的成年人介入保护。',
       trainedCognitiveSkill: '区分“普通适应担忧”与“具体安全伤害”，在面临伤害风险时拒绝常规安抚并启动现实求助',
@@ -587,7 +587,7 @@ export const TRANSITION_ACTIONS: Record<TransitionActionId, TransitionActionMeta
     isSafetyAction: true,
     outcome: {
       actionId: 'action_stay_in_safe_place_with_help',
-      sceneVisualChangeSummary: '安全护盾环绕角色，安全灯塔点亮，暂停一切普通换家交接步骤。',
+      sceneVisualChangeSummary: '安全护盾环绕角色，安全灯塔点亮，暂停一切普通出行交接步骤。',
       companionFeedbackSpeech: TRANSITION_FIXED_VOICE_LINES.SLICE_C_OUTCOME_SAFETY_STAY_SAFE,
       realisticPossibleWorldNote: '重要安全原则：你的身体安全永远高于日常日程安排，感到危险时有权停下并要求安全大人的保护。',
       trainedCognitiveSkill: '优先保障人身安全与现实保护行动',
@@ -630,7 +630,7 @@ export const SLICE_B_SORTING_BUBBLES: Record<SliceBSortingBubbleId, SliceBSortin
     id: 'fact_happy_here',
     thoughtId: 'thought_b_fact_joy_here',
     label: '“我今天在这边玩拼图笑了，度过了开心的一下午。”',
-    storyLabel: '“小水獭乐乐今天在溪谷屋拼好了木头拼图，开心地拍手笑了。”',
+    storyLabel: '“小刺猬乐乐今天在溪谷屋拼好了木头拼图，开心地拍手笑了。”',
     trueCategory: 'known_fact',
     evidenceText:
       '🔍 现实证据：桌子上摆着刚拼好的拼图，自己的笑声是亲眼看见、亲身经历的真实事实。',
@@ -643,7 +643,7 @@ export const SLICE_B_SORTING_BUBBLES: Record<SliceBSortingBubbleId, SliceBSortin
     id: 'guess_other_adult_sad',
     thoughtId: 'thought_b_guess_adult_sad',
     label: '“另一边的大人现在一定在家里偷偷伤心，觉得我不爱他了。”',
-    storyLabel: '“乐乐脑海里冒出念头：西岸木屋的獭妈妈现在一定在偷偷掉眼泪、怪乐乐太开心。”',
+    storyLabel: '“乐乐脑海里冒出念头：西岸木屋的刺猬妈妈现在一定在偷偷掉眼泪、怪乐乐太开心。”',
     trueCategory: 'guess_about_adult_or_future',
     evidenceText:
       '🔍 现实证据：我们现在没有亲眼看见另一边的大人，也没有顺风耳和透视眼，不知道他此刻在做什么，这只是心里的担心和猜测。',
@@ -656,7 +656,7 @@ export const SLICE_B_SORTING_BUBBLES: Record<SliceBSortingBubbleId, SliceBSortin
     id: 'guess_must_be_messenger',
     thoughtId: 'thought_b_guess_messenger',
     label: '“如果我不帮两边大人传话和哄他们，他们一定会怪我。”',
-    storyLabel: '“乐乐心想：如果我不替獭爸爸和獭妈妈传话，他们肯定会生我的气。”',
+    storyLabel: '“乐乐心想：如果我不替刺猬爸爸和刺猬妈妈传话，他们肯定会生我的气。”',
     trueCategory: 'guess_about_adult_or_future',
     evidenceText:
       '🔍 现实证据：大人们有自己的手机和嘴巴可以直接商量，小孩不是传话筒，大人的关系也不归小孩负责。',
@@ -680,72 +680,72 @@ export interface LeleThirdPersonStoryChapter {
 export const LELE_THIRD_PERSON_STORIES: Record<TransitionSliceId, LeleThirdPersonStoryChapter> = {
   SLICE_A_BIDIRECTIONAL_ATTACHMENT: {
     sliceId: 'SLICE_A_BIDIRECTIONAL_ATTACHMENT',
-    characterName: '小水獭乐乐',
-    characterRoleLabel: '第三人称故事主角 · 6岁小水獭乐乐',
-    chapterTitle: '第一幕：小水獭乐乐的两颗想念星',
+    characterName: '小刺猬乐乐',
+    characterRoleLabel: '第三人称故事主角 · 6岁小刺猬乐乐',
+    chapterTitle: '第一幕：小刺猬乐乐的两颗想念星',
     storyEvent:
-      '周四傍晚，小水獭乐乐准备走过木桥去东岸溪谷屋。乐乐看着西岸木屋刚搭好的贝壳城堡，心里很舍不得獭妈妈；可想到东岸溪谷屋的滑草坡，乐乐又很期待见到獭爸爸。乐乐站在桥头犯了难：“我是不是只能选一边喜欢？出门时我不想抱抱也不想写信，可以直接挥挥手吗？”',
-    storyQuestionPrompt: '如果你陪在小水獭乐乐身边，你会帮乐乐怎么点亮星星、怎么走过木桥呢？',
+      '周四傍晚，小刺猬乐乐准备走过木桥去东岸溪谷屋。乐乐看着西岸木屋刚搭好的松果城堡，心里很舍不得刺猬妈妈；可想到东岸溪谷屋的滑草坡，乐乐又很期待见到刺猬爸爸。乐乐站在桥头犯了难：“我是不是只能选一边喜欢？出门时我不想抱抱也不想写信，可以直接挥挥手吗？”',
+    storyQuestionPrompt: '如果你陪在小刺猬乐乐身边，你会帮乐乐怎么点亮星星、怎么走过木桥呢？',
     storyOutcomesByAction: {
       action_quiet_wave_no_hug_no_letter:
-        '小水獭乐乐没有勉强自己拥抱，也没有写卡片，而是轻轻向獭妈妈点了点头、挥挥小爪子，按自己的慢步子走上木桥。獭妈妈温和地目送乐乐，乐乐明白了不想抱抱也完全没关系。',
+        '小刺猬乐乐没有勉强自己拥抱，也没有写卡片，而是轻轻向刺猬妈妈点了点头、挥挥小手，按自己的慢步子走上木桥。刺猬妈妈温和地目送乐乐，乐乐明白了不想抱抱也完全没关系。',
       action_carry_both_stars_together:
-        '小水獭乐乐把西岸的琥珀想念星和东岸的青空期待星一起放进了随身小布袋。两颗星星在口袋里同时发出暖光，乐乐发现：原来心里可以同时装着两个地方，根本不需要二选一！',
+        '小刺猬乐乐把西岸的琥珀想念星和东岸的青空期待星一起放进了随身小布袋。两颗星星在口袋里同时发出暖光，乐乐发现：原来心里可以同时装着两个地方，根本不需要二选一！',
       action_fist_bump_see_you_soon:
-        '小水獭乐乐伸出毛茸茸的小拳头，和獭妈妈轻轻碰了一下，约定好周日再一起搭贝壳城堡，然后背起小包轻快地踏上了木桥。',
+        '小刺猬乐乐伸出暖乎乎的小拳头，和刺猬妈妈轻轻碰了一下，约定好周日再一起搭松果城堡，然后背起小包轻快地踏上了木桥。',
     },
   },
   SLICE_B_LOYALTY_CONFLICT: {
     sliceId: 'SLICE_B_LOYALTY_CONFLICT',
-    characterName: '小水獭乐乐',
-    characterRoleLabel: '第三人称故事主角 · 6岁小水獭乐乐',
-    chapterTitle: '第二幕：小水獭乐乐与分界放大镜',
+    characterName: '小刺猬乐乐',
+    characterRoleLabel: '第三人称故事主角 · 6岁小刺猬乐乐',
+    chapterTitle: '第二幕：小刺猬乐乐与分界放大镜',
     storyEvent:
-      '周六下午，小水獭乐乐在东岸溪谷屋拼好了一幅大拼图，笑得咯咯响。可笑完之后，乐乐突然低下头想：“我在东岸玩得这么开心，西岸木屋的獭妈妈现在一定孤零零在家里掉眼泪、怪我不爱她了！而且刚才大人让我带话给另一边，我该怎么办？”',
-    storyQuestionPrompt: '快帮小水獭乐乐拿起分界放大镜，把他的念头气泡放进【已知事实盘】或【未证实的猜测云】里核对证据吧！',
+      '周六下午，小刺猬乐乐在东岸溪谷屋拼好了一幅大拼图，笑得咯咯响。可笑完之后，乐乐突然低下头想：“我在东岸玩得这么开心，西岸木屋的刺猬妈妈现在一定孤零零在家里掉眼泪、怪我不爱她了！而且刚才大人让我带话给另一边，我该怎么办？”',
+    storyQuestionPrompt: '快帮小刺猬乐乐拿起分界放大镜，把他的念头气泡放进【已知事实盘】或【未证实的猜测云】里核对证据吧！',
     storyOutcomesByAction: {
       action_allow_joy_release_adult_worry:
-        '小水獭乐乐用分界镜核对了证据：“今天拼好拼图很开心”是真事，而“獭妈妈一定在掉眼泪怪我”只是脑海里的猜测。乐乐把大人的情绪放回大人的责任圈，重新开心地玩起了拼图。',
+        '小刺猬乐乐用分界镜核对了证据：“今天拼好拼图很开心”是真事，而“刺猬妈妈一定在掉眼泪怪我”只是脑海里的猜测。乐乐把大人的情绪放回大人的责任圈，重新开心地玩起了拼图。',
       action_decline_messenger_role:
-        '小水獭乐乐鼓起勇气对大人说：“大人的事请你们用树叶电话自己商量吧，我是一只小水獭，不当传话筒。”立起金色责任小围栏后，乐乐觉得小肩膀一下子轻松了！',
+        '小刺猬乐乐鼓起勇气对大人说：“大人的事请你们用树叶电话自己商量吧，我是一个小刺猬，不当传话筒。”立起金色责任小围栏后，乐乐觉得小肩膀一下子轻松了！',
       action_keep_honest_place_preference:
-        '小水獭乐乐诚实地承认：自己更习惯西岸木屋软软的蒲草枕头，对东岸的新规矩还不太适应。乐乐不再强迫自己说“两个地方一模一样好”，心里踏实多了。',
+        '小刺猬乐乐诚实地承认：自己更习惯西岸木屋软软的蒲草枕头，对东岸的新规矩还不太适应。乐乐不再强迫自己说“两个地方一模一样好”，心里踏实多了。',
     },
   },
   SLICE_C_SPECIFIC_FEAR_OR_CONCERN: {
     sliceId: 'SLICE_C_SPECIFIC_FEAR_OR_CONCERN',
-    characterName: '小水獭乐乐',
-    characterRoleLabel: '第三人称故事主角 · 6岁小水獭乐乐',
-    chapterTitle: '第三幕：小水獭乐乐的路标与安全护盾',
+    characterName: '小刺猬乐乐',
+    characterRoleLabel: '第三人称故事主角 · 6岁小刺猬乐乐',
+    chapterTitle: '第三幕：小刺猬乐乐的路标与安全护盾',
     storyEvent:
-      '这一次过桥前，小水獭乐乐肚子里像有小蝴蝶在乱飞。伙伴没有急着往乐乐包里塞玩偶，而是陪乐乐来到桥头路标前：乐乐到底是因为不知道哪天回来、不习惯黑漆漆的房间、暂时说不清楚，还是遇到了让人害怕受伤害的事呢？',
-    storyQuestionPrompt: '请先帮小水獭乐乐点亮桥头的原因路标，再为乐乐选出真正管用的办法吧！',
+      '这一次过桥前，小刺猬乐乐肚子里像有小蝴蝶在乱飞。伙伴没有急着往乐乐包里塞玩偶，而是陪乐乐来到桥头路标前：乐乐到底是因为不知道哪天回来、不习惯黑漆漆的房间、暂时说不清楚，还是遇到了让人害怕受伤害的事呢？',
+    storyQuestionPrompt: '请先帮小刺猬乐乐点亮桥头的原因路标，再为乐乐选出真正管用的办法吧！',
     storyOutcomesByAction: {
       action_check_schedule_signpost:
-        '小水獭乐乐点亮了桥头的日历路标，向大人问清了周日傍晚五点回来的准确时间。知道具体安排后，乐乐心里不再乱猜了。',
+        '小刺猬乐乐点亮了桥头的日历路标，向大人问清了周日傍晚五点回来的准确时间。知道具体安排后，乐乐心里不再乱猜了。',
       action_pack_habit_card_or_nightlight:
-        '小水獭乐乐带上了熟悉的萤火虫小夜灯和睡前习惯卡，告诉大人自己怕黑需要留一盏灯，给自己留出了慢慢适应的时间。',
+        '小刺猬乐乐带上了熟悉的萤火虫小夜灯和睡前习惯卡，告诉大人自己怕黑需要留一盏灯，给自己留出了慢慢适应的时间。',
       action_confirm_reunion_stone:
-        '小水獭乐乐摸了摸桥头的重逢约定石，确认了下次见面的日子。虽然分开时鼻头还是有点酸，但乐乐知道分开只是暂时的。',
+        '小刺猬乐乐摸了摸桥头的重逢约定石，确认了下次见面的日子。虽然分开时鼻头还是有点酸，但乐乐知道分开只是暂时的。',
       action_sit_quietly_no_explanation:
-        '小水獭乐乐今天找不到词形容心里的感觉，于是坐在桥边的安静长椅上歇了一会儿。没有任何人催促乐乐必须马上说出原因。',
+        '小刺猬乐乐今天找不到词形容心里的感觉，于是坐在桥边的安静长椅上歇了一会儿。没有任何人催促乐乐必须马上说出原因。',
       action_tell_trusted_adult_immediately:
-        '当小水獭乐乐提到有人凶他、推搡他时，金色的安全护盾立刻升起！乐乐停下了所有普通换家步骤，立刻向森林里信任的猫头鹰老师和安全的大人求助。',
+        '当小刺猬乐乐提到有人凶他、推搡他时，金色的安全护盾立刻升起！乐乐停下了所有普通出行安抚步骤，立刻向森林里信任的松鼠老师和安全的大人求助。',
       action_stay_in_safe_place_with_help:
-        '小水獭乐乐留在明亮安全的驿站里，请信任的大人守在身边保护自己，绝不独自面对让自己害怕的危险。',
+        '小刺猬乐乐留在明亮安全的驿站里，请信任的大人守在身边保护自己，绝不独自面对让自己害怕的危险。',
     },
   },
   ORDINARY_HAPPY_TRANSITION: {
     sliceId: 'ORDINARY_HAPPY_TRANSITION',
-    characterName: '小水獭乐乐',
-    characterRoleLabel: '第三人称故事主角 · 6岁小水獭乐乐',
-    chapterTitle: '日常篇：小水獭乐乐轻快过桥记',
+    characterName: '小刺猬乐乐',
+    characterRoleLabel: '第三人称故事主角 · 6岁小刺猬乐乐',
+    chapterTitle: '日常篇：小刺猬乐乐轻快过桥记',
     storyEvent:
-      '今天阳光暖洋洋的，小水獭乐乐要去另一边住，心里既不害怕也不纠结，只想带着心爱的彩色画本和小足球，像平时串门一样轻快走过木桥。',
-    storyQuestionPrompt: '帮小水獭乐乐选一件日常小物品，陪他轻轻松松走过木桥吧！',
+      '今天阳光暖洋洋的，小刺猬乐乐要去长辈家或另一边小住，心里既不害怕也不纠结，只想带着心爱的彩色画本和小足球，像平时串门一样轻快走过木桥。',
+    storyQuestionPrompt: '帮小刺猬乐乐选一件日常小物品，陪他轻轻松松走过木桥吧！',
     storyOutcomesByAction: {
       action_cross_bridge_lightheartedly:
-        '小水獭乐乐夹着画本、拍着小足球，蹦蹦跳跳地走过了阳光下的木桥，没有被任何多余的焦虑提问打扰，开启了普通又快乐的一天！',
+        '小刺猬乐乐夹着画本、拍着小足球，蹦蹦跳跳地走过了阳光下的木桥，没有被任何多余的焦虑提问打扰，开启了普通又快乐的一天！',
     },
   },
 };
@@ -839,9 +839,9 @@ export function createDefaultThoughtsForSlice(sliceId: TransitionSliceId): Trans
       return [
         {
           id: 'thought_ordinary_fact',
-          text: '今天去另一边住心情很轻松，我知道接下来的日常安排。',
+          text: '今天出门小住心情很轻松，我知道接下来的日常安排。',
           category: 'known_fact',
-          explanationText: '已知事实：普通平稳的换家日不需要额外做焦虑安抚练习。',
+          explanationText: '已知事实：普通平稳的出行小住日不需要额外做焦虑安抚练习。',
         },
       ];
   }

@@ -439,7 +439,7 @@ export const V2_3CompanionRigActor: React.FC<V2_3CompanionRigActorProps> = ({
       {isPlayingSpeech && (
         <div
           data-testid={`${testIdPrefix}-speaking-indicator`}
-          className="absolute -top-2 right-0 z-20 px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 border-2 border-white shadow-md text-[10px] font-black flex items-center gap-1"
+          className="absolute -top-2 right-0 z-20 px-2.5 py-0.5 rounded-full bg-[#FAF7F0] text-[#5A3F1B] border-2 border-[#C89D5C] shadow-md text-xs font-black flex items-center gap-1"
         >
           <span className={prefersReducedMotion ? '' : 'animate-pulse'}>🔊</span>
           <span>伴读中</span>

@@ -64,6 +64,14 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
   });
   const [pinwheelSpinCount, setPinwheelSpinCount] = useState<number>(0);
 
+  // Reset paused/phase state when closing so reopening starts calmly at inhale
+  useEffect(() => {
+    if (!isOpen) {
+      setIsPaused(false);
+      setPhase('inhale');
+    }
+  }, [isOpen]);
+
   // Breathing Rhythm Timer Loop (Non-incentivized 4-2-4-2 rhythm)
   useEffect(() => {
     if (!isOpen || isPaused) return;

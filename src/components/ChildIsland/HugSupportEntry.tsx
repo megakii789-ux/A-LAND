@@ -73,6 +73,23 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
     OfflineHugController.serializeActiveState(instantDomainState);
   }, [instantDomainState]);
 
+  // 订阅全域清空事件，确保儿童端内存中未刷新的抱抱提示也立即清零
+  useEffect(() => {
+    const handleCaregiverWipe = () => {
+      OfflineHugController.clearActiveState();
+      setInstantDomainState(null);
+      setAsyncDomainState(null);
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('qy:caregiver-storage-wiped', handleCaregiverWipe);
+    }
+    return () => {
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('qy:caregiver-storage-wiped', handleCaregiverWipe);
+      }
+    };
+  }, []);
+
   // 网络状态监听 (Network loss during hug / Reconnect)
   useEffect(() => {
     const handleOffline = () => {
