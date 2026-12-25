@@ -8,6 +8,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { sounds } from '../../utils/sound';
+import { speechNarrator } from '../../utils/speech';
 import {
   useModalReliability,
   renderStorybookPageFooter,
@@ -46,7 +47,14 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
     const interval = setInterval(() => {
       setBreathePhase((prev) => {
         const next = prev === 'inhale' ? 'exhale' : 'inhale';
-        sounds.playBreathe(next === 'inhale');
+        const isInhale = next === 'inhale';
+        const isSpeechActive =
+          typeof speechNarrator.getSpeaking === 'function' ? speechNarrator.getSpeaking() : false;
+        if (typeof sounds.playBreatheCoexisting === 'function') {
+          sounds.playBreatheCoexisting(isInhale, isSpeechActive);
+        } else {
+          sounds.playBreathe(isInhale, isSpeechActive ? { duckFactor: 0.35, intensity: 0.9 } : undefined);
+        }
         return next;
       });
     }, 4000);
@@ -150,7 +158,15 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           <div className="qy-page-turn-enter text-center py-3 space-y-5">
             <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
               <div
-                className={`w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-[4000ms] ease-in-out border-2 shadow-lg ${
+                aria-hidden="true"
+                className={`absolute inset-2 rounded-full border-2 border-dashed transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none ${
+                  breathePhase === 'inhale'
+                    ? 'scale-110 border-[#3B6E4C]/55 opacity-90'
+                    : 'scale-95 border-[#8EB296]/40 opacity-60'
+                }`}
+              />
+              <div
+                className={`w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none border-2 shadow-lg ${
                   breathePhase === 'inhale'
                     ? 'scale-125 bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)]'
                     : 'scale-90 bg-[var(--qy-paper-cream-1)] border-[var(--qy-pebble-border)]'
@@ -161,6 +177,27 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
                   {breathePhase === 'inhale' ? '慢慢吸气...' : '缓缓呼气...'}
                 </span>
                 <span className="text-xs text-[var(--qy-moss-ink)] font-medium mt-0.5">肚子像气球</span>
+              </div>
+            </div>
+
+            <div className="max-w-xs mx-auto grid grid-cols-2 gap-2" aria-hidden="true">
+              <div
+                className={`rounded-full py-1 px-3 text-xs font-bold border transition-colors motion-reduce:transition-none ${
+                  breathePhase === 'inhale'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
+                }`}
+              >
+                吸气 · 肚子鼓起
+              </div>
+              <div
+                className={`rounded-full py-1 px-3 text-xs font-bold border transition-colors motion-reduce:transition-none ${
+                  breathePhase === 'exhale'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
+                }`}
+              >
+                呼气 · 慢慢吹散
               </div>
             </div>
 

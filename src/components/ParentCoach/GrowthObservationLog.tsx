@@ -59,7 +59,7 @@ export const GrowthObservationLog: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)]">成长观察日志</h3>
-              <p className="text-xs text-[var(--qy-pebble-ink)]/80 font-medium mt-0.5">
+              <p className="text-sm text-[var(--qy-pebble-ink)]/80 font-medium mt-0.5 leading-relaxed">
                 追踪思考工具使用频率与日常自发应用趋势，提供针对性教练建议
               </p>
             </div>
@@ -138,13 +138,13 @@ export const GrowthObservationLog: React.FC = () => {
                   />
                 </div>
 
-                <p className="text-xs text-[var(--qy-pebble-ink)]/85 font-medium leading-relaxed">
+                <p className="text-sm text-[var(--qy-pebble-ink)]/85 font-medium leading-relaxed">
                   {tool.desc}
                 </p>
 
                 {/* 家长针对性教练建议 */}
-                <div className="pt-2 flex items-start gap-2 text-xs text-[var(--qy-pebble-ink)] bg-[#FFFCF7] p-3 rounded-xl border border-[#DFD6C5]">
-                  <Lightbulb className="w-4 h-4 text-[var(--qy-ochre-ink)] shrink-0 mt-0.5" />
+                <div className="pt-2 flex items-start gap-2 text-sm text-[var(--qy-pebble-ink)] bg-[#FFFCF7] p-3.5 rounded-xl border border-[#DFD6C5] leading-relaxed">
+                  <Lightbulb className="w-4 h-4 text-[var(--qy-ochre-ink)] shrink-0 mt-1" />
                   <div>
                     <span className="font-bold text-[var(--qy-ochre-ink)] block mb-0.5">教练提示：</span>
                     <span>{tool.coachingTip}</span>

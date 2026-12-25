@@ -210,6 +210,7 @@ describe('Gate D3, D4 & D6: Cloudflare Pages Static & Functions Security Adapter
   it('D6-03: public/sw.js enables offline PWA shell caching and serves cached page when offline without 503', async () => {
     const swPath = path.resolve(process.cwd(), 'public/sw.js');
     const swContent = fs.readFileSync(swPath, 'utf-8');
+    expect(swContent).toContain('qingyu-island-offline-v2');
     expect(swContent).toContain('sunny-island-offline-v1');
     expect(swContent).toContain("PRECACHE_URLS = ['/', '/index.html']");
     expect(swContent).not.toContain('PRIVATE_PREVIEW_REAUTH_REQUIRED');
@@ -237,7 +238,7 @@ describe('Gate D3, D4 & D6: Cloudflare Pages Static & Functions Security Adapter
 
     const mockCaches = {
       open: vi.fn(async () => mockCache),
-      keys: vi.fn(async () => ['sunny-island-app-shell-v2', 'sunny-island-offline-v1']),
+      keys: vi.fn(async () => ['sunny-island-app-shell-v2', 'sunny-island-offline-v1', 'qingyu-island-offline-v2']),
       delete: vi.fn(async (key: string) => {
         deletedCaches.push(key);
         return true;
@@ -284,7 +285,8 @@ describe('Gate D3, D4 & D6: Cloudflare Pages Static & Functions Security Adapter
     const activatePromises: Promise<unknown>[] = [];
     listeners.activate({ waitUntil: (p: Promise<unknown>) => activatePromises.push(p) });
     await Promise.all(activatePromises);
-    expect(deletedCaches).toEqual(['sunny-island-app-shell-v2']);
+    expect(deletedCaches.slice().sort()).toEqual(['sunny-island-app-shell-v2', 'sunny-island-offline-v1']);
+    expect(deletedCaches).not.toContain('qingyu-island-offline-v2');
 
     let capturedResponsePromise: Promise<Response> | null = null;
     listeners.fetch({

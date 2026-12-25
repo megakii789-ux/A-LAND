@@ -77,9 +77,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       exit 1
     fi
 
-    # 检查 public/sw.js 具备 Wave 17+19 离线预缓存与 /version.json Network-First 契约
+    # 检查 public/sw.js 具备离线预缓存（qingyu-island-offline-v2）与 /version.json Network-First 契约
     sw_blob="$(git show "${local_sha}:public/sw.js")"
-    if ! grep -q "CACHE_NAME = 'sunny-island-offline-v1'" <<<"$sw_blob" || ! grep -q "PRECACHE_URLS" <<<"$sw_blob" || ! grep -q "/version.json" <<<"$sw_blob"; then
+    if ! grep -q "CACHE_NAME = 'qingyu-island-offline-v2'" <<<"$sw_blob" || ! grep -q "PRECACHE_URLS" <<<"$sw_blob" || ! grep -q "/version.json" <<<"$sw_blob"; then
       echo "[GATE-D6 BLOCKED] 目标提交 (${local_sha:0:12}) 的 public/sw.js 缺少离线预缓存或 /version.json Network-First 契约！" >&2
       exit 1
     fi

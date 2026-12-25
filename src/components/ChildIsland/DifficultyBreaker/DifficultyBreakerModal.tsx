@@ -766,9 +766,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid={`breaker-hop-stone-${stoneNum}`}
                 aria-pressed={riverHopStage === stoneNum}
                 onClick={() => handleHopRiverStep(stoneNum)}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors motion-reduce:transition-none ${
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border text-xs font-black cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none ${
                   isVisited
-                    ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]'
+                    ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] ring-1 ring-[#CFA66B]/60'
                     : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#8EB296]'
                 }`}
               >
@@ -1145,7 +1145,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <h4 className="text-sm font-black text-[#2A2622]">
                   选一块你想拆解的生活情况：
                 </h4>
-                <p className="text-xs text-stone-600 mt-0.5">
+                <p className="text-xs text-[#5B5248] mt-0.5">
                   不管是积木倒了、同伴追问，还是出门小住的新安排，都可以拆成清楚的小步骤。
                 </p>
               </div>
@@ -1325,9 +1325,9 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     {(['fact', 'feeling', 'guess'] as const).map((pieceKey) => (
                       <div
                         key={pieceKey}
-                        className={`h-2.5 rounded-full border transition-all motion-reduce:transition-none ${
+                        className={`h-3 rounded-full border transition-all motion-reduce:transition-none ${
                           fenRevealed[pieceKey]
-                            ? 'bg-[#3B6E4C] border-[#254A33]'
+                            ? 'bg-[#3B6E4C] border-[#254A33] shadow-[0_0_8px_rgba(59,110,76,0.35)]'
                             : 'bg-[#EFECE5] border-[#CBBBA0]'
                         }`}
                       />
@@ -1886,7 +1886,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     安全护盾已启动 · 立刻去找信任的大人
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5B5248] mt-1 max-w-md mx-auto font-bold leading-relaxed">
-                    当有人凶你、打人或让你感到不安全时，立刻停用普通的出行安抚与踏脚石游戏，优先待在安全明亮的地方，向爸爸妈妈、老师或其他可信大人求助。
+                    当有人凶你、打人或让你感到不安全时，立刻停用普通的出行安抚与踏脚石游戏，优先待在安全明亮的地方，向身边的大人、老师或其他可信大人求助。
                   </p>
                 </div>
 

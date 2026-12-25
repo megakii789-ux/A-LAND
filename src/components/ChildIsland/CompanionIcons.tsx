@@ -232,7 +232,7 @@ export const CompanionAvatarSvg: React.FC<CompanionAvatarSvgProps> = ({
       role="img"
       aria-label={meta.label}
       data-companion-species={norm}
-      className={`inline-flex items-center justify-center rounded-full overflow-hidden border-2 ${meta.ringBorder} ${meta.cameoBg} shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),0_2px_6px_rgba(61,44,30,0.12)] shrink-0 ${finalClass}`}
+      className={`inline-flex items-center justify-center rounded-full overflow-hidden border-2 ${meta.ringBorder} ${meta.cameoBg} shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.88),0_3px_8px_rgba(61,44,30,0.14)] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${finalClass}`}
     >
       <img
         src={meta.avatarUrl}
@@ -293,14 +293,18 @@ export const CompanionCharacterSvg: React.FC<CompanionCharacterSvgProps> = ({
       aria-label={ariaLabel}
       data-companion-species={norm}
       data-pose={pose}
-      className={`inline-flex items-center justify-center relative select-none ${finalClass}`}
+      className={`inline-flex items-center justify-center relative select-none transition-transform duration-200 motion-reduce:transition-none ${finalClass}`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-[18%] bottom-[4%] h-[12%] rounded-full bg-[#6E563B]/14 blur-[3px]"
+      />
       <img
         src={meta.portraitUrl}
         alt=""
         aria-hidden="true"
         onError={() => setImgFailed(true)}
-        className={`w-full h-full object-contain drop-shadow-[0_6px_14px_rgba(61,44,30,0.16)] ${motionClass}`}
+        className={`relative w-full h-full object-contain drop-shadow-[0_6px_14px_rgba(61,44,30,0.16)] ${motionClass}`}
       />
     </span>
   );

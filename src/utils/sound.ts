@@ -319,6 +319,7 @@ export class SoundPlayer {
   private sharedConvolver: ConvolverNode | null = null;
   private sharedReverbSend: GainNode | null = null;
   private isSpeechDucking: boolean = false;
+  private activeDuckableGains: Map<GainNode, { baseGain: number; ctx: BaseAudioContext }> = new Map();
   private listeners: Array<() => void> = [];
 
   constructor(injectedContext?: BaseAudioContext) {
@@ -393,6 +394,7 @@ export class SoundPlayer {
     this.sharedConvolver = null;
     this.sharedReverbSend = null;
     this.reverbBufferCache = null;
+    this.activeDuckableGains.clear();
   }
 
   private getContext(): AudioContext | null {
@@ -595,6 +597,17 @@ export class SoundPlayer {
 
   public setSpeechDucking(ducking: boolean) {
     this.isSpeechDucking = ducking;
+    for (const [gainNode, info] of this.activeDuckableGains.entries()) {
+      try {
+        const targetGain = ducking ? info.baseGain * 0.35 : info.baseGain;
+        const now = info.ctx.currentTime || 0;
+        if (typeof gainNode.gain.setTargetAtTime === 'function') {
+          gainNode.gain.setTargetAtTime(targetGain, now, 0.04);
+        } else {
+          gainNode.gain.setValueAtTime(targetGain, now);
+        }
+      } catch {}
+    }
   }
 
   public getSpeechDucking(): boolean {
@@ -698,9 +711,11 @@ export class SoundPlayer {
     dampingFilter.type = 'lowpass';
     dampingFilter.frequency.setValueAtTime(frequencyCurve.highCutFreq * 0.8, now);
 
-    // Stage 6: Master Output & Stereo Panning (automatically ducks by ~70% while speech is narrating)
+    // Stage 6: Master Output & Stereo Panning (automatically ducks to 0.35x while speech is narrating)
+    const baseMasterGain = 0.92;
     const masterOut = ctx.createGain();
-    masterOut.gain.setValueAtTime(this.isSpeechDucking ? 0.26 : 0.92, now);
+    masterOut.gain.setValueAtTime(this.isSpeechDucking ? baseMasterGain * 0.35 : baseMasterGain, now);
+    this.activeDuckableGains.set(masterOut, { baseGain: baseMasterGain, ctx });
 
     // Wire serial EQ + WaveShaper chain
     lowShelfFilter.connect(formantFilter);
@@ -737,6 +752,7 @@ export class SoundPlayer {
     const dispose = () => {
       if (disposed) return;
       disposed = true;
+      this.activeDuckableGains.delete(masterOut);
       try {
         lowShelfFilter.disconnect();
         formantFilter.disconnect();
@@ -1000,7 +1016,8 @@ export class SoundPlayer {
         const gainOvertone = ctx.createGain();
         oscOvertone.type = timbreModulation.secondaryWaveform;
         oscOvertone.frequency.setValueAtTime(freq * timbreModulation.overtoneRatios[1], startTime);
-        gainOvertone.gain.setValueAtTime(0.026, startTime);
+        gainOvertone.gain.setValueAtTime(0.0008, startTime);
+        gainOvertone.gain.linearRampToValueAtTime(0.026, startTime + 0.004);
         gainOvertone.gain.exponentialRampToValueAtTime(0.0005, startTime + decay * 0.5);
 
         this.attachTimbreModulationLFO(ctx, osc, gain, timbreModulation, startTime, stopTime);
@@ -1517,13 +1534,34 @@ export class SoundPlayer {
     } catch {}
   }
 
-  public playBreathe(isInhale: boolean) {
+  public playBreathe(
+    isInhale: boolean,
+    options?: { intensity?: number; duckFactor?: number; skipIfSpeaking?: boolean }
+  ) {
+    if (options?.skipIfSpeaking && this.isSpeechDucking) {
+      return;
+    }
     const ctx = this.getContext();
     if (!ctx) return;
     try {
       const profile = this.getTemplateProfile(this.activeTemplate);
       const now = ctx.currentTime;
-      const dspChain = this.createTemplateDSPChain(ctx, profile.id, 0, 3.2);
+      const dspChain = this.createTemplateDSPChain(ctx, profile.id, 0, 3.25);
+
+      const intensity = Math.max(0.1, Math.min(1.0, options?.intensity ?? 1.0));
+      const explicitDuck =
+        options?.duckFactor !== undefined
+          ? Math.max(0.05, Math.min(1.0, options.duckFactor))
+          : 1.0;
+      const levelScale = Math.max(
+        0.05,
+        Math.min(
+          1.0,
+          this.isSpeechDucking && options?.duckFactor !== undefined
+            ? (explicitDuck / 0.35) * intensity
+            : explicitDuck * intensity
+        )
+      );
 
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -1540,22 +1578,45 @@ export class SoundPlayer {
       if (isInhale) {
         osc.frequency.setValueAtTime(baseLow, now);
         osc.frequency.exponentialRampToValueAtTime(baseHigh, now + 3.0);
-        gain.gain.setValueAtTime(0.002, now);
-        gain.gain.linearRampToValueAtTime(0.042, now + 2.4);
-        gain.gain.linearRampToValueAtTime(0.015, now + 3.0);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.042 * levelScale, now + 2.35);
+        gain.gain.linearRampToValueAtTime(0.015 * levelScale, now + 2.92);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 3.03);
       } else {
         osc.frequency.setValueAtTime(baseHigh, now);
         osc.frequency.exponentialRampToValueAtTime(baseLow, now + 3.0);
-        gain.gain.setValueAtTime(0.035, now);
-        gain.gain.linearRampToValueAtTime(0.002, now + 2.8);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.035 * levelScale, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 2.85);
       }
 
       osc.connect(gain);
       gain.connect(dspChain.input);
 
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {}
+      };
+
       osc.start(now);
       osc.stop(now + 3.05);
     } catch {}
+  }
+
+  /**
+   * Speech-aware breathing tone coexistence helper: gently attenuates to 0.35x when narration is active.
+   */
+  public playBreatheCoexisting(
+    isInhale: boolean,
+    isSpeechActive: boolean = this.isSpeechDucking
+  ): void {
+    if (isSpeechActive) {
+      this.playBreathe(isInhale, { duckFactor: 0.35, intensity: 0.9 });
+      return;
+    }
+    this.playBreathe(isInhale);
   }
 
   public playNatureChime() {

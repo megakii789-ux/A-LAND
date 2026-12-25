@@ -39,6 +39,7 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
   const [isHovered, setIsHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -80,15 +81,36 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
   const handlePointerLeave = () => {
     if (disabled || prefersReducedMotion) return;
     setIsHovered(false);
+    setIsPressed(false);
     setTilt({ x: 0, y: 0 });
     setGlare(prev => ({ ...prev, opacity: 0 }));
   };
 
+  const handlePointerDown = () => {
+    if (disabled || prefersReducedMotion) return;
+    setIsPressed(true);
+  };
+
+  const handlePointerUp = () => {
+    if (disabled || prefersReducedMotion) return;
+    setIsPressed(false);
+  };
+
+  const scaleTransform = isPressed
+    ? 'scale3d(0.975, 0.975, 1)'
+    : isHovered
+      ? 'scale3d(1.02, 1.02, 1.02)'
+      : 'scale3d(1, 1, 1)';
+
   const transformStyle = prefersReducedMotion || disabled
     ? undefined
     : {
-        transform: `perspective(${perspective}px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) ${isHovered ? 'scale3d(1.02, 1.02, 1.02)' : 'scale3d(1, 1, 1)'}`,
-        transition: isHovered ? 'transform 0.1s cubic-bezier(0.2, 0, 0, 1)' : 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+        transform: `perspective(${perspective}px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) ${scaleTransform}`,
+        transition: isPressed
+          ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)'
+          : isHovered
+            ? 'transform 0.1s cubic-bezier(0.2, 0, 0, 1)'
+            : 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
         transformStyle: 'preserve-3d' as const
       };
 
@@ -100,13 +122,16 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
       onPointerMove={handlePointerMove}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       onClick={onClick}
       onKeyDown={onKeyDown}
       role={role}
       tabIndex={tabIndex}
       aria-label={ariaLabel}
       style={transformStyle}
-      className={`relative overflow-hidden will-change-transform ${className}`}
+      className={`relative overflow-hidden will-change-transform focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${className}`}
     >
       {/* 3D Content Container with preserve-3d */}
       <div style={{ transformStyle: 'preserve-3d' }} className="w-full h-full">

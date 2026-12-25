@@ -158,10 +158,10 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               sounds.playClick();
               setFilterType('all');
             }}
-            className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all cursor-pointer ${
+            className={`qy-tactile-press motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer ${
               filterType === 'all'
                 ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] shadow-xs'
-                : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
+                : 'text-[var(--qy-pebble-ink)]/80 hover:bg-[var(--qy-paper-cream-0)]/60'
             }`}
             aria-label="查看全部徽章"
           >
@@ -173,10 +173,10 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               sounds.playClick();
               setFilterType('sun');
             }}
-            className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-tactile-press motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all active:scale-[0.97] motion-reduce:active:scale-100 flex items-center justify-center gap-1.5 cursor-pointer ${
               filterType === 'sun'
                 ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
-                : 'text-[var(--qy-ochre-ink)] hover:text-[var(--qy-ochre-ink)]'
+                : 'text-[var(--qy-ochre-ink)] hover:bg-[var(--qy-paper-cream-0)]/60'
             }`}
             aria-label="查看阳光勋章"
           >
@@ -188,10 +188,10 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               sounds.playClick();
               setFilterType('rain');
             }}
-            className={`motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-tactile-press motion-reduce:transition-none min-w-[56px] focus-visible:ring-4 flex-1 min-h-[56px] py-2 rounded-xl transition-all active:scale-[0.97] motion-reduce:active:scale-100 flex items-center justify-center gap-1.5 cursor-pointer ${
               filterType === 'rain'
                 ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
-                : 'text-[var(--qy-twilight-ink)] hover:text-[var(--qy-twilight-ink)]'
+                : 'text-[var(--qy-twilight-ink)] hover:bg-[var(--qy-paper-cream-0)]/60'
             }`}
             aria-label="查看雨滴勋章"
           >
@@ -289,7 +289,7 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 {selectedMedal ? (
                   <button
                     onClick={() => setSelectedMedal(null)}
-                    className="focus-visible:ring-4 p-2 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
+                    className="qy-tactile-press focus-visible:ring-4 p-2 text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100"
                     title="收起详情"
                     aria-label="收起详情"
                   >
@@ -351,7 +351,7 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <button type="button" aria-label={`听${companion.name}读${item.title}`} className="qy-glass-wood rounded-xl px-3 min-h-[56px] min-w-[56px]" onClick={() => {
                       if (!app.isMuted) speechNarrator.speak(item.actionText, undefined, undefined, { speakerId: companion.id, sceneId: 'starlight_medals' });
                     }}><Volume2 className="w-5 h-5" /></button>
-                    <button type="button" data-testid={`pact-stamp-btn-${item.id}`} aria-pressed={stamped} className="flex-1 min-h-[56px] min-w-[56px] rounded-xl p-3 text-sm font-bold bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)]" onClick={() => {
+                    <button type="button" data-testid={`pact-stamp-btn-${item.id}`} aria-pressed={stamped} className={`qy-tactile-press flex-1 min-h-[56px] min-w-[56px] focus-visible:ring-4 rounded-xl p-3 text-sm font-bold border-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer ${stamped ? 'bg-[#DCEBD9] text-[var(--qy-moss-ink)] border-[#3B6E4C] shadow-xs' : 'bg-[var(--qy-moss-bg)] hover:bg-[#DCEBD9] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]'}`} onClick={() => {
                       setStampedIds(toggleStampedPactId(item.id, canPersist));
                       if (!app.isMuted) sounds.playPaperFold();
                     }}>{stamped ? '已盖上小树叶印章 🌿' : '我今天去现实里试一试'}</button>

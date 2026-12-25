@@ -100,10 +100,20 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
 
   // 临时试听：仅改变当前试听声线，不直接覆盖全域伙伴，退出时自动恢复原伙伴
   const handleSelectProfile = (profileKey: VoiceProfileType) => {
+    const targetSpeakerId = VOICE_PROFILE_TO_COMPANION[profileKey];
     speechNarrator.startAuditionPreview(profileKey);
     setCurrentProfile(profileKey);
     sounds.playTemplateSignature(profileKey);
-    speechNarrator.speak('你好呀，今天我们一起做深呼吸，慢慢退后一步看一看。');
+    speechNarrator.speak(
+      '你好呀，今天我们一起做深呼吸，慢慢退后一步看一看。',
+      undefined,
+      undefined,
+      {
+        speakerId: targetSpeakerId,
+        profileOverride: profileKey,
+        sceneId: 'personalization_audition',
+      }
+    );
   };
 
   // 正式确认切换：同步更新 personalization.companionId、语音引擎与声学模板
@@ -133,7 +143,12 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
 
   const handleAudition = (text: string) => {
     sounds.playClick();
-    speechNarrator.speak(text);
+    const targetSpeakerId = VOICE_PROFILE_TO_COMPANION[currentProfile];
+    speechNarrator.speak(text, undefined, undefined, {
+      speakerId: targetSpeakerId,
+      profileOverride: currentProfile,
+      sceneId: 'personalization_audition',
+    });
   };
 
   const handleStop = () => {
@@ -235,7 +250,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           <button
             data-testid="audition-close-restore-btn"
             onClick={handleCancelAndRestore}
-            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] p-2 rounded-full hover:bg-[var(--qy-pebble-bg)] transition-colors cursor-pointer"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-pebble-border)] focus-visible:outline-none text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] p-2 rounded-full hover:bg-[var(--qy-pebble-bg)] active:scale-[0.97] motion-reduce:active:scale-100 transition-all motion-reduce:transition-none cursor-pointer"
             aria-label="关闭语音试听并恢复原伙伴声线"
           >
             <X className="w-6 h-6" />
@@ -267,9 +282,9 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={handleToggleMute}
-              className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border ${
+              className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-pebble-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all motion-reduce:transition-none cursor-pointer border ${
                 isMuted
-                  ? 'bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]'
+                  ? 'bg-[var(--qy-hibiscus-bg)] hover:bg-[#EED9D2] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)]'
                   : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)] shadow-2xs'
               }`}
               title={isMuted ? '音效已静音' : '音效正常'}
@@ -291,7 +306,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => handlePlaySoundSample('signature')}
-              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-ochre-border)] font-black text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-3.5 py-2 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-ochre-border)] font-black text-xs flex items-center gap-1.5 transition-all motion-reduce:transition-none cursor-pointer"
             >
               <Volume2 className="w-4 h-4 text-[var(--qy-ochre-ink)]" />
               <span>听听当前小伙伴的小音乐</span>
@@ -311,9 +326,9 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
                   aria-pressed={isSelected}
                   data-testid={`audition-profile-card-${key}`}
                   onClick={() => handleSelectProfile(key)}
-                  className={`text-left min-h-[64px] min-w-[56px] focus-visible:ring-4 p-4 rounded-2xl border-2 transition-all cursor-pointer space-y-2.5 relative ${
+                  className={`text-left min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 p-4 rounded-2xl border-2 transition-all motion-reduce:transition-none cursor-pointer space-y-2.5 relative ${
                     isSelected
-                      ? 'bg-[var(--qy-ochre-bg)]/75 border-[var(--qy-ochre-border)] shadow-md ring-2 ring-[var(--qy-ochre-border)]'
+                      ? 'bg-[var(--qy-ochre-bg)]/75 hover:bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] shadow-md ring-2 ring-[var(--qy-ochre-border)]'
                       : 'bg-[var(--qy-pebble-bg)]/80 border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] hover:bg-[var(--qy-paper-cream-0)]'
                   }`}
                 >
@@ -370,7 +385,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
               <span>点一点听故事例句</span>
             </h3>
             {isSpeaking && (
-              <span className="text-xs text-[var(--qy-ochre-ink)] font-bold animate-pulse flex items-center gap-1">
+              <span className="text-xs text-[var(--qy-ochre-ink)] font-bold animate-pulse motion-reduce:animate-none flex items-center gap-1">
                 <Volume2 className="w-3.5 h-3.5" />
                 正在用【{VOICE_PROFILES[currentProfile].companionName}】的声音慢慢读给你听...
               </span>
@@ -396,7 +411,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
 
                 <button
                   onClick={() => handleAudition(preset.text)}
-                  className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-1.5 bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] rounded-xl text-xs font-bold shrink-0 transition-colors shadow-2xs flex items-center gap-1 cursor-pointer"
+                  className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-3 py-1.5 bg-[var(--qy-ochre-ink)] hover:bg-[#5D3F1A] text-[var(--qy-paper-cream-0)] rounded-xl text-xs font-bold shrink-0 transition-all motion-reduce:transition-none shadow-2xs flex items-center gap-1 cursor-pointer"
                   aria-label={`试听${preset.label}`}
                 >
                   <Play className="w-3.5 h-3.5" />
@@ -417,7 +432,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
               {isSpeaking ? (
                 <button
                   onClick={handleStop}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-1.5 bg-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] rounded-xl text-xs font-bold transition-colors shadow-2xs flex items-center gap-1 cursor-pointer"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-3 py-1.5 bg-[var(--qy-hibiscus-ink)] hover:bg-[#6E2D24] text-[var(--qy-paper-cream-0)] rounded-xl text-xs font-bold transition-all motion-reduce:transition-none shadow-2xs flex items-center gap-1 cursor-pointer"
                   aria-label="停止播放"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
@@ -426,7 +441,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
               ) : (
                 <button
                   onClick={() => handleAudition(customText)}
-                  className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3.5 py-1.5 bg-[var(--qy-pebble-ink)] hover:bg-[#3B342D] text-[var(--qy-paper-cream-0)] rounded-xl text-xs font-bold transition-colors shadow-2xs flex items-center gap-1 cursor-pointer"
+                  className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-3.5 py-1.5 bg-[var(--qy-pebble-ink)] hover:bg-[#3B342D] text-[var(--qy-paper-cream-0)] rounded-xl text-xs font-bold transition-all motion-reduce:transition-none shadow-2xs flex items-center gap-1 cursor-pointer"
                   aria-label="播放测试语音"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
@@ -485,9 +500,9 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
               <button
                 key={snd.id}
                 onClick={() => handlePlaySoundSample(snd.id)}
-                className={`min-w-[56px] focus-visible:ring-4 p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[70px] ${
+                className={`min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 p-3 rounded-2xl border text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between min-h-[70px] ${
                   playingSound === snd.id
-                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] scale-95 shadow-xs'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] scale-95 motion-reduce:scale-100 shadow-xs'
                     : 'bg-[var(--qy-pebble-bg)]/90 border-[var(--qy-pebble-border)] hover:bg-[var(--qy-paper-cream-0)] hover:border-[var(--qy-moss-border)]'
                 }`}
                 aria-label={`试听${snd.label}`}
@@ -550,7 +565,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
               type="button"
               data-testid="audition-cancel-restore-btn"
               onClick={handleCancelAndRestore}
-              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-5 py-2.5 bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-pebble-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-5 py-2.5 bg-[var(--qy-pebble-bg)] hover:bg-[#E4DFD4] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] rounded-xl text-xs sm:text-sm font-bold transition-all motion-reduce:transition-none cursor-pointer"
             >
               {hasUncommittedPreview
                 ? `退出试听（恢复${committedCompanionCfg.companionName}）`
@@ -564,7 +579,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
                 handleConfirmGlobalCompanion(currentProfile);
                 onClose();
               }}
-              className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-6 py-2.5 bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] rounded-xl text-xs sm:text-sm font-black transition-colors cursor-pointer shadow-sm"
+              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none active:scale-[0.97] motion-reduce:active:scale-100 px-6 py-2.5 bg-[var(--qy-ochre-ink)] hover:bg-[#5D3F1A] text-[var(--qy-paper-cream-0)] rounded-xl text-xs sm:text-sm font-black transition-all motion-reduce:transition-none cursor-pointer shadow-sm"
             >
               {hasUncommittedPreview
                 ? `确认切换全岛伙伴为【${previewCompanionCfg.companionName}】`

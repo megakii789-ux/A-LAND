@@ -152,7 +152,7 @@ export const ContentAuditConsole: React.FC = () => {
             type="button"
             data-testid="reset-audit-defaults-btn"
             onClick={handleResetToDefault}
-            className="min-h-[56px] px-5 py-3 bg-[#3B6E4C] hover:bg-[#315D40] text-white text-sm font-bold rounded-2xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="min-h-[56px] px-5 py-3 bg-[#3B6E4C] hover:bg-[#315D40] active:scale-[0.97] text-white text-sm font-bold rounded-2xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <RotateCcw className="w-4 h-4 shrink-0" />
             <span>恢复全部默认开放</span>

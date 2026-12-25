@@ -1,5 +1,15 @@
-const CACHE_NAME = 'sunny-island-offline-v1';
+const CACHE_NAME = 'qingyu-island-offline-v2';
+const LEGACY_CACHE_NAMES = ['sunny-island-offline-v1'];
 const PRECACHE_URLS = ['/', '/index.html'];
+const NETWORK_FIRST_PATHS = new Set(['/version.json', '/audio/tts/manifest.json']);
+
+function offlineUnavailableResponse() {
+  return new Response('Offline resource unavailable', {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -15,9 +25,17 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-      )
+      .then((keys) => {
+        const obsoleteKeys = new Set([
+          ...LEGACY_CACHE_NAMES,
+          ...keys.filter((key) => key !== CACHE_NAME),
+        ]);
+        return Promise.all(
+          Array.from(obsoleteKeys)
+            .filter((key) => key !== CACHE_NAME && keys.includes(key))
+            .map((key) => caches.delete(key))
+        );
+      })
       .then(() => self.clients.claim())
   );
 });
@@ -36,9 +54,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate' || url.pathname === '/version.json') {
+  const isNetworkFirstJson = NETWORK_FIRST_PATHS.has(url.pathname);
+  if (request.mode === 'navigate' || isNetworkFirstJson) {
     event.respondWith(
-      fetch(request, url.pathname === '/version.json' ? { cache: 'no-store' } : undefined)
+      fetch(request, isNetworkFirstJson ? { cache: 'no-store' } : undefined)
         .then((response) => {
           if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
@@ -49,8 +68,8 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cachedExact = await caches.match(request);
           if (cachedExact) return cachedExact;
-          if (url.pathname === '/version.json') {
-            return Response.error();
+          if (isNetworkFirstJson) {
+            return offlineUnavailableResponse();
           }
           const cachedIndex = await caches.match('/index.html');
           if (cachedIndex) return cachedIndex;
@@ -73,7 +92,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit || Response.error()));
+        .catch(() => caches.match(request).then((hit) => hit || offlineUnavailableResponse()));
     })
   );
 });

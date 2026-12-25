@@ -797,8 +797,8 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
     sceneSettingPrompt:
       '自己家和外婆家的作息习惯不一样。拨动屋顶作息盘点点看，不用评判谁对谁错，看看怎么记下来更安心！',
     characters: [
-      { id: 'timo_rabbit', name: '小兔米米', roleNote: '平时在自己家、周末常去外婆家小住，想轻松记住各自作息' },
-      { id: 'tiantian_raccoon', name: '小浣熊天天', roleNote: '帮米米转动双屋檐作息提醒小拨盘' },
+      { id: 'timo_rabbit', name: '小兔提莫', roleNote: '平时在自己家、周末常去外婆家小住，想轻松记住各自作息' },
+      { id: 'tiantian_raccoon', name: '小浣熊天天', roleNote: '帮提莫转动双屋檐作息提醒小拨盘' },
     ],
     hotspots: [
       {
@@ -809,8 +809,8 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
         yPercent: 54,
         inspectObservation:
           '绿屋顶小屋里，睡前会把玩具收进藤编箱让地板清爽，8点半靠在床头读一本图画书。',
-        inspectCharacterLine: '米米点点头：“在这边收好玩具再听故事，第二天早上找东西很清楚！”',
-        speakerName: '小兔米米',
+        inspectCharacterLine: '提莫点点头：“在这边收好玩具再听故事，第二天早上找东西很清楚！”',
+        speakerName: '小兔提莫',
         isKeyObservation: true,
       },
       {
@@ -821,8 +821,8 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
         yPercent: 54,
         inspectObservation:
           '暖橙屋顶小屋里，没拼完的积木城堡可以留在角落明天接着搭，9点喝一杯温牛奶安稳入睡。',
-        inspectCharacterLine: '米米弯起眼睛：“在这边积木作品能留到明天继续拼，喝完温奶睡得香香的！”',
-        speakerName: '小兔米米',
+        inspectCharacterLine: '提莫弯起眼睛：“在这边积木作品能留到明天继续拼，喝完温奶睡得香香的！”',
+        speakerName: '小兔提莫',
         isKeyObservation: true,
       },
       {
@@ -859,10 +859,10 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
           '两边的日常习惯都是照顾我的不同方式，不用我来判对错，拨一下作息小卡片就知道今天怎么做啦！',
         sceneVisualEffect: 'RULES_ROUTINE_DIAL_CARD',
         consequenceSummary:
-          '双屋檐小拨盘稳稳亮起柔和暖光，两座小木屋都升起温暖炊烟，米米再也不会刚换环境就手忙脚乱了。',
+          '双屋檐小拨盘稳稳亮起柔和暖光，两座小木屋都升起温暖炊烟，提莫再也不会刚换环境就手忙脚乱了。',
         characterResponses: [
           {
-            speaker: '小兔米米',
+            speaker: '小兔提莫',
             mood: 'HAPPY',
             line: '原来两边都没错，只是生活节奏不一样！看一眼小拨盘，我马上就安心啦。',
           },
@@ -886,10 +886,10 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
           '我可以跟着每个家的作息走，同时温和告诉大人：睡前抱一下我的小兔玩偶会让我更安心！',
         sceneVisualEffect: 'RULES_COZY_SHARED_BEDTIME',
         consequenceSummary:
-          '两座小木屋的床头都亮起了熟悉的小夜灯，米米抱着心爱的小玩偶，在哪边都能踏实进入梦乡。',
+          '两座小木屋的床头都亮起了熟悉的小夜灯，提莫抱着心爱的小玩偶，在哪边都能踏实进入梦乡。',
         characterResponses: [
           {
-            speaker: '小兔米米',
+            speaker: '小兔提莫',
             mood: 'HAPPY',
             line: '既尊重两边的习惯，又说出了我的小小睡前愿望，心里稳稳当当的！',
           },
@@ -911,10 +911,10 @@ export const INTERACTIVE_STORY_LEAVES: Record<InteractiveStoryLeafId, Interactiv
         childActionLine: '8点半和9点肯定只能有一个是对的，另一边的大人一定定错了！',
         sceneVisualEffect: 'RULES_JUDGE_ONE_WRONG',
         consequenceSummary:
-          '作息小拨盘卡在中间左右摇晃，米米夹在两座小屋中间皱起眉头，不知道该往哪边站。',
+          '作息小拨盘卡在中间左右摇晃，提莫夹在两座小屋中间皱起眉头，不知道该往哪边站。',
         characterResponses: [
           {
-            speaker: '小兔米米',
+            speaker: '小兔提莫',
             mood: 'UPSET',
             line: '一想到要由我来挑谁对谁错，我的小脑袋就乱糟糟的好有压力呀……',
           },

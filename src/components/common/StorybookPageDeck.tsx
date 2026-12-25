@@ -139,7 +139,7 @@ export function renderStorybookPageHeader(
           type="button"
           onClick={onCloseRequest}
           aria-label={closeAriaLabel}
-          className="min-h-[56px] min-w-[56px] rounded-2xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
+          className="qy-pressable min-h-[56px] min-w-[56px] rounded-2xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-1)] flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
         >
           <svg
             aria-hidden="true"
@@ -204,7 +204,7 @@ export function renderStorybookPageFooter(
         onClick={onPrev}
         disabled={isFirstPage}
         aria-label={prevAriaLabel || prevLabel}
-        className="qy-page-turn-btn min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
+        className="qy-page-turn-btn qy-pressable min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
       >
         <span>{prevLabel}</span>
       </button>
@@ -229,7 +229,7 @@ export function renderStorybookPageFooter(
         onClick={onNext}
         disabled={isLastPage}
         aria-label={nextAriaLabel || nextLabel}
-        className="qy-page-turn-btn min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
+        className="qy-page-turn-btn qy-pressable min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
       >
         <span>{nextLabel}</span>
       </button>
@@ -289,7 +289,7 @@ export const StorybookSpreadCard: React.FC<StorybookSpreadCardProps> = ({
   return (
     <div
       data-testid={dataTestId}
-      className={`qy-book-spread ${className}`.trim()}
+      className={`qy-book-spread qy-paper-fiber border border-[var(--qy-wood-rim)] ${className}`.trim()}
     >
       <div
         key={String(renderedPageKey)}

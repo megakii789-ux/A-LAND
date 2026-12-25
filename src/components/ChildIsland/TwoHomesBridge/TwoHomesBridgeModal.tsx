@@ -581,53 +581,59 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
-        className="qy-paper-cream border-2 border-[#8AAEC3]/85 rounded-[32px] p-3.5 sm:p-6 max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[94dvh] overflow-y-auto space-y-3.5"
+        className="qy-paper-cream border-2 border-[#8AAEC3]/85 rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[94dvh] flex flex-col overflow-hidden"
       >
-        {/* 关闭按钮 */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-colors z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
-          aria-label="离开双向小桥"
-        >
-          <X className="w-6 h-6" />
-        </button>
+        {/* 顶部固定标题与关闭按钮（滚动时不裁切） */}
+        <div className="relative shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#8AAEC3]/30 bg-[#FAF7F0]/90">
+          <button
+            type="button"
+            onClick={onClose}
+            className="qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#8AAEC3] absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-all z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
+            aria-label="离开双向小桥"
+          >
+            <X className="w-6 h-6" />
+          </button>
 
-        {/* 顶部标题与伙伴同步伴读条 */}
-        <div className="flex items-start gap-2.5 pr-14">
-          <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
-            <LocationBadgeIllustration type="bridge" className="w-full h-full" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <span
-              data-testid="v2-bridge-header-pinyin"
-              className="text-xs font-bold text-[#3A6D8C] tracking-wide block leading-none mb-0.5"
-            >
-              {LANDMARK_PINYIN_LEXICON.bridge.pinyin}
-            </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-lg sm:text-2xl font-black text-[#2A2622]">
-                双向小桥 · 出行与小住心情
-              </h3>
-              <button
-                type="button"
-                data-testid="transition-speak-entry-btn"
-                onClick={() =>
-                  speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.ENTRY_GREETING)
-                }
-                className="px-3.5 py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                aria-label="听一听双向小桥介绍"
-              >
-                <Volume2 className="w-4 h-4" />
-                <span>听引导</span>
-              </button>
+          <div className="flex items-start gap-2.5 pr-16">
+            <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
+              <LocationBadgeIllustration type="bridge" className="w-full h-full" />
             </div>
-            <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
-              换地方住不一定都会害怕：可以同时想念两边、分清事实与猜测、调查具体担忧，也可以轻松过桥。
-            </p>
+            <div className="flex-1 min-w-0">
+              <span
+                data-testid="v2-bridge-header-pinyin"
+                className="text-xs font-bold text-[#3A6D8C] tracking-wide block leading-none mb-0.5"
+              >
+                {LANDMARK_PINYIN_LEXICON.bridge.pinyin}
+              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-lg sm:text-2xl font-black text-[#2A2622]">
+                  双向小桥 · 出行与小住心情
+                </h3>
+                <button
+                  type="button"
+                  data-testid="transition-speak-entry-btn"
+                  onClick={() =>
+                    speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.ENTRY_GREETING)
+                  }
+                  className="qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-3.5 py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center gap-1 transition-all cursor-pointer shrink-0"
+                  aria-label="听一听双向小桥介绍"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>听引导</span>
+                </button>
+              </div>
+              <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
+                换地方住不一定都会害怕：可以同时想念两边、分清事实与猜测、调查具体担忧，也可以轻松过桥。
+              </p>
+            </div>
           </div>
         </div>
+
+        {/* 主体可滚动内容区 */}
+        <div
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 space-y-3.5"
+        >
 
         {/* 双向小桥专属 2.5D 溪流双岸花桥与安心小背包动态绘本舞台 + 防挤压外置图注条 */}
         <div
@@ -870,16 +876,15 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   className="inline-flex items-center gap-1.5 text-xs font-black px-2.5 py-1 rounded-full bg-[#3A6D8C] text-[#FAF7F0]"
                 >
                   <img
-                    src="/visual-v2/storybook-v3/cast/peer_friend_warm.webp"
-                    alt=""
-                    aria-hidden="true"
+                    src="/visual-v2/storybook-v6/lele_hedgehog.webp"
+                    alt="小刺猬乐乐"
                     onError={(e) => {
                       const img = e.currentTarget;
                       if (img.dataset.fallbackApplied === 'true') return;
                       img.dataset.fallbackApplied = 'true';
                       img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
                     }}
-                    className="w-5 h-5 rounded-full object-contain bg-[#FAF7F0] shrink-0"
+                    className="w-7 h-7 rounded-full object-contain bg-[#FAF7F0] shrink-0"
                   />
                   <span>{LELE_THIRD_PERSON_STORIES[activeSliceId].characterRoleLabel}</span>
                 </span>
@@ -2400,16 +2405,15 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     className="p-2.5 rounded-xl bg-[#EAF1F5] border border-[#8AAEC3] text-xs font-bold text-[#234358] leading-relaxed flex items-start gap-2"
                   >
                     <img
-                      src="/visual-v2/storybook-v3/cast/peer_friend_warm.webp"
-                      alt=""
-                      aria-hidden="true"
+                      src="/visual-v2/storybook-v6/lele_hedgehog.webp"
+                      alt="小刺猬乐乐"
                       onError={(e) => {
                         const img = e.currentTarget;
                         if (img.dataset.fallbackApplied === 'true') return;
                         img.dataset.fallbackApplied = 'true';
                         img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
                       }}
-                      className="w-6 h-6 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3]/70 shrink-0"
+                      className="w-8 h-8 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3]/70 shrink-0"
                     />
                     <span>
                       <strong>小刺猬乐乐的故事结果：</strong>
@@ -2595,14 +2599,16 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           <button
                             key={item.text}
                             type="button"
+                            aria-pressed={isPacked}
                             onClick={() => {
+                              sounds.playWoodLatch?.();
                               sounds.playClick();
                               togglePackedItem(item.text);
                             }}
-                            className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer ${
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-between cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100 ${
                               isPacked
-                                ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
-                                : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[#463E35]'
+                                ? 'bg-[var(--qy-ochre-bg)] border-[#C2813B] text-[var(--qy-ochre-ink)] shadow-2xs'
+                                : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] text-[#463E35]'
                             }`}
                           >
                             <span>
@@ -2659,13 +2665,13 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           >
             <span>📖 家长共读与认知训练说明（点击展开大人引导提示）</span>
             {showParentCoRead ? (
-              <ChevronUp className="w-4 h-4 text-stone-500" />
+              <ChevronUp className="w-4 h-4 text-[var(--qy-pebble-ink)]" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-stone-500" />
+              <ChevronDown className="w-4 h-4 text-[var(--qy-pebble-ink)]" />
             )}
           </button>
           {showParentCoRead && (
-            <div className="p-3.5 border-t border-stone-200 text-xs text-stone-600 space-y-1.5 leading-relaxed">
+            <div className="p-3.5 border-t border-[var(--qy-pebble-border)] text-xs text-[var(--qy-pebble-ink)] space-y-1.5 leading-relaxed">
               <p>
                 <strong>• 为什么不再默认“出门小住一定快乐或必然焦虑”：</strong>
                 6岁儿童在去长辈家或另一边小住时的真实体验可能是双向不舍、忠诚冲突、对某一边环境不习惯、具体日程不明，或者平平常常开心地出发。强行要求孩子相信“两边必须一模一样”或要求必须拥抱，反而会压抑真实感受。
@@ -2676,6 +2682,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
               </p>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

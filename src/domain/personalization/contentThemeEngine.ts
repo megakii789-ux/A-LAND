@@ -116,8 +116,8 @@ const SHARED_SORTING_BASKETS: ReadonlyArray<SortingBasket> = [
     subLabel: '客观事实 · 相机能拍到',
     expectedCategory: 'FACT',
     icon: '👀',
-    colorBg: 'bg-emerald-50',
-    borderColor: 'border-emerald-300',
+    colorBg: 'bg-[var(--qy-moss-bg)]',
+    borderColor: 'border-[var(--qy-moss-border)]',
   },
   {
     id: 'MIND_GUESSED',
@@ -125,8 +125,8 @@ const SHARED_SORTING_BASKETS: ReadonlyArray<SortingBasket> = [
     subLabel: '猜想念头 · 脑海里的想法',
     expectedCategory: 'INFERENCE',
     icon: '💡',
-    colorBg: 'bg-amber-50',
-    borderColor: 'border-amber-300',
+    colorBg: 'bg-[var(--qy-ochre-bg)]',
+    borderColor: 'border-[var(--qy-ochre-border)]',
   },
   {
     id: 'STILL_UNKNOWN',
@@ -134,8 +134,8 @@ const SHARED_SORTING_BASKETS: ReadonlyArray<SortingBasket> = [
     subLabel: '盲区秘密 · 还没有证据',
     expectedCategory: 'UNKNOWN',
     icon: '❓',
-    colorBg: 'bg-sky-50',
-    borderColor: 'border-sky-300',
+    colorBg: 'bg-[var(--qy-twilight-bg)]',
+    borderColor: 'border-[var(--qy-twilight-border)]',
   },
 ];
 

@@ -5,15 +5,25 @@ import { sounds } from '../../utils/sound';
 import { speechNarrator } from '../../utils/speech';
 
 export const HugButton: React.FC = () => {
-  const { requestHug } = useApp();
+  const { requestHug, personalization } = useApp();
   const [showLocalPrompt, setShowLocalPrompt] = useState(false);
 
   const handleHugClick = () => {
+    const activeCompanionId =
+      personalization?.companionId ??
+      speechNarrator.getCommittedCompanionId?.() ??
+      'guoguo_squirrel';
     sounds.playWarmHug();
     requestHug('当前照顾者');
     setShowLocalPrompt(true);
     speechNarrator.speak(
-      '这里不会向手机发送远程消息。请直接走到身边你信任的大人那里，或者把求助卡拿给身边的大人看。'
+      '这里不会向手机发送远程消息。请直接走到身边你信任的大人那里，或者把求助卡拿给身边的大人看。',
+      undefined,
+      undefined,
+      {
+        speakerId: activeCompanionId,
+        sceneId: 'hug_help_entry',
+      }
     );
     setTimeout(() => {
       setShowLocalPrompt(false);
@@ -23,32 +33,33 @@ export const HugButton: React.FC = () => {
   return (
     <div className="relative inline-block">
       <button
+        type="button"
         onClick={handleHugClick}
-        className={`group relative flex items-center gap-3 px-6 py-4 rounded-3xl font-bold text-lg shadow-xl transition-all duration-300 cursor-pointer min-h-[64px] ${
+        className={`qy-pressable group relative flex items-center gap-3 px-6 py-4 rounded-3xl font-bold text-lg shadow-xl transition-all duration-300 cursor-pointer min-h-[64px] border-2 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none ${
           showLocalPrompt
-            ? 'bg-emerald-600 text-white scale-105 ring-4 ring-emerald-200/80'
-            : 'bg-linear-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white hover:scale-103 active:scale-95 ring-4 ring-rose-200/60'
+            ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] scale-105 ring-4 ring-[var(--qy-moss-border)]/45'
+            : 'bg-linear-to-r from-[var(--qy-hibiscus-bg)] to-[var(--qy-ochre-bg)] hover:from-[var(--qy-ochre-bg)] hover:to-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)] hover:scale-103 active:scale-95 ring-4 ring-[var(--qy-hibiscus-border)]/35'
         }`}
         aria-label="找身边的大人抱抱：这里不会发送远程通知，请直接找身边信任的大人"
       >
         <div
           className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-transform duration-300 ${
             showLocalPrompt
-              ? 'bg-white/25 scale-110'
-              : 'bg-white/20 group-hover:scale-110'
+              ? 'bg-[var(--qy-paper-cream-0)]/85 scale-110'
+              : 'bg-[var(--qy-paper-cream-0)]/75 group-hover:scale-110'
           }`}
         >
           {showLocalPrompt ? (
-            <Users className="w-6 h-6 text-white" />
+            <Users className="w-6 h-6 text-[var(--qy-moss-ink)]" />
           ) : (
-            <Heart className="w-6 h-6 fill-white text-white" />
+            <Heart className="w-6 h-6 fill-[var(--qy-hibiscus-ink)] text-[var(--qy-hibiscus-ink)]" />
           )}
         </div>
         <div className="text-left">
           <div className="text-base sm:text-lg font-extrabold leading-tight flex items-center gap-1.5">
             <span>{showLocalPrompt ? '请直接找身边的大人' : '找身边大人抱抱'}</span>
           </div>
-          <div className="text-xs font-medium text-rose-50 opacity-95">
+          <div className="text-xs font-medium opacity-90">
             {showLocalPrompt
               ? '本机不发远程通知 · 已打开当面求助卡'
               : '点一下，打开给身边大人看的求助卡'}

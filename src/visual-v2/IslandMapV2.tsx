@@ -300,7 +300,10 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
     e.stopPropagation();
     sounds.playClick();
     setActiveClueText(`🔊 ${lm.title}：${lm.voicePrompt}`);
-    speechNarrator.speak(lm.voicePrompt, undefined, undefined, { speakerId: activeCompanionId });
+    speechNarrator.speak(lm.voicePrompt, undefined, undefined, {
+      speakerId: activeCompanionId,
+      sceneId: 'island_landmarks',
+    });
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -359,7 +362,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 sounds.playClick();
                 setNavMode('map');
               }}
-              className={`min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer qy-spring-bounce whitespace-nowrap ${
+              className={`qy-pressable min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer qy-spring-bounce whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 navMode === 'map'
                   ? 'bg-[#FAF7F0] text-[#2A2622] border border-[#CFA66B] shadow-xs'
                   : 'text-[#6C6359] hover:text-[#2A2622] hover:bg-[#FAF7F0]/60'
@@ -379,7 +382,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 sounds.playClick();
                 setNavMode('cards');
               }}
-              className={`min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer qy-spring-bounce whitespace-nowrap ${
+              className={`qy-pressable min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer qy-spring-bounce whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 navMode === 'cards'
                   ? 'bg-[#FAF7F0] text-[#2A2622] border border-[#CFA66B] shadow-xs'
                   : 'text-[#6C6359] hover:text-[#2A2622] hover:bg-[#FAF7F0]/60'
@@ -445,10 +448,18 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             />
           ) : null}
 
+          {/* Layer 0.5: 绘本纸缘柔光景深晕染 */}
+          <div
+            aria-hidden="true"
+            className="qy-stage-vignette absolute inset-0 z-5 pointer-events-none rounded-[inherit]"
+          />
+
           {/* Layer 1: 动态氛围与可点触绘本彩蛋 */}
           <LivingStorybookStageOverlay
             theme="island_panoramic"
             flowProps={!isDesktopStage}
+            speakerId={activeCompanionId}
+            sceneId="island_landmarks"
             onPropTriggered={(prop) =>
               setActiveClueText(`✨ 触发小岛奇景「${prop.label}」：${prop.voiceText}`)
             }
@@ -562,7 +573,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     onClick={(e) => handleSpeakLandmark(e, lm)}
                     aria-label={`听${lm.title}介绍语音`}
                     title={`听伙伴介绍${lm.title}`}
-                    className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#5A3F1B] border border-[#CFA66B] flex items-center justify-center shrink-0 cursor-pointer shadow-2xs active:scale-95 transition-transform"
+                    className="qy-pressable w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#5A3F1B] border border-[#CFA66B] flex items-center justify-center shrink-0 cursor-pointer shadow-2xs active:scale-95 transition-transform focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   >
                     <Volume2 className="w-4 h-4 text-[#5A3F1B]" />
                   </button>
@@ -634,7 +645,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 type="button"
                 onClick={() => handleEnterPlace(V2_ISLAND_LANDMARKS[0])}
                 aria-label="跟着建议去情绪天气站看看"
-                className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black flex items-center gap-1 cursor-pointer"
+                className="qy-pressable min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black flex items-center gap-1 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
               >
                 <span>去看看</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -646,7 +657,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                   setShowNextSuggestion(false);
                 }}
                 aria-label="收起下一步探索建议"
-                className="min-h-[56px] min-w-[56px] p-2 rounded-xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#6C6359] border border-[#CBBBA0]/75 flex items-center justify-center cursor-pointer"
+                className="qy-pressable min-h-[56px] min-w-[56px] p-2 rounded-xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#6C6359] border border-[#CBBBA0]/75 flex items-center justify-center cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -665,7 +676,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
               <div
                 key={lm.id}
                 data-testid={`v2-card-landmark-item-${lm.id}`}
-                className="qy-glass-wood rounded-[28px] border-1.5 border-[#CBBBA0]/85 overflow-hidden flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:border-[#9A7B5C]"
+                className="qy-glass-wood qy-paper-fiber rounded-[28px] border-1.5 border-[#CBBBA0]/85 overflow-hidden flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:border-[#9A7B5C]"
               >
                 <div data-testid={`v2-location-card-${lm.id}`}>
                   <div className="relative w-full aspect-[16/9] overflow-hidden border-b border-[#CBBBA0]/75">
@@ -714,7 +725,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     type="button"
                     data-testid={`v2-card-enter-btn-${lm.id}`}
                     onClick={() => handleEnterPlace(lm)}
-                    className="flex-1 min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#3A280F] text-xs sm:text-sm font-black border-1.5 border-[#CFA66B] cursor-pointer qy-spring-bounce shadow-2xs"
+                    className="qy-pressable flex-1 min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#3A280F] text-xs sm:text-sm font-black border-1.5 border-[#CFA66B] cursor-pointer qy-spring-bounce shadow-2xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                     aria-label={`${lm.title}：${lm.subtitle}，点击进入`}
                   >
                     进入{lm.title}
@@ -723,7 +734,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     type="button"
                     data-testid={`v2-card-voice-btn-${lm.id}`}
                     onClick={(e) => handleSpeakLandmark(e, lm)}
-                    className="min-w-[56px] min-h-[56px] p-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border-1.5 border-[#CBBBA0] text-[#5A3F1B] flex items-center justify-center cursor-pointer qy-spring-bounce shadow-2xs"
+                    className="qy-pressable min-w-[56px] min-h-[56px] p-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border-1.5 border-[#CBBBA0] text-[#5A3F1B] flex items-center justify-center cursor-pointer qy-spring-bounce shadow-2xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                     aria-label={`朗读${lm.title}的介绍`}
                   >
                     <Volume2 className="w-5 h-5" />

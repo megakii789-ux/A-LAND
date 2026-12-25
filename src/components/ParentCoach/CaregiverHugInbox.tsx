@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Heart,
   Users,
@@ -9,7 +9,8 @@ import {
   Settings2,
   MessageSquare,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  X
 } from 'lucide-react';
 import {
   TrustedCaregiverContact,
@@ -110,6 +111,33 @@ export const CaregiverHugInbox: React.FC<Props> = ({
   // 反思中的请求 ID
   const [activeReflectionReqId, setActiveReflectionReqId] = useState<string | null>(null);
 
+  // 非阻塞内联纸质状态提示条（替代原生 alert）
+  const [statusBanner, setStatusBanner] = useState<{
+    text: string;
+    tone: 'success' | 'error';
+  } | null>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showStatusBanner = (text: string, tone: 'success' | 'error') => {
+    setStatusBanner({ text, tone });
+    if (statusTimerRef.current !== null) {
+      clearTimeout(statusTimerRef.current);
+    }
+    statusTimerRef.current = setTimeout(() => {
+      statusTimerRef.current = null;
+      setStatusBanner(null);
+    }, 4000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current !== null) {
+        clearTimeout(statusTimerRef.current);
+        statusTimerRef.current = null;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!delegatingReqId) return undefined;
     if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') {
@@ -136,8 +164,16 @@ export const CaregiverHugInbox: React.FC<Props> = ({
       setRequests(prev =>
         prev.map(r => (r.id === reqId ? { ...r, currentChoice: resolution } : r))
       );
-    } catch (err: any) {
-      alert(err?.message || '操作失败');
+      if (choice === 'I_CAN_GO_NOW') {
+        showStatusBanner('已记录你的响应：现在亲自去陪孩子。', 'success');
+      } else if (choice === 'I_DELEGATE_TO_TRUSTED' && delegatedContact) {
+        showStatusBanner(`已记录转交委托：请 ${delegatedContact.name} 协助照看。`, 'success');
+      } else {
+        showStatusBanner('已诚实记录当前状态，不给孩子空头期待。', 'success');
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error && err.message ? err.message : '操作未能完成，请重试。';
+      showStatusBanner(msg, 'error');
     }
   };
 
@@ -260,6 +296,37 @@ export const CaregiverHugInbox: React.FC<Props> = ({
         </div>
       )}
 
+      {/* 内联纸质状态提示条（零阻塞弹窗） */}
+      {statusBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="caregiver-hug-inbox-status"
+          className={`p-3.5 sm:p-4 rounded-2xl border-2 flex items-center justify-between gap-3 text-sm font-bold shadow-xs animate-in fade-in duration-200 ${
+            statusBanner.tone === 'error'
+              ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)]'
+              : 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {statusBanner.tone === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
+            <span className="leading-relaxed">{statusBanner.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusBanner(null)}
+            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center hover:bg-[#2A2622]/10 active:scale-[0.97] transition-all cursor-pointer shrink-0"
+            aria-label="关闭提示条"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* 演示模式隔离标识横幅 */}
       {isDemoMode && (
         <div data-testid="hug-inbox-demo-banner" className="bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold animate-in fade-in">
@@ -340,7 +407,7 @@ export const CaregiverHugInbox: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleAction(item.id, 'I_CAN_GO_NOW')}
-                      className="min-h-[56px] p-3.5 rounded-2xl border-2 border-[var(--qy-moss-border)] bg-[var(--qy-moss-bg)]/80 hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] font-black text-sm flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
+                      className="min-h-[56px] p-3.5 rounded-2xl border-2 border-[var(--qy-moss-border)] bg-[#FFFCF7] hover:bg-[var(--qy-moss-bg)] hover:border-[var(--qy-moss-ink)] text-[var(--qy-moss-ink)] font-black text-sm flex flex-col items-center justify-center gap-1 transition-all active:scale-[0.97] cursor-pointer shadow-2xs hover:shadow-xs"
                     >
                       <span>🏃 我现在可以去</span>
                       <span className="text-xs font-normal text-[var(--qy-moss-ink)]">亲自到孩子身边陪他</span>
@@ -350,7 +417,7 @@ export const CaregiverHugInbox: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setDelegatingReqId(item.id)}
-                      className="min-h-[56px] p-3.5 rounded-2xl border-2 border-[var(--qy-twilight-border)] bg-[var(--qy-twilight-bg)]/80 hover:bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] font-black text-sm flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
+                      className="min-h-[56px] p-3.5 rounded-2xl border-2 border-[var(--qy-twilight-border)] bg-[#FFFCF7] hover:bg-[var(--qy-twilight-bg)] hover:border-[var(--qy-twilight-ink)] text-[var(--qy-twilight-ink)] font-black text-sm flex flex-col items-center justify-center gap-1 transition-all active:scale-[0.97] cursor-pointer shadow-2xs hover:shadow-xs"
                     >
                       <span>🤝 我请 XX 去</span>
                       <span className="text-xs font-normal text-[var(--qy-twilight-ink)]">指定已配置的在场联系人</span>
@@ -360,10 +427,10 @@ export const CaregiverHugInbox: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleAction(item.id, 'I_CANNOT_GO_NOW')}
-                      className="min-h-[56px] p-3.5 rounded-2xl border-2 border-[#DFD6C5] bg-[#F6F3EC] hover:bg-[#EFECE5] text-[#2A2622] font-black text-sm flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
+                      className="min-h-[56px] p-3.5 rounded-2xl border-2 border-[#DFD6C5] bg-[#F6F3EC] hover:bg-[#EFE8D9] hover:border-[#B7A68B] text-[#2A2622] font-black text-sm flex flex-col items-center justify-center gap-1 transition-all active:scale-[0.97] cursor-pointer"
                     >
                       <span>✋ 我现在不能去</span>
-                      <span className="text-xs font-normal text-[#6C6359]">坦诚告知，不给空头期待</span>
+                      <span className="text-xs font-normal text-[#5B5248]">坦诚告知，不给空头期待</span>
                     </button>
                   </div>
                 </div>
@@ -407,7 +474,7 @@ export const CaregiverHugInbox: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => handleSaveReflection(item.id, 'I_COULD_NOT_GO')}
-                        className="min-h-[44px] py-2.5 px-3 rounded-xl border-2 border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)]/80 hover:bg-[var(--qy-hibiscus-bg)] text-xs font-black text-[var(--qy-hibiscus-ink)] text-center cursor-pointer"
+                        className="min-h-[44px] py-2.5 px-3 rounded-xl border-2 border-[var(--qy-hibiscus-border)] bg-[#FFFCF7] hover:bg-[var(--qy-hibiscus-bg)] hover:border-[var(--qy-hibiscus-ink)] text-xs font-black text-[var(--qy-hibiscus-ink)] text-center transition-all active:scale-[0.97] cursor-pointer"
                       >
                         我没能去
                       </button>
@@ -466,7 +533,7 @@ export const CaregiverHugInbox: React.FC<Props> = ({
       {/* 委托转交选择弹窗（必须指定已配置的在场成人，不能写自由文本） */}
       {delegatingReqId && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/45 backdrop-blur-xs p-4"
           role="dialog"
           aria-modal="true"
           aria-label="指定在场可信联系人"

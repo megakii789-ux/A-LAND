@@ -346,11 +346,11 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       handleSpeak(`${piece.label}：比如${piece.example}`);
                     }}
                     aria-pressed={isSelected}
-                    className={`qy-tactile-press min-h-[96px] min-w-[56px] p-4 rounded-2xl border-1.5 transition-all text-center flex flex-col justify-between items-center cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#F8F0DF] border-[#C2813B] shadow-md'
-                        : 'qy-glass-wood border-[#96A1C7]/80 hover:border-[#CFA66B]'
-                    }`}
+                      className={`qy-tactile-press min-h-[96px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] p-4 rounded-2xl border-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none text-center flex flex-col justify-between items-center cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#F8F0DF] border-[#C2813B] shadow-md ring-2 ring-[#F0D59B]/70'
+                          : 'qy-glass-wood border-[#96A1C7]/80 hover:border-[#CFA66B]'
+                      }`}
                     aria-label={`${piece.label}：${piece.example}，点击朗读`}
                   >
                     <span className="text-3xl mb-1">{piece.emoji}</span>
@@ -500,9 +500,9 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         type="button"
                         data-testid={`starlight-seed-stamp-${idx}`}
                         onClick={() => handleAddTrait(seed.label)}
-                        className={`min-h-[64px] min-w-[56px] p-2.5 rounded-2xl border-1.5 text-left flex items-center gap-2 transition-all cursor-pointer ${
+                        className={`qy-tactile-press min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] p-2.5 rounded-2xl border-2 text-left flex items-center gap-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none cursor-pointer ${
                           isPlanted
-                            ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] font-black shadow-xs'
+                            ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] font-black shadow-xs ring-2 ring-[#F0D59B]/60'
                             : 'bg-[#FAF7F0] hover:bg-[#ECEFF6] border-[#96A1C7]/75 text-[#2C365C] font-bold'
                         }`}
                         aria-label={`种下强项种子：${seed.label}`}
@@ -632,35 +632,30 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {tab === 'funnyFailure' && (
           <div className="space-y-4">
             <div className="qy-glass-wood p-6 rounded-[26px] border-1.5 border-[#CFA66B] text-center space-y-4">
-              <div className="w-36 h-28 mx-auto rounded-2xl bg-[#F8F0DF] border border-[#CFA66B]/70 flex items-center justify-center shadow-inner">
-                <svg viewBox="0 0 130 90" aria-hidden="true" className="w-32 h-24">
-                  {rebuildVariant === 0 ? (
-                    <g>
-                      <rect x="24" y="60" width="30" height="18" rx="3" fill="#CFA66B" stroke="#7A5423" strokeWidth="1.8" />
-                      <rect x="60" y="60" width="30" height="18" rx="3" fill="#8EB296" stroke="#3B6E4C" strokeWidth="1.8" />
-                      <rect x="42" y="38" width="28" height="16" rx="3" transform="rotate(-14 56 46)" fill="#C98E80" stroke="#6D342B" strokeWidth="1.8" />
-                      <path d="M 88 28 Q 100 18 106 32" fill="none" stroke="#C2813B" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="3 3" />
-                      <circle cx="100" cy="18" r="4.5" fill="#F0D59B" stroke="#C2813B" strokeWidth="1.5" />
-                    </g>
-                  ) : rebuildVariant === 1 ? (
-                    <g>
-                      <rect x="18" y="54" width="20" height="24" rx="3" fill="#8EB296" stroke="#3B6E4C" strokeWidth="1.8" />
-                      <rect x="92" y="54" width="20" height="24" rx="3" fill="#8AAEC3" stroke="#234358" strokeWidth="1.8" />
-                      <path d="M 28 54 Q 65 18 102 54" fill="none" stroke="#CFA66B" strokeWidth="12" strokeLinecap="round" />
-                      <path d="M 28 54 Q 65 18 102 54" fill="none" stroke="#C98E80" strokeWidth="4" strokeLinecap="round" />
-                      <circle cx="65" cy="24" r="4" fill="#F0D59B" stroke="#C2813B" strokeWidth="1.4" />
-                    </g>
-                  ) : (
-                    <g>
-                      <rect x="28" y="52" width="74" height="26" rx="5" fill="#CFA66B" stroke="#7A5423" strokeWidth="1.8" />
-                      <polygon points="34,52 44,30 56,52" fill="#C98E80" stroke="#6D342B" strokeWidth="1.8" />
-                      <polygon points="74,52 86,30 96,52" fill="#C98E80" stroke="#6D342B" strokeWidth="1.8" />
-                      <circle cx="56" cy="64" r="2.5" fill="#2A2622" />
-                      <circle cx="74" cy="64" r="2.5" fill="#2A2622" />
-                      <path d="M 60 70 Q 65 74 70 70" fill="none" stroke="#2A2622" strokeWidth="1.8" strokeLinecap="round" />
-                    </g>
-                  )}
-                </svg>
+              <div className="w-52 h-36 mx-auto rounded-2xl bg-[#F8F0DF] border border-[#CFA66B]/70 flex items-center justify-center shadow-inner overflow-hidden">
+                <img
+                  src={
+                    rebuildVariant === 0
+                      ? '/visual-v2/storybook-v6/starlight_rebuild_tower.webp'
+                      : rebuildVariant === 1
+                        ? '/visual-v2/storybook-v6/starlight_rebuild_arch.webp'
+                        : '/visual-v2/storybook-v6/starlight_rebuild_castle.webp'
+                  }
+                  alt={
+                    rebuildVariant === 0
+                      ? '歪歪斜斜也没关系的小高塔绘本插画'
+                      : rebuildVariant === 1
+                        ? '彩虹小拱桥积木绘本插画'
+                        : '笑眯眯的小猫城堡积木绘本插画'
+                  }
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fallbackApplied === 'true') return;
+                    img.dataset.fallbackApplied = 'true';
+                    img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                  }}
+                  className="w-full h-full object-cover"
+                />
               </div>
               <p
                 data-testid="starlight-failure-variant-label"

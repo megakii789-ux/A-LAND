@@ -248,7 +248,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     '这里是勇气小屋。在这里练习大声说出不，学会把心里的困惑和委屈讲给信任的大人听。'
                   )
                 }
-                className="motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#F6ECE8] min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="qy-tactile-press motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#F6ECE8] focus-visible:ring-4 focus-visible:ring-[#C98E80] active:scale-[0.97] motion-reduce:active:scale-100 min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer shrink-0"
                 aria-label="听一听勇气小屋介绍"
               >
                 <Volume2 className="w-5 h-5" />
@@ -573,7 +573,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         e.stopPropagation();
                         handleSpeak(item.text);
                       }}
-                      className="motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#FAF7F0] min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer"
+                      className="qy-tactile-press motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#FAF7F0] focus-visible:ring-4 focus-visible:ring-[#C98E80] active:scale-[0.97] motion-reduce:active:scale-100 min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer"
                       aria-label={`朗读句子：${item.text}`}
                     >
                       <Volume2 className="w-5 h-5" />
@@ -1063,7 +1063,13 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
             />
 
             {/* 棉纸折信封与火漆封存具身互动卡 */}
-            <div className="qy-glass-wood p-3.5 rounded-2xl border border-[#CFA66B]/85 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div
+              className={`qy-glass-wood p-3.5 rounded-2xl border-2 flex flex-col sm:flex-row items-center justify-between gap-3 transition-all motion-reduce:transition-none ${
+                isEnvelopeFolded
+                  ? 'border-[#3B6E4C] bg-[#EBF2EA]/40 shadow-xs'
+                  : 'border-[#CFA66B]/85'
+              }`}
+            >
               <div className="flex items-center gap-3 min-w-0">
                 <svg
                   viewBox="0 0 104 72"
@@ -1173,7 +1179,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     handleSpeak(COURAGE_ENVELOPE_FOLD_LINE);
                   }
                 }}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all motion-reduce:transition-none cursor-pointer shrink-0 ${
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-4 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none cursor-pointer shrink-0 ${
                   isEnvelopeFolded
                     ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
                     : 'bg-[#F8F0DF] hover:bg-[#F0DFBE] border-[#C2813B] text-[#5A3F1B]'

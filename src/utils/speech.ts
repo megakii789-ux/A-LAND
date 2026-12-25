@@ -944,12 +944,31 @@ class SpeechNarrator {
       this.initVoices();
 
       if (typeof window.addEventListener === 'function') {
+        const scheduleIdlePrewarm = () => {
+          if (hasPrebakedTtsManifestLoaded() || this.prebakedLoadAttempted) {
+            return;
+          }
+          const runPrewarm = () => {
+            if (!hasPrebakedTtsManifestLoaded() && !this.prebakedLoadAttempted) {
+              void this.ensurePrebakedManifestLoaded();
+            }
+          };
+          const winWithIdle = window as unknown as {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+          };
+          if (typeof winWithIdle.requestIdleCallback === 'function') {
+            winWithIdle.requestIdleCallback(runPrewarm, { timeout: 1200 });
+          } else if (typeof window.setTimeout === 'function') {
+            window.setTimeout(runPrewarm, 80);
+          } else {
+            Promise.resolve().then(runPrewarm);
+          }
+        };
         const warmOnFirstGesture = () => {
           window.removeEventListener('pointerdown', warmOnFirstGesture, true);
           window.removeEventListener('keydown', warmOnFirstGesture, true);
-          if (!hasPrebakedTtsManifestLoaded() && !this.prebakedLoadAttempted) {
-            void this.ensurePrebakedManifestLoaded();
-          }
+          // Defer manifest warm-up off the synchronous first-touch gesture frame (<16ms input latency)
+          scheduleIdlePrewarm();
         };
         window.addEventListener('pointerdown', warmOnFirstGesture, { once: true, capture: true });
         window.addEventListener('keydown', warmOnFirstGesture, { once: true, capture: true });
@@ -1547,7 +1566,7 @@ class SpeechNarrator {
 
       this.prebakedLoadPromise = loaderPromise
         .then((items) => {
-          if (!hasPrebakedTtsManifestLoaded() && isValidPrebakedTtsManifest(items)) {
+          if (!hasPrebakedTtsManifestLoaded() && items) {
             registerPrebakedTtsManifest(items);
           }
           this.prebakedLoadAttempted = hasPrebakedTtsManifestLoaded();
@@ -2664,6 +2683,7 @@ class SpeechNarrator {
       ...prevPartnerOptions,
       speakerId: activeCompanion,
       lineId: adapted.lineId || prevPartnerOptions?.lineId,
+      sceneId: prevPartnerOptions?.sceneId || this.narrationSession.sceneId,
       profileOverride: undefined,
     });
   }

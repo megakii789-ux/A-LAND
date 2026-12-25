@@ -1,7 +1,27 @@
 import React, { useState } from 'react';
 import { Sparkles, Volume2 } from 'lucide-react';
+import * as AppContextModule from '../context/AppContext';
+import type { VoiceSceneId } from '../domain/voice/voiceLineRegistry';
 import { sounds } from '../utils/sound';
 import { speechNarrator } from '../utils/speech';
+
+function readOptionalAppSafe(): ReturnType<typeof AppContextModule.useOptionalApp> {
+  try {
+    if (typeof AppContextModule.useOptionalApp === 'function') {
+      return AppContextModule.useOptionalApp();
+    }
+  } catch {
+    // Partial test mocks omitting useOptionalApp throw on Vitest namespace lookup
+  }
+  try {
+    if (typeof AppContextModule.useApp === 'function') {
+      return AppContextModule.useApp();
+    }
+  } catch {
+    // Outside AppProvider
+  }
+  return undefined;
+}
 
 export type StorybookSceneTheme =
   | 'island_panoramic'
@@ -480,6 +500,37 @@ export const SCENE_AMBIENT_PROPS: Record<StorybookSceneTheme, readonly DiegeticS
   ],
 };
 
+function resolveSceneIdForTheme(theme: StorybookSceneTheme): VoiceSceneId {
+  switch (theme) {
+    case 'weather_observatory':
+      return 'weather_station';
+    case 'starlight_loft':
+      return 'starlight_medals';
+    case 'detective_telescope':
+    case 'game_crayon_detective':
+      return 'crayon_detective';
+    case 'empathy_bridge':
+      return 'two_homes_bridge';
+    case 'story_grove':
+      return 'story_grove';
+    case 'difficulty_breaker':
+      return 'difficulty_breaker';
+    case 'calm_pond':
+      return 'calm_corner';
+    case 'game_toy_boat':
+      return 'toy_boat_negotiation';
+    case 'game_friend_asks':
+      return 'friend_asks_home';
+    case 'game_transfer_lab':
+      return 'camp_transfer';
+    case 'island_panoramic':
+    case 'four_companions':
+    case 'courage_house':
+    default:
+      return 'island_landmarks';
+  }
+}
+
 export interface LivingStorybookStageOverlayProps {
   theme: StorybookSceneTheme;
   /** Compact mode for smaller scene headers (hides prop labels on mobile to keep canvas clean) */
@@ -488,6 +539,10 @@ export interface LivingStorybookStageOverlayProps {
   flowProps?: boolean;
   /** Visual rendering mode: interactive clickable hotspots (default) or ambient-only wash without hotspots */
   mode?: 'interactive' | 'ambient-only';
+  /** Optional explicit speaker companionId override */
+  speakerId?: string;
+  /** Optional explicit voice sceneId override */
+  sceneId?: VoiceSceneId;
   /** Optional callback when a child taps a diegetic stage prop */
   onPropTriggered?: (prop: DiegeticStagePropSpec) => void;
 }
@@ -501,12 +556,21 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
   compact = false,
   flowProps = false,
   mode = 'interactive',
+  speakerId,
+  sceneId,
   onPropTriggered,
 }) => {
+  const app = readOptionalAppSafe();
   const propsList = SCENE_AMBIENT_PROPS[theme] || SCENE_AMBIENT_PROPS.island_panoramic;
   const [activePropId, setActivePropId] = useState<string | null>(null);
   const [burstCounter, setBurstCounter] = useState<number>(0);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const activeSpeakerId =
+    speakerId ||
+    app?.personalization?.companionId ||
+    speechNarrator.getCommittedCompanionId?.() ||
+    'guoguo_squirrel';
+  const resolvedSceneId = sceneId || resolveSceneIdForTheme(theme);
 
   const handleTapProp = (e: React.MouseEvent, prop: DiegeticStagePropSpec) => {
     e.stopPropagation();
@@ -514,7 +578,10 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
     setActivePropId(prop.id);
     setBurstCounter((c) => c + 1);
     setStatusBanner(`✨ ${prop.effectLabel}`);
-    speechNarrator.speak(prop.voiceText);
+    speechNarrator.speak(prop.voiceText, undefined, undefined, {
+      speakerId: activeSpeakerId,
+      sceneId: resolvedSceneId,
+    });
     if (onPropTriggered) {
       onPropTriggered(prop);
     }
@@ -531,12 +598,12 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
     >
       {!flowProps && (
         <>
-          {/* 1. 水彩绘本画框柔光内晕染 */}
+          {/* 1. 水彩绘本画框柔光内晕染与纸缘景深 */}
           <div
             aria-hidden="true"
             style={{
               boxShadow:
-                'inset 0 0 36px rgba(255, 251, 235, 0.42), inset 0 0 12px rgba(251, 191, 36, 0.22)',
+                'inset 0 0 38px rgba(72, 54, 34, 0.14), inset 0 0 24px rgba(255, 251, 235, 0.48), inset 0 0 12px rgba(251, 191, 36, 0.24)',
             }}
             className="absolute inset-0 rounded-[inherit] pointer-events-none"
           />
@@ -697,7 +764,7 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
                   ? `0 0 0 6px rgba(207, 166, 107, 0.45), 0 8px 20px rgba(72, 54, 34, 0.20)`
                   : `0 4px 12px rgba(72, 54, 34, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92)`,
               }}
-              className={`pointer-events-auto ${flowProps ? 'relative' : 'absolute'} min-w-[56px] min-h-[56px] group flex items-center gap-1.5 rounded-full border-1.5 px-3 py-1.5 cursor-pointer transition-all duration-300 qy-spring-bounce backdrop-blur-xs ${
+              className={`pointer-events-auto ${flowProps ? 'relative' : 'absolute'} min-w-[56px] min-h-[56px] group flex items-center gap-1.5 rounded-full border-1.5 px-3 py-1.5 cursor-pointer transition-all duration-300 qy-spring-bounce qy-pressable backdrop-blur-xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 isTriggered
                   ? 'bg-[#F8F0DF]/95 scale-108 ring-4 ring-[#CFA66B]/55'
                   : 'bg-[#FAF7F0]/90 hover:bg-[#F3EEE3]/95 hover:scale-105'
@@ -733,7 +800,7 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
                 <span
                   key={burstCounter}
                   aria-hidden="true"
-                  className="absolute -top-6 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[#F0D59B] text-[#3A280F] border border-[#CFA66B] text-xs font-black whitespace-nowrap shadow-md animate-bounce pointer-events-none"
+                  className="absolute -top-6 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[#F0D59B] text-[#3A280F] border border-[#CFA66B] text-xs font-black whitespace-nowrap shadow-md animate-bounce motion-reduce:animate-none pointer-events-none"
                 >
                   ✨ {prop.effectLabel}
                 </span>

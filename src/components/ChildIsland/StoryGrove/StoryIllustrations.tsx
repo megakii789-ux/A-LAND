@@ -14,7 +14,7 @@ export const IslandPanoramaIllustration: React.FC<{
 }> = ({ className = 'w-full h-auto', showCompanion = true }) => (
   <div
     data-testid="v2-panorama-scene-plate"
-    className="flex flex-col w-full min-w-0 rounded-[24px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[24px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
   >
     <div className={`relative aspect-[16/9] min-h-[170px] overflow-hidden ${className}`}>
       <div
@@ -26,6 +26,7 @@ export const IslandPanoramaIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="island_panoramic" compact={true} mode="ambient-only" />
     </div>
     <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--qy-ochre-border)]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#3D2C1E] min-w-0">
@@ -74,7 +75,7 @@ export const CupScaleInteractiveIllustration: React.FC<{
   <div
     data-testid="v2-story-grove-scene-plate"
     data-perspective={perspective}
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
   >
     <div className={`relative aspect-[16/9] min-h-[168px] overflow-hidden ${className}`}>
       <div
@@ -86,6 +87,7 @@ export const CupScaleInteractiveIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="story_grove" compact={true} mode="ambient-only" />
     </div>
 
@@ -135,7 +137,7 @@ export const RainWeatherIllustration: React.FC<{
   <div
     data-testid="v2-story-rain-scene-plate"
     data-focus-side={focusSide}
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-moss-border)] bg-[#FAF7F0] shadow-lg"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-moss-border)] bg-[#FAF7F0] shadow-lg"
   >
     <div className={`relative aspect-[16/9] min-h-[164px] overflow-hidden ${className}`}>
       <div
@@ -147,6 +149,7 @@ export const RainWeatherIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="story_grove" compact={true} mode="ambient-only" />
     </div>
 
@@ -236,7 +239,7 @@ export const CourageShieldIllustration: React.FC<{
 }> = ({ className = 'w-full h-auto', showCompanion = true }) => (
   <div
     data-testid="v2-courage-house-scene-plate"
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#C98E80]/85 bg-[#FAF7F0] shadow-md"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#C98E80]/85 bg-[#FAF7F0] shadow-md"
   >
     <div className={`relative aspect-[16/9] min-h-[168px] overflow-hidden ${className}`}>
       <div
@@ -248,6 +251,7 @@ export const CourageShieldIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="courage_house" compact={true} mode="ambient-only" />
     </div>
     <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#C98E80]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#6D342B] min-w-0">
@@ -280,7 +284,7 @@ export const StarlightPuzzleIllustration: React.FC<{
 }> = ({ className = 'w-full h-auto', showCompanion = true }) => (
   <div
     data-testid="v2-starlight-cabin-scene-plate"
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#96A1C7]/85 bg-[#FAF7F0] shadow-md"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#96A1C7]/85 bg-[#FAF7F0] shadow-md"
   >
     <div className={`relative aspect-[16/9] min-h-[168px] overflow-hidden ${className}`}>
       <div
@@ -292,6 +296,7 @@ export const StarlightPuzzleIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="starlight_loft" compact={true} mode="ambient-only" />
     </div>
     <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#96A1C7]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#2C365C] min-w-0">
@@ -324,7 +329,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{
 }> = ({ className = 'w-full h-auto', showCompanion = true }) => (
   <div
     data-testid="v2-two-homes-bridge-scene-plate"
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
   >
     <div className={`relative aspect-[16/9] min-h-[164px] overflow-hidden ${className}`}>
       <div
@@ -336,6 +341,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="empathy_bridge" compact={true} mode="ambient-only" />
     </div>
     <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#8AAEC3]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#2A2622] min-w-0">
@@ -368,7 +374,7 @@ export const WeatherSunCloudIllustration: React.FC<{
 }> = ({ className = 'w-full h-auto', showCompanion = true }) => (
   <div
     data-testid="v2-weather-sun-cloud-plate"
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
   >
     <div className={`relative aspect-[16/9] min-h-[156px] overflow-hidden ${className}`}>
       <div
@@ -380,6 +386,7 @@ export const WeatherSunCloudIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="weather_observatory" compact={true} mode="ambient-only" />
     </div>
     <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-[#8AAEC3]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#2A2622] min-w-0">
@@ -406,7 +413,7 @@ export const DetectiveMagnifierIllustration: React.FC<{
 }> = ({ className = 'w-full h-auto', showCompanion = true }) => (
   <div
     data-testid="v2-detective-magnifier-plate"
-    className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
+    className="qy-paper-fiber flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
   >
     <div className={`relative aspect-[16/9] min-h-[164px] overflow-hidden ${className}`}>
       <div
@@ -418,6 +425,7 @@ export const DetectiveMagnifierIllustration: React.FC<{
         }}
         className="absolute inset-0 qy-scene-breathe"
       />
+      <div aria-hidden="true" className="qy-stage-vignette pointer-events-none absolute inset-0 z-5" />
       <LivingStorybookStageOverlay theme="detective_telescope" compact={true} mode="ambient-only" />
     </div>
     <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-[#CFA66B]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#5A3F1B] min-w-0">

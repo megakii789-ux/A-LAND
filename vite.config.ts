@@ -25,6 +25,10 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
+      modulePreload: {
+        resolveDependencies: (_filename, deps) =>
+          deps.filter((dep) => !dep.includes('tts-manifest') && !dep.includes('parent-coach')),
+      },
       rolldownOptions: {
         output: {
           codeSplitting: {

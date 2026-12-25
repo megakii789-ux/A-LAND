@@ -125,7 +125,7 @@ describe('Wave 17: True-Offline PWA Service Worker', () => {
     expect(swSource).not.toContain('PRIVATE_PREVIEW_REAUTH_REQUIRED');
     expect(swSource).not.toContain('sw-offline-reauth-required');
     const { contract } = createWorkerHarness();
-    expect(contract.cacheName).toBe('sunny-island-offline-v1');
+    expect(contract.cacheName).toBe('qingyu-island-offline-v2');
     expect(contract.precacheUrls).toEqual(['/', '/index.html']);
   });
 
@@ -138,7 +138,8 @@ describe('Wave 17: True-Offline PWA Service Worker', () => {
 
     await worker.lifecycle('activate');
     expect(worker.caches.delete).toHaveBeenCalledWith('legacy-private-html');
-    expect(worker.cacheNames.has('sunny-island-offline-v1')).toBe(true);
+    expect(worker.caches.delete).toHaveBeenCalledWith('sunny-island-offline-v1');
+    expect(worker.cacheNames.has('qingyu-island-offline-v2')).toBe(true);
     expect(worker.claim).toHaveBeenCalledTimes(1);
   });
 

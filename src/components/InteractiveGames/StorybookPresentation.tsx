@@ -64,10 +64,14 @@ export const StorybookCompanionNote: React.FC<{
   const app = useOptionalApp();
   const id = companionId ?? app?.personalization.companionId ?? 'guoguo_squirrel';
   return (
-    <aside className={`qy-companion-note ${COMPANION_AURA_CLASS_MAP[id]}`} data-testid="storybook-companion-note">
+    <aside
+      className={`qy-companion-note qy-paper-card ${COMPANION_AURA_CLASS_MAP[id]}`}
+      data-testid="storybook-companion-note"
+      data-companion-id={id}
+    >
       <CompanionAvatarSvg companionId={id} className="w-16 h-16 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <span className="text-sm font-bold">{ANIMAL_COMPANIONS[id].name}</span>
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <span className="qy-storybook-nameplate text-sm font-bold">{ANIMAL_COMPANIONS[id].name}</span>
         <div className="text-xs sm:text-sm leading-relaxed text-[var(--qy-pebble-ink)]">
           {children ?? COMPANION_PASSIVE_NOTES[id]}
         </div>

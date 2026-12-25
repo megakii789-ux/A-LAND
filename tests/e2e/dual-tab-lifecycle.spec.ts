@@ -158,11 +158,26 @@ test.describe('Dual-Tab Child & Parent Lifecycle E2E Hardening', () => {
   }) => {
     const page = await context.newPage();
 
-    // 1. 正常访问首页
+    // 1. 先访问同源静态文件（不触发 main.tsx 注册 SW），确保在 SW activate 前已存在旧版 v1 缓存
+    await page.goto('/version.json');
+    const seededLegacyV1 = await page.evaluate(async () => {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      const existingKeys = await caches.keys();
+      await Promise.all(existingKeys.map((k) => caches.delete(k)));
+      const legacyCache = await caches.open('sunny-island-offline-v1');
+      await legacyCache.put('/legacy-v1-sentinel', new Response('v1'));
+      const keys = await caches.keys();
+      return keys.includes('sunny-island-offline-v1');
+    });
+    expect(seededLegacyV1).toBe(true);
+
+    // 2. 访问首页并等待 Service Worker 完成 install -> activate（清理 v1 缓存）-> 接管 controller
     await page.goto('/');
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
 
-    // 2. 等待 Service Worker 注册并接管当前页面 controller
     await page.evaluate(async () => {
       if ('serviceWorker' in navigator) {
         const reg = await navigator.serviceWorker.register('/sw.js');
@@ -174,30 +189,45 @@ test.describe('Dual-Tab Child & Parent Lifecycle E2E Hardening', () => {
               return;
             }
             navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
-            setTimeout(() => resolve(), 500);
+            setTimeout(() => resolve(), 1000);
           });
         }
       }
     });
 
-    // Reload once under SW control so navigation shell is cached
+    // Reload once under SW control so navigation shell is cached, and fetch TTS manifest online
     await page.reload();
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
-
-    // 验证 Service Worker 已缓存壳资源
-    const hasOfflineCache = await page.evaluate(async () => {
-      const keys = await caches.keys();
-      return keys.includes('sunny-island-offline-v1');
+    const onlineManifestStatus = await page.evaluate(async () => {
+      const res = await fetch('/audio/tts/manifest.json');
+      return res.status;
     });
-    expect(hasOfflineCache).toBe(true);
+    expect(onlineManifestStatus).toBe(200);
 
-    // 3. 模拟断网状态刷新页面：应正常从本地离线缓存恢复，不再返回 503 锁定页
+    // 验证 Service Worker 已升级缓存并清理旧版缓存
+    const cacheCheck = await page.evaluate(async () => {
+      const keys = await caches.keys();
+      return {
+        hasV2: keys.includes('qingyu-island-offline-v2'),
+        hasLegacyV1: keys.includes('sunny-island-offline-v1'),
+      };
+    });
+    expect(cacheCheck.hasV2).toBe(true);
+    expect(cacheCheck.hasLegacyV1).toBe(false);
+
+    // 3. 模拟断网状态刷新页面：应正常从本地离线缓存恢复，不再返回 503 锁定页，且语音清单可回退缓存
     await context.setOffline(true);
 
     const reloadResponse = await page.reload({ waitUntil: 'domcontentloaded' });
     expect(reloadResponse?.status()).toBe(200);
     await expect(page.getByTestId('sw-offline-reauth-required')).toHaveCount(0);
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
+
+    const offlineManifestStatus = await page.evaluate(async () => {
+      const res = await fetch('/audio/tts/manifest.json');
+      return res.status;
+    });
+    expect(offlineManifestStatus).toBe(200);
 
     await context.setOffline(false);
     await page.close();

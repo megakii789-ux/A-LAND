@@ -89,7 +89,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
               sounds.playClick();
               onOpenBreaker();
             }}
-            className="min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#3A280F] border-2 border-[#B9893C] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+            className="qy-tactile-press min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#E2B96F] hover:bg-[#D7AA5B] active:scale-[0.97] motion-reduce:active:scale-100 text-[#3A280F] border-2 border-[#B9893C] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
             aria-label="打开大困难拆解台：把大问题拆成三小步"
           >
             <IslandUiIconSvg name="detective_hammer" className="w-5 h-5 shrink-0" />
@@ -103,7 +103,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
             sounds.playClick();
             onOpenCalm();
           }}
-          className="min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#3B6E4C] hover:bg-[#2E583C] text-[#FAF7F0] border-2 border-[#254A33] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#8EB296] focus-visible:outline-none"
+          className="qy-tactile-press min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#3B6E4C] hover:bg-[#2E583C] active:scale-[0.97] motion-reduce:active:scale-100 text-[#FAF7F0] border-2 border-[#254A33] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#8EB296] focus-visible:outline-none"
           aria-label="进入绿草平静角呼吸练习：跟随圆圈节律呼吸，调节情绪与放松身体"
         >
           <IslandUiIconSvg name="calm_leaf" className="w-5 h-5 shrink-0" />

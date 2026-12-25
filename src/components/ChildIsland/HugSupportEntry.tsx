@@ -27,7 +27,10 @@ import {
   mapHugStateToChildPresentation,
   OfflineHugController
 } from '../../domain/hug';
-import { useModalReliability } from '../common/StorybookPageDeck';
+import {
+  useModalReliability,
+  DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
+} from '../common/StorybookPageDeck';
 
 interface HugSupportEntryProps {
   onOpenCalmCorner?: () => void;
@@ -97,14 +100,20 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
         const updated = controllerRef.current.handleNetworkLossDuringHug(instantDomainState);
         setInstantDomainState(updated);
         const pres = mapHugStateToChildPresentation(updated);
-        speechNarrator.speak(pres.spokenText);
+        speechNarrator.speak(pres.spokenText, undefined, undefined, {
+          speakerId: companionId,
+          sceneId: 'hug_help_entry',
+        });
       }
     };
 
     const handleOnline = () => {
       if (instantDomainState && instantDomainState.communication === CommunicationStatus.SEND_FAILED) {
         const reconnectInfo = controllerRef.current.handleReconnect(instantDomainState);
-        speechNarrator.speak(reconnectInfo.promptText);
+        speechNarrator.speak(reconnectInfo.promptText, undefined, undefined, {
+          speakerId: companionId,
+          sceneId: 'hug_help_entry',
+        });
       }
     };
 
@@ -114,7 +123,7 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
-  }, [instantDomainState]);
+  }, [instantDomainState, companionId]);
 
   // 处理入口 A: 发起即时求助 (SEC-03: 诚实告知儿童这里不会发消息，引导找身边大人)
   const handleStartInstantHelp = async () => {
@@ -130,7 +139,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
       });
       setInstantDomainState(resultState);
       const presentation = mapHugStateToChildPresentation(resultState);
-      speechNarrator.speak(presentation.spokenText);
+      speechNarrator.speak(presentation.spokenText, undefined, undefined, {
+        speakerId: companionId,
+        sceneId: 'hug_help_entry',
+      });
     } catch {
       const fallbackState: HugDomainState = {
         requestType: HugRequestType.INSTANT_HELP,
@@ -141,7 +153,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
       };
       setInstantDomainState(fallbackState);
       const presentation = mapHugStateToChildPresentation(fallbackState);
-      speechNarrator.speak(presentation.spokenText);
+      speechNarrator.speak(presentation.spokenText, undefined, undefined, {
+        speakerId: companionId,
+        sceneId: 'hug_help_entry',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -161,7 +176,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
       });
       setAsyncDomainState(resultState);
       const presentation = mapHugStateToChildPresentation(resultState);
-      speechNarrator.speak(presentation.spokenText);
+      speechNarrator.speak(presentation.spokenText, undefined, undefined, {
+        speakerId: companionId,
+        sceneId: 'hug_help_entry',
+      });
     } catch {
       const fallbackState: HugDomainState = {
         requestType: HugRequestType.ASYNC_MISS,
@@ -172,7 +190,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
       };
       setAsyncDomainState(fallbackState);
       const presentation = mapHugStateToChildPresentation(fallbackState);
-      speechNarrator.speak(presentation.spokenText);
+      speechNarrator.speak(presentation.spokenText, undefined, undefined, {
+        speakerId: companionId,
+        sceneId: 'hug_help_entry',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -181,7 +202,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
   // 本地 Completion：“我身边有大人了” (关闭提示，不作为远程到场证明)
   const handleLocalConfirmArrived = () => {
     sounds.playBell();
-    speechNarrator.speak('小提醒已关闭。有大人在身边，慢慢来。');
+    speechNarrator.speak('小提醒已关闭。有大人在身边，慢慢来。', undefined, undefined, {
+      speakerId: companionId,
+      sceneId: 'hug_help_entry',
+    });
     setInstantDomainState(null);
     setIsOpen(false);
   };
@@ -250,7 +274,7 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
           </div>
         </div>
 
-        <span className="relative w-9 h-9 rounded-xl bg-[#FAF7F0]/18 hover:bg-[#FAF7F0]/30 flex items-center justify-center text-[#FAF7F0] shrink-0 transition-colors">
+        <span className="relative w-9 h-9 rounded-xl bg-[#FAF7F0]/18 group-hover:bg-[#FAF7F0]/30 flex items-center justify-center text-[#FAF7F0] shrink-0 transition-colors">
           <Volume2 className="w-4 h-4" />
         </span>
       </button>
@@ -393,7 +417,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
                           type="button"
                           onClick={() => {
                             if (currentInstantPresentation) {
-                              speechNarrator.speak(currentInstantPresentation.spokenText);
+                              speechNarrator.speak(currentInstantPresentation.spokenText, undefined, undefined, {
+                                speakerId: companionId,
+                                sceneId: 'hug_help_entry',
+                              });
                             }
                           }}
                           className="min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl bg-[#FAF7F0] hover:bg-[#F6ECE8] border border-[#C98E80] text-[#6D342B] flex items-center justify-center shadow-xs cursor-pointer"
@@ -455,36 +482,26 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
                       data-testid="hug-async-postcard-preview"
                       className="qy-paper-stationary rounded-[22px] border-1.5 border-[#8AAEC3] p-3.5 text-left flex items-center gap-3.5 shadow-xs"
                     >
-                      <div className="w-20 h-16 rounded-xl bg-[#EAF1F5] border border-[#8AAEC3]/70 flex items-center justify-center shrink-0 overflow-hidden">
-                        <svg viewBox="0 0 80 64" aria-hidden="true" className="w-full h-full">
-                          {asyncMessageTag.includes('小云') && (
-                            <>
-                              <circle cx="58" cy="18" r="9" fill="#F0D59B" />
-                              <path d="M16 44 C10 44, 8 34, 16 32 C18 22, 32 20, 38 28 C44 25, 54 30, 52 38 C58 39, 58 44, 52 44 Z" fill="#FAF7F0" stroke="#8AAEC3" strokeWidth="2" />
-                            </>
-                          )}
-                          {asyncMessageTag.includes('苹果') && (
-                            <>
-                              <circle cx="40" cy="36" r="14" fill="#C98E80" stroke="#8E4337" strokeWidth="2" />
-                              <path d="M40 22 C40 16, 48 13, 52 17 C48 22, 43 22, 40 22 Z" fill="#8EB296" stroke="#3B6E4C" strokeWidth="1.5" />
-                            </>
-                          )}
-                          {asyncMessageTag.includes('积木') && (
-                            <>
-                              <rect x="18" y="34" width="20" height="16" rx="2" fill="#CFA66B" stroke="#7A5423" strokeWidth="1.8" />
-                              <rect x="42" y="34" width="20" height="16" rx="2" fill="#8AAEC3" stroke="#234358" strokeWidth="1.8" />
-                              <rect x="30" y="18" width="20" height="16" rx="2" fill="#C98E80" stroke="#8E4337" strokeWidth="1.8" />
-                            </>
-                          )}
-                          {asyncMessageTag.includes('晚安') && (
-                            <>
-                              <rect x="0" y="0" width="80" height="64" fill="#2C365C" opacity="0.16" />
-                              <path d="M46 16 C36 18, 32 30, 40 40 C46 46, 56 44, 58 38 C48 40, 42 30, 46 16 Z" fill="#F0D59B" stroke="#C2813B" strokeWidth="1.8" />
-                              <circle cx="22" cy="22" r="2.2" fill="#C2813B" />
-                              <circle cx="28" cy="42" r="1.8" fill="#4A5580" />
-                            </>
-                          )}
-                        </svg>
+                      <div className="w-24 h-16 rounded-xl bg-[#EAF1F5] border border-[#8AAEC3]/70 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img
+                          src={
+                            asyncMessageTag.includes('小云')
+                              ? '/visual-v2/storybook-v6/postcard_cloud.webp'
+                              : asyncMessageTag.includes('苹果')
+                                ? '/visual-v2/storybook-v6/postcard_apple.webp'
+                                : asyncMessageTag.includes('积木')
+                                  ? '/visual-v2/storybook-v6/postcard_blocks.webp'
+                                  : '/visual-v2/storybook-v6/postcard_goodnight.webp'
+                          }
+                          alt={`明信片插画：${asyncMessageTag}`}
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (img.dataset.fallbackApplied === 'true') return;
+                            img.dataset.fallbackApplied = 'true';
+                            img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                          }}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <span className="text-xs font-black text-[#234358] block">
@@ -563,7 +580,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
                           type="button"
                           onClick={() => {
                             if (currentAsyncPresentation) {
-                              speechNarrator.speak(currentAsyncPresentation.spokenText);
+                              speechNarrator.speak(currentAsyncPresentation.spokenText, undefined, undefined, {
+                                speakerId: companionId,
+                                sceneId: 'hug_help_entry',
+                              });
                             }
                           }}
                           className="min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3] text-[#234358] flex items-center justify-center shadow-xs cursor-pointer"
@@ -603,7 +623,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
                   type="button"
                   onClick={() => {
                     sounds.playClick();
-                    speechNarrator.speak('走到大人身边拉拉衣角，告诉大人“我需要你陪我一会儿”。');
+                    speechNarrator.speak('走到大人身边拉拉衣角，告诉大人“我需要你陪我一会儿”。', undefined, undefined, {
+                      speakerId: companionId,
+                      sceneId: 'hug_help_entry',
+                    });
                   }}
                   className="min-h-[56px] min-w-[56px] py-2.5 px-3 bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#5A3F1B] border border-[#CFA66B] font-bold rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   aria-label="当面求助：拉拉大人衣角"
@@ -617,7 +640,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
                   type="button"
                   onClick={() => {
                     sounds.playClick();
-                    speechNarrator.speak('如果熟悉的大人暂时不在，可以直接找老师、护士或其他信任的大人。');
+                    speechNarrator.speak('如果熟悉的大人暂时不在，可以直接找老师、护士或其他信任的大人。', undefined, undefined, {
+                      speakerId: companionId,
+                      sceneId: 'hug_help_entry',
+                    });
                   }}
                   className="min-h-[56px] min-w-[56px] py-2.5 px-3 bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] font-bold rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   aria-label="寻找其他安全成年人"
@@ -631,7 +657,10 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
                   type="button"
                   onClick={() => {
                     sounds.playClick();
-                    speechNarrator.speak('不想说也没关系。把心里的小门轻轻关好，自己待一会儿也是完全可以的。');
+                    speechNarrator.speak('不想说也没关系。把心里的小门轻轻关好，自己待一会儿也是完全可以的。', undefined, undefined, {
+                      speakerId: companionId,
+                      sceneId: 'hug_help_entry',
+                    });
                     setIsOpen(false);
                   }}
                   className="min-h-[56px] min-w-[56px] py-2.5 px-3 bg-[#EFECE5] hover:bg-[#E4DFD4] text-[#463E35] border border-[#CBBBA0] font-bold rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"

@@ -125,6 +125,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
 }) => {
   const app = useOptionalApp();
   const personalization = app?.personalization ?? loadPersonalizationProfile();
+  const speakerId = personalization.companionId || 'guoguo_squirrel';
   const hasTwoHomesContext = Boolean(app?.familyContent) || app?.tonightAt === '妈妈家' || app?.tonightAt === '爸爸家';
   const isApproved = ContentAuditRegistry.canRenderContent('game_friend_asks_home');
 
@@ -237,7 +238,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     speechNarrator.speak(
       scenario.openingSpokenText
         ? scenario.openingSpokenText
-        : `${scenario.title}。${framedNode.speakerName}说：${adaptedPeerSpeech} 你想怎么回应呢？怎么说、说多少或者停下对话，都由你决定。`, undefined, undefined, { speakerId: personalization.companionId }
+        : `${scenario.title}。${framedNode.speakerName}说：${adaptedPeerSpeech} 你想怎么回应呢？怎么说、说多少或者停下对话，都由你决定。`, undefined, undefined, { speakerId, sceneId: 'friend_asks_home' }
     );
     return () => {
       speechNarrator.stop();
@@ -470,7 +471,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     speechNarrator.speak(
       nextNode.nodeSpokenText
         ? nextNode.nodeSpokenText
-        : `${nextFramedNode.peerSpokenText} ${nextFramedNode.cognitiveReflectionNote}`, undefined, undefined, { speakerId: personalization.companionId }
+        : `${nextFramedNode.peerSpokenText} ${nextFramedNode.cognitiveReflectionNote}`, undefined, undefined, { speakerId, sceneId: 'friend_asks_home' }
     );
   };
 
@@ -513,7 +514,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     );
     const prevNode = scenario.nodes[prevNodeId];
     if (prevNode) {
-      speechNarrator.speak(`我们回到第 ${prevNode.roundNumber} 轮，换一种你喜欢的表达方式试试吧！`, undefined, undefined, { speakerId: personalization.companionId });
+      speechNarrator.speak(`我们回到第 ${prevNode.roundNumber} 轮，换一种你喜欢的表达方式试试吧！`, undefined, undefined, { speakerId, sceneId: 'friend_asks_home' });
     }
   };
 
@@ -538,7 +539,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       framingMode,
       scenarioStatesById
     );
-    speechNarrator.speak('我们重新开始这个情境，你可以尝试不同的回答、转移话题或者直接划定边界！', undefined, undefined, { speakerId: personalization.companionId });
+    speechNarrator.speak('我们重新开始这个情境，你可以尝试不同的回答、转移话题或者直接划定边界！', undefined, undefined, { speakerId, sceneId: 'friend_asks_home' });
   };
 
   // 随时自主暂停/结束当前对话（绝不判为失败，给予正向尊重反馈，并单独记录为 PAUSED_VOLUNTARILY）
@@ -567,7 +568,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       '我现在不想继续聊这个话题了'
     );
     speechNarrator.speak(
-      '你随时都有权利喊停对话！不想回答或停下聊天完全不是失败，而是很好地照顾了自己的感受。', undefined, undefined, { speakerId: personalization.companionId }
+      '你随时都有权利喊停对话！不想回答或停下聊天完全不是失败，而是很好地照顾了自己的感受。', undefined, undefined, { speakerId, sceneId: 'friend_asks_home' }
     );
   };
 
@@ -597,7 +598,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
           <button
             type="button"
             onClick={handleExitGame}
-            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-md text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm active:scale-[0.97] transition-all motion-reduce:transition-none cursor-pointer shadow-sm flex items-center justify-center"
           >
             回小岛玩其他活动
           </button>
@@ -677,7 +678,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
         <button
           type="button"
           onClick={handleExitGame}
-          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 sm:min-h-[56px] px-3 sm:px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border border-[var(--qy-hibiscus-border)] text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center shrink-0"
+          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] sm:min-h-[56px] px-3 sm:px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-hibiscus-border)] text-xs sm:text-sm font-bold active:scale-[0.97] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center shrink-0"
           aria-label="离开游戏"
         >
           离开小岛
@@ -725,10 +726,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
               type="button"
               data-testid="framing-mode-STORY_CHILD"
               onClick={() => handleSelectFramingMode('STORY_CHILD')}
-              className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-between gap-2 ${
                 framingMode === 'STORY_CHILD'
-                  ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
-                  : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-ochre-border)]'
+                  ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
+                  : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-ochre-border)]'
               }`}
             >
               <span className="text-xs">📖 体验一个小朋友的故事</span>
@@ -740,10 +741,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
               type="button"
               data-testid="framing-mode-OWN_EXPRESSION"
               onClick={() => handleSelectFramingMode('OWN_EXPRESSION')}
-              className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-between gap-2 ${
                 framingMode === 'OWN_EXPRESSION'
-                  ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] font-black shadow-2xs'
-                  : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-moss-border)]'
+                  ? 'bg-[var(--qy-moss-bg)] hover:bg-[#DBE8DA] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] font-black shadow-2xs'
+                  : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-moss-border)]'
               }`}
             >
               <span className="text-xs">🌱 练习适合我自己的表达</span>
@@ -792,10 +793,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                           : 'NOT_STARTED'
                   }
                   onClick={() => handleSelectScenario(sc.id)}
-                  className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[56px] px-2.5 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs ring-2 ring-[var(--qy-hibiscus-border)]'
-                      : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-hibiscus-border)] text-[var(--qy-pebble-ink)]'
+                      ? 'bg-[var(--qy-hibiscus-bg)] hover:bg-[#ECDAD3] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs ring-2 ring-[var(--qy-hibiscus-border)]'
+                      : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-hibiscus-border)] text-[var(--qy-pebble-ink)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -859,7 +860,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   type="button"
                   data-testid="friend-step-back-btn"
                   onClick={handleStepBackTurn}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-2.5 py-1.5 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs font-bold cursor-pointer transition-colors"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs font-bold cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   ← 返回上一句
                 </button>
@@ -868,7 +869,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                 type="button"
                 data-testid="friend-restart-scenario-btn"
                 onClick={handleRestartScenario}
-                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-2.5 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] text-xs font-bold cursor-pointer transition-colors"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-bold cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
               >
                 重玩本场景
               </button>
@@ -969,10 +970,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       e?.stopPropagation?.();
                       sounds.playClick();
                       speechNarrator.speak(
-                        currentNode.nodeSpokenText || framedNode.cognitiveReflectionNote, undefined, undefined, { speakerId: personalization.companionId }
+                        currentNode.nodeSpokenText || framedNode.cognitiveReflectionNote, undefined, undefined, { speakerId, sceneId: 'friend_asks_home' }
                       );
                     }}
-                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 px-2 py-0.5 rounded-lg bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] text-xs font-black cursor-pointer shrink-0"
+                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1 rounded-lg bg-[var(--qy-paper-cream-0)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-black cursor-pointer shrink-0 active:scale-[0.97] transition-all motion-reduce:transition-none"
                   >
                     🔊 听锦囊
                   </button>
@@ -1063,10 +1064,10 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                           sounds.playClick();
                           setComfortShieldFocus(item.id);
                         }}
-                        className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between ${
+                        className={`qy-paper-card min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex flex-col justify-between ${
                           isPicked
-                            ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-ink)] text-[var(--qy-moss-ink)] shadow-2xs ring-2 ring-[var(--qy-moss-border)]'
-                            : 'bg-[var(--qy-paper-cream-0)]/75 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:border-[var(--qy-moss-border)]'
+                            ? 'bg-[var(--qy-paper-cream-0)] hover:bg-[#EFECE5] border-[var(--qy-moss-ink)] text-[var(--qy-moss-ink)] shadow-2xs ring-2 ring-[var(--qy-moss-border)]'
+                            : 'bg-[var(--qy-paper-cream-0)]/80 hover:bg-[#EFECE5] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:border-[var(--qy-moss-border)]'
                         }`}
                       >
                         <span className="text-xs font-black">{item.label}</span>
@@ -1098,98 +1099,110 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   </span>
                 </div>
 
-                <div className="qy-expression-tray grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="qy-expression-tray grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
                   {/* 维度 1：我想说多少 */}
-                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2 border border-[var(--qy-hibiscus-border)] space-y-1.5">
+                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
                     <div className="text-xs font-black text-[var(--qy-pebble-ink)]">① 我想说多少：</div>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap md:flex-col gap-1.5">
                       {[
                         { id: 'DIRECT' as const, label: '💬 坦诚多说点' },
                         { id: 'PARTIAL' as const, label: '🌱 只说一点点' },
                         { id: 'HOLD' as const, label: '🛡️ 保密不聊' },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          data-testid={`composer-amount-${item.id}`}
-                          onClick={() => {
-                            sounds.playClick();
-                            setComposerAmount(item.id);
-                          }}
-                          className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2 py-1 rounded-lg text-xs font-black border cursor-pointer ${
-                            composerAmount === item.id
-                              ? 'bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)]'
-                              : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
+                      ].map((item) => {
+                        const isChosen = composerAmount === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-testid={`composer-amount-${item.id}`}
+                            aria-pressed={isChosen}
+                            onClick={() => {
+                              sounds.playClick();
+                              setComposerAmount(item.id);
+                            }}
+                            className={`flex-1 min-w-[120px] md:w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none text-center md:text-left ${
+                              isChosen
+                                ? 'bg-[var(--qy-hibiscus-ink)] hover:bg-[#55261F] text-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)] shadow-2xs'
+                                : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   {/* 维度 2：我想用什么语气 */}
-                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2 border border-[var(--qy-hibiscus-border)] space-y-1.5">
+                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
                     <div className="text-xs font-black text-[var(--qy-pebble-ink)]">② 我想用什么语气：</div>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap md:flex-col gap-1.5">
                       {[
                         { id: 'GENTLE' as const, label: '😊 轻松平静' },
                         { id: 'ASK_BACK' as const, label: '🤔 反问对方' },
                         { id: 'FIRM' as const, label: '🌿 温和坚定' },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          data-testid={`composer-tone-${item.id}`}
-                          onClick={() => {
-                            sounds.playClick();
-                            setComposerTone(item.id);
-                          }}
-                          className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2 py-1 rounded-lg text-xs font-black border cursor-pointer ${
-                            composerTone === item.id
-                              ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)]'
-                              : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
+                      ].map((item) => {
+                        const isChosen = composerTone === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-testid={`composer-tone-${item.id}`}
+                            aria-pressed={isChosen}
+                            onClick={() => {
+                              sounds.playClick();
+                              setComposerTone(item.id);
+                            }}
+                            className={`flex-1 min-w-[120px] md:w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none text-center md:text-left ${
+                              isChosen
+                                ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                                : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   {/* 维度 3：下一步行动 / 聊什么 */}
-                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2 border border-[var(--qy-hibiscus-border)] space-y-1.5">
+                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
                     <div className="text-xs font-black text-[var(--qy-pebble-ink)]">③ 下一步行动：</div>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="grid grid-cols-2 md:grid-cols-1 gap-1.5">
                       {[
                         { id: 'PICKUP' as const, label: '🎒 回应接送' },
                         { id: 'PLAY_TOPIC' as const, label: '🐱 换聊橘猫/积木' },
                         { id: 'ADULT' as const, label: '🤱 找大人帮忙' },
                         { id: 'PAUSE' as const, label: '✋ 随时停下' },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          data-testid={`composer-topic-${item.id}`}
-                          onClick={() => {
-                            sounds.playClick();
-                            setComposerTopic(item.id);
-                          }}
-                          className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2 py-1 rounded-lg text-xs font-black border cursor-pointer ${
-                            composerTopic === item.id
-                              ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)]'
-                              : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
+                      ].map((item) => {
+                        const isChosen = composerTopic === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-testid={`composer-topic-${item.id}`}
+                            aria-pressed={isChosen}
+                            onClick={() => {
+                              sounds.playClick();
+                              setComposerTopic(item.id);
+                            }}
+                            className={`min-w-[56px] w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none text-center md:text-left break-words ${
+                              isChosen
+                                ? 'bg-[var(--qy-twilight-ink)] hover:bg-[#193242] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-2xs'
+                                : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
                 {composedOption && composedFramed && (
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-[var(--qy-paper-cream-0)] p-2.5 rounded-xl border border-[var(--qy-hibiscus-border)]">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[var(--qy-paper-cream-0)] p-3 rounded-xl border border-[var(--qy-hibiscus-border)]">
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs text-[var(--qy-hibiscus-ink)] font-black">
@@ -1207,7 +1220,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       </div>
                       <div
                         data-testid="composed-expression-preview-text"
-                        className="text-xs font-bold text-[var(--qy-pebble-ink)] break-words"
+                        className="text-xs sm:text-sm font-bold text-[var(--qy-pebble-ink)] break-words leading-relaxed"
                       >
                         {composedFramed.childSpokenText}
                       </div>
@@ -1218,7 +1231,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       data-composed-mode={composedOption.mode}
                       data-composed-next-node={composedOption.nextNodeId}
                       onClick={() => handleSelectTurnOption(composedOption)}
-                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3.5 py-1.5 rounded-xl bg-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black shrink-0 cursor-pointer shadow-2xs"
+                      className="min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[56px] px-4 py-2 rounded-xl bg-[var(--qy-hibiscus-ink)] hover:bg-[#55261F] hover:shadow-md text-[var(--qy-paper-cream-0)] text-xs font-black shrink-0 cursor-pointer shadow-2xs active:scale-[0.97] transition-all motion-reduce:transition-none"
                     >
                       ✨ 用这句回应小明
                     </button>
@@ -1238,7 +1251,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                 <div className="text-xs sm:text-sm font-black text-[var(--qy-moonlit-ink)]">
                   🛡️ 边界守护三步法（观察豆豆反应，决定要不要继续聊）：
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 text-center">
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-1.5 text-center">
                   <div
                     className={`p-2 rounded-xl border text-xs font-black ${
                       currentNode.roundNumber === 1
@@ -1292,7 +1305,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={handleRestartScenario}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black cursor-pointer"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[#DBE8DA] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   试试这个情境的其他回应方式
                 </button>
@@ -1309,7 +1322,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   type="button"
                   data-testid="pause-conversation-anytime-btn"
                   onClick={handlePauseConversationAnytime}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-1.5 rounded-xl bg-[#F5EFE4] hover:bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-2 border-[var(--qy-hibiscus-border)] text-xs font-black cursor-pointer transition-colors"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] px-3 py-1.5 rounded-xl bg-[#F5EFE4] hover:bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-2 border-[var(--qy-hibiscus-border)] text-xs font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   <StorybookSymbol kind="shield" className="w-5 h-5 mr-1" /> 我不想聊了，现在暂停对话
                 </button>
@@ -1333,9 +1346,9 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       data-testid={`dialogue-option-${opt.id}`}
                       data-expression-mode={opt.mode}
                       onClick={() => handleSelectTurnOption(opt)}
-                      className={`min-w-[56px] focus-visible:ring-4 min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs ${
+                      className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex flex-col justify-between shadow-2xs ${
                         isHighlightedByComposer
-                          ? 'border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)]/70 ring-2 ring-[var(--qy-hibiscus-border)]'
+                          ? 'border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)]/80 hover:bg-[#EAD7CE] ring-2 ring-[var(--qy-hibiscus-border)]'
                           : 'border-[#C6A982]/80 bg-[#FAF7F0] hover:border-[var(--qy-hibiscus-border)] hover:bg-[#F5EFE4]'
                       }`}
                     >
@@ -1404,7 +1417,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                   type="button"
                   data-testid="retry-different-expression-btn"
                   onClick={handleRestartScenario}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black cursor-pointer"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-4 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[#DBE8DA] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs sm:text-sm font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   换一种表达方式再试一次
                 </button>
@@ -1414,7 +1427,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                       key={sc.id}
                       type="button"
                       onClick={() => handleSelectScenario(sc.id)}
-                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-2 rounded-xl bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black cursor-pointer"
+                      className="min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] px-4 py-2 rounded-xl bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-md text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
                     >
                       去体验：{sc.categoryBadge}
                     </button>

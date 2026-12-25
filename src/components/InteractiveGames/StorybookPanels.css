@@ -30,8 +30,50 @@
 .qy-book-surface [data-testid^="v2-game-stage-"] { flex-shrink: 0; }
 .qy-book-surface [data-testid^="v2-game-stage-"] > :last-child { pointer-events: none; }
 
-.qy-atlas-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.qy-atlas-tabs > button { justify-content: center; flex-wrap: wrap; min-height: 64px; }
+.qy-atlas-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.qy-atlas-tabs > button {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  min-height: 56px;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+  box-shadow: var(--qy-shadow-lift-1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.qy-atlas-tabs > button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--qy-shadow-lift-2), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  border-color: var(--qy-wood-rim-strong);
+}
+.qy-atlas-tabs > button:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: var(--qy-shadow-lift-1);
+}
+
+.qy-paper-card {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+  box-shadow: var(--qy-shadow-lift-1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.qy-paper-card:hover {
+  transform: translateY(-1.5px);
+  box-shadow: var(--qy-shadow-lift-2), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.qy-paper-card:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: var(--qy-shadow-lift-1);
+}
+
+.qy-game-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
 
 .qy-companion-note {
   display: flex;
@@ -144,16 +186,25 @@
 .qy-medal-toast > div:first-of-type { grid-column: 1; grid-row: 1; }
 .qy-medal-toast > div:last-of-type { grid-column: 2; grid-row: 1; padding-right: 0; }
 
-@media (min-width: 640px) { .qy-atlas-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) {
+  .qy-atlas-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qy-atlas-tabs > button { justify-content: center; flex-wrap: wrap; min-height: 64px; }
+  .qy-game-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .qy-atlas-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 [data-reduced-motion="true"] .qy-book-surface *,
 [data-reduced-motion="true"] .qy-book-surface *::before,
 [data-reduced-motion="true"] .qy-book-surface *::after {
   animation: none !important;
   transition: none !important;
+  transform: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .qy-book-surface *, .qy-book-surface *::before, .qy-book-surface *::after {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
   }
 }

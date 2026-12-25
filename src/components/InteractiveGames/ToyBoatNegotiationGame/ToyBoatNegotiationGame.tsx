@@ -115,6 +115,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
 }) => {
   const app = useOptionalApp();
   const personalization = app?.personalization ?? loadPersonalizationProfile();
+  const speakerId = personalization.companionId || 'guoguo_squirrel';
   const isApproved = ContentAuditRegistry.canRenderContent('game_toy_boat');
 
   const initialMetrics = getProductExperienceMetrics();
@@ -216,7 +217,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     speechNarrator.speak(
       task.openingSpokenText
         ? task.openingSpokenText
-        : `${task.title}。${task.sceneSummary} 请先移动小船位置、设置轮流秒数或合作方案，再点开始执行观察实验结果吧！`, undefined, undefined, { speakerId: personalization.companionId }
+        : `${task.title}。${task.sceneSummary} 请先移动小船位置、设置轮流秒数或合作方案，再点开始执行观察实验结果吧！`, undefined, undefined, { speakerId, sceneId: 'toy_boat_negotiation' }
     );
     return () => {
       speechNarrator.stop();
@@ -376,7 +377,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       evaluation.executionOutcomeNarrative,
       undefined,
       undefined,
-      { speakerId: personalization.companionId }
+      { speakerId, sceneId: 'toy_boat_negotiation' }
     );
   };
 
@@ -476,7 +477,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completedForTaskId: null,
     });
     if (zoneMeta) {
-      speechNarrator.speak(`你把小木船移到了「${zoneMeta.label}」。`, undefined, undefined, { speakerId: personalization.companionId });
+      speechNarrator.speak(`你把小木船移到了「${zoneMeta.label}」。`, undefined, undefined, { speakerId, sceneId: 'toy_boat_negotiation' });
     }
   };
 
@@ -522,7 +523,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completionMode: null,
       completedForTaskId: null,
     });
-    speechNarrator.speak(`已设置每轮真实倒计时 ${seconds} 秒，到点就摇铃交接！`, undefined, undefined, { speakerId: personalization.companionId });
+    speechNarrator.speak(`已设置每轮真实倒计时 ${seconds} 秒，到点就摇铃交接！`, undefined, undefined, { speakerId, sceneId: 'toy_boat_negotiation' });
   };
 
   // 选择协商方案类型
@@ -609,7 +610,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       `开始执行你的协商方案！${evaluation.round1ActionText}。看一看水塘里的小船和两只小动物的动作吧！`,
       undefined,
       undefined,
-      { speakerId: personalization.companionId }
+      { speakerId, sceneId: 'toy_boat_negotiation' }
     );
   };
 
@@ -633,7 +634,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           planStrategy: 'COOPERATE_ROLES',
         });
       }
-      speechNarrator.speak(SLUICE_COOP_SUCCESS_SPOKEN, undefined, undefined, { speakerId: personalization.companionId });
+      speechNarrator.speak(SLUICE_COOP_SUCCESS_SPOKEN, undefined, undefined, { speakerId, sceneId: 'toy_boat_negotiation' });
     }
   };
 
@@ -667,7 +668,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         `主动提前摇铃交接！现在进入第 2 轮：${evaluation.round2ActionText}`,
         undefined,
         undefined,
-        { speakerId: personalization.companionId }
+        { speakerId, sceneId: 'toy_boat_negotiation' }
       );
       return;
     }
@@ -693,7 +694,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completionMode: null,
       completedForTaskId: null,
     });
-    speechNarrator.speak('我们停下来重新商量！你可以调整谁先玩、每轮几秒或者换成合作方案。', undefined, undefined, { speakerId: personalization.companionId });
+    speechNarrator.speak('我们停下来重新商量！你可以调整谁先玩、每轮几秒或者换成合作方案。', undefined, undefined, { speakerId, sceneId: 'toy_boat_negotiation' });
   };
 
   const handleExitGame = () => {
@@ -716,13 +717,13 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         </div>
         <h3 className="text-lg sm:text-xl font-black text-[var(--qy-ochre-ink)]">这个小游戏暂时休息中</h3>
         <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] leading-relaxed font-medium">
-          爸爸妈妈在家庭设置里暂时收起了「小船协商」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
+          身边的大人在家庭设置里暂时收起了「小船协商」，你可以先回小岛去呼吸角、晴雨气象台或玩别的小剧场哦！
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={handleExitGame}
-            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm transition-colors cursor-pointer shadow-sm flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-md text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-sm active:scale-[0.97] transition-all motion-reduce:transition-none cursor-pointer shadow-sm flex items-center justify-center"
           >
             回小岛玩其他活动
           </button>
@@ -825,7 +826,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         <button
           type="button"
           onClick={handleExitGame}
-          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 sm:min-h-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border border-[var(--qy-moss-border)] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center shrink-0"
+          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] sm:min-h-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-moss-border)] text-xs font-bold active:scale-[0.97] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center shrink-0"
           aria-label="离开游戏"
         >
           离开小岛
@@ -855,10 +856,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid={`boat-task-tab-${t.id}`}
                 onClick={() => handleSelectTask(t.id)}
-                className={`focus-visible:ring-4 min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between ${
+                className={`qy-paper-card focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex flex-col justify-between ${
                   isSelected
-                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
-                    : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
+                    ? 'bg-[var(--qy-moss-bg)] hover:bg-[#DBE8DA] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
+                    : 'bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 min-w-0">
@@ -919,10 +920,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     aria-pressed={hasBoatHere}
                     data-has-boat={hasBoatHere ? 'true' : 'false'}
                     onClick={() => handleMoveBoatToZone(z.zone)}
-                    className={`qy-tactile-press focus-visible:ring-4 qy-dock min-h-[64px] min-w-[56px] p-2 rounded-xl border-2 transition-all motion-reduce:transition-none cursor-pointer flex flex-col items-center justify-center relative overflow-hidden ${
+                    className={`qy-tactile-press focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] qy-dock min-h-[64px] min-w-[56px] p-2 rounded-xl border-2 transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex flex-col items-center justify-center relative overflow-hidden ${
                       hasBoatHere
-                        ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-md ring-2 ring-[var(--qy-moss-border)] scale-102'
-                        : 'bg-[var(--qy-twilight-bg)]/80 border-[var(--qy-twilight-border)] hover:bg-[var(--qy-paper-cream-0)]/80 text-[var(--qy-twilight-ink)]'
+                        ? 'bg-[var(--qy-paper-cream-0)] hover:bg-[#F3EEE3] border-[var(--qy-moss-border)] shadow-md ring-2 ring-[var(--qy-moss-border)] scale-102'
+                        : 'bg-[var(--qy-twilight-bg)]/80 border-[var(--qy-twilight-border)] hover:bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-twilight-ink)]'
                     }`}
                   >
                     {hasBoatHere ? (
@@ -1000,20 +1001,37 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 data-testid="boat-sluice-lever-upstream"
+                data-lever-state={upstreamSluiceOpen ? 'open' : 'closed'}
                 aria-pressed={upstreamSluiceOpen}
                 onClick={() => handleToggleSluiceLever('upstream')}
-                className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2.5 rounded-xl border-2 border-b-4 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-between gap-2 ${
                   upstreamSluiceOpen
-                    ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-xs'
-                    : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] hover:brightness-95'
+                    ? 'bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-xs'
+                    : 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] hover:border-[var(--qy-ochre-ink)]'
                 }`}
               >
-                <span className="text-xs font-black">🐰 提莫兔开上游木闸</span>
-                <span className="text-xs font-extrabold shrink-0">
+                <span className="flex items-center gap-2 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block w-3 h-6 rounded-full border transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
+                      upstreamSluiceOpen
+                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-paper-cream-0)] -rotate-18'
+                        : 'bg-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] rotate-12'
+                    }`}
+                  />
+                  <span className="text-xs font-black">🐰 提莫兔开上游木闸</span>
+                </span>
+                <span
+                  className={`text-xs font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                    upstreamSluiceOpen
+                      ? 'bg-[var(--qy-paper-cream-0)]/20 text-[var(--qy-paper-cream-0)]'
+                      : 'bg-[var(--qy-paper-cream-0)]/85 text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)]'
+                  }`}
+                >
                   {upstreamSluiceOpen ? '已拉起 ✓' : '点击拨杆'}
                 </span>
               </button>
@@ -1021,16 +1039,33 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
               <button
                 type="button"
                 data-testid="boat-sluice-lever-downstream"
+                data-lever-state={downstreamSluiceOpen ? 'open' : 'closed'}
                 aria-pressed={downstreamSluiceOpen}
                 onClick={() => handleToggleSluiceLever('downstream')}
-                className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2.5 rounded-xl border-2 border-b-4 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-between gap-2 ${
                   downstreamSluiceOpen
-                    ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-xs'
-                    : 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] hover:brightness-95'
+                    ? 'bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-xs'
+                    : 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] hover:border-[var(--qy-ochre-ink)]'
                 }`}
               >
-                <span className="text-xs font-black">🐻 波波熊接下游水湾</span>
-                <span className="text-xs font-extrabold shrink-0">
+                <span className="flex items-center gap-2 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block w-3 h-6 rounded-full border transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
+                      downstreamSluiceOpen
+                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-paper-cream-0)] rotate-18'
+                        : 'bg-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)] -rotate-12'
+                    }`}
+                  />
+                  <span className="text-xs font-black">🐻 波波熊接下游水湾</span>
+                </span>
+                <span
+                  className={`text-xs font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                    downstreamSluiceOpen
+                      ? 'bg-[var(--qy-paper-cream-0)]/20 text-[var(--qy-paper-cream-0)]'
+                      : 'bg-[var(--qy-paper-cream-0)]/85 text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)]'
+                  }`}
+                >
                   {downstreamSluiceOpen ? '已接应 ✓' : '点击拨杆'}
                 </span>
               </button>
@@ -1194,7 +1229,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid="renegotiate-plan-btn"
                 onClick={handleRenegotiate}
-                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-1 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-black cursor-pointer"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
               >
                 🔄 重新协商 / 修改安排
               </button>
@@ -1216,10 +1251,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`order-actor-${opt.id}`}
                     onClick={() => handleSetFirstTurnActor(opt.id)}
-                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-center sm:text-left cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-center sm:text-left cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none ${
                       firstTurnActor === opt.id
-                        ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-2xs'
-                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)]'
+                        ? 'bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-2xs'
+                        : 'bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)]'
                     }`}
                   >
                     {opt.label}
@@ -1241,10 +1276,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`duration-seconds-${opt.sec}`}
                     onClick={() => handleSetTurnDuration(opt.sec)}
-                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-left cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-2.5 py-1.5 rounded-xl border text-left cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none ${
                       turnDurationSeconds === opt.sec
-                        ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
-                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)]'
+                        ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                        : 'bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)]'
                     }`}
                   >
                     <div className="text-xs font-black">{opt.label}</div>
@@ -1274,10 +1309,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`strategy-option-${st.id}`}
                     onClick={() => handleSelectPlanStrategy(st.id)}
-                    className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer transition-all ${
+                    className={`min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none ${
                       planStrategy === st.id
-                        ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-2xs'
-                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-twilight-border)]'
+                        ? 'bg-[var(--qy-twilight-ink)] hover:bg-[#193242] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-2xs'
+                        : 'bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-twilight-border)]'
                     }`}
                   >
                     {st.label}
@@ -1301,10 +1336,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     type="button"
                     data-testid={`waiting-activity-${act.id}`}
                     onClick={() => handleSelectWaitingActivity(act.id)}
-                    className={`focus-visible:ring-4 min-h-[56px] min-w-[56px] p-2 rounded-xl border-2 text-left cursor-pointer transition-all motion-reduce:transition-none flex flex-col justify-between ${
+                    className={`qy-paper-card focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] min-w-[56px] p-2 rounded-xl border-2 text-left cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
-                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
+                        ? 'bg-[var(--qy-moss-bg)] hover:bg-[#DBE8DA] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
+                        : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <div className="text-xs font-black break-words">
@@ -1342,10 +1377,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     sounds.playClick();
                     setPredictedOutcome(pred.id);
                   }}
-                  className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer transition-all ${
+                  className={`min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-2.5 py-1.5 rounded-xl border text-xs font-black text-left cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none ${
                     predictedOutcome === pred.id
-                      ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
-                      : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-ochre-border)] hover:border-[var(--qy-ochre-border)]'
+                      ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                      : 'bg-[var(--qy-paper-cream-0)] hover:bg-[#EFE0C3]/75 text-[var(--qy-pebble-ink)] border-[var(--qy-ochre-border)] hover:border-[var(--qy-ochre-ink)]'
                   }`}
                 >
                   {pred.label}
@@ -1380,7 +1415,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                   type="button"
                   data-testid="advance-negotiation-round-btn"
                   onClick={handleAdvanceRoundOrComplete}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-2 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] font-black text-xs sm:text-sm cursor-pointer shadow-sm"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-4 py-2 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[#463013] hover:shadow-md text-[var(--qy-paper-cream-0)] font-black text-xs sm:text-sm cursor-pointer shadow-sm active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   {activeExecutionRound === 1
                     ? '🔔 主动提前交接第 2 轮'
@@ -1392,7 +1427,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid="execute-negotiation-plan-btn"
                 onClick={handleExecutePlan}
-                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-5 py-2.5 rounded-2xl bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base cursor-pointer shadow-md transition-colors"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-5 py-2.5 rounded-2xl bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-lg text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base cursor-pointer shadow-md active:scale-[0.97] transition-all motion-reduce:transition-none"
               >
                 {executionPhase === 'PLANNING'
                   ? '🚀 开始执行协商方案'
@@ -1479,7 +1514,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleRenegotiate}
-                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs font-black shrink-0 cursor-pointer"
+                className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-3.5 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[#DBE8DA] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] text-xs font-black shrink-0 cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
               >
                 换一种分配方案再试
               </button>

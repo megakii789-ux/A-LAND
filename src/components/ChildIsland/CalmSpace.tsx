@@ -72,19 +72,28 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
     }
   }, [isOpen]);
 
-  // Breathing Rhythm Timer Loop (Non-incentivized 4-2-4-2 rhythm)
+  // Breathing Rhythm Timer Loop (Non-incentivized 4-2-4-2 rhythm, speech-coexisting attenuation)
   useEffect(() => {
     if (!isOpen || isPaused) return;
 
     let timer: NodeJS.Timeout;
+    const triggerBreathingTone = (isInhale: boolean) => {
+      const isSpeechActive =
+        typeof speechNarrator.getSpeaking === 'function' ? speechNarrator.getSpeaking() : false;
+      if (typeof sounds.playBreatheCoexisting === 'function') {
+        sounds.playBreatheCoexisting(isInhale, isSpeechActive);
+      } else {
+        sounds.playBreathe(isInhale, isSpeechActive ? { duckFactor: 0.35, intensity: 0.9 } : undefined);
+      }
+    };
 
     if (phase === 'inhale') {
-      sounds.playBreathe(true);
+      triggerBreathingTone(true);
       timer = setTimeout(() => setPhase('hold'), 4000);
     } else if (phase === 'hold') {
       timer = setTimeout(() => setPhase('exhale'), 2000);
     } else if (phase === 'exhale') {
-      sounds.playBreathe(false);
+      triggerBreathingTone(false);
       timer = setTimeout(() => setPhase('rest'), 4000);
     } else if (phase === 'rest') {
       timer = setTimeout(() => setPhase('inhale'), 2000);
@@ -181,7 +190,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={toggleMute}
-              className="w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] transition-colors cursor-pointer"
+              className="w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] active:scale-[0.97] motion-reduce:active:scale-100 text-[#254A33] transition-all cursor-pointer"
               title={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
               aria-label={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
             >
@@ -189,7 +198,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] transition-colors cursor-pointer"
+              className="w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] active:scale-[0.97] motion-reduce:active:scale-100 transition-all cursor-pointer"
               aria-label="关闭绿草平静角，返回主页"
             >
               <X className="w-6 h-6" />
@@ -301,9 +310,35 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             <span>{isPaused ? '继续' : '暂停'}</span>
           </button>
 
-          {/* 3D Organic Tactile Breathing Sphere */}
-          <div className="py-2">
+          {/* 3D Organic Tactile Breathing Sphere + Visual Rhythm Progress Bar (accessible reducedMotion fallback) */}
+          <div className="py-2 space-y-3">
             <Organic3DBreathingSphere phase={phase} theme={theme} isPaused={isPaused} />
+            <div
+              data-testid="calm-breathing-rhythm-bar"
+              aria-hidden="true"
+              className="max-w-xs mx-auto grid grid-cols-4 gap-1.5 px-2"
+            >
+              {([
+                { key: 'inhale', label: '吸气' },
+                { key: 'hold', label: '停住' },
+                { key: 'exhale', label: '呼气' },
+                { key: 'rest', label: '休息' },
+              ] as const).map((stepItem) => {
+                const isActiveStep = !isPaused && phase === stepItem.key;
+                return (
+                  <div
+                    key={stepItem.key}
+                    className={`rounded-full py-1 px-2 text-xs font-black border transition-all motion-reduce:transition-none ${
+                      isActiveStep
+                        ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33] shadow-2xs'
+                        : 'bg-[#FAF7F0]/80 text-[#5B5248] border-[#8EB296]/50'
+                    }`}
+                  >
+                    {stepItem.label}
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* Readable Phase Text Instruction with aria-live */}
@@ -541,7 +576,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
                 sounds.playClick();
                 setShowAdultTips(!showAdultTips);
               }}
-              className="min-h-[56px] min-w-[56px] text-xs text-[#254A33] font-black px-3.5 py-2 rounded-xl bg-[#EBF2EA]/80 hover:bg-[#EBF2EA] border border-[#8EB296]/60 transition-colors cursor-pointer flex items-center"
+              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 text-xs text-[#254A33] font-black px-3.5 py-2 rounded-xl bg-[#EBF2EA]/80 hover:bg-[#DCEBD9] active:scale-[0.97] motion-reduce:active:scale-100 border border-[#8EB296]/60 transition-all cursor-pointer flex items-center"
               aria-expanded={showAdultTips}
               aria-label={showAdultTips ? '收起给身旁大人的共同调节卡陪伴建议' : '展开查看给身旁大人的共同调节卡陪伴建议'}
             >
@@ -557,11 +592,11 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
               </div>
               <div className="flex items-start gap-2">
                 <span className="font-bold text-[#3B6E4C] shrink-0">• 镜映肯定：</span>
-                <span>温和地说：“妈妈/爸爸知道你现在不容易，我在这里陪着你，不用急着说话。”</span>
+                <span>温和地说：“家里的大人知道你现在不容易，我在这里陪着你，不用急着说话。”</span>
               </div>
               <div className="flex items-start gap-2">
                 <span className="font-bold text-[#3B6E4C] shrink-0">• 喝温水调节：</span>
-                <span>递给孩子一小口温水，慢慢咽下，帮助启动副交感神经自主放松。</span>
+                <span>递给孩子一小口温水，慢慢咽下，让身体像小树叶一样慢慢软下来。</span>
               </div>
               <p className="text-xs text-[#6C6359] font-medium italic pt-1">
                 * 核心原则：不纠正、不评判、不抢答。允许孩子暂时不知道或沉默。

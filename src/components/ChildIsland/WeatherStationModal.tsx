@@ -187,6 +187,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
   const [selectedComfortPropId, setSelectedComfortPropId] = useState<string | null>(null);
   const wasOpenRef = useRef<boolean>(false);
   const speechSessionActiveRef = useRef(false);
+  const lastSpokenRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
   const modalScrollRef = useRef<HTMLDivElement | null>(null);
 
   const stopSessionSpeech = () => {
@@ -255,6 +256,11 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
   const activeComfortProp = WEATHER_COMFORT_PROPS.find(p => p.id === selectedComfortPropId) || null;
 
   const handleSpeak = (text: string) => {
+    const now = Date.now();
+    if (lastSpokenRef.current.text === text && now - lastSpokenRef.current.at < 350) {
+      return;
+    }
+    lastSpokenRef.current = { text, at: now };
     speechNarrator.speak(text, undefined, undefined, { speakerId: companionId });
   };
 
@@ -413,7 +419,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               onClick={() =>
                 handleSpeak('挑选今天头顶的天气。晴、阴、雨、雷、雾，或者不想选，都可以。')
               }
-              className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
+              className="qy-tactile-press w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0 transition-all active:scale-[0.97] motion-reduce:active:scale-100"
               title="朗读情绪天气站介绍"
               aria-label="朗读情绪天气站介绍"
             >
@@ -423,7 +429,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               type="button"
               data-testid="v2-weather-header-close-btn"
               onClick={handleClose}
-              className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] flex items-center justify-center cursor-pointer shrink-0"
+              className="qy-tactile-press w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CBBBA0] rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] flex items-center justify-center cursor-pointer shrink-0 transition-all active:scale-[0.97] motion-reduce:active:scale-100"
               aria-label="关闭天气站"
             >
               <X className="w-5 h-5" />
@@ -522,7 +528,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                   sounds.playClick();
                   setStep('select');
                 }}
-                className="w-full sm:w-auto min-h-[64px] min-w-[56px] px-8 py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl shadow-md transition-all text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="qy-tactile-press w-full sm:w-auto min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-8 py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl shadow-md transition-all active:scale-[0.97] motion-reduce:active:scale-100 text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
                 aria-label="看今天头顶的天气"
               >
                 <span>看今天头顶的天气</span>
@@ -653,8 +659,8 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                               sounds.playClick();
                               setSelectedSecondary(w.type);
                             }}
-                            className={`min-h-[56px] min-w-[56px] p-2 rounded-xl flex flex-col items-center justify-center border-1.5 text-sm cursor-pointer ${
-                              isSec ? 'bg-[#EAF1F5] border-[#3A6D8C] font-black text-[#234358]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35]'
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#3A6D8C] p-2 rounded-xl flex flex-col items-center justify-center border-2 text-sm cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100 ${
+                              isSec ? 'bg-[#EAF1F5] border-[#3A6D8C] font-black text-[#234358] shadow-xs ring-2 ring-[#8AAEC3]/40' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F3EFE8]'
                             }`}
                             aria-label={`第二种天气：${w.label}`}
                           >
@@ -754,7 +760,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                             sounds.playClick();
                             setIntensity(lvl.value);
                           }}
-                          className={`min-h-[64px] min-w-[56px] p-3 rounded-2xl text-left border-1.5 transition-all flex flex-col justify-between cursor-pointer ${
+                          className={`qy-tactile-press min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#3A6D8C] p-3 rounded-2xl text-left border-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 flex flex-col justify-between cursor-pointer ${
                             isSelected
                               ? 'bg-[#EAF1F5] border-[#3A6D8C] shadow-xs ring-2 ring-[#8AAEC3]/50'
                               : 'bg-[#FAF7F0] border-[#CBBBA0] hover:border-[#9A7B5C]'
@@ -949,9 +955,9 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                             key={bp.id}
                             type="button"
                             onClick={() => toggleSensation(bp.label)}
-                            className={`min-h-[56px] min-w-[56px] px-4 py-3 rounded-2xl text-sm sm:text-base font-bold border-1.5 transition-all cursor-pointer ${
+                            className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-4 py-3 rounded-2xl text-sm sm:text-base font-bold border-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer ${
                               active
-                                ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] shadow-xs'
+                                ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs ring-2 ring-[#F0D59B]/60'
                                 : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#EFECE5]'
                             }`}
                             aria-label={`身体感觉：${bp.label}`}
@@ -1019,7 +1025,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                 <div className="pt-1">
                   <button
                     onClick={handleFinishSelection}
-                    className="w-full min-h-[64px] min-w-[56px] py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl shadow-md hover:shadow-lg transition-all text-lg flex items-center justify-center gap-2 cursor-pointer"
+                    className="qy-tactile-press w-full min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#8AAEC3] py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-[0.97] motion-reduce:active:scale-100 text-lg flex items-center justify-center gap-2 cursor-pointer"
                     aria-label="记下今天的天气"
                   >
                     <Check className="w-6 h-6" />

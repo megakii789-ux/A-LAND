@@ -181,7 +181,7 @@ export const GentleWindDownLantern: React.FC<Props> = ({ onOpenCalm }) => {
             });
             speechSessionRef.current = speechNarrator.getPlaybackSessionId();
           }}
-          className="min-h-[56px] min-w-[56px] shrink-0 rounded-2xl qy-glass-wood border-2 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] flex items-center justify-center focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none disabled:opacity-60"
+          className="qy-tactile-press min-h-[56px] min-w-[56px] shrink-0 rounded-2xl qy-glass-wood hover:bg-[#F8F0DF] border-2 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] flex items-center justify-center transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none cursor-pointer disabled:opacity-60"
         >
           <Volume2 className="w-6 h-6" aria-hidden="true" />
         </button>
@@ -194,7 +194,7 @@ export const GentleWindDownLantern: React.FC<Props> = ({ onOpenCalm }) => {
             actionsRef.current?.rest();
             onOpenCalm();
           }}
-          className="min-h-[56px] min-w-[56px] rounded-2xl p-3 bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] text-base font-black focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+          className="qy-tactile-press min-h-[56px] min-w-[56px] rounded-2xl p-3 bg-[var(--qy-moss-bg)] hover:bg-[#DCEBD9] border-2 border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] text-base font-black transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none cursor-pointer"
         >
           去平静角伸懒腰歇一歇
         </button>
@@ -202,7 +202,7 @@ export const GentleWindDownLantern: React.FC<Props> = ({ onOpenCalm }) => {
           type="button"
           data-testid="wind-down-snooze-btn"
           onClick={() => actionsRef.current?.snooze()}
-          className="min-h-[56px] min-w-[56px] rounded-2xl p-3 qy-glass-wood border-2 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-base font-black focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+          className="qy-tactile-press min-h-[56px] min-w-[56px] rounded-2xl p-3 qy-glass-wood hover:bg-[#F8F0DF] border-2 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-base font-black transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none cursor-pointer"
         >
           把这页玩完再歇
         </button>

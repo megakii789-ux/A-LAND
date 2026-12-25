@@ -69,8 +69,14 @@ function isInteractiveStoryLeafId(leafId: string): leafId is InteractiveStoryLea
 }
 
 const INTERACTIVE_LEAF_CAST_CAMEOS: Partial<
-  Record<InteractiveStoryLeafId, { src: string; alt: string }[]>
+  Record<InteractiveStoryLeafId | 'hitting-boundary', { src: string; alt: string }[]>
 > = {
+  'cup-size': [
+    { src: '/visual-v2/storybook-v6/grove_cameo_cup_size.webp', alt: '跳跳与噗噗大小水杯对比合绘' },
+  ],
+  'hitting-boundary': [
+    { src: '/visual-v2/storybook-v6/grove_cameo_boundary.webp', alt: '温柔守护身体边界伙伴合绘' },
+  ],
   'toy-share': [
     { src: '/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp', alt: '小刺猬绒绒' },
     { src: '/visual-v2/storybook-v3/cast/bobo_bear.webp', alt: '小熊波波' },
@@ -88,7 +94,7 @@ const INTERACTIVE_LEAF_CAST_CAMEOS: Partial<
     { src: companionAvatarUrl('qiqi_deer'), alt: '小鹿奇奇' },
   ],
   'two-homes-rules': [
-    { src: '/visual-v2/storybook-v3/cast/timo_rabbit.webp', alt: '小兔米米' },
+    { src: '/visual-v2/storybook-v3/cast/timo_rabbit.webp', alt: '小兔提莫' },
     { src: companionAvatarUrl('tiantian_raccoon'), alt: '小浣熊天天' },
   ],
 };
@@ -174,6 +180,19 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
   const svgCampRef = useRef<SVGSVGElement | null>(null);
   const [isSteeringBeam, setIsSteeringBeam] = useState<boolean>(false);
   const [beamSvgPoint, setBeamSvgPoint] = useState<{ x: number; y: number } | null>(null);
+
+  const [isSpeakingStory, setIsSpeakingStory] = useState<boolean>(
+    typeof speechNarrator.getSpeaking === 'function' ? speechNarrator.getSpeaking() : false
+  );
+
+  useEffect(() => {
+    if (typeof speechNarrator.subscribe !== 'function') return;
+    return speechNarrator.subscribe(() => {
+      if (typeof speechNarrator.getSpeaking === 'function') {
+        setIsSpeakingStory(speechNarrator.getSpeaking());
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {
@@ -2586,7 +2605,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                                 />
                               </g>
 
-                              {/* 中央双屋檐圆木拨盘 + 小兔米米立绘（timo_rabbit.webp） */}
+                              {/* 中央双屋檐圆木拨盘 + 小兔提莫立绘（timo_rabbit.webp） */}
                               <g
                                 transform="translate(162, 18)"
                                 onClick={() => handleInspectStoryHotspot('obj_pocket_routine_dial')}
@@ -3870,6 +3889,31 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     <StorybookStageShell
                       backdropUrl="/visual-v2/scene-stage/scene_courage_house.webp"
                       testId="storybook-stage-shell-hitting-boundary"
+                      topBar={
+                        <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <div className="flex items-center -space-x-2 shrink-0">
+                              {(INTERACTIVE_LEAF_CAST_CAMEOS['hitting-boundary'] || []).map((cameo) => (
+                                <img
+                                  key={cameo.src}
+                                  src={cameo.src}
+                                  alt={cameo.alt}
+                                  onError={handleStoryPortraitError}
+                                  className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#C98E80] p-0.5 shadow-2xs"
+                                />
+                              ))}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="text-sm sm:text-base font-black text-[#6D342B] block leading-tight">
+                                {currentLeaf.title}
+                              </span>
+                              <span className="text-xs font-bold text-[#8E4337] block mt-0.5">
+                                身体安全保护盾 · 不对伤害身体的行为做利弊权衡
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      }
                       bottomCaption={
                         <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-[#F6ECE8] border border-[#C98E80] px-3 py-2 text-xs font-extrabold text-[#6D342B] min-w-0">
                           <span>🛡️ 身体安全保护盾 · 不衡量伤害身体的利弊</span>
@@ -4157,8 +4201,14 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               ))}
             </div>
 
-            {/* 伙伴与角色情绪联动条（随 3 步翻页切换，动态对齐当前自选伙伴） */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl qy-glass-wood border border-[var(--qy-ochre-border)] min-w-0">
+            {/* 伙伴与角色情绪联动条（随 3 步翻页切换，动态对齐当前自选伙伴 + 伴读节奏高光） */}
+            <div
+              className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl qy-glass-wood border transition-all motion-reduce:transition-none min-w-0 ${
+                isSpeakingStory
+                  ? 'border-[#C2813B] ring-2 ring-[#F0D59B]/70 shadow-sm'
+                  : 'border-[var(--qy-ochre-border)]'
+              }`}
+            >
               <div className="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
                 <img
                   src={
@@ -4211,7 +4261,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             </div>
 
             {walkSubStep === 'fen' && (
-              <div className="qy-glass-wood p-5 rounded-2xl border border-[#8AAEC3]/80 space-y-4 animate-in fade-in duration-200">
+              <div className="qy-page-turn-enter qy-glass-wood p-5 rounded-2xl border border-[#8AAEC3]/80 space-y-4 animate-in fade-in duration-200 motion-reduce:animate-none">
                 <div className="text-xs font-extrabold text-[#234358] bg-[#EAF1F5] border border-[#8AAEC3]/70 px-3 py-1 rounded-full inline-block">
                   第一步 · 事实、猜测与感觉
                 </div>
@@ -4251,7 +4301,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             )}
 
             {walkSubStep === 'tong' && (
-              <div className="qy-glass-wood p-5 rounded-2xl border border-[#8EB296]/80 space-y-4 animate-in fade-in duration-200">
+              <div className="qy-page-turn-enter qy-glass-wood p-5 rounded-2xl border border-[#8EB296]/80 space-y-4 animate-in fade-in duration-200 motion-reduce:animate-none">
                 <div className="text-xs font-extrabold text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 px-3 py-1 rounded-full inline-block">
                   第二步 · 两边各自怎么想？
                 </div>
@@ -4289,7 +4339,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             )}
 
             {walkSubStep === 'ze' && (
-              <div className="qy-glass-wood p-5 rounded-2xl border border-[#CFA66B]/80 space-y-4 animate-in fade-in duration-200">
+              <div className="qy-page-turn-enter qy-glass-wood p-5 rounded-2xl border border-[#CFA66B]/80 space-y-4 animate-in fade-in duration-200 motion-reduce:animate-none">
                 <div className="text-xs font-extrabold text-[#5A3F1B] bg-[#F8F0DF] border border-[#CFA66B]/70 px-3 py-1 rounded-full inline-block">
                   第三步 · 带着两边的发现做选择
                 </div>

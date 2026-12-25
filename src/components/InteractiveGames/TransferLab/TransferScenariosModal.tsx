@@ -10,7 +10,7 @@ import {
 } from '../../../domain/games/transferScenariosLogic';
 import { TransferScenarioDefinition } from '../../../domain/games/types';
 import { sounds } from '../../../utils/sound';
-import { speechNarrator } from '../../../utils/speech';
+import { speechNarrator, type KaraokeSyncState } from '../../../utils/speech';
 
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
 import {
@@ -164,6 +164,7 @@ const TransferCueIcon: React.FC<{
 export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const app = useOptionalApp();
   const personalization = app?.personalization ?? loadPersonalizationProfile();
+  const speakerId = personalization.companionId || 'guoguo_squirrel';
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState<number>(0);
   const [activeFoldStep, setActiveFoldStep] = useState<0 | 1 | 2>(0);
   const [adultPromptCount, setAdultPromptCount] = useState<number>(0);
@@ -174,7 +175,25 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
   const [hasPriorReferenceOrErrorByScenario, setHasPriorReferenceOrErrorByScenario] = useState<
     Record<string, boolean>
   >({});
+  const [isNarrating, setIsNarrating] = useState<boolean>(
+    typeof speechNarrator.getSpeaking === 'function' ? speechNarrator.getSpeaking() : false
+  );
+  const [karaokeState, setKaraokeState] = useState<KaraokeSyncState | null>(
+    typeof speechNarrator.getKaraokeState === 'function' ? speechNarrator.getKaraokeState() : null
+  );
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof speechNarrator.subscribe !== 'function') return;
+    return speechNarrator.subscribe(() => {
+      if (typeof speechNarrator.getSpeaking === 'function') {
+        setIsNarrating(speechNarrator.getSpeaking());
+      }
+      if (typeof speechNarrator.getKaraokeState === 'function') {
+        setKaraokeState(speechNarrator.getKaraokeState());
+      }
+    });
+  }, []);
 
   const handleCloseModal = () => {
     speechNarrator.stop();
@@ -248,7 +267,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         isGoalMet: false,
         hadPriorReferenceOrErrorExplanation: true,
       });
-      speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId: personalization.companionId });
+      speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId, sceneId: 'camp_transfer' });
       return;
     }
 
@@ -272,7 +291,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         isGoalMet: false,
         hadPriorReferenceOrErrorExplanation: true,
       });
-      speechNarrator.speak(attemptEval.feedbackMessage, undefined, undefined, { speakerId: personalization.companionId });
+      speechNarrator.speak(attemptEval.feedbackMessage, undefined, undefined, { speakerId, sceneId: 'camp_transfer' });
       return;
     }
 
@@ -289,7 +308,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
       isGoalMet: true,
       hadPriorReferenceOrErrorExplanation: hadPriorReferenceOrError,
     });
-    speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId: personalization.companionId });
+    speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId, sceneId: 'camp_transfer' });
   };
 
   const handleEndEarly = () => {
@@ -315,6 +334,30 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
     sounds.playClick();
     setSelectedScenarioIndex(clampedIdx);
     handleResetScenario();
+  };
+
+  const isTargetBeingNarrated = (text: string): boolean =>
+    Boolean(isNarrating && karaokeState && karaokeState.fullText === text);
+
+  const renderNarrationSyncedText = (text: string) => {
+    if (!isTargetBeingNarrated(text) || !karaokeState || karaokeState.tokens.length === 0) {
+      return text;
+    }
+    return karaokeState.tokens.map((tok, idx) => (
+      <span
+        key={`${idx}-${tok.offsetMs}`}
+        data-active={tok.isActive ? 'true' : 'false'}
+        className={`rounded px-0.5 transition-colors duration-100 ${
+          tok.isActive
+            ? 'bg-[var(--qy-ochre-border)]/45 text-[var(--qy-ink)] font-black'
+            : tok.isPast
+              ? 'text-[var(--qy-ochre-ink)] font-bold'
+              : ''
+        }`}
+      >
+        {tok.text}
+      </span>
+    ));
   };
 
   return (
@@ -393,7 +436,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
           <button
             type="button"
             onClick={handleCloseModal}
-            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-2 rounded-xl text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)]/60 text-lg font-black flex items-center justify-center cursor-pointer transition-colors"
+            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] p-2 rounded-xl bg-[var(--qy-pebble-bg)]/70 hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-lg font-black flex items-center justify-center cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
             aria-label="关闭情境"
           >
             ✕
@@ -410,10 +453,10 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 type="button"
                 data-testid={`transfer-scenario-tab-${idx + 1}`}
                 onClick={() => switchScenarioTo(idx)}
-                className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center ${
+                className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-center ${
                   selectedScenarioIndex === idx
-                    ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] shadow-xs'
-                    : 'bg-[var(--qy-paper-cream-0)] border-2 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)]'
+                    ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] shadow-xs'
+                    : 'bg-[var(--qy-paper-cream-0)] border-2 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-2)]'
                 }`}
               >
                 情境 {idx + 1}：{sc.title}
@@ -425,17 +468,17 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
           <div
             data-testid="transfer-foldable-steps-bar"
             data-active-step={activeFoldStep + 1}
-            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 space-y-2 shadow-2xs"
+            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3.5 sm:p-4 space-y-3 shadow-2xs"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-black text-[var(--qy-ochre-ink)]">
+              <span className="text-xs sm:text-sm font-black text-[var(--qy-ochre-ink)]">
                 📒 翻折小手账：看一看事实 → 想一想两边 → 试一个小办法
               </span>
               <span className="text-xs font-bold text-[var(--qy-pebble-ink)]">
                 点手账折页慢慢想
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {[
                 {
                   idx: 0 as const,
@@ -464,13 +507,13 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       sounds.playPaperFold?.();
                       setActiveFoldStep(step.idx);
                     }}
-                    className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-2 ${
+                    className={`qy-paper-card min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2.5 rounded-xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-between gap-2 ${
                       isCurrent
-                        ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
-                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:border-[var(--qy-ochre-border)]'
+                        ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:bg-[var(--qy-paper-cream-2)] hover:border-[var(--qy-ochre-border)]'
                     }`}
                   >
-                    <span className="text-xs">{step.label}</span>
+                    <span className="text-xs sm:text-sm">{step.label}</span>
                     <span className="text-xs shrink-0">{isCurrent ? '展开中' : '翻开'}</span>
                   </button>
                 );
@@ -478,7 +521,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             </div>
             <p
               data-testid="transfer-fold-step-note"
-              className="text-xs font-bold text-[var(--qy-pebble-ink)] bg-[var(--qy-ochre-bg)]/65 px-3 py-2 rounded-xl border border-[var(--qy-ochre-border)]"
+              className="text-xs sm:text-sm leading-relaxed font-bold text-[var(--qy-pebble-ink)] bg-[var(--qy-ochre-bg)]/65 px-3.5 py-2.5 rounded-xl border border-[var(--qy-ochre-border)]"
             >
               {activeFoldStep === 0
                 ? '先找找现场真正看到的痕迹，不急着猜是谁做的。'
@@ -499,13 +542,13 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
               </div>
               <h3 className="text-base sm:text-lg font-black text-[var(--qy-ochre-ink)]">这个小情境暂时休息中</h3>
               <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] font-medium leading-relaxed">
-                爸爸妈妈在家庭设置里暂时收起了「{currentScenario.title}」，你可以先回小岛去玩其他开放的活动哦！
+                身边的大人在家庭设置里暂时收起了「{currentScenario.title}」，你可以先回小岛去玩其他开放的活动哦！
               </p>
               <div className="pt-2 flex flex-col sm:flex-row justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-xs sm:text-sm cursor-pointer shadow-sm flex items-center justify-center"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-6 py-3 bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-md text-[var(--qy-paper-cream-0)] font-black rounded-2xl text-xs sm:text-sm cursor-pointer shadow-sm flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   回小岛玩其他活动
                 </button>
@@ -523,10 +566,16 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         : '准备好了就试一试，也可以先不作答。'}${chosenOptionIds.length > 0 ? ` 你已经选了 ${chosenOptionIds.length} 张卡，想改就改。` : ''}`}
               </StorybookCompanionNote>
               <StorybookStageShell backdropUrl="/visual-v2/scene-stage/game_transfer_lab.webp" className="min-w-0">
-                <div className="space-y-3 min-w-0">
+                <div className="space-y-4 min-w-0">
                   {/* 情境描述卡片 */}
-                  <div className="qy-case-card rounded-2xl border-2 border-[#C6A982]/80 bg-[#FAF7F0]/90 p-3 sm:p-5 space-y-2 shadow-xs min-w-0">
-                    <div className="flex flex-wrap sm:flex-nowrap items-start gap-3 min-w-0">
+                  <div
+                    className={`qy-case-card rounded-2xl border-2 bg-[#FAF7F0]/92 p-4 sm:p-5 space-y-2.5 shadow-xs min-w-0 transition-all ${
+                      isTargetBeingNarrated(currentScenario.promptSpokenText)
+                        ? 'border-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)]'
+                        : 'border-[#C6A982]/80'
+                    }`}
+                  >
+                    <div className="flex flex-wrap sm:flex-nowrap items-start gap-3.5 min-w-0">
                       {currentScenario.castPortraitSrc ? (
                         <span
                           className={`qy-cast-portrait ${
@@ -554,25 +603,44 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         active={chosenOptionIds.length > 0 || showOutcome}
                         className="w-14 h-14 sm:w-16 sm:h-16 shrink-0"
                       />
-                      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1 space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[var(--qy-ochre-ink)]" />
-                          <h3 className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)]">
-                            {currentScenario.title}
-                          </h3>
+                      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1 space-y-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-[var(--qy-ochre-ink)]" />
+                            <h3 className="text-base sm:text-lg font-black text-[var(--qy-pebble-ink)]">
+                              {currentScenario.title}
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="transfer-listen-prompt-btn"
+                            onClick={() => {
+                              sounds.playClick();
+                              speechNarrator.speak(currentScenario.promptSpokenText, undefined, undefined, {
+                                speakerId,
+                                sceneId: 'camp_transfer',
+                              });
+                            }}
+                            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none shrink-0"
+                          >
+                            {isTargetBeingNarrated(currentScenario.promptSpokenText) ? '🔊 朗读中…' : '🔊 听情境'}
+                          </button>
                         </div>
-                        <p className="qy-reading-lead text-[var(--qy-pebble-ink)] font-bold">
+                        <p className="qy-reading-lead text-[var(--qy-pebble-ink)] font-bold leading-[1.65]">
                           {currentScenario.surfaceSituation}
                         </p>
-                        <p className="text-xs sm:text-sm text-[var(--qy-pebble-ink)] font-medium">
-                          {currentScenario.promptSpokenText}
+                        <p
+                          data-testid="transfer-prompt-spoken-line"
+                          className="text-sm text-[var(--qy-pebble-ink)] font-medium leading-[1.65]"
+                        >
+                          {renderNarrationSyncedText(currentScenario.promptSpokenText)}
                         </p>
                       </div>
                     </div>
                   </div>
 
                   {/* 选项与分类交互 */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     <h4 className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)]">
                       选一选你看到的事情，或你想试的办法：
                     </h4>
@@ -587,23 +655,23 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                             data-testid={`transfer-option-${item.id}`}
                             aria-pressed={isSelected}
                             onClick={() => handleToggleOption(item.id)}
-                            className={`min-w-[56px] focus-visible:ring-4 w-full min-h-[56px] p-3 rounded-2xl border-2 text-left transition-all flex flex-wrap items-center justify-between gap-2 cursor-pointer shadow-sm ${
+                            className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] w-full min-h-[56px] p-3.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] flex flex-wrap items-center justify-between gap-2.5 cursor-pointer shadow-sm ${
                               isSelected
-                                ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
-                                : 'bg-[#FAF7F0]/95 border-[#C6A982]/80 hover:border-[var(--qy-ochre-border)]'
+                                ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-border)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
+                                : 'bg-[#FAF7F0]/95 hover:bg-[#F3EEE3] border-[#C6A982]/80 hover:border-[var(--qy-ochre-border)]'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0 flex-1 basis-[9rem]">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[9rem]">
                               <div className="w-10 h-10 rounded-xl bg-[var(--qy-pebble-bg)] flex items-center justify-center shrink-0">
                                 <TransferCueIcon cueId={item.id} categoryOrPath={item.categoryOrPath} className="w-7 h-7" />
                               </div>
-                              <span className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-snug min-w-0 break-words">
+                              <span className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-relaxed min-w-0 break-words">
                                 {item.label}
                               </span>
                             </div>
                             <span className={`text-xs font-black px-3 py-1.5 rounded-xl shrink-0 flex items-center gap-1 ${
                               isSelected
-                                ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-pebble-ink)]'
+                                ? 'bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)]'
                                 : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
                             }`}>
                               {isSelected ? '✓ 已标记' : '点击标记'}
@@ -634,7 +702,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={handleIncrementAdultPrompt}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] rounded-xl font-bold text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)] cursor-pointer shadow-2xs flex items-center justify-center"
+                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] rounded-xl font-bold text-[var(--qy-pebble-ink)] cursor-pointer shadow-2xs flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
                 >
                   + 记录一次大人提示
                 </button>
@@ -643,15 +711,25 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
               {evaluationNote && (
                 <div
                   data-testid="transfer-evaluation-note"
-                  className="p-3.5 bg-[var(--qy-ochre-bg)] border-2 border-[var(--qy-ochre-border)] rounded-2xl text-xs sm:text-sm font-bold text-[var(--qy-ochre-ink)]"
+                  className={`p-3.5 sm:p-4 bg-[var(--qy-ochre-bg)] border-2 rounded-2xl text-xs sm:text-sm leading-relaxed font-bold text-[var(--qy-ochre-ink)] transition-all ${
+                    isTargetBeingNarrated(evaluationNote)
+                      ? 'border-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)]'
+                      : 'border-[var(--qy-ochre-border)]'
+                  }`}
                 >
-                  💡 {evaluationNote}
+                  💡 {renderNarrationSyncedText(evaluationNote)}
                 </div>
               )}
 
               {/* 客观发现呈现（严格区分 REFERENCE_VIEWED / ATTEMPTED / COMPLETED_INDEPENDENT / COMPLETED_WITH_PROMPT） */}
               {showOutcome && (
-                <div className="p-4 bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] rounded-2xl space-y-2 animate-in fade-in">
+                <div
+                  className={`p-4 sm:p-5 bg-[var(--qy-moss-bg)] border-2 rounded-2xl space-y-3 animate-in fade-in transition-all ${
+                    isTargetBeingNarrated(currentScenario.objectiveOutcome)
+                      ? 'border-[var(--qy-moss-ink)] ring-2 ring-[var(--qy-moss-border)]'
+                      : 'border-[var(--qy-moss-border)]'
+                  }`}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h5 className="font-black text-[var(--qy-moss-ink)] text-sm flex items-center gap-2">
                       <svg viewBox="0 0 24 24" className="w-5 h-5 text-[var(--qy-moss-ink)]" fill="none" stroke="currentColor" strokeWidth="2">
@@ -659,6 +737,14 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                       </svg>
                       <span>客观探索发现：</span>
+                      {isTargetBeingNarrated(currentScenario.objectiveOutcome) && (
+                        <span
+                          data-testid="transfer-narration-sync-active"
+                          className="text-xs px-2 py-0.5 rounded-full bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] font-black"
+                        >
+                          🔊 伴读同步中
+                        </span>
+                      )}
                     </h5>
                     {taskStatus === 'REFERENCE_VIEWED' || taskStatus === 'ATTEMPTED' ? (
                       <span
@@ -682,10 +768,13 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm text-[var(--qy-moss-ink)] leading-relaxed font-bold">
-                    {currentScenario.objectiveOutcome}
+                  <p
+                    data-testid="transfer-outcome-text"
+                    className="text-xs sm:text-sm text-[var(--qy-moss-ink)] leading-[1.7] font-bold"
+                  >
+                    {renderNarrationSyncedText(currentScenario.objectiveOutcome)}
                   </p>
-                  <div className="text-xs text-[var(--qy-moss-ink)] bg-[var(--qy-paper-cream-0)]/80 p-2.5 rounded-xl border border-[var(--qy-moss-border)] font-medium">
+                  <div className="text-xs text-[var(--qy-moss-ink)] bg-[var(--qy-paper-cream-0)]/80 p-3 rounded-xl border border-[var(--qy-moss-border)] font-medium leading-relaxed">
                     研究记录说明：此情境仅作为未提示迁移能力的开放性观察，不自动认定孩子已稳固掌握此心理能力。
                   </div>
                 </div>
@@ -712,7 +801,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             <button
               type="button"
               onClick={handleResetScenario}
-              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold hover:bg-[var(--qy-pebble-bg)] cursor-pointer flex items-center justify-center"
+              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold cursor-pointer flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
             >
               重置选择
             </button>
@@ -720,7 +809,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
               type="button"
               data-testid="transfer-end-early-btn"
               onClick={handleEndEarly}
-              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold hover:bg-[var(--qy-pebble-bg)] cursor-pointer flex items-center justify-center"
+              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold cursor-pointer flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
             >
               暂不作答
             </button>
@@ -730,7 +819,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             type="button"
             data-testid="transfer-submit-or-view-btn"
             onClick={handleCompleteScenario}
-            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-6 py-2.5 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black shadow-md transition-colors cursor-pointer flex items-center justify-center"
+            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-6 py-2.5 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[#463013] hover:shadow-lg text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black shadow-md active:scale-[0.97] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center"
           >
             {chosenOptionIds.length > 0 ? '确认选择并看客观结果' : '看一看客观结果'}
           </button>

@@ -87,7 +87,13 @@ export function isValidPrebakedTtsEntry(
   ) {
     return false;
   }
-  return value.boundaries.every((b) => isValidWordBoundaryTiming(b));
+  const boundaries = value.boundaries;
+  for (let i = 0; i < boundaries.length; i++) {
+    if (!isValidWordBoundaryTiming(boundaries[i])) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function isValidPrebakedTtsManifest(
@@ -96,36 +102,93 @@ export function isValidPrebakedTtsManifest(
   if (!isPlainObject(manifest)) {
     return false;
   }
-  const entries = Object.entries(manifest);
-  if (entries.length === 0) {
-    return false;
+  let entryCount = 0;
+  for (const key in manifest) {
+    if (!Object.prototype.hasOwnProperty.call(manifest, key)) {
+      continue;
+    }
+    entryCount++;
+    if (!isValidPrebakedTtsEntry(key, manifest[key])) {
+      return false;
+    }
   }
-  return entries.every(([key, entry]) => isValidPrebakedTtsEntry(key, entry));
+  return entryCount > 0;
 }
 
-function cloneAndDeepFreezeManifest(
-  manifest: Record<string, PrebakedTtsEntry>
-): Record<string, PrebakedTtsEntry> {
+function validateAndCloneDeepFreezeManifest(
+  manifest: unknown
+): Record<string, PrebakedTtsEntry> | null {
+  if (!isPlainObject(manifest)) {
+    return null;
+  }
   const snapshot: Record<string, PrebakedTtsEntry> = {};
-  for (const [key, entry] of Object.entries(manifest)) {
-    const frozenBoundaries = Object.freeze(
-      entry.boundaries.map((b) =>
-        Object.freeze({
-          offsetMs: b.offsetMs,
-          durationMs: b.durationMs,
-          text: b.text,
-        })
-      )
-    ) as unknown as WordBoundaryTiming[];
+  let entryCount = 0;
+  for (const key in manifest) {
+    if (!Object.prototype.hasOwnProperty.call(manifest, key)) {
+      continue;
+    }
+    entryCount++;
+    const rawEntry = manifest[key];
+    if (key.length === 0 || !isPlainObject(rawEntry)) {
+      return null;
+    }
+    const profileId = rawEntry.profileId;
+    const normKey = rawEntry.normKey;
+    if (
+      typeof profileId !== 'string' ||
+      !VALID_VOICE_PROFILES.has(profileId) ||
+      typeof normKey !== 'string' ||
+      normKey.length === 0
+    ) {
+      return null;
+    }
+    const expectedKey = `${profileId}:${normKey}`;
+    if (key !== expectedKey || rawEntry.id !== expectedKey) {
+      return null;
+    }
+    const voiceName = rawEntry.voiceName;
+    const audioUrl = rawEntry.audioUrl;
+    const durationMs = rawEntry.durationMs;
+    const rawBoundaries = rawEntry.boundaries;
+    if (
+      typeof voiceName !== 'string' ||
+      voiceName.length === 0 ||
+      typeof audioUrl !== 'string' ||
+      !audioUrl.startsWith('/') ||
+      audioUrl.length <= 1 ||
+      typeof durationMs !== 'number' ||
+      !Number.isFinite(durationMs) ||
+      durationMs <= 0 ||
+      !Array.isArray(rawBoundaries)
+    ) {
+      return null;
+    }
+    const boundaryCount = rawBoundaries.length;
+    const clonedBoundaries = new Array<WordBoundaryTiming>(boundaryCount);
+    for (let i = 0; i < boundaryCount; i++) {
+      const b = rawBoundaries[i];
+      if (!isValidWordBoundaryTiming(b)) {
+        return null;
+      }
+      clonedBoundaries[i] = Object.freeze({
+        offsetMs: b.offsetMs,
+        durationMs: b.durationMs,
+        text: b.text,
+      });
+    }
+    const frozenBoundaries = Object.freeze(clonedBoundaries) as unknown as WordBoundaryTiming[];
     snapshot[key] = Object.freeze({
-      id: entry.id,
-      normKey: entry.normKey,
-      profileId: entry.profileId,
-      voiceName: entry.voiceName,
-      audioUrl: entry.audioUrl,
-      durationMs: entry.durationMs,
+      id: rawEntry.id as string,
+      normKey,
+      profileId,
+      voiceName,
+      audioUrl,
+      durationMs,
       boundaries: frozenBoundaries,
     });
+  }
+  if (entryCount === 0) {
+    return null;
   }
   return Object.freeze(snapshot);
 }
@@ -139,8 +202,8 @@ function resolveTrustedManifest(): Record<string, PrebakedTtsEntry> | null {
   ) {
     return cachedManifest;
   }
-  if (isValidPrebakedTtsManifest(globalManifest)) {
-    const snapshot = cloneAndDeepFreezeManifest(globalManifest);
+  const snapshot = validateAndCloneDeepFreezeManifest(globalManifest);
+  if (snapshot) {
     cachedManifest = snapshot;
     (globalThis as GlobalWithTts)[GLOBAL_MANIFEST_KEY] = snapshot;
     return snapshot;
@@ -155,10 +218,10 @@ function resolveTrustedManifest(): Record<string, PrebakedTtsEntry> | null {
 export function registerPrebakedTtsManifest(
   manifest: Record<string, PrebakedTtsEntry>
 ): void {
-  if (!isValidPrebakedTtsManifest(manifest)) {
+  const snapshot = validateAndCloneDeepFreezeManifest(manifest);
+  if (!snapshot) {
     return;
   }
-  const snapshot = cloneAndDeepFreezeManifest(manifest);
   cachedManifest = snapshot;
   (globalThis as GlobalWithTts)[GLOBAL_MANIFEST_KEY] = snapshot;
 }

@@ -216,7 +216,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                   sounds.playClick();
                   setIsPersonalizationOpen(true);
                 }}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 qy-glass-wood hover:bg-[#F3EEE3] border-2 border-[#CBBBA0] rounded-2xl text-sm font-black text-[#2A2622] transition-all cursor-pointer min-h-[56px] min-w-[56px] whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 qy-glass-wood hover:bg-[#F3EEE3] active:scale-[0.97] border-2 border-[#CBBBA0] rounded-2xl text-sm font-black text-[#2A2622] transition-all cursor-pointer min-h-[56px] min-w-[56px] whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                 aria-label="打开小岛偏好与无障碍设置"
               >
                 <IslandUiIconSvg name="calm_leaf" className="w-4 h-4 shrink-0" />
@@ -229,7 +229,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                   sounds.playClick();
                   setIsMedalsOpen(true);
                 }}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 qy-glass-wood hover:bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl text-sm font-black text-[#5A3F1B] transition-all cursor-pointer min-h-[56px] min-w-[56px] whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 qy-glass-wood hover:bg-[#F8F0DF] active:scale-[0.97] border-2 border-[#CFA66B] rounded-2xl text-sm font-black text-[#5A3F1B] transition-all cursor-pointer min-h-[56px] min-w-[56px] whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                 aria-label="打开晴雨印记馆"
               >
                 <IslandUiIconSvg name="medals_star" className="w-5 h-5 shrink-0" />
@@ -273,7 +273,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                   setSelectedHubGame('detective');
                   setIsGamesHubOpen(true);
                 }}
-                className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-5 py-3 rounded-2xl bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black text-sm sm:text-base shadow-sm border border-[#8E5B24]/50 transition-all active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-5 py-3 rounded-2xl bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black text-sm sm:text-base shadow-sm border border-[#8E5B24]/50 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                 aria-label="打开真实动动手探险游戏集"
               >
                 <span>打开真实动动手探险游戏集</span>
@@ -300,7 +300,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
             sounds.playClick();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-5 py-3 rounded-2xl qy-glass-wood hover:bg-[#F6ECE8] border-2 border-[#C98E80]/80 text-[#6D342B] font-black text-sm sm:text-base transition-all cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+          className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-5 py-3 rounded-2xl qy-glass-wood hover:bg-[#F6ECE8] active:scale-[0.97] border-2 border-[#C98E80]/80 text-[#6D342B] font-black text-sm sm:text-base transition-all cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
           aria-label="回到小岛顶部安全与求助区"
         >
           <span>↑ 回到顶部平静与求助区</span>

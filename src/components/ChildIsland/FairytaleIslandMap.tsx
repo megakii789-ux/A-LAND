@@ -3,6 +3,25 @@ import { Volume2, Sparkles, Wind, BookOpen, Search, Shield, Heart, Moon, Sun, Wr
 import { sounds } from '../../utils/sound';
 import { speechNarrator } from '../../utils/speech';
 import { IslandPlace } from '../../context/AppContext';
+import * as AppContextModule from '../../context/AppContext';
+
+function readOptionalAppSafe(): ReturnType<typeof AppContextModule.useOptionalApp> {
+  try {
+    if (typeof AppContextModule.useOptionalApp === 'function') {
+      return AppContextModule.useOptionalApp();
+    }
+  } catch {
+    // Partial test mocks omitting useOptionalApp throw on Vitest namespace lookup
+  }
+  try {
+    if (typeof AppContextModule.useApp === 'function') {
+      return AppContextModule.useApp();
+    }
+  } catch {
+    // Outside AppProvider
+  }
+  return undefined;
+}
 import { IslandUiIconSvg } from './CompanionIcons';
 import {
   loadProductExperienceMetrics,
@@ -77,6 +96,11 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
   sunCount = 0,
   rainCount = 0,
 }) => {
+  const app = readOptionalAppSafe();
+  const activeCompanionId =
+    app?.personalization?.companionId ??
+    speechNarrator.getCommittedCompanionId?.() ??
+    'guoguo_squirrel';
   const [activeLandmark, setActiveLandmark] = useState<LandmarkId | null>(null);
   const [, setMetricsTick] = useState(0);
 
@@ -405,7 +429,10 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
   const handleReadLandmark = (e: React.MouseEvent, speech: string) => {
     e.stopPropagation();
     sounds.playClick();
-    speechNarrator.speak(speech);
+    speechNarrator.speak(speech, undefined, undefined, {
+      speakerId: activeCompanionId,
+      sceneId: 'island_landmarks',
+    });
   };
 
   return (
@@ -551,9 +578,17 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
           type="button"
           onClick={() => {
             sounds.playClick();
-            speechNarrator.speak('欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥连着温暖的小屋，还有放大镜木屋与星光树屋。你想先去哪里探险呢？');
+            speechNarrator.speak(
+              '欢迎来到晴雨小岛！海面上飘着小木船，山巅有情绪天气站，树林深处是故事森林，小桥连着温暖的小屋，还有放大镜木屋与星光树屋。你想先去哪里探险呢？',
+              undefined,
+              undefined,
+              {
+                speakerId: activeCompanionId,
+                sceneId: 'island_landmarks',
+              }
+            );
           }}
-          className="w-full sm:w-auto min-w-[56px] min-h-[56px] px-5 py-3 bg-[#FAF7F0] hover:bg-[#FFFCF7] text-[var(--qy-ink)] border-2 border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] rounded-2xl font-black text-sm sm:text-base shadow-xs flex items-center justify-center gap-2.5 cursor-pointer transition-colors motion-reduce:transition-none whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+          className="qy-pressable w-full sm:w-auto min-w-[56px] min-h-[56px] px-5 py-3 bg-[#FAF7F0] hover:bg-[#FFFCF7] text-[var(--qy-ink)] border-2 border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] rounded-2xl font-black text-sm sm:text-base shadow-xs flex items-center justify-center gap-2.5 cursor-pointer transition-colors motion-reduce:transition-none whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
           aria-label="听一听小岛地图语音介绍"
         >
           <Volume2 className="w-6 h-6 text-[var(--qy-ochre-ink)] shrink-0" />
@@ -1294,7 +1329,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
               <button
                 type="button"
                 onClick={(e) => handleReadLandmark(e, current.speechText)}
-                className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] text-[var(--qy-ochre-ink)] flex items-center justify-center shrink-0 border border-[var(--qy-ochre-border)] cursor-pointer shadow-2xs transition-colors motion-reduce:transition-none focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="qy-pressable w-14 h-14 min-w-[56px] min-h-[56px] rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] text-[var(--qy-ochre-ink)] flex items-center justify-center shrink-0 border border-[var(--qy-ochre-border)] cursor-pointer shadow-2xs transition-colors motion-reduce:transition-none focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                 aria-label={`朗读${current.title}线索介绍`}
                 title={`朗读${current.title}线索介绍`}
               >
@@ -1303,7 +1338,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
               <button
                 type="button"
                 onClick={() => handleLandmarkClick(current)}
-                className="min-w-[56px] min-h-[56px] px-4 py-2.5 bg-[#2A2622] hover:bg-[#463E35] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-black shadow-xs transition-colors motion-reduce:transition-none whitespace-nowrap cursor-pointer"
+                className="qy-pressable min-w-[56px] min-h-[56px] px-4 py-2.5 bg-[#2A2622] hover:bg-[#463E35] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-black shadow-xs transition-colors motion-reduce:transition-none whitespace-nowrap cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
               >
                 {current.actionText} →
               </button>
@@ -1406,7 +1441,7 @@ export const FairytaleIslandMap: React.FC<FairytaleIslandMapProps> = ({
                 <button
                   type="button"
                   onClick={(e) => handleReadLandmark(e, lm.speechText)}
-                  className="w-14 h-14 min-w-[56px] min-h-[56px] self-center rounded-xl bg-[#FAF7F0]/95 hover:bg-[#FFFCF7] text-[var(--qy-ink)] flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer border border-[var(--qy-pebble-border)] shadow-2xs shrink-0 focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                  className="qy-pressable w-14 h-14 min-w-[56px] min-h-[56px] self-center rounded-xl bg-[#FAF7F0]/95 hover:bg-[#FFFCF7] text-[var(--qy-ink)] flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer border border-[var(--qy-pebble-border)] shadow-2xs shrink-0 focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   aria-label={`朗读${lm.title}介绍`}
                   title={`朗读${lm.title}介绍`}
                 >

@@ -113,7 +113,7 @@ export const Navbar: React.FC = () => {
                   setCurrentView('parent');
                   acknowledgeHug();
                 }}
-                className="flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-bold shadow-md animate-pulse motion-reduce:animate-none min-h-[56px] min-w-[56px]"
+                className="flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 bg-[#B85F52] hover:bg-[#9E4E42] active:scale-[0.97] text-[#FAF7F0] rounded-xl text-xs sm:text-sm font-bold shadow-md animate-pulse motion-reduce:animate-none transition-transform min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none cursor-pointer"
                 aria-label="孩子发出了求助抱抱提醒，点击立刻切换至家长端"
               >
                 <Heart className="w-4 h-4 fill-[#FAF7F0] shrink-0" />
@@ -126,9 +126,9 @@ export const Navbar: React.FC = () => {
             {currentView === 'child' && (
               <button
                 onClick={toggleMute}
-                className={`min-w-[56px] min-h-[56px] px-2 sm:px-2.5 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                className={`min-w-[56px] min-h-[56px] px-2 sm:px-2.5 rounded-xl border flex items-center justify-center transition-all active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none cursor-pointer ${
                   isMuted
-                    ? 'bg-[#EFECE5] text-[#8E8478] border-[#CBBBA0]/70'
+                    ? 'bg-[#EFECE5] text-[#8E8478] border-[#CBBBA0]/70 hover:bg-[#E7E2D8]'
                     : 'bg-[#FAF7F0] text-[#2A2622] border-[#CBBBA0]/80 hover:bg-[#F3EEE3]'
                 }`}
                 title={isMuted ? '取消静音' : '静音'}
@@ -144,7 +144,7 @@ export const Navbar: React.FC = () => {
                 if (currentView === 'child') sounds.playClick();
                 setIsPrivacyOpen(true);
               }}
-              className="hidden min-[390px]:flex min-w-[56px] min-h-[56px] px-2 sm:px-3 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] hover:bg-[#F3EEE3] text-[#2A2622] text-xs font-bold transition-all items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+              className="hidden min-[390px]:flex min-w-[56px] min-h-[56px] px-2 sm:px-3 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] hover:bg-[#F3EEE3] text-[#2A2622] text-xs font-bold transition-all active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
               title="儿童与家庭隐私保护声明"
               aria-label="儿童与家庭隐私保护声明，打开隐私声明弹窗"
             >
@@ -158,7 +158,7 @@ export const Navbar: React.FC = () => {
                 if (currentView === 'child') sounds.playClick();
                 setIsAboutOpen(true);
               }}
-              className="hidden min-[430px]:flex sm:flex min-w-[56px] min-h-[56px] px-2.5 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] text-[#5B5248] hover:bg-[#F3EEE3] transition-colors items-center justify-center cursor-pointer"
+              className="hidden min-[430px]:flex sm:flex min-w-[56px] min-h-[56px] px-2.5 rounded-xl border border-[#CBBBA0]/80 bg-[#FAF7F0] text-[#5B5248] hover:bg-[#F3EEE3] transition-all active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none items-center justify-center cursor-pointer"
               title="产品框架与设计理念"
               aria-label="产品设计理念，打开产品核心根叶框架介绍弹窗"
             >
@@ -168,9 +168,9 @@ export const Navbar: React.FC = () => {
             {/* Switch Mode: Child Island vs Parent Coach */}
             <button
               onClick={handleSwitchToParent}
-              className={`min-h-[56px] min-w-[56px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap ${
+              className={`min-h-[56px] min-w-[56px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none flex items-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap ${
                 currentView === 'parent'
-                  ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#2E583C] shadow-sm'
+                  ? 'bg-[#3B6E4C] hover:bg-[#315D40] text-[#FAF7F0] border-[#2E583C] shadow-sm'
                   : 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F2E5C9]'
               }`}
               aria-label={currentView === 'parent' ? '当前处于家长端，点击返回孩子端小岛' : '当前处于孩子端，点击切换到家长教练端'}
@@ -261,7 +261,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAboutOpen(false)}
-              className="mt-5 w-full min-h-[56px] min-w-[56px] py-3 bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] rounded-xl text-sm font-bold hover:opacity-95 transition-opacity cursor-pointer"
+              className="mt-5 w-full min-h-[56px] min-w-[56px] py-3 bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] rounded-xl text-sm font-bold hover:opacity-95 active:scale-[0.97] transition-all cursor-pointer"
             >
               了解完毕，开始体验
             </button>

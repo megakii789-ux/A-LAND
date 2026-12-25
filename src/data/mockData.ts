@@ -227,9 +227,9 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
     subtitle: '对错与规则：不同环境有不同习惯，安全底线一样稳',
     category: '对错与规则',
     weight: 'medium',
-    character: '小兔米米',
+    character: '小兔提莫',
     boundary: 'ADULT_RESPONSIBILITY_CROSSING',
-    summary: '在自己家，晚上要把玩具收进箱子里，8点半上床看绘本；去外婆家小住时，积木可以留在客厅地毯上，9点喝温牛奶睡觉。米米有点困惑：“到底谁的规则才是对的呢？”',
+    summary: '在自己家，晚上要把玩具收进箱子里，8点半上床看绘本；去外婆家小住时，积木可以留在客厅地毯上，9点喝温牛奶睡觉。提莫有点困惑：“到底谁的规则才是对的呢？”',
     doors: {
       fen: {
         question: '先看清：两边各自定了什么日常习惯？',
@@ -240,7 +240,7 @@ export const INITIAL_LEAF_SCENARIOS: LeafScenario[] = [
         description: '一边看重整洁作息，一边希望保留拼搭作品，各有不同的照顾方式。'
       },
       ze: {
-        question: '面对不同的生活习惯，米米可以怎么选？',
+        question: '面对不同的生活习惯，提莫可以怎么选？',
         description: '可以看看日常提醒卡，也可以向大人温和表达自己的小愿望。'
       }
     },

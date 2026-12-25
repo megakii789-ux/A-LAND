@@ -74,6 +74,7 @@ export interface CompanionStagePresenceProps {
   onReplaySpeech?: () => void;
   replayAriaLabel?: string;
   compact?: boolean;
+  isSpeaking?: boolean;
   className?: string;
 }
 
@@ -85,6 +86,7 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
   onReplaySpeech,
   replayAriaLabel,
   compact = false,
+  isSpeaking = false,
   className = '',
 }) => {
   const app = useOptionalApp();
@@ -102,9 +104,13 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
       data-companion-id={companionId}
       data-scene-key={sceneKey}
       data-mood={mood}
-      className={`flex flex-wrap items-center gap-3 rounded-2xl border border-[#C6A982]/65 bg-[#FAF7F0] px-3.5 py-2.5 text-[#3D2C1E] shadow-[0_6px_16px_-8px_rgba(61,44,30,0.16)] ${auraClass} ${className}`}
+      className={`qy-paper-fiber flex flex-wrap items-center gap-3 rounded-2xl border border-[#C6A982]/65 bg-[#FAF7F0] px-3.5 py-2.5 text-[#3D2C1E] shadow-[0_6px_16px_-8px_rgba(61,44,30,0.16),inset_0_1px_0_rgba(255,255,255,0.82)] ${auraClass} ${className}`}
     >
-      <div className="shrink-0 flex items-center justify-center">
+      <div
+        className={`shrink-0 flex items-center justify-center rounded-full ${
+          isSpeaking ? 'qy-companion-speaking-halo' : ''
+        }`}
+      >
         {compact ? (
           <CompanionAvatarSvg companionId={companionId} size="md" className="w-12 h-12" />
         ) : (
@@ -127,7 +133,7 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
           type="button"
           onClick={onReplaySpeech}
           aria-label={replayAriaLabel || `听${companion.name}说一遍`}
-          className="min-w-[56px] min-h-[56px] shrink-0 inline-flex items-center justify-center rounded-2xl border border-[#C6A982]/70 bg-[#F5EFE4] hover:bg-[#EDE3D2] text-[#3D2C1E] cursor-pointer transition-colors px-3"
+          className="qy-pressable min-w-[56px] min-h-[56px] shrink-0 inline-flex items-center justify-center rounded-2xl border border-[#C6A982]/70 bg-[#F5EFE4] hover:bg-[#EDE3D2] text-[#3D2C1E] cursor-pointer transition-colors px-3 shadow-[var(--qy-shadow-lift-1)] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
         >
           <Volume2 className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -164,7 +170,7 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
     <section
       data-testid={testId}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className={`qy-book-surface relative overflow-hidden rounded-[26px] border-2 border-[#C6A982]/75 bg-[#FAF7F0] text-[#3D2C1E] shadow-[0_12px_28px_-12px_rgba(61,44,30,0.22)] ${className}`}
+      className={`qy-book-surface qy-paper-fiber relative overflow-hidden rounded-[26px] border-2 border-[#C6A982]/75 bg-[#FAF7F0] text-[#3D2C1E] shadow-[0_12px_28px_-12px_rgba(61,44,30,0.22)] ${className}`}
     >
       {backdropUrl && (
         <img
@@ -175,6 +181,10 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 select-none"
         />
       )}
+      <div
+        aria-hidden="true"
+        className="qy-stage-vignette pointer-events-none absolute inset-0 rounded-[inherit]"
+      />
 
       <div className="relative z-10 flex flex-col gap-3 p-3 sm:p-4">
         {topBar && <div className="relative z-20">{topBar}</div>}

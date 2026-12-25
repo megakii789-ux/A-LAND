@@ -100,7 +100,30 @@ export const ParentDashboard: React.FC = () => {
   };
   const [isDriveOpen, setIsDriveOpen] = useState<boolean>(false);
   const [isChangePasscodeOpen, setIsChangePasscodeOpen] = useState<boolean>(false);
+  const [observeFeedback, setObserveFeedback] = useState<string | null>(null);
+  const observeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (observeTimerRef.current !== null) {
+        clearTimeout(observeTimerRef.current);
+        observeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleMarkSelfInitiated = (obsId: string, dimension: string, currentCount: number) => {
+    incrementSelfInitiated(obsId);
+    setObserveFeedback(`已记录「${dimension}」自发运用 +1（累计 ${currentCount + 1} 次）—— 小岛界面提示会随实际熟练度逐步淡出。`);
+    if (observeTimerRef.current !== null) {
+      clearTimeout(observeTimerRef.current);
+    }
+    observeTimerRef.current = setTimeout(() => {
+      observeTimerRef.current = null;
+      setObserveFeedback(null);
+    }, 3500);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
@@ -336,47 +359,33 @@ export const ParentDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* Navigation Tabs: lg(1024px+) wraps cleanly so all 11 tabs stay visible; <1024px scrolls horizontally with active auto-center + edge fade */}
+        {/* Navigation Tabs: lg(1024px+) wraps cleanly with 3 visual groups; <1024px scrolls horizontally with active auto-center + edge fade */}
         <div className="w-full max-w-full">
           <div className="relative overflow-hidden rounded-2xl">
             <div
               ref={tabListRef}
               role="tablist"
               aria-label="家长教练功能模块导航"
-              className="flex lg:flex-wrap gap-1.5 sm:gap-2 overflow-x-auto lg:overflow-x-visible scrollbar-none py-1.5 px-1.5 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
+              className="flex lg:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto lg:overflow-x-visible scrollbar-none py-1.5 px-1.5 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
             >
-            <button
-              role="tab"
-              aria-selected={activeTab === 'pocketTips'}
-              onClick={() => {
-                openPocketTips();
-              }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                activeTab === 'pocketTips'
-                  ? 'bg-[#C2813B] text-[#FFFCF7] shadow-sm'
-                  : 'text-[#463E35] hover:text-[#2A2622] bg-[#FFFCF7]/80 hover:bg-[#FFFCF7]'
-              }`}
-              aria-label="打开养育小锦囊"
-            >
-              <Sparkles className="w-4 h-4 text-current fill-current" />
-              <span>养育小锦囊</span>
-            </button>
+            <span className="hidden lg:inline-flex items-center px-2 py-1 text-xs font-black text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 rounded-lg shrink-0">
+              每日必看
+            </span>
 
             <button
               role="tab"
-              aria-selected={activeTab === 'medals'}
+              aria-selected={activeTab === 'report'}
               onClick={() => {
-                setActiveTab('medals');
+                setActiveTab('report');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                activeTab === 'medals'
-                  ? 'bg-[#C2813B] text-[#FFFCF7] shadow-sm'
-                  : 'text-[#5A3F1B] hover:text-[#2A2622] bg-[#F8F0DF]/80 hover:bg-[#F8F0DF]'
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'report'
+                  ? 'bg-[#3B6E4C] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#254A33] hover:text-[#1D3B28] bg-[#FFFCF7]/80 hover:bg-[#FFFCF7]'
               }`}
-              aria-label="打开养育勋章墙"
             >
-              <Award className="w-4 h-4 text-current fill-current" />
-              <span>养育勋章 ({parentMedals.filter(m => m.unlocked).length})</span>
+              <FileText className="w-4 h-4" />
+              <span>周报分析与养育建议</span>
             </button>
 
             <button
@@ -385,7 +394,7 @@ export const ParentDashboard: React.FC = () => {
               onClick={() => {
                 setActiveTab('huginbox');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'huginbox'
                   ? 'bg-[#B85F52] text-[#FFFCF7] shadow-sm'
                   : 'text-[#8E4337] hover:text-[#6D342B] bg-[#F6ECE8]/80 hover:bg-[#F6ECE8]'
@@ -400,27 +409,11 @@ export const ParentDashboard: React.FC = () => {
 
             <button
               role="tab"
-              aria-selected={activeTab === 'report'}
-              onClick={() => {
-                setActiveTab('report');
-              }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                activeTab === 'report'
-                  ? 'bg-[#3B6E4C] text-[#FFFCF7] shadow-sm'
-                  : 'text-[#254A33] hover:text-[#1D3B28] bg-[#FFFCF7]/80 hover:bg-[#FFFCF7]'
-              }`}
-            >
-              <FileText className="w-4 h-4" />
-              <span>周报分析与养育建议</span>
-            </button>
-
-            <button
-              role="tab"
               aria-selected={activeTab === 'observe'}
               onClick={() => {
                 setActiveTab('observe');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'observe'
                   ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
                   : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -430,13 +423,35 @@ export const ParentDashboard: React.FC = () => {
               <span>行为观察卡（驱动工具淡出）</span>
             </button>
 
+            <span aria-hidden="true" className="hidden lg:inline-block w-px h-6 bg-[#CBBBA0] mx-0.5 shrink-0" />
+            <span className="hidden lg:inline-flex items-center px-2 py-1 text-xs font-black text-[#5A3F1B] bg-[#F8F0DF] border border-[#CFA66B]/70 rounded-lg shrink-0">
+              陪伴工具
+            </span>
+
+            <button
+              role="tab"
+              aria-selected={activeTab === 'pocketTips'}
+              onClick={() => {
+                openPocketTips();
+              }}
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'pocketTips'
+                  ? 'bg-[#C2813B] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#463E35] hover:text-[#2A2622] bg-[#FFFCF7]/80 hover:bg-[#FFFCF7]'
+              }`}
+              aria-label="打开养育小锦囊"
+            >
+              <Sparkles className="w-4 h-4 text-current fill-current" />
+              <span>养育小锦囊</span>
+            </button>
+
             <button
               role="tab"
               aria-selected={activeTab === 'scripts'}
               onClick={() => {
                 setActiveTab('scripts');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'scripts'
                   ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
                   : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -452,7 +467,7 @@ export const ParentDashboard: React.FC = () => {
               onClick={() => {
                 setActiveTab('lessons');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'lessons'
                   ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
                   : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -468,7 +483,7 @@ export const ParentDashboard: React.FC = () => {
               onClick={() => {
                 setActiveTab('consistency');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'consistency'
                   ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
                   : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -480,11 +495,33 @@ export const ParentDashboard: React.FC = () => {
 
             <button
               role="tab"
+              aria-selected={activeTab === 'medals'}
+              onClick={() => {
+                setActiveTab('medals');
+              }}
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'medals'
+                  ? 'bg-[#C2813B] text-[#FFFCF7] shadow-sm'
+                  : 'text-[#5A3F1B] hover:text-[#2A2622] bg-[#F8F0DF]/80 hover:bg-[#F8F0DF]'
+              }`}
+              aria-label="打开养育勋章墙"
+            >
+              <Award className="w-4 h-4 text-current fill-current" />
+              <span>养育勋章 ({parentMedals.filter(m => m.unlocked).length})</span>
+            </button>
+
+            <span aria-hidden="true" className="hidden lg:inline-block w-px h-6 bg-[#CBBBA0] mx-0.5 shrink-0" />
+            <span className="hidden lg:inline-flex items-center px-2 py-1 text-xs font-black text-[#2C365C] bg-[var(--qy-moonlit-bg)] border border-[var(--qy-moonlit-border)] rounded-lg shrink-0">
+              进阶洞察与设置
+            </span>
+
+            <button
+              role="tab"
               aria-selected={activeTab === 'insights'}
               onClick={() => {
                 setActiveTab('insights');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'insights'
                   ? 'bg-[#FFFCF7] text-[#2A2622] border border-[#DFD6C5] shadow-sm'
                   : 'text-[#5B5248] hover:text-[#2A2622] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -500,7 +537,7 @@ export const ParentDashboard: React.FC = () => {
               onClick={() => {
                 setActiveTab('safety');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'safety'
                   ? 'bg-[#FFFCF7] text-[#8E4337] border border-[#C98E80] shadow-sm'
                   : 'text-[#B85F52] hover:text-[#6D342B] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -517,7 +554,7 @@ export const ParentDashboard: React.FC = () => {
               onClick={() => {
                 setActiveTab('audit');
               }}
-              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 min-w-max min-h-[44px] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'audit'
                   ? 'bg-[#FFFCF7] text-[#2C365C] shadow-sm border border-[#96A1C7]'
                   : 'text-[#4A5580] hover:text-[#2C365C] bg-[#FFFCF7]/75 hover:bg-[#FFFCF7]'
@@ -533,15 +570,18 @@ export const ParentDashboard: React.FC = () => {
             />
           </div>
           <p className="lg:hidden text-xs font-semibold text-[#6C6359] text-right mt-1 px-1">
-            ← 左右滑动切换全部 11 项功能 →
+            ← 左右滑动切换（每日必看 · 陪伴工具 · 进阶洞察）→
           </p>
         </div>
 
         {/* ================= ACTIVE TAB PANEL ================= */}
         <div role="tabpanel" aria-label="当前功能面板" className="w-full">
-          {/* ================= TAB 0: 养育小锦囊 (PARENTING POCKET TIPS) ================= */}
+          {/* ================= TAB 0: 养育小锦囊 (PARENTING POCKET TIPS) + 认知发展小百科 ================= */}
           {activeTab === 'pocketTips' && (
-            <ParentingPocketTips />
+            <div className="space-y-6">
+              <ParentingPocketTips todayWeather={todayWeather} />
+              <CognitiveDevelopmentEncyclopedia initialExpanded={false} />
+            </div>
           )}
 
         {/* ================= TAB: 养育勋章成长印章 (PARENT MEDALS WALL) ================= */}
@@ -584,11 +624,23 @@ export const ParentDashboard: React.FC = () => {
               <h3 className="text-base font-bold text-[var(--qy-moss-ink)] flex items-center gap-2">
                 <span>观察卡：看行为，不考工具名字</span>
               </h3>
-              <p className="text-xs text-[var(--qy-moss-ink)] mt-1 leading-relaxed">
+              <p className="text-sm text-[var(--qy-moss-ink)] mt-1.5 leading-relaxed">
                 不要去问孩子“这是哪件工具”。我们只观察在日常真实生活里，孩子的话和做法有没有改变。
                 如果孩子在日常生活里自己用出了思考方法，点击<strong>“这次他自己想到了”</strong>，系统将把小工具的界面提示逐步淡出，撤掉脚手架！
               </p>
             </div>
+
+            {observeFeedback && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="parent-observe-feedback"
+                className="p-3.5 rounded-2xl bg-[var(--qy-moss-bg)] border-2 border-[var(--qy-moss-border)] text-sm font-bold text-[var(--qy-moss-ink)] flex items-center gap-2 shadow-2xs animate-in fade-in duration-200"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{observeFeedback}</span>
+              </div>
+            )}
 
             <div className="space-y-3">
               {parentObservations.map((obs) => (
@@ -600,11 +652,11 @@ export const ParentDashboard: React.FC = () => {
                     <span className="text-xs font-bold text-[var(--qy-ochre-ink)] uppercase tracking-wide">
                       维度：{obs.dimension}
                     </span>
-                    <div className="text-xs text-[#6C6359]">
+                    <div className="text-sm text-[#6C6359] leading-relaxed">
                       过去常见：<del>{obs.oldBehavior}</del>
                     </div>
-                    <div className="text-sm font-bold text-[#2A2622] flex items-center gap-1.5">
-                      <span className="text-[var(--qy-moss-ink)]">目标行为变化：</span>
+                    <div className="text-sm font-bold text-[#2A2622] flex items-center gap-1.5 leading-relaxed">
+                      <span className="text-[var(--qy-moss-ink)] shrink-0">目标行为变化：</span>
                       <span>{obs.targetBehavior}</span>
                     </div>
                   </div>
@@ -618,8 +670,9 @@ export const ParentDashboard: React.FC = () => {
                     </div>
 
                     <button
-                      onClick={() => incrementSelfInitiated(obs.id)}
-                      className="min-h-[48px] px-4 py-2.5 bg-[var(--qy-moss-ink)] hover:opacity-95 text-[#FFFCF7] rounded-2xl text-xs font-bold shadow-xs hover:shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                      type="button"
+                      onClick={() => handleMarkSelfInitiated(obs.id, obs.dimension, obs.selfInitiatedCount)}
+                      className="min-h-[48px] px-4 py-2.5 bg-[var(--qy-moss-ink)] hover:opacity-95 active:scale-[0.97] text-[#FFFCF7] rounded-2xl text-xs sm:text-sm font-bold shadow-xs hover:shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Award className="w-4 h-4" />
                       一键标记：这次他自己想到了！
@@ -931,9 +984,14 @@ export const ParentDashboard: React.FC = () => {
                     className="p-4 bg-[var(--qy-moonlit-bg)]/75 rounded-2xl border border-[var(--qy-moonlit-border)] space-y-2.5"
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <span className="text-xs sm:text-sm font-black text-[var(--qy-moonlit-ink)]">
-                        🔍 六层思考过程行为记录（儿童会话客观计数）
-                      </span>
+                      <div>
+                        <span className="text-sm font-black text-[var(--qy-moonlit-ink)] block">
+                          🔍 六层思考过程行为记录（儿童探索客观计数）
+                        </span>
+                        <span className="text-xs sm:text-sm text-[#5B5248] leading-relaxed block mt-0.5">
+                          记录孩子在探险游戏与故事林中“分清事实、修正判断、表达边界”的真实尝试，自动隔离成人内测数据。
+                        </span>
+                      </div>
                       <span className="text-xs font-bold bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] border border-[var(--qy-moonlit-border)] px-2.5 py-0.5 rounded-full">
                         不记录私密原话 · 已隔离成人内测数据
                       </span>
@@ -1009,9 +1067,18 @@ export const ParentDashboard: React.FC = () => {
                 );
               })()}
 
-              <div className="p-4 bg-[#F6F3EC] rounded-2xl border border-[#DFD6C5] text-xs text-[#5B5248] leading-relaxed">
-                <strong>今晚建议行动：</strong>孩子今天身体感觉主要是“{todayWeather?.bodySensations.join('、') || '松松的'}”，
-                睡前花10分钟聊聊今天最开心的一件小事，给孩子一个温暖踏实的晚安拥抱。
+              <div className="p-4 bg-[#F6F3EC] rounded-2xl border border-[#DFD6C5] text-sm text-[#5B5248] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <strong>今晚建议行动：</strong>孩子今天身体感觉主要是“{todayWeather?.bodySensations.join('、') || '松松的'}”，
+                  睡前花10分钟聊聊今天最开心的一件小事，给孩子一个温暖踏实的晚安拥抱。
+                </div>
+                <button
+                  type="button"
+                  onClick={openPocketTips}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FFFCF7] hover:bg-[var(--qy-ochre-bg)] border border-[#DFD6C5] hover:border-[var(--qy-ochre-border)] text-xs sm:text-sm font-bold text-[#5A3F1B] transition-all active:scale-[0.97] shrink-0 cursor-pointer"
+                >
+                  查看小百科与话术 →
+                </button>
               </div>
 
               {/* Privacy Protection and Local Data Card */}
@@ -1133,9 +1200,6 @@ export const ParentDashboard: React.FC = () => {
           <ContentAuditConsole />
         )}
         </div>
-
-        {/* 折叠式认知发展小百科（6岁分通择发展心理学科学底座） */}
-        <CognitiveDevelopmentEncyclopedia initialExpanded={false} />
 
         {/* Privacy Declaration Modal */}
         <PrivacyDeclarationModal

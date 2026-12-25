@@ -535,7 +535,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   <svg
                     viewBox="0 0 88 88"
                     aria-hidden="true"
-                    className="w-16 h-16 shrink-0"
+                    className="w-20 h-20 shrink-0 drop-shadow-xs"
                   >
                     <line
                       x1="56"
@@ -971,7 +971,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                     data-scale-tilt={scaleTilt}
                     role="img"
                     aria-label="互动黄铜小天平，点按两侧做法托盘观察倾斜"
-                    className="w-60 h-30 overflow-visible"
+                    className="w-60 sm:w-68 h-30 sm:h-34 overflow-visible drop-shadow-xs"
                   >
                     <rect x="86" y="102" width="68" height="10" rx="5" fill="#8C6239" stroke="#5A3F1B" strokeWidth="1.5" />
                     <rect x="115" y="34" width="10" height="70" rx="4" fill="#CFA66B" stroke="#7A5423" strokeWidth="1.5" />
@@ -1003,7 +1003,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                         sounds.playScaleClink();
                         setScaleTilt('left');
                       }}
-                      className="min-w-[56px] qy-tactile-press min-h-[56px] px-3 py-1.5 rounded-xl bg-[#F6ECE8] border border-[#C98E80] text-[#6D342B] font-black cursor-pointer"
+                      className="min-w-[56px] qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#C98E80] active:scale-[0.97] motion-reduce:active:scale-100 min-h-[56px] px-3 py-1.5 rounded-xl bg-[#F6ECE8] hover:bg-[#EDD8D0] border border-[#C98E80] text-[#6D342B] font-black cursor-pointer transition-all"
                     >
                       把“发脾气”放左边
                     </button>
@@ -1013,7 +1013,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                         sounds.playClick();
                         setScaleTilt('balanced');
                       }}
-                      className="min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-xl bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] font-bold cursor-pointer"
+                      className="min-w-[56px] qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#CBBBA0] active:scale-[0.97] motion-reduce:active:scale-100 min-h-[56px] px-3 py-1.5 rounded-xl bg-[#EFECE5] hover:bg-[#E4DFD4] border border-[#CBBBA0] text-[#463E35] font-bold cursor-pointer transition-all"
                     >
                       平放看看
                     </button>
@@ -1023,7 +1023,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                         sounds.playScaleClink();
                         setScaleTilt('right');
                       }}
-                      className="min-w-[56px] qy-tactile-press min-h-[56px] px-3 py-1.5 rounded-xl bg-[#EBF2EA] border border-[#8EB296] text-[#254A33] font-black cursor-pointer"
+                      className="min-w-[56px] qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#8EB296] active:scale-[0.97] motion-reduce:active:scale-100 min-h-[56px] px-3 py-1.5 rounded-xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-[#254A33] font-black cursor-pointer transition-all"
                     >
                       把“先表达”放右边
                     </button>

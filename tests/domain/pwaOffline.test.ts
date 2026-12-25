@@ -62,7 +62,7 @@ describe('Phase M: PWA, Offline Capabilities & Safe Storage Contracts', () => {
       const swCode = fs.readFileSync(swPath, 'utf-8');
 
       // 验证离线缓存名称、壳预缓存与 /api/ 跳过规则
-      expect(swCode).toContain('sunny-island-offline-v1');
+      expect(swCode).toContain('qingyu-island-offline-v2');
       expect(swCode).toContain('PRECACHE_URLS');
       expect(swCode).toContain('/api/');
       expect(swCode).toContain('url.origin !== self.location.origin');

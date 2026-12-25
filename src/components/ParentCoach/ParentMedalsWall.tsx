@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Award,
   ShieldCheck,
@@ -34,6 +34,16 @@ export const ParentMedalsWall: React.FC<Props> = ({
   const [filter, setFilter] = useState<'all' | ParentMedalPosture>('all');
   const [selectedMedalId, setSelectedMedalId] = useState<string | null>(null);
   const [justCelebratedId, setJustCelebratedId] = useState<string | null>(null);
+  const celebrateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimerRef.current !== null) {
+        clearTimeout(celebrateTimerRef.current);
+        celebrateTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const unlockedCount = medals.filter((m) => m.unlocked).length;
   const totalCount = medals.length;
@@ -121,7 +131,11 @@ export const ParentMedalsWall: React.FC<Props> = ({
       onManualUnlock(id);
     }
     setJustCelebratedId(id);
-    setTimeout(() => {
+    if (celebrateTimerRef.current !== null) {
+      clearTimeout(celebrateTimerRef.current);
+    }
+    celebrateTimerRef.current = setTimeout(() => {
+      celebrateTimerRef.current = null;
       setJustCelebratedId(null);
     }, 2800);
   };
@@ -307,8 +321,8 @@ export const ParentMedalsWall: React.FC<Props> = ({
                 </div>
 
                 {/* 获得条件说明 */}
-                <div className="p-2.5 bg-[#F6F3EC] rounded-xl border border-[#DFD6C5] text-xs text-[#5B5248] font-medium">
-                  <span className="font-bold text-[#2A2622] block text-xs">达成路径：</span>
+                <div className="p-3 bg-[#F6F3EC] rounded-xl border border-[#DFD6C5] text-sm text-[#5B5248] font-medium leading-relaxed">
+                  <span className="font-bold text-[#2A2622] block text-xs mb-0.5">达成路径：</span>
                   <span className="leading-relaxed">{medal.criteriaHint}</span>
                 </div>
               </div>
@@ -329,7 +343,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={(e) => handleCelebrateManual(medal.id, e)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
+                  className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-[0.97] flex items-center gap-1 cursor-pointer ${
                     isJustCelebrated
                       ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7]'
                       : medal.unlocked

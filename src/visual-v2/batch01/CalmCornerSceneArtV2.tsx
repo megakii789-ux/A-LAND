@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { companionAvatarUrl } from '../AlandVisualAssets';
 import { sounds } from '../../utils/sound';
@@ -130,11 +130,8 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
   });
 
   const calmAssetState = resolveCalmCornerAssetState(phase, isPaused);
-  const layerRecords = useMemo(() => getCalmCornerLayers(calmAssetState), [calmAssetState]);
-  const expectedList = useMemo(
-    () => V2_3_CALM_LAYER_Z_ORDER.map((part) => layerRecords[part]),
-    [layerRecords]
-  );
+  const layerRecords = getCalmCornerLayers(calmAssetState);
+  const expectedList = V2_3_CALM_LAYER_Z_ORDER.map((part) => layerRecords[part]);
 
   const { summary: mediaSummary, recordAssetEvent } = useV2_3MediaLoadTracker(
     `calm_corner:${calmAssetState}`,
@@ -168,15 +165,11 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
     });
   };
 
-  const layerToggleSpecs = useMemo(
-    () =>
-      V2_3_CALM_LAYER_Z_ORDER.map((part) => ({
-        id: part,
-        label: CALM_LAYER_LABELS[part],
-        record: layerRecords[part],
-      })),
-    [layerRecords]
-  );
+  const layerToggleSpecs = V2_3_CALM_LAYER_Z_ORDER.map((part) => ({
+    id: part,
+    label: CALM_LAYER_LABELS[part],
+    record: layerRecords[part],
+  }));
 
   const handleSvgKeyActivate = (e: React.KeyboardEvent, callback: () => void) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -192,7 +185,10 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
     } else {
       speechNarrator.syncWithCompanion(spec.id);
     }
-    speechNarrator.speak(spec.calmLine);
+    speechNarrator.speak(spec.calmLine, undefined, undefined, {
+      speakerId: spec.id,
+      sceneId: 'calm_corner',
+    });
   };
 
   const activeCompanionSpec =
@@ -232,7 +228,7 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
                 aria-pressed={isActive}
                 aria-label={`切换平静陪伴伙伴：${spec.roleTitle}`}
                 onClick={() => handleSwitchCompanion(spec)}
-                className={`min-h-[48px] sm:min-h-[56px] px-1.5 sm:px-2.5 py-1 rounded-xl flex items-center justify-center gap-1 border-2 transition-all cursor-pointer ${
+                className={`qy-pressable min-h-[48px] sm:min-h-[56px] px-1.5 sm:px-2.5 py-1 rounded-xl flex items-center justify-center gap-1 border-2 transition-all cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                   isActive
                     ? 'bg-linear-to-b from-[#FAF7F0] to-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] shadow-sm font-black'
                     : 'bg-[#0F293A]/85 border-teal-400/50 text-teal-100 hover:bg-[#163C52] font-bold'
@@ -387,7 +383,7 @@ export const CalmCornerSceneArtV2: React.FC<CalmCornerSceneArtV2Props> = ({
                   y={275}
                   textAnchor="middle"
                   fill="#78350F"
-                  fontSize="17"
+                  fontSize="18"
                   fontWeight="900"
                 >
                   {isPaused ? '▶ 点击继续' : `⏸ ${PHASE_DISPLAY_LABELS[phase]}`}

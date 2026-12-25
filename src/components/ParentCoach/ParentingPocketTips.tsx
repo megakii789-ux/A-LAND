@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   Copy,
@@ -17,6 +17,7 @@ import {
   Search
 } from 'lucide-react';
 import { Interactive3DCard } from '../common/Interactive3DCard';
+import type { WeatherRecord } from '../../types';
 
 export type ThinkingPosture = 'fen' | 'tong' | 'ze';
 
@@ -327,11 +328,17 @@ export const PARENTING_POCKET_TIPS: ParentingTipItem[] = [
   }
 ];
 
-export const ParentingPocketTips: React.FC = () => {
+export interface ParentingPocketTipsProps {
+  todayWeather?: WeatherRecord | null;
+}
+
+export const ParentingPocketTips: React.FC<ParentingPocketTipsProps> = ({ todayWeather = null }) => {
   const [filter, setFilter] = useState<'all' | ThinkingPosture>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedTipId, setExpandedTipId] = useState<string | null>('tip-fen-mistake');
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const builderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Interactive quick template builder state
   const [builderFact, setBuilderFact] = useState<string>('杯子倒了水洒在地上了');
@@ -339,6 +346,53 @@ export const ParentingPocketTips: React.FC = () => {
   const [builderPerspective, setBuilderPerspective] = useState<string>('妈妈只是担心别滑倒');
   const [builderAction, setBuilderAction] = useState<string>('拿一块抹布一起把水吸干');
   const [builderCopied, setBuilderCopied] = useState<boolean>(false);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      if (builderTimerRef.current !== null) clearTimeout(builderTimerRef.current);
+    };
+  }, []);
+
+  const weatherRecommendation: {
+    posture: ThinkingPosture;
+    tipId: string;
+    weatherLabel: string;
+    postureName: string;
+    reason: string;
+  } | null = (() => {
+    if (!todayWeather) return null;
+    switch (todayWeather.primary) {
+      case 'rainy':
+      case 'stormy':
+      case 'foggy':
+        return {
+          posture: 'fen',
+          tipId: 'tip-fen-body-alarm',
+          weatherLabel: todayWeather.primary === 'stormy' ? '雷雨' : todayWeather.primary === 'rainy' ? '雨天' : '薄雾',
+          postureName: '分 · 区分事实与身体信号',
+          reason: '当孩子情绪起伏较大时，先稳住身体感觉、把事实和担忧分开最有效。',
+        };
+      case 'cloudy':
+        return {
+          posture: 'tong',
+          tipId: 'tip-tong-two-rules',
+          weatherLabel: '多云',
+          postureName: '通 · 换位与双重视角',
+          reason: '轻微纠结或拿不定主意时，用“双面币”帮孩子看到不同角度会更舒展。',
+        };
+      case 'sunny':
+        return {
+          posture: 'ze',
+          tipId: 'tip-ze-win-win',
+          weatherLabel: '晴天',
+          postureName: '择 · 围栏内自主选择',
+          reason: '孩子状态平稳时，很适合练习有限二选一和创造双赢小安排。',
+        };
+      default:
+        return null;
+    }
+  })();
 
   const fenCount = PARENTING_POCKET_TIPS.filter(t => t.posture === 'fen').length;
   const tongCount = PARENTING_POCKET_TIPS.filter(t => t.posture === 'tong').length;
@@ -358,17 +412,23 @@ export const ParentingPocketTips: React.FC = () => {
 
   const handleCopyText = async (id: string, text: string) => {
     try {
-      if (navigator.clipboard) {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(text);
       }
       setCopiedId(id);
-      setTimeout(() => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
         setCopiedId(null);
       }, 2500);
     } catch {
       // Fallback
       setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2500);
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedId(null);
+      }, 2500);
     }
   };
 
@@ -376,14 +436,22 @@ export const ParentingPocketTips: React.FC = () => {
 
   const handleCopyBuilderScript = async () => {
     try {
-      if (navigator.clipboard) {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(assembledBuilderScript);
       }
       setBuilderCopied(true);
-      setTimeout(() => setBuilderCopied(false), 2500);
+      if (builderTimerRef.current !== null) clearTimeout(builderTimerRef.current);
+      builderTimerRef.current = setTimeout(() => {
+        builderTimerRef.current = null;
+        setBuilderCopied(false);
+      }, 2500);
     } catch {
       setBuilderCopied(true);
-      setTimeout(() => setBuilderCopied(false), 2500);
+      if (builderTimerRef.current !== null) clearTimeout(builderTimerRef.current);
+      builderTimerRef.current = setTimeout(() => {
+        builderTimerRef.current = null;
+        setBuilderCopied(false);
+      }, 2500);
     }
   };
 
@@ -421,6 +489,38 @@ export const ParentingPocketTips: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* 结合孩子今日天气的智能推荐高亮 */}
+      {weatherRecommendation && (
+        <div
+          data-testid="pocket-tips-weather-highlight"
+          className="bg-[var(--qy-moss-bg)]/85 border-2 border-[var(--qy-moss-border)] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-[var(--qy-moss-ink)] text-[#FFFCF7]">
+                结合孩子今日天气（{weatherRecommendation.weatherLabel}）推荐
+              </span>
+              <span className="text-sm font-black text-[var(--qy-moss-ink)]">
+                {weatherRecommendation.postureName}
+              </span>
+            </div>
+            <p className="text-sm text-[#4A433B] leading-relaxed">
+              {weatherRecommendation.reason}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFilter(weatherRecommendation.posture);
+              setExpandedTipId(weatherRecommendation.tipId);
+            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--qy-moss-ink)] hover:opacity-95 active:scale-[0.97] text-[#FFFCF7] text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0"
+          >
+            只看推荐这类话术
+          </button>
+        </div>
+      )}
 
       {/* 搜索与筛选标签栏 */}
       <div className="bg-[#FFFCF7] p-3 rounded-2xl border border-[#DFD6C5] shadow-xs space-y-3">
@@ -507,13 +607,18 @@ export const ParentingPocketTips: React.FC = () => {
         {filteredTips.map((tip) => {
           const isCopied = copiedId === tip.id;
           const isExpanded = expandedTipId === tip.id;
+          const isContextRecommended = weatherRecommendation?.tipId === tip.id;
 
           return (
             <Interactive3DCard
               key={tip.id}
               maxTilt={4}
               perspective={1100}
-              className="bg-[#FFFCF7] rounded-3xl border-2 border-[#DFD6C5] shadow-sm hover:shadow-xl transition-all p-5 sm:p-6 space-y-4"
+              className={`bg-[#FFFCF7] rounded-3xl border-2 shadow-sm hover:shadow-xl transition-all p-5 sm:p-6 space-y-4 ${
+                isContextRecommended
+                  ? 'border-[var(--qy-moss-border)] ring-2 ring-[var(--qy-moss-border)]/45'
+                  : 'border-[#DFD6C5]'
+              }`}
             >
               {/* 卡片顶栏：分类标签 + 标题 + 快捷操作 */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -526,6 +631,11 @@ export const ParentingPocketTips: React.FC = () => {
                     </span>
                     <span className="text-xs text-[#8D8478]">·</span>
                     <span className="text-xs text-[#6C6359] font-medium">高频场景模板</span>
+                    {isContextRecommended && (
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)]">
+                        今日重点推荐
+                      </span>
+                    )}
                   </div>
                   <h3 className="text-lg sm:text-xl font-black text-[#2A2622] leading-snug">
                     {tip.title}

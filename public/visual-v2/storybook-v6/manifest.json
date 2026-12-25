@@ -1,0 +1,115 @@
+{
+  "version": "wave23-storybook-v6",
+  "generatedAt": "2026-12-25T07:28:42Z",
+  "totalAssets": 12,
+  "assets": [
+    {
+      "id": "lele_hedgehog",
+      "path": "/visual-v2/storybook-v6/lele_hedgehog.webp",
+      "publicUrl": "/visual-v2/storybook-v6/lele_hedgehog.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 37824,
+      "sha256": "2c76b0307ce814ffd2d2c0cc4211b39511281bdc541a8a4534f7c15eba033015"
+    },
+    {
+      "id": "starlight_rebuild_tower",
+      "path": "/visual-v2/storybook-v6/starlight_rebuild_tower.webp",
+      "publicUrl": "/visual-v2/storybook-v6/starlight_rebuild_tower.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 48914,
+      "sha256": "89310ae68f04d65accc0f766bdaba1bc97d6a8f1e8fe0901b23a5c9b47556596"
+    },
+    {
+      "id": "starlight_rebuild_arch",
+      "path": "/visual-v2/storybook-v6/starlight_rebuild_arch.webp",
+      "publicUrl": "/visual-v2/storybook-v6/starlight_rebuild_arch.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 48530,
+      "sha256": "746320c499706d67ed985e38185cbc0db97e013d88d7b70fe3540a48aeec1c5f"
+    },
+    {
+      "id": "starlight_rebuild_castle",
+      "path": "/visual-v2/storybook-v6/starlight_rebuild_castle.webp",
+      "publicUrl": "/visual-v2/storybook-v6/starlight_rebuild_castle.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 39020,
+      "sha256": "cf4a042e2d6f6f1c4eb8ab25b99fdd577379a9993db3d8b9255ef2d1ca4c6d82"
+    },
+    {
+      "id": "postcard_cloud",
+      "path": "/visual-v2/storybook-v6/postcard_cloud.webp",
+      "publicUrl": "/visual-v2/storybook-v6/postcard_cloud.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 18136,
+      "sha256": "0d15a06eb2622acd0c9791576953fff96664b5340965d5a2deba2a9af8f4a3cc"
+    },
+    {
+      "id": "postcard_apple",
+      "path": "/visual-v2/storybook-v6/postcard_apple.webp",
+      "publicUrl": "/visual-v2/storybook-v6/postcard_apple.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 14974,
+      "sha256": "72d38c02e45230b37c3ada1e4331d7bf9911e8e863daee752335507d966dc505"
+    },
+    {
+      "id": "postcard_blocks",
+      "path": "/visual-v2/storybook-v6/postcard_blocks.webp",
+      "publicUrl": "/visual-v2/storybook-v6/postcard_blocks.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 14554,
+      "sha256": "b8923858bcf68db531d5d7cd9efeea557ad4df328ce1431a96d050d045cd687d"
+    },
+    {
+      "id": "postcard_goodnight",
+      "path": "/visual-v2/storybook-v6/postcard_goodnight.webp",
+      "publicUrl": "/visual-v2/storybook-v6/postcard_goodnight.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 15418,
+      "sha256": "22441abd10d1e210e51fa20a32a756e28c1132b88540be809cb36ee957442e5a"
+    },
+    {
+      "id": "grove_cameo_cup_size",
+      "path": "/visual-v2/storybook-v6/grove_cameo_cup_size.webp",
+      "publicUrl": "/visual-v2/storybook-v6/grove_cameo_cup_size.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 42732,
+      "sha256": "ee8e3bbf6f1ebb47bad38373555c458e93ef72cc86ba1764b78f65a73a54f11b"
+    },
+    {
+      "id": "grove_cameo_boundary",
+      "path": "/visual-v2/storybook-v6/grove_cameo_boundary.webp",
+      "publicUrl": "/visual-v2/storybook-v6/grove_cameo_boundary.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 57310,
+      "sha256": "cdec98cf038b47cbe3c2e99288bd208c76e5509aebdbb124be22c7783ef90a91"
+    },
+    {
+      "id": "detective_scene_sports",
+      "path": "/visual-v2/storybook-v6/detective_scene_sports.webp",
+      "publicUrl": "/visual-v2/storybook-v6/detective_scene_sports.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 16268,
+      "sha256": "c5c00c98d46c0de88674f149811cfce8c13f91d31546804a70b374abe268fd8e"
+    },
+    {
+      "id": "detective_scene_puzzle",
+      "path": "/visual-v2/storybook-v6/detective_scene_puzzle.webp",
+      "publicUrl": "/visual-v2/storybook-v6/detective_scene_puzzle.webp",
+      "width": 768,
+      "height": 512,
+      "bytes": 15566,
+      "sha256": "332f85e1a9c64cdc9f845a9ac8c2e8b39bcc0973bd4d678e5e0ab249d6dce1a7"
+    }
+  ]
+}

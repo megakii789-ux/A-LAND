@@ -62,7 +62,12 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
     sounds.playCardSelect();
     const interest = INTEREST_ACTIVITIES[id];
     updatePersonalization({ primaryInterest: id });
-    speechNarrator.speak(`太棒啦，接下来侦探小游戏会优先为你准备${interest.label}的主题场景！`);
+    speechNarrator.speak(
+      `太棒啦，接下来侦探小游戏会优先为你准备${interest.label}的主题场景！`,
+      undefined,
+      undefined,
+      { speakerId: currentCompanion.id, sceneId: 'personalization_audition' }
+    );
     showFeedback(`已切换兴趣场景：${interest.label}`);
   };
 
@@ -70,7 +75,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
     sounds.playCardSelect();
     updatePersonalization({ interactionStyle: style });
     const text = style === 'hands_on' ? '喜欢直接动手操作' : '喜欢先听小故事';
-    speechNarrator.speak(text);
+    speechNarrator.speak(text, undefined, undefined, {
+      speakerId: currentCompanion.id,
+      sceneId: 'personalization_audition',
+    });
     showFeedback(`已更新为：${text}`);
   };
 
@@ -85,7 +93,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
       },
     });
     if (nextVal) {
-      speechNarrator.speak('语音提示已开启');
+      speechNarrator.speak('语音提示已开启', undefined, undefined, {
+        speakerId: currentCompanion.id,
+        sceneId: 'personalization_audition',
+      });
     }
     showFeedback(nextVal ? '已开启语音引导' : '已关闭语音引导');
   };
@@ -117,7 +128,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
   const handleResetToDefault = () => {
     sounds.playClick();
     resetPersonalization();
-    speechNarrator.speak('偏好已恢复为初始状态。');
+    speechNarrator.speak('偏好已恢复为初始状态。', undefined, undefined, {
+      speakerId: currentCompanion.id,
+      sceneId: 'personalization_audition',
+    });
     showFeedback('已恢复默认设置');
   };
 
@@ -125,7 +139,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
     sounds.playClick();
     clearAllPersonalization();
     setShowClearConfirm(false);
-    speechNarrator.speak('已彻底清除本地保存的偏好，恢复无痕状态。');
+    speechNarrator.speak('已彻底清除本地保存的偏好，恢复无痕状态。', undefined, undefined, {
+      speakerId: currentCompanion.id,
+      sceneId: 'personalization_audition',
+    });
     showFeedback('已彻底清除全部偏好数据');
   };
 
@@ -171,7 +188,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               speechNarrator.stop();
               onClose();
             }}
-            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 w-14 h-14 rounded-2xl bg-[var(--qy-paper-cream-0)]/80 hover:bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] flex items-center justify-center shadow-xs cursor-pointer border border-[var(--qy-ochre-border)] shrink-0"
+            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 w-14 h-14 rounded-2xl bg-[var(--qy-paper-cream-0)]/80 hover:bg-[var(--qy-pebble-bg)] active:scale-[0.97] motion-reduce:active:scale-100 transition-all text-[var(--qy-pebble-ink)] flex items-center justify-center shadow-xs cursor-pointer border border-[var(--qy-ochre-border)] shrink-0"
             aria-label="关闭设置面板"
           >
             <X className="w-6 h-6" />
@@ -192,7 +209,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
             className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'preferences'
                 ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] border-b-[var(--qy-paper-cream-0)] z-10'
-                : 'border-transparent text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
+                : 'border-transparent text-[var(--qy-pebble-ink)]/80 hover:text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-0)]/55'
             }`}
           >
             <CompanionAvatarSvg companionId={currentCompanion.id} className="w-5 h-5 shrink-0" />
@@ -206,7 +223,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
             className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'accessibility'
                 ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] border-b-[var(--qy-paper-cream-0)] z-10'
-                : 'border-transparent text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
+                : 'border-transparent text-[var(--qy-pebble-ink)]/80 hover:text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-0)]/55'
             }`}
           >
             <Volume2 className="w-4 h-4 text-[var(--qy-ochre-ink)] shrink-0" />
@@ -220,7 +237,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
             className={`min-w-[56px] focus-visible:ring-4 min-h-[56px] px-2.5 sm:px-4 py-2 text-xs sm:text-base font-bold rounded-t-2xl border-t-2 border-x-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'privacy'
                 ? 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] border-b-[var(--qy-paper-cream-0)] z-10'
-                : 'border-transparent text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]'
+                : 'border-transparent text-[var(--qy-pebble-ink)]/80 hover:text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-0)]/55'
             }`}
           >
             <ShieldCheck className="w-4 h-4 text-[var(--qy-moss-ink)] shrink-0" />
@@ -235,7 +252,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
             <button
               type="button"
               onClick={() => setFeedbackNotice(null)}
-              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 text-[var(--qy-moss-ink)] hover:text-[var(--qy-moss-ink)] p-1"
+              className="min-w-[56px] min-h-[56px] focus-visible:ring-4 text-[var(--qy-moss-ink)] hover:bg-[var(--qy-paper-cream-0)]/60 rounded-xl p-1 flex items-center justify-center cursor-pointer transition-colors"
               aria-label="关闭提示"
             >
               <X className="w-4 h-4" />
@@ -256,8 +273,15 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   </h3>
                   <button
                     type="button"
-                    onClick={() => speechNarrator.speak('选择你喜欢的动物伙伴，它们会陪你一起在小岛上探索。')}
-                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-1 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]"
+                    onClick={() =>
+                      speechNarrator.speak(
+                        '选择你喜欢的动物伙伴，它们会陪你一起在小岛上探索。',
+                        undefined,
+                        undefined,
+                        { speakerId: currentCompanion.id, sceneId: 'personalization_audition' }
+                      )
+                    }
+                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-1 rounded-xl text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)] active:scale-[0.97] motion-reduce:active:scale-100 flex items-center justify-center cursor-pointer transition-all"
                     aria-label="朗读伙伴选择说明"
                   >
                     <Volume2 className="w-5 h-5" />
@@ -274,10 +298,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         type="button"
                         data-testid={`personalization-companion-${cId}`}
                         onClick={() => handleCompanionSelect(cId)}
-                        className={`min-w-[56px] focus-visible:ring-4 min-h-[100px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all cursor-pointer relative ${
+                        className={`min-w-[56px] focus-visible:ring-4 min-h-[100px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer relative ${
                           isSelected
                             ? `${COMPANION_AURA_CLASS_MAP[cId]} shadow-[var(--qy-shadow-lift-1)]`
-                            : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
+                            : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-paper-cream-0)] hover:border-[var(--qy-ochre-border)]'
                         }`}
                         aria-pressed={isSelected}
                         aria-label={`选择伙伴：${comp.name} ${comp.animal}，特点：${comp.traitDescription}`}
@@ -320,8 +344,13 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     </button>
                     <button
                       type="button"
-                      onClick={() => speechNarrator.speak(currentCompanion.greetingText)}
-                      className="focus-visible:ring-4 p-2 text-[var(--qy-ochre-ink)] hover:text-[var(--qy-ochre-ink)] min-w-[56px] min-h-[56px] flex items-center justify-center"
+                      onClick={() =>
+                        speechNarrator.speak(currentCompanion.greetingText, undefined, undefined, {
+                          speakerId: currentCompanion.id,
+                          sceneId: 'personalization_audition',
+                        })
+                      }
+                      className="focus-visible:ring-4 p-2 rounded-xl text-[var(--qy-ochre-ink)] hover:bg-[var(--qy-paper-cream-0)]/80 active:scale-[0.97] motion-reduce:active:scale-100 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer transition-all"
                       aria-label={`听${currentCompanion.name}说话`}
                     >
                       <Volume2 className="w-5 h-5" />
@@ -338,8 +367,15 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   </h3>
                   <button
                     type="button"
-                    onClick={() => speechNarrator.speak('选择你喜欢的活动，例如画画、足球、小动物或者拼图。')}
-                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-1 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)]"
+                    onClick={() =>
+                      speechNarrator.speak(
+                        '选择你喜欢的活动，例如画画、足球、小动物或者拼图。',
+                        undefined,
+                        undefined,
+                        { speakerId: currentCompanion.id, sceneId: 'personalization_audition' }
+                      )
+                    }
+                    className="min-w-[56px] min-h-[56px] focus-visible:ring-4 p-1 rounded-xl text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-pebble-bg)] active:scale-[0.97] motion-reduce:active:scale-100 flex items-center justify-center cursor-pointer transition-all"
                     aria-label="朗读兴趣选择说明"
                   >
                     <Volume2 className="w-5 h-5" />
@@ -355,10 +391,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         key={actId}
                         type="button"
                         onClick={() => handleInterestSelect(actId)}
-                        className={`min-w-[56px] focus-visible:ring-4 min-h-[96px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all cursor-pointer relative ${
+                        className={`min-w-[56px] focus-visible:ring-4 min-h-[96px] p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer relative ${
                           isSelected
                             ? 'bg-[var(--qy-twilight-bg)] border-[var(--qy-twilight-border)] shadow-md scale-[1.02]'
-                            : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
+                            : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-paper-cream-0)] hover:border-[var(--qy-twilight-border)]'
                         }`}
                         aria-pressed={isSelected}
                         aria-label={`选择活动：${act.label}，对应侦探场景：${act.sceneTitle}`}
@@ -386,10 +422,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   <button
                     type="button"
                     onClick={() => handleStyleSelect('hands_on')}
-                    className={`min-w-[56px] focus-visible:ring-4 min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all cursor-pointer ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer ${
                       personalization.interactionStyle === 'hands_on'
                         ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] shadow-xs'
-                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-paper-cream-0)] hover:border-[var(--qy-moss-border)]'
                     }`}
                     aria-pressed={personalization.interactionStyle === 'hands_on'}
                     aria-label="喜欢直接动手操作：大按钮、自己点一点拖一拖"
@@ -404,10 +440,10 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   <button
                     type="button"
                     onClick={() => handleStyleSelect('story_first')}
-                    className={`min-w-[56px] focus-visible:ring-4 min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all cursor-pointer ${
+                    className={`min-w-[56px] focus-visible:ring-4 min-h-[64px] p-4 rounded-2xl border-2 flex items-center gap-3 transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer ${
                       personalization.interactionStyle === 'story_first'
                         ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] shadow-xs'
-                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-pebble-bg)]'
+                        : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] hover:bg-[var(--qy-paper-cream-0)] hover:border-[var(--qy-ochre-border)]'
                     }`}
                     aria-pressed={personalization.interactionStyle === 'story_first'}
                     aria-label={`喜欢先听小故事：${currentCompanion.name}先讲故事前因后果`}
@@ -439,7 +475,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 <button
                   type="button"
                   onClick={handleToggleVoice}
-                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
+                  className={`min-h-[56px] min-w-[80px] focus-visible:ring-4 px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer border-2 ${
                     personalization.accessibility.voiceEnabled
                       ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
                       : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
@@ -464,7 +500,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 <button
                   type="button"
                   onClick={handleToggleReducedMotion}
-                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
+                  className={`min-h-[56px] min-w-[80px] focus-visible:ring-4 px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer border-2 ${
                     personalization.accessibility.reducedMotion
                       ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
                       : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
@@ -489,7 +525,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                 <button
                   type="button"
                   onClick={handleToggleSimplifiedText}
-                  className={`min-h-[56px] min-w-[56px] focus-visible:ring-4 min-w-[80px] px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-colors cursor-pointer border-2 ${
+                  className={`min-h-[56px] min-w-[80px] focus-visible:ring-4 px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer border-2 ${
                     personalization.accessibility.simplifiedText
                       ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)]'
                       : 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
@@ -548,7 +584,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     <button
                       type="button"
                       onClick={handleRevokeConsent}
-                      className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
+                      className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100"
                       aria-label="撤回本地保存许可"
                     >
                       撤回本地许可
@@ -561,7 +597,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                         updatePersonalization({ consentForLocalStorage: true });
                         showFeedback('已重新启用本地存储');
                       }}
-                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 bg-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
+                      className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-3 py-2 bg-[var(--qy-moss-ink)] hover:brightness-110 active:scale-[0.97] motion-reduce:active:scale-100 border border-[#1E3D29] text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-all"
                       aria-label="重新启用本地存储"
                     >
                       允许保存在本机
@@ -586,7 +622,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                   <button
                     type="button"
                     onClick={() => setShowClearConfirm(true)}
-                    className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-3 rounded-2xl border-2 border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)] hover:bg-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    className="min-w-[56px] focus-visible:ring-4 min-h-[56px] px-4 py-3 rounded-2xl border-2 border-[var(--qy-hibiscus-border)] bg-[var(--qy-hibiscus-bg)] hover:bg-[#EDD8D0] text-[var(--qy-hibiscus-ink)] font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100"
                     aria-label="彻底清除所有偏好数据"
                   >
                     <Trash2 className="w-5 h-5 text-[var(--qy-hibiscus-ink)]" />
@@ -597,7 +633,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
                     <button
                       type="button"
                       onClick={handleClearAll}
-                      className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-3 rounded-2xl bg-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-ink)] text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base flex items-center justify-center gap-1 cursor-pointer"
+                      className="min-h-[56px] min-w-[56px] focus-visible:ring-4 px-4 py-3 rounded-2xl bg-[var(--qy-hibiscus-ink)] hover:brightness-110 active:scale-[0.97] motion-reduce:active:scale-100 border border-[#56251E] text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base flex items-center justify-center gap-1 cursor-pointer transition-all"
                       aria-label="确认清除所有偏好"
                     >
                       <span>确认彻底清除</span>
@@ -633,7 +669,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
               speechNarrator.stop();
               onClose();
             }}
-            className="min-w-[56px] focus-visible:ring-4 w-full sm:w-auto min-h-[64px] px-8 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-ochre-ink)] text-[var(--qy-pebble-ink)] font-black text-lg shadow-md cursor-pointer flex items-center justify-center gap-2"
+            className="min-w-[56px] focus-visible:ring-4 w-full sm:w-auto min-h-[64px] px-8 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-2 border-[var(--qy-ochre-border)] hover:border-[#C2813B] text-[var(--qy-ochre-ink)] font-black text-lg shadow-md cursor-pointer flex items-center justify-center gap-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100"
             aria-label="完成偏好设置并返回小岛"
           >
             <span>好啦，回小岛！</span>

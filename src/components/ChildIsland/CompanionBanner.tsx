@@ -59,14 +59,24 @@ const COMPANION_TONE_CLASSES: Record<string, { border: string; badge: string }> 
  * - Sprint 2: 记住孩子在当前会话中的具体选择（如社交边界表达或小船协商方案）
  * - 核心操作按钮符合 >= 56x56px 触控标准
  */
+const WEATHER_WHISPER_MAP: Record<string, string> = {
+  sunny: '☀️ 今天小岛阳光暖暖的，我们一起慢慢逛',
+  cloudy: '☁️ 多云的时候也能慢慢看，不着急',
+  rainy: '🌧️ 下雨天我也撑着伞陪着你',
+  stormy: '⛈️ 打雷时先去平静角歇一会儿也可以',
+  foggy: '🌫️ 起雾时我们一起拿放大镜慢慢看清',
+  opt_out: '🌿 不想选天气也没关系，我一直在这里',
+};
+
 export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
-  const { personalization, isMuted } = useApp();
+  const { personalization, isMuted, todayWeather } = useApp();
   const companion = ANIMAL_COMPANIONS[personalization.companionId] || ANIMAL_COMPANIONS.guoguo_squirrel;
   const companionPinyin = COMPANION_PINYIN_LEXICON[companion.id];
   const companionSpecies = COMPANION_SPECIES_MAP[companion.id] || companion.animal;
   const companionTone = COMPANION_TONE_CLASSES[companion.id] || COMPANION_TONE_CLASSES.guoguo_squirrel;
   const companionAuraClass = COMPANION_AURA_CLASS_MAP[companion.id] || COMPANION_AURA_CLASS_MAP.guoguo_squirrel;
   const interest = INTEREST_ACTIVITIES[personalization.primaryInterest] || INTEREST_ACTIVITIES.drawing;
+  const reducedMotion = Boolean(personalization?.accessibility?.reducedMotion);
   const [sessionMemory, setSessionMemory] = useState<SessionMemory | null>(
     () => latestSessionMemory(getProductExperienceMetrics().latestCompanionMemory, getLatestLandmarkCompanionEcho())
   );
@@ -132,6 +142,12 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
     karaoke.tokens.length > 0 &&
     normalizeTextForTtsKey(karaoke.fullText) === normalizeTextForTtsKey(greetingText);
 
+  const weatherWhisper = todayWeather?.calmingMethod
+    ? `🫧 刚一起轻轻平复了呼吸，${companion.name}一直陪着你`
+    : todayWeather?.primary
+      ? WEATHER_WHISPER_MAP[todayWeather.primary] || null
+      : null;
+
   return (
     <div
       data-testid="companion-banner"
@@ -144,20 +160,37 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
           data-testid="companion-banner-avatar-btn"
           data-companion-id={companion.id}
           onClick={handleSpeak}
-          className={`relative w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center shadow-xs border-2 cursor-pointer hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:transition-none transition-transform shrink-0 p-1 ${companionAuraClass} ${companionTone.border}`}
+          className={`relative w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center shadow-xs border-2 cursor-pointer hover:scale-105 active:scale-[0.97] motion-reduce:hover:scale-100 motion-reduce:active:scale-100 motion-reduce:transition-none transition-transform shrink-0 p-1 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none ${companionAuraClass} ${companionTone.border} ${
+            isSpeaking
+              ? reducedMotion
+                ? 'ring-2 ring-[#CFA66B]'
+                : 'ring-4 ring-[#E2B96F]/55'
+              : ''
+          }`}
           title={`点我听${companion.name}说话`}
           aria-label={`${companion.name}伙伴：点击朗读问候语`}
         >
+          {isSpeaking && !reducedMotion && (
+            <span
+              data-testid="companion-speaking-breathing-ring"
+              aria-hidden="true"
+              className="absolute -inset-1 rounded-2xl border-2 border-[#CFA66B]/60 animate-pulse motion-reduce:animate-none pointer-events-none"
+            />
+          )}
           <CompanionAvatarSvg
             companionId={companion.id}
             className={`w-11 h-11 sm:w-14 sm:h-14 transition-transform duration-300 motion-reduce:transition-none ${
-              isSpeakingThisGreeting ? 'scale-110 -rotate-3 motion-reduce:scale-100 motion-reduce:rotate-0' : ''
+              isSpeakingThisGreeting && !reducedMotion
+                ? 'scale-110 -rotate-3 motion-reduce:scale-100 motion-reduce:rotate-0'
+                : ''
             }`}
           />
           <span
             className={`absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[#FAF7F0] text-xs shadow-xs border-2 border-[#FAF7F0] transition-colors motion-reduce:transition-none ${
               isSpeakingThisGreeting
-                ? 'bg-[#B9893C] animate-pulse motion-reduce:animate-none'
+                ? reducedMotion
+                  ? 'bg-[#B9893C]'
+                  : 'bg-[#B9893C] animate-pulse motion-reduce:animate-none'
                 : 'bg-[#3A6D8C]'
             }`}
           >
@@ -188,6 +221,14 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
               <InterestBadgeSvg interestId={interest.id} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               <span>{interest.label}</span>
             </span>
+            {weatherWhisper ? (
+              <span
+                data-testid="companion-cross-scene-whisper"
+                className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] min-w-0 max-w-full break-words"
+              >
+                {weatherWhisper}
+              </span>
+            ) : null}
             {sessionMemory ? (
               <span
                 data-testid="companion-session-memory"
@@ -242,7 +283,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
         <button
           type="button"
           onClick={handleSpeak}
-          className={`${tokens.touchTarget.childMin} px-3.5 rounded-2xl bg-[var(--qy-twilight-bg)] hover:bg-[#DCE8EE] text-[var(--qy-twilight-ink)] border border-[var(--qy-twilight-border)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm transition-colors motion-reduce:transition-none cursor-pointer`}
+          className={`${tokens.touchTarget.childMin} px-3.5 rounded-2xl bg-[var(--qy-twilight-bg)] hover:bg-[#DCE8EE] active:scale-[0.97] motion-reduce:active:scale-100 text-[var(--qy-twilight-ink)] border border-[var(--qy-twilight-border)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm transition-all motion-reduce:transition-none cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] focus-visible:outline-none`}
           title={`听${companion.name}问候`}
           aria-label={`听${companion.name}问候`}
         >
@@ -257,7 +298,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
               sounds.playCardSelect();
               onOpenSettings();
             }}
-            className={`${tokens.touchTarget.childMin} px-3.5 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] text-[var(--qy-ochre-ink)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm transition-colors motion-reduce:transition-none cursor-pointer border border-[var(--qy-ochre-border)]`}
+            className={`${tokens.touchTarget.childMin} px-3.5 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] active:scale-[0.97] motion-reduce:active:scale-100 text-[var(--qy-ochre-ink)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm transition-all motion-reduce:transition-none cursor-pointer border border-[var(--qy-ochre-border)] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none`}
             title="小岛偏好设置"
             aria-label="打开小岛偏好设置"
           >

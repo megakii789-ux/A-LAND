@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Brain,
   Heart,
@@ -14,7 +14,8 @@ import {
   CloudLightning,
   FileText,
   Share2,
-  ClipboardList
+  ClipboardList,
+  X
 } from 'lucide-react';
 import { WeeklyReportData, WeatherType } from '../../types';
 import { INSUFFICIENT_OBSERVATION_TEXT } from '../../services/weeklyReportService';
@@ -32,23 +33,42 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
   onRefresh,
 }) => {
   const [copiedNotice, setCopiedNotice] = useState(false);
+  const [fallbackSummaryText, setFallbackSummaryText] = useState<string | null>(null);
   const [reminderSaved, setReminderSaved] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fallbackTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (fallbackSummaryText && fallbackTextareaRef.current) {
+      fallbackTextareaRef.current.focus();
+      fallbackTextareaRef.current.select();
+    }
+  }, [fallbackSummaryText]);
 
   const getWeatherIcon = (type: WeatherType) => {
     switch (type) {
       case 'sunny':
-        return <Sun className="w-5 h-5 text-amber-500" />;
+        return <Sun className="w-5 h-5 text-[var(--qy-ochre-ink)]" />;
       case 'cloudy':
-        return <Cloud className="w-5 h-5 text-sky-500" />;
+        return <Cloud className="w-5 h-5 text-[var(--qy-twilight-ink)]" />;
       case 'rainy':
-        return <CloudRain className="w-5 h-5 text-blue-500" />;
+        return <CloudRain className="w-5 h-5 text-[var(--qy-twilight-ink)]" />;
       case 'stormy':
-        return <CloudLightning className="w-5 h-5 text-purple-500" />;
+        return <CloudLightning className="w-5 h-5 text-[var(--qy-moonlit-ink)]" />;
       case 'foggy':
-        return <Cloud className="w-5 h-5 text-stone-400" />;
+        return <Cloud className="w-5 h-5 text-[#6C6359]" />;
       case 'opt_out':
       default:
-        return <Cloud className="w-5 h-5 text-stone-400" />;
+        return <Cloud className="w-5 h-5 text-[#6C6359]" />;
     }
   };
 
@@ -64,7 +84,7 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
   const hasWeatherRecords = report.totalWeatherLogs > 0;
   const hasPracticeRecords = report.thinkingToolPractices > 0;
 
-  const handleShareReport = () => {
+  const handleShareReport = async () => {
     const summaryText = `【晴雨小岛 · 本机客观活动记录摘要】
 周期：${report.dateRange}
 天气记录：${hasWeatherRecords ? `共 ${report.totalWeatherLogs} 次（最多为${weatherLabelMap[report.primaryDominantEmotion]}）` : INSUFFICIENT_OBSERVATION_TEXT}
@@ -72,11 +92,24 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
 说明：${report.executiveSummary}
 本周建议动作：${report.suggestedFocusForNextWeek}`;
 
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(summaryText);
-      setCopiedNotice(true);
-      setTimeout(() => setCopiedNotice(false), 2500);
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        setFallbackSummaryText(null);
+        setCopiedNotice(true);
+        if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => {
+          copyTimerRef.current = null;
+          setCopiedNotice(false);
+        }, 2500);
+        return;
+      } catch {
+        // Clipboard permission denied or unavailable; reveal selectable text fallback below.
+      }
     }
+
+    setCopiedNotice(false);
+    setFallbackSummaryText(summaryText);
   };
 
   return (
@@ -113,8 +146,9 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
 
           <div className="flex items-center gap-2.5 shrink-0">
             <button
+              type="button"
               onClick={handleShareReport}
-              className="px-3.5 py-2 rounded-xl bg-[#FFFCF7]/15 hover:bg-[#FFFCF7]/25 text-[#FFFCF7] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer backdrop-blur-xs"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FFFCF7]/15 hover:bg-[#FFFCF7]/25 active:scale-[0.97] text-[#FFFCF7] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer backdrop-blur-xs"
               title="复制客观记录摘要至剪贴板"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -122,11 +156,12 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 onRefresh();
               }}
               disabled={isLoading}
-              className="px-4 py-2 rounded-xl bg-[#FFFCF7] text-[#254A33] hover:bg-[#EBF2EA] font-black text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#FFFCF7] text-[#254A33] hover:bg-[#EBF2EA] active:scale-[0.97] font-black text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>{isLoading ? '正在刷新记录...' : '刷新客观记录'}</span>
@@ -134,6 +169,38 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 剪贴板不可用时的可手动选中复制回退面板 */}
+      {fallbackSummaryText && (
+        <div
+          role="status"
+          data-testid="weekly-report-clipboard-fallback"
+          className="bg-[#FFFCF7] border-2 border-[var(--qy-ochre-border)] rounded-2xl p-4 space-y-2.5 shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[var(--qy-ochre-ink)]">
+              当前环境无法自动写入剪贴板，请直接选中或长按复制下方摘要：
+            </span>
+            <button
+              type="button"
+              onClick={() => setFallbackSummaryText(null)}
+              className="min-h-[44px] min-w-[44px] rounded-xl text-[#5B5248] hover:text-[#2A2622] hover:bg-[#F6F3EC] flex items-center justify-center cursor-pointer"
+              aria-label="关闭手动复制框"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <textarea
+            ref={fallbackTextareaRef}
+            readOnly
+            rows={5}
+            value={fallbackSummaryText}
+            onClick={(e) => e.currentTarget.select()}
+            aria-label="本机客观活动记录摘要文本"
+            className="w-full p-3 rounded-xl border border-[#DFD6C5] bg-[#F6F3EC] text-sm text-[#2A2622] leading-relaxed select-all focus:outline-hidden focus:ring-2 focus:ring-[var(--qy-ochre-border)]"
+          />
+        </div>
+      )}
 
       {/* 4 Core Objective Data Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -444,29 +511,50 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
       </div>
 
       {/* Section 4: 下周微小聚焦目标 */}
-      <div className="bg-[var(--qy-ochre-bg)]/85 border border-[var(--qy-ochre-border)] rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--qy-ochre-ink)] text-[#FFFCF7] flex items-center justify-center text-2xl shrink-0 shadow-inner">
-            🎯
+      <div className="bg-[var(--qy-ochre-bg)]/85 border border-[var(--qy-ochre-border)] rounded-3xl p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[var(--qy-ochre-ink)] text-[#FFFCF7] flex items-center justify-center text-2xl shrink-0 shadow-inner">
+              🎯
+            </div>
+            <div>
+              <h4 className="text-sm sm:text-base font-black text-[#2A2622]">
+                本周只做一件能兑现的小事
+              </h4>
+              <p className="text-sm text-[var(--qy-ochre-ink)] mt-0.5 leading-relaxed font-medium">
+                {report.suggestedFocusForNextWeek}
+              </p>
+            </div>
           </div>
-          <div>
-            <h4 className="text-sm font-black text-[#2A2622]">
-              本周只做一件能兑现的小事
-            </h4>
-            <p className="text-xs text-[var(--qy-ochre-ink)] mt-0.5 leading-relaxed font-medium">
-              {report.suggestedFocusForNextWeek}
-            </p>
-          </div>
+
+          <button
+            type="button"
+            data-testid="weekly-report-reminder-btn"
+            aria-pressed={reminderSaved}
+            onClick={() => {
+              setReminderSaved((prev) => !prev);
+            }}
+            className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] shadow-xs shrink-0 cursor-pointer flex items-center gap-1.5 ${
+              reminderSaved
+                ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7] hover:opacity-95'
+                : 'bg-[var(--qy-ochre-ink)] text-[#FFFCF7] hover:opacity-95'
+            }`}
+          >
+            {reminderSaved && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            <span>{reminderSaved ? '已在当前页面标记（点击取消）' : '标记本页提醒'}</span>
+          </button>
         </div>
 
-        <button
-          onClick={() => {
-            setReminderSaved(true);
-          }}
-          className="min-h-[56px] min-w-[56px] px-4 py-2 bg-[var(--qy-ochre-ink)] hover:opacity-95 text-[#FFFCF7] rounded-xl text-xs font-bold transition-opacity shadow-xs shrink-0 cursor-pointer"
-        >
-          {reminderSaved ? '已在当前页面标记' : '标记本页提醒'}
-        </button>
+        {reminderSaved && (
+          <div
+            role="status"
+            data-testid="weekly-report-reminder-status"
+            className="p-3 rounded-2xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] text-sm text-[var(--qy-moss-ink)] font-bold flex items-center gap-2 leading-relaxed"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>已为您在本页高亮记下这件小事；保持轻松节奏，不用给自己打分。</span>
+          </div>
+        )}
       </div>
     </div>
   );
