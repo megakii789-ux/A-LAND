@@ -1,4 +1,4 @@
-import { StorybookStageShell } from '../../common/StorybookStageShell';
+import { StorybookStageShell, useReducedMotionFlag } from '../../common/StorybookStageShell';
 import { loadPersonalizationProfile } from '../../../domain/personalization';
 import { useOptionalApp } from '../../../context/AppContext';
 import { StorybookCastPortrait, StorybookCompanionNote } from '../StorybookPresentation';
@@ -182,6 +182,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
     typeof speechNarrator.getKaraokeState === 'function' ? speechNarrator.getKaraokeState() : null
   );
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotion = useReducedMotionFlag();
 
   useEffect(() => {
     if (typeof speechNarrator.subscribe !== 'function') return;
@@ -361,35 +362,43 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
   };
 
   return (
-    <div className="qy-book-surface fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className="qy-book-surface fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="独立生活小情境"
-        className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-landscape-scroll-modal bg-[var(--qy-pebble-bg)] rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col border-2 border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-3)] overflow-y-auto"
+        data-3d-book-stack="true"
+        className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal bg-[var(--qy-pebble-bg)] rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col border-2 border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-3)] overflow-y-auto"
       >
-        {/* Stage 11.3: 独立迁移挑战专属 2.5D 彩虹树屋露台与生活画轴动态绘本横幅 */}
+        {/* Stage 11.3: 独立迁移挑战专属 2.5D 彩虹树屋露台与生活画轴立体绘本舞台横幅 */}
         <div
           data-testid="v2-game-stage-transfer-lab"
-          className="relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-moss-border)]/80"
+          data-3d-stage="true"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          className="qy-3d-diorama-stage relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-moss-border)]/80"
         >
-          <div
-            aria-hidden="true"
-            style={{
-              backgroundImage: "url('/visual-v2/scene-stage/game_transfer_lab.webp')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center 50%',
-            }}
-            className="absolute inset-0 qy-scene-breathe"
-          />
-          <LivingStorybookStageOverlay theme="game_transfer_lab" compact={true} mode="ambient-only" />
-          <div className="absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-moss-ink)]">
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-moss-bg)]/92 border border-[var(--qy-moss-border)]/80 text-[var(--qy-moss-ink)] shadow-2xs">
-              🌈 独立迁移挑战 · 彩虹树屋露台实战剧场
-            </span>
-            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
-              带着黄金罗盘走向真实日常生活
-            </span>
+          <div className="qy-3d-diorama-plane relative w-full h-full">
+            <div
+              aria-hidden="true"
+              style={{
+                backgroundImage: "url('/visual-v2/scene-stage/game_transfer_lab.webp')",
+                backgroundSize: 'cover',
+                backgroundPosition: 'center 50%',
+              }}
+              className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
+            />
+            <LivingStorybookStageOverlay theme="game_transfer_lab" compact={true} mode="ambient-only" />
+            <div className="qy-3d-foreground absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-moss-ink)] pointer-events-none">
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-moss-bg)]/92 border border-[var(--qy-moss-border)]/80 text-[var(--qy-moss-ink)] shadow-2xs">
+                🌈 独立迁移挑战 · 彩虹树屋露台实战剧场
+              </span>
+              <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+                带着黄金罗盘走向真实日常生活
+              </span>
+            </div>
           </div>
         </div>
         {/* 顶部标题栏 */}
@@ -436,7 +445,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
           <button
             type="button"
             onClick={handleCloseModal}
-            className="min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] p-2 rounded-xl bg-[var(--qy-pebble-bg)]/70 hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-lg font-black flex items-center justify-center cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none"
+            className="qy-3d-clay-pill min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] p-2 rounded-xl bg-[var(--qy-pebble-bg)]/70 hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-lg font-black flex items-center justify-center cursor-pointer"
             aria-label="关闭情境"
           >
             ✕
@@ -453,7 +462,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 type="button"
                 data-testid={`transfer-scenario-tab-${idx + 1}`}
                 onClick={() => switchScenarioTo(idx)}
-                className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-center ${
+                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black cursor-pointer flex items-center justify-center ${
                   selectedScenarioIndex === idx
                     ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] border-2 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-2)]'
@@ -468,7 +477,8 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
           <div
             data-testid="transfer-foldable-steps-bar"
             data-active-step={activeFoldStep + 1}
-            className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3.5 sm:p-4 space-y-3 shadow-2xs"
+            data-3d-book-stack="true"
+            className="qy-3d-book-stack bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3.5 sm:p-4 space-y-3 shadow-2xs"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-xs sm:text-sm font-black text-[var(--qy-ochre-ink)]">
@@ -507,7 +517,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       sounds.playPaperFold?.();
                       setActiveFoldStep(step.idx);
                     }}
-                    className={`qy-paper-card min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2.5 rounded-xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] cursor-pointer flex items-center justify-between gap-2 ${
+                    className={`qy-paper-card qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2.5 rounded-xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
                       isCurrent
                         ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)] font-black shadow-2xs'
                         : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold hover:bg-[var(--qy-paper-cream-2)] hover:border-[var(--qy-ochre-border)]'
@@ -565,7 +575,11 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         ? '不着急，你可以多想一会儿。'
                         : '准备好了就试一试，也可以先不作答。'}${chosenOptionIds.length > 0 ? ` 你已经选了 ${chosenOptionIds.length} 张卡，想改就改。` : ''}`}
               </StorybookCompanionNote>
-              <StorybookStageShell backdropUrl="/visual-v2/scene-stage/game_transfer_lab.webp" className="min-w-0">
+              <StorybookStageShell
+                backdropUrl="/visual-v2/scene-stage/game_transfer_lab.webp"
+                dioramaDepth="deep"
+                className="min-w-0"
+              >
                 <div className="space-y-4 min-w-0">
                   {/* 情境描述卡片 */}
                   <div
@@ -578,7 +592,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     <div className="flex flex-wrap sm:flex-nowrap items-start gap-3.5 min-w-0">
                       {currentScenario.castPortraitSrc ? (
                         <span
-                          className={`qy-cast-portrait ${
+                          className={`qy-cast-portrait qy-3d-standee ${
                             showOutcome ? 'qy-cast-calm' : chosenOptionIds.length > 0 ? 'qy-cast-waiting' : 'qy-cast-calm'
                           } w-16 h-16 shrink-0`}
                           data-active={chosenOptionIds.length > 0 || showOutcome}
@@ -621,7 +635,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                                 sceneId: 'camp_transfer',
                               });
                             }}
-                            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-black cursor-pointer active:scale-[0.97] transition-all motion-reduce:transition-none shrink-0"
+                            className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-black cursor-pointer shrink-0"
                           >
                             {isTargetBeingNarrated(currentScenario.promptSpokenText) ? '🔊 朗读中…' : '🔊 听情境'}
                           </button>
@@ -655,7 +669,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                             data-testid={`transfer-option-${item.id}`}
                             aria-pressed={isSelected}
                             onClick={() => handleToggleOption(item.id)}
-                            className={`qy-paper-card min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] w-full min-h-[56px] p-3.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none active:scale-[0.97] flex flex-wrap items-center justify-between gap-2.5 cursor-pointer shadow-sm ${
+                            className={`qy-paper-card qy-3d-wood-tile min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] w-full min-h-[56px] p-3.5 rounded-2xl border-2 text-left flex flex-wrap items-center justify-between gap-2.5 cursor-pointer shadow-sm ${
                               isSelected
                                 ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-border)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
                                 : 'bg-[#FAF7F0]/95 hover:bg-[#F3EEE3] border-[#C6A982]/80 hover:border-[var(--qy-ochre-border)]'
@@ -702,7 +716,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={handleIncrementAdultPrompt}
-                  className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] rounded-xl font-bold text-[var(--qy-pebble-ink)] cursor-pointer shadow-2xs flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
+                  className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] rounded-xl font-bold text-[var(--qy-pebble-ink)] cursor-pointer shadow-2xs flex items-center justify-center"
                 >
                   + 记录一次大人提示
                 </button>
@@ -801,7 +815,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             <button
               type="button"
               onClick={handleResetScenario}
-              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold cursor-pointer flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
+              className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold cursor-pointer flex items-center justify-center"
             >
               重置选择
             </button>
@@ -809,7 +823,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
               type="button"
               data-testid="transfer-end-early-btn"
               onClick={handleEndEarly}
-              className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold cursor-pointer flex items-center justify-center active:scale-[0.97] transition-all motion-reduce:transition-none"
+              className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs sm:text-sm font-bold cursor-pointer flex items-center justify-center"
             >
               暂不作答
             </button>
@@ -819,7 +833,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             type="button"
             data-testid="transfer-submit-or-view-btn"
             onClick={handleCompleteScenario}
-            className="min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-6 py-2.5 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[#463013] hover:shadow-lg text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black shadow-md active:scale-[0.97] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center"
+            className="qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-6 py-2.5 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[#463013] hover:shadow-lg text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black shadow-md cursor-pointer flex items-center justify-center"
           >
             {chosenOptionIds.length > 0 ? '确认选择并看客观结果' : '看一看客观结果'}
           </button>

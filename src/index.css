@@ -226,6 +226,19 @@
   --qy-shadow-lift-2: 0 10px 24px -6px rgba(72, 54, 34, 0.13), 0 3px 0 rgba(138, 108, 78, 0.16);
   --qy-shadow-lift-3: 0 18px 36px -10px rgba(72, 54, 34, 0.16), 0 4px 0 rgba(138, 108, 78, 0.18);
   --qy-shadow-lift-4: 0 26px 52px -14px rgba(56, 40, 24, 0.22), 0 6px 0 rgba(120, 90, 62, 0.20);
+
+  /* Wave 24 · 3D Pop-up Diorama & Physical Toy Tokens */
+  --qy-3d-perspective-stage: 1100px;
+  --qy-3d-perspective-card: 900px;
+  --qy-3d-tilt-stage-max: 5deg;
+  --qy-3d-tilt-card-max: 8deg;
+  --qy-3d-specular-warm: rgba(255, 246, 224, 0.44);
+  --qy-3d-specular-gold: rgba(240, 213, 155, 0.28);
+  --qy-3d-wood-bevel: 0 5px 0 rgba(138, 108, 78, 0.26), 0 10px 22px -8px rgba(72, 54, 34, 0.20), inset 0 1.5px 0 rgba(255, 250, 240, 0.88);
+  --qy-3d-wood-bevel-pressed: 0 1px 0 rgba(138, 108, 78, 0.24), 0 4px 10px -4px rgba(72, 54, 34, 0.14), inset 0 1px 0 rgba(255, 250, 240, 0.72);
+  --qy-3d-clay-bevel: 0 4px 0 rgba(112, 92, 72, 0.22), 0 8px 16px -6px rgba(72, 54, 34, 0.16), inset 0 1.5px 0 rgba(255, 251, 244, 0.90);
+  --qy-3d-clay-bevel-pressed: 0 1px 0 rgba(112, 92, 72, 0.20), 0 3px 8px -4px rgba(72, 54, 34, 0.12), inset 0 1px 0 rgba(255, 251, 244, 0.74);
+  --qy-3d-standee-shadow: drop-shadow(0 10px 12px rgba(56, 40, 24, 0.24)) drop-shadow(0 0 1.5px rgba(250, 247, 240, 0.95));
 }
 
 .qy-paper-cream {
@@ -549,6 +562,204 @@ svg g[role="button"]:focus-visible {
   .qy-page-dot { transition: none !important; }
   .qy-page-dot-active { transform: none !important; }
   .qy-page-turn-btn { transition: none !important; transform: none !important; }
+}
+
+/* ============================================================================
+ * Wave 24 — 3D Pop-up Storybook Diorama & Physical Toy Tactile Classes
+ * (Defined AFTER .qy-page-turn-btn so .qy-3d-wood-tile / .qy-3d-clay-pill cascade cleanly)
+ * ============================================================================ */
+
+@layer components {
+  /* Outer Shell: owns perspective + clipping + pointer container; never pairs preserve-3d with overflow: hidden */
+  .qy-3d-diorama-stage {
+    position: relative;
+    perspective: var(--qy-3d-perspective-stage);
+    touch-action: pan-y;
+    transition: box-shadow 220ms ease;
+    box-shadow:
+      inset 0 0 32px rgba(72, 54, 34, 0.14),
+      inset 0 2px 0 rgba(255, 250, 240, 0.85),
+      var(--qy-shadow-lift-2);
+  }
+
+  /* Unclipped Inner Plane: owns transform-style: preserve-3d + gentle self-tilt rotateX/rotateY */
+  .qy-3d-diorama-plane {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .qy-3d-backdrop {
+    pointer-events: none;
+    transform: translate3d(0, 0, -20px) scale(1.03);
+    transform-style: preserve-3d;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .qy-3d-midground {
+    position: relative;
+    z-index: 1;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .qy-3d-foreground {
+    position: relative;
+    z-index: 2;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-diorama-depth="deep"] .qy-3d-backdrop {
+    transform: translate3d(0, 0, -28px) scale(1.045);
+  }
+
+  .qy-3d-specular {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle 280px at var(--qy-specular-x, 50%) var(--qy-specular-y, 35%),
+      var(--qy-3d-specular-warm),
+      var(--qy-3d-specular-gold) 38%,
+      transparent 72%
+    );
+    transition: opacity 220ms ease;
+  }
+}
+
+.qy-3d-wood-tile {
+  box-shadow: var(--qy-3d-wood-bevel);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.qy-3d-wood-tile:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+}
+
+.qy-3d-wood-tile:active:not(:disabled) {
+  transform: translate3d(0, 3px, 0);
+  box-shadow: var(--qy-3d-wood-bevel-pressed);
+}
+
+.qy-3d-wood-tile:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(207, 166, 107, 0.78), var(--qy-3d-wood-bevel);
+}
+
+.qy-3d-clay-pill {
+  box-shadow: var(--qy-3d-clay-bevel);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.qy-3d-clay-pill:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+}
+
+.qy-3d-clay-pill:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0);
+  box-shadow: var(--qy-3d-clay-bevel-pressed);
+}
+
+.qy-3d-clay-pill:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(207, 166, 107, 0.78), var(--qy-3d-clay-bevel);
+}
+
+.qy-3d-standee {
+  filter: var(--qy-3d-standee-shadow);
+  transform: translate3d(0, 0, 24px);
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.qy-3d-book-stack {
+  box-shadow:
+    0 3px 0 #EFE7D6,
+    0 4px 0 rgba(154, 123, 92, 0.32),
+    0 7px 0 #E7DEC9,
+    0 8px 0 rgba(138, 108, 78, 0.28),
+    0 14px 28px -10px rgba(56, 40, 24, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qy-spring-bounce,
+  .qy-spring-bounce:active,
+  .qy-3d-diorama-stage,
+  .qy-3d-diorama-plane,
+  .qy-3d-backdrop,
+  .qy-3d-midground,
+  .qy-3d-foreground,
+  .qy-3d-wood-tile,
+  .qy-3d-wood-tile:hover:not(:disabled),
+  .qy-3d-wood-tile:active:not(:disabled),
+  .qy-3d-clay-pill,
+  .qy-3d-clay-pill:hover:not(:disabled),
+  .qy-3d-clay-pill:active:not(:disabled),
+  .qy-3d-standee,
+  .qy-3d-book-stack,
+  .qy-3d-specular {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .qy-3d-specular {
+    opacity: 0 !important;
+  }
+}
+
+[data-reduced-motion="true"].qy-spring-bounce,
+[data-reduced-motion="true"] .qy-spring-bounce,
+[data-reduced-motion="true"].qy-spring-bounce:active,
+[data-reduced-motion="true"] .qy-spring-bounce:active,
+[data-reduced-motion="true"].qy-3d-diorama-stage,
+[data-reduced-motion="true"] .qy-3d-diorama-stage,
+[data-reduced-motion="true"].qy-3d-diorama-plane,
+[data-reduced-motion="true"] .qy-3d-diorama-plane,
+[data-reduced-motion="true"].qy-3d-backdrop,
+[data-reduced-motion="true"] .qy-3d-backdrop,
+[data-reduced-motion="true"].qy-3d-midground,
+[data-reduced-motion="true"] .qy-3d-midground,
+[data-reduced-motion="true"].qy-3d-foreground,
+[data-reduced-motion="true"] .qy-3d-foreground,
+[data-reduced-motion="true"].qy-3d-wood-tile,
+[data-reduced-motion="true"] .qy-3d-wood-tile,
+[data-reduced-motion="true"].qy-3d-wood-tile:hover:not(:disabled),
+[data-reduced-motion="true"] .qy-3d-wood-tile:hover:not(:disabled),
+[data-reduced-motion="true"].qy-3d-wood-tile:active:not(:disabled),
+[data-reduced-motion="true"] .qy-3d-wood-tile:active:not(:disabled),
+[data-reduced-motion="true"].qy-3d-clay-pill,
+[data-reduced-motion="true"] .qy-3d-clay-pill,
+[data-reduced-motion="true"].qy-3d-clay-pill:hover:not(:disabled),
+[data-reduced-motion="true"] .qy-3d-clay-pill:hover:not(:disabled),
+[data-reduced-motion="true"].qy-3d-clay-pill:active:not(:disabled),
+[data-reduced-motion="true"] .qy-3d-clay-pill:active:not(:disabled),
+[data-reduced-motion="true"].qy-3d-standee,
+[data-reduced-motion="true"] .qy-3d-standee,
+[data-reduced-motion="true"].qy-3d-book-stack,
+[data-reduced-motion="true"] .qy-3d-book-stack,
+[data-reduced-motion="true"].qy-3d-specular,
+[data-reduced-motion="true"] .qy-3d-specular {
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+[data-reduced-motion="true"].qy-3d-specular,
+[data-reduced-motion="true"] .qy-3d-specular {
+  opacity: 0 !important;
 }
 
 /* 跨设备安全视口与刘海/动态地址栏自适应 */

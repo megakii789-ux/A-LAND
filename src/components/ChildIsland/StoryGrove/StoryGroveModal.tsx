@@ -56,8 +56,10 @@ import {
 import {
   StorybookStageShell,
   CompanionStagePresence,
+  useReducedMotionFlag,
   type CompanionStageMood,
 } from '../../common/StorybookStageShell';
+import { Interactive3DCard } from '../../common/Interactive3DCard';
 import { ANIMAL_COMPANIONS, type AnimalCompanionId } from '../../../domain/personalization';
 import { Boundary } from '../../../domain/safety/types';
 import { evaluateBoundaryAction } from '../../../domain/safety/boundaryPolicy';
@@ -111,6 +113,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
     personalization?.companionId || 'guoguo_squirrel';
   const activeCompanion =
     ANIMAL_COMPANIONS[activeCompanionId] || ANIMAL_COMPANIONS.guoguo_squirrel;
+  const reducedMotion = useReducedMotionFlag();
 
   const [activeLeafId, setActiveLeafId] = useState<string>(initialLeafId || 'cup-size');
   const [stage, setStage] = useState<
@@ -1072,6 +1075,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       role="dialog"
       aria-modal="true"
       aria-label="故事林"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
@@ -1080,7 +1084,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       >
         <button
           onClick={handleCloseStoryGrove}
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 transition-colors z-20 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
+          className="qy-3d-clay-pill absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 z-20 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
           aria-label="离开故事林"
         >
           <X className="w-6 h-6" />
@@ -1121,27 +1125,36 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             </div>
 
             {/* 故事林专属 2.5D 千年古树洞书屋动态绘本舞台（mode="ambient-only" 清零顶栏无字胶囊） */}
-            <div className="flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md">
+            <div
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              className="qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
+            >
               <div
                 data-testid="v2-modal-scene-stage-story"
-                className="relative w-full aspect-[16/9] max-h-52 overflow-hidden"
+                className="qy-3d-diorama-plane relative w-full aspect-[16/9] max-h-52"
               >
                 <div
                   aria-hidden="true"
-                  style={{
-                    backgroundImage: "url('/visual-v2/scene-stage/scene_story_grove.webp')",
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center center',
-                  }}
-                  className="absolute inset-0 qy-scene-breathe"
-                />
-                <LivingStorybookStageOverlay
-                  theme="story_grove"
-                  compact={true}
-                  mode="ambient-only"
-                />
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+                >
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      backgroundImage: "url('/visual-v2/scene-stage/scene_story_grove.webp')",
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center center',
+                    }}
+                    className={`qy-3d-backdrop absolute inset-0 ${reducedMotion ? '' : 'qy-scene-breathe'}`}
+                  />
+                  <LivingStorybookStageOverlay
+                    theme="story_grove"
+                    compact={true}
+                    mode="ambient-only"
+                  />
+                </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#CFA66B]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#2A2622] min-w-0">
+              <div className="qy-3d-foreground flex flex-wrap items-center justify-between gap-1.5 border-t border-[#CFA66B]/55 bg-[#FAF7F0] px-3 py-2 text-xs font-black text-[#2A2622] min-w-0">
                 <span className="px-3 py-0.5 rounded-full bg-[#EBF2EA] border border-[#8EB296]/80 text-[#254A33]">
                   📖 金叶古树书屋 · 高低木凳多视角观察剧场
                 </span>
@@ -1186,7 +1199,10 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             )}
 
             {/* Stage C: 跨游戏认知迁移综合童话挑战入口 */}
-            <div className="rounded-[26px] bg-linear-to-r from-[#2C365C] via-[#2F4A44] to-[#254A33] text-[#FAF7F0] p-4 sm:p-5 border-2 border-[#CFA66B]/85 shadow-md">
+            <Interactive3DCard
+              maxTilt={4}
+              className="qy-3d-book-stack rounded-[26px] bg-linear-to-r from-[#2C365C] via-[#2F4A44] to-[#254A33] text-[#FAF7F0] p-4 sm:p-5 border-2 border-[#CFA66B]/85 shadow-md"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-black bg-[#F0D59B] text-[#2A2622] px-2.5 py-0.5 rounded-full">
                   树屋露营夜 · 自主探索新情境
@@ -1214,13 +1230,13 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="open-camp-transfer-challenge"
                   onClick={handleStartTransferChallenge}
-                  className="min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#2A2622] font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#E2B96F] hover:bg-[#D7AA5B] text-[#2A2622] font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>进入树屋露营夜</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-            </div>
+            </Interactive3DCard>
 
             <div className="grid sm:grid-cols-2 gap-3.5">
               {INITIAL_LEAF_SCENARIOS.map((leaf) => {
@@ -1240,8 +1256,11 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   <button
                     key={leaf.id}
                     data-testid={`story-catalog-leaf-${leaf.id}`}
-                    onClick={() => handleStartLeaf(leaf.id)}
-                    className="text-left p-4 sm:p-5 rounded-[26px] qy-glass-wood border-1.5 border-[#CBBBA0] hover:border-[#CFA66B] transition-all group flex flex-col justify-between cursor-pointer min-h-[136px] min-w-[56px]"
+                    onClick={() => {
+                      sounds.playPaperFold?.();
+                      handleStartLeaf(leaf.id);
+                    }}
+                    className="qy-3d-book-stack qy-3d-wood-tile text-left p-4 sm:p-5 rounded-[26px] qy-glass-wood border-1.5 border-[#CBBBA0] hover:border-[#CFA66B] group flex flex-col justify-between cursor-pointer min-h-[136px] min-w-[56px]"
                     aria-label={`探索故事叶：${leaf.title}`}
                   >
                     <div>
@@ -1283,7 +1302,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     <div className="mt-3 pt-2.5 border-t border-[#CBBBA0]/50 flex items-center justify-between text-xs sm:text-sm text-[#5A3F1B] font-bold">
                       <span>{isAudited ? `主角：${leaf.character}` : '已由大人暂时收起'}</span>
                       <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                        {isAudited ? '看看详情' : '查看提示'} <ArrowRight className="w-4 h-4" />
+                        {isAudited ? '点一点翻开 · 看看详情' : '查看提示'} <ArrowRight className="w-4 h-4" />
                       </span>
                     </div>
                   </button>
@@ -1421,6 +1440,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   <StorybookStageShell
                     backdropUrl={leafBackdropUrl}
                     testId={`storybook-stage-shell-${interactiveLeafDef.id}`}
+                    enable3dParallax={interactiveLeafDef.id !== 'cup-size'}
+                    dioramaDepth="deep"
+                    showSpecular={true}
                     topBar={
                       <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -2818,9 +2840,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         type="button"
                         data-testid={`story-hotspot-${hotspot.id}`}
                         onClick={() => handleInspectStoryHotspot(hotspot.id)}
-                        className={`min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 border-2 ${
+                        className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-2xl text-xs font-black cursor-pointer flex items-center justify-center gap-1 border-2 ${
                           isCurrent
-                            ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B] shadow-sm'
+                            ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B]'
                             : isInspected
                               ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
                               : 'bg-[var(--qy-paper-cream-0)] text-[#2A2622] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
@@ -2843,9 +2865,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="move-cup-to-block"
                       onClick={() => handleMoveCupToPosition('NEXT_TO_BLOCK')}
-                      className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1 ${
                         cupPosition === 'NEXT_TO_BLOCK'
-                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)] shadow-sm'
+                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
                           : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
                       }`}
                     >
@@ -2855,9 +2877,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="move-cup-to-center"
                       onClick={() => handleMoveCupToPosition('CENTER_TABLE')}
-                      className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1 ${
                         cupPosition === 'CENTER_TABLE'
-                          ? 'bg-[var(--qy-twilight-ink)] text-[#FAF7F0] border-[var(--qy-twilight-border)] shadow-sm'
+                          ? 'bg-[var(--qy-twilight-ink)] text-[#FAF7F0] border-[var(--qy-twilight-border)]'
                           : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-paper-cream-2)] text-[#463E35] border-[var(--qy-pebble-border)]'
                       }`}
                     >
@@ -2867,9 +2889,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="move-cup-to-bucket"
                       onClick={() => handleMoveCupToPosition('NEXT_TO_BUCKET')}
-                      className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1 ${
                         cupPosition === 'NEXT_TO_BUCKET'
-                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)] shadow-sm'
+                          ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
                           : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
                       }`}
                     >
@@ -2884,7 +2906,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="rain-play-chime-btn"
                       onClick={() => handleInspectStoryHotspot('obj_window_raindrops')}
-                      className="min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 bg-[var(--qy-twilight-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5"
+                      className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 bg-[var(--qy-twilight-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)] cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <span>💧 轻拨窗边雨滴风铃</span>
                     </button>
@@ -2892,7 +2914,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="rain-play-tent-lamp-btn"
                       onClick={() => handleInspectStoryHotspot('obj_cozy_indoor_tent')}
-                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
                         rainPlayTentLit
                           ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8C6239]'
                           : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
@@ -2909,7 +2931,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="not-my-fault-child-circle-btn"
                       onClick={() => handleInspectStoryHotspot('obj_jam_toast_child_circle')}
-                      className="min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 bg-[var(--qy-moss-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5"
+                      className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 bg-[var(--qy-moss-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <span>🍞 擦干净果酱（日常小事圈）</span>
                     </button>
@@ -2917,7 +2939,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="not-my-fault-adult-circle-btn"
                       onClick={() => handleInspectStoryHotspot('obj_adult_housing_circle')}
-                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                      className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
                         boboCircleSorted
                           ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8C6239]'
                           : 'bg-[var(--qy-ochre-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[#2A2622] border-[var(--qy-ochre-border)]'
@@ -2934,7 +2956,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="two-homes-dial-house-a"
                       onClick={() => handleInspectStoryHotspot('obj_house_a_tidy_story')}
-                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
                         activeRoofSide === 'HOUSE_A'
                           ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
                           : 'bg-[var(--qy-paper-cream-1)] text-[#2A2622] border-[var(--qy-pebble-border)]'
@@ -2946,7 +2968,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid="two-homes-dial-house-b"
                       onClick={() => handleInspectStoryHotspot('obj_house_b_blocks_milk')}
-                      className={`min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3 py-2 rounded-2xl text-xs font-black border-2 cursor-pointer flex items-center justify-center gap-1.5 ${
                         activeRoofSide === 'HOUSE_B'
                           ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[var(--qy-ochre-border)]'
                           : 'bg-[var(--qy-paper-cream-1)] text-[#2A2622] border-[var(--qy-pebble-border)]'
@@ -2991,7 +3013,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                 );
               })()}
 
-              <div className="qy-glass-wood p-3 sm:p-4 rounded-3xl border border-[var(--qy-ochre-border)] shadow-sm space-y-2.5">
+              <div className="qy-glass-wood qy-3d-book-stack p-3 sm:p-4 rounded-3xl border border-[var(--qy-ochre-border)] shadow-sm space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm sm:text-base font-black text-[#2A2622]">
                     试试你的做法（会直接改变场景）
@@ -3015,9 +3037,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         type="button"
                         data-testid={`story-action-${action.id}`}
                         onClick={() => handleSelectStoryAction(action.id)}
-                        className={`min-h-[56px] min-w-[56px] p-2.5 sm:p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                        className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] p-2.5 sm:p-3 rounded-2xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
                           isSelected
-                            ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-sm'
+                            ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] ring-2 ring-[var(--qy-moss-border)]/45'
                             : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] border-[var(--qy-pebble-border)] text-[#2A2622]'
                         }`}
                       >
@@ -3195,6 +3217,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             <StorybookStageShell
               backdropUrl="/visual-v2/scene-stage/scene_story_grove.webp"
               testId="storybook-stage-shell-camp-transfer"
+              enable3dParallax={false}
+              dioramaDepth="deep"
+              showSpecular={true}
               topBar={
                 <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
                   <div className="min-w-0 flex-1">
@@ -3527,9 +3552,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid={`camp-hotspot-${hotspot.id}`}
                       onClick={() => handleInspectCampHotspot(hotspot.id)}
-                      className={`min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 border-2 ${
+                      className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-2xl text-xs font-black cursor-pointer flex items-center justify-center gap-1 border-2 ${
                         isCurrent
-                          ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B] shadow-sm'
+                          ? 'bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[#C2813B]'
                           : isInspected
                             ? 'bg-[var(--qy-moss-ink)] text-[#FAF7F0] border-[var(--qy-moss-border)]'
                             : 'bg-[var(--qy-paper-cream-0)] text-[#2A2622] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
@@ -3551,9 +3576,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-SHADOW_CURTAIN"
                   onClick={() => handleAimFlashlight('SHADOW_CURTAIN')}
-                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border cursor-pointer ${
                     campBeamTarget === 'SHADOW_CURTAIN'
-                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24]'
                       : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
@@ -3563,9 +3588,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-OUTSIDE_BRANCH"
                   onClick={() => handleAimFlashlight('OUTSIDE_BRANCH')}
-                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border cursor-pointer ${
                     campBeamTarget === 'OUTSIDE_BRANCH'
-                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24]'
                       : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
@@ -3575,9 +3600,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-LANTERN_DIFFUSER"
                   onClick={() => handleAimFlashlight('LANTERN_DIFFUSER')}
-                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border cursor-pointer ${
                     campBeamTarget === 'LANTERN_DIFFUSER'
-                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24]'
                       : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
@@ -3587,9 +3612,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   type="button"
                   data-testid="aim-flashlight-TENT_INSIDE"
                   onClick={() => handleAimFlashlight('TENT_INSIDE')}
-                  className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl text-xs font-black border cursor-pointer ${
                     campBeamTarget === 'TENT_INSIDE'
-                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24] shadow-sm'
+                      ? 'bg-[var(--qy-ochre-ink)] text-[#FAF7F0] border-[#8E5B24]'
                       : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] text-[#2A2622] border-[var(--qy-pebble-border)]'
                   }`}
                 >
@@ -3701,9 +3726,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       type="button"
                       data-testid={`camp-action-${act.id}`}
                       onClick={() => handleSelectCampAction(act.id)}
-                      className={`min-h-[56px] min-w-[56px] p-2.5 sm:p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] p-2.5 sm:p-3 rounded-2xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'bg-[var(--qy-moonlit-bg)] border-[var(--qy-moonlit-border)] text-[var(--qy-moonlit-ink)] shadow-sm'
+                          ? 'bg-[var(--qy-moonlit-bg)] border-[var(--qy-moonlit-border)] text-[var(--qy-moonlit-ink)] ring-2 ring-[var(--qy-moonlit-border)]/45'
                           : isGoalDone
                             ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
                             : 'bg-[var(--qy-paper-cream-1)] hover:bg-[var(--qy-ochre-bg)] border-[var(--qy-pebble-border)] text-[#2A2622]'
@@ -3889,6 +3914,8 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     <StorybookStageShell
                       backdropUrl="/visual-v2/scene-stage/scene_courage_house.webp"
                       testId="storybook-stage-shell-hitting-boundary"
+                      dioramaDepth="deep"
+                      showSpecular={true}
                       topBar={
                         <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -3943,6 +3970,8 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     <StorybookStageShell
                       backdropUrl="/visual-v2/scene-stage/scene_story_grove.webp"
                       testId={`storybook-stage-shell-classic-${currentLeaf.id}`}
+                      dioramaDepth="deep"
+                      showSpecular={true}
                       companion={
                         <CompanionStagePresence
                           sceneKey={`classic-${currentLeaf.id}`}
@@ -4085,13 +4114,13 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                           <button
                             key={doorKey}
                             onClick={() => {
-                              sounds.playClick();
+                              sounds.playWoodLatch?.();
                               setSelectedDoor(doorKey);
                               setWalkSubStep(doorKey);
                             }}
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                               active
-                                ? 'bg-[#FAF7F0] border-[#C2813B] shadow-md scale-[1.01]'
+                                ? 'bg-[#FAF7F0] border-[#C2813B] ring-2 ring-[#F0D59B]/70'
                                 : 'qy-glass-wood border-[#CBBBA0]/80 hover:border-[#CFA66B]'
                             }`}
                           >
@@ -4421,9 +4450,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                         setCustomQuote(choice.description);
                       }
                     }}
-                    className={`qy-tactile-press w-full min-h-[56px] min-w-[56px] p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                    className={`qy-3d-wood-tile w-full min-h-[56px] min-w-[56px] p-4 rounded-2xl border-2 text-left cursor-pointer ${
                       isSelected
-                        ? 'bg-[#F8F0DF] border-[#C2813B] shadow-sm'
+                        ? 'bg-[#F8F0DF] border-[#C2813B]'
                         : 'qy-glass-wood border-[#CBBBA0] hover:border-[#CFA66B]'
                     }`}
                   >

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useReducedMotionFlag } from './StorybookStageShell';
 
 export const DEFAULT_STORYBOOK_FALLBACK_PORTRAIT =
   '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
@@ -204,7 +205,7 @@ export function renderStorybookPageFooter(
         onClick={onPrev}
         disabled={isFirstPage}
         aria-label={prevAriaLabel || prevLabel}
-        className="qy-page-turn-btn qy-pressable min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
+        className="qy-page-turn-btn qy-3d-wood-tile min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
       >
         <span>{prevLabel}</span>
       </button>
@@ -229,7 +230,7 @@ export function renderStorybookPageFooter(
         onClick={onNext}
         disabled={isLastPage}
         aria-label={nextAriaLabel || nextLabel}
-        className="qy-page-turn-btn qy-pressable min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
+        className="qy-page-turn-btn qy-3d-wood-tile min-h-[56px] min-w-[56px] cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
       >
         <span>{nextLabel}</span>
       </button>
@@ -248,6 +249,7 @@ export interface StorybookSpreadCardProps {
   rightImageSrc?: string;
   rightImageAlt?: string;
   onImageErrorFallback?: string;
+  enable3dPageHinge?: boolean;
   'data-testid'?: string;
   className?: string;
 }
@@ -263,9 +265,11 @@ export const StorybookSpreadCard: React.FC<StorybookSpreadCardProps> = ({
   rightImageSrc,
   rightImageAlt = '',
   onImageErrorFallback = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT,
+  enable3dPageHinge = true,
   'data-testid': dataTestId,
   className = ''
 }) => {
+  const reducedMotion = useReducedMotionFlag();
   const leftImgRef = useRef<HTMLImageElement | null>(null);
   const rightImgRef = useRef<HTMLImageElement | null>(null);
   const [renderedPageKey, setRenderedPageKey] = useState<string | number>(pageKey);
@@ -286,14 +290,31 @@ export const StorybookSpreadCard: React.FC<StorybookSpreadCardProps> = ({
     }
   }, [rightImageSrc]);
 
+  const hingeActive = enable3dPageHinge && !reducedMotion;
+
   return (
     <div
       data-testid={dataTestId}
-      className={`qy-book-spread qy-paper-fiber border border-[var(--qy-wood-rim)] ${className}`.trim()}
+      data-3d-book-stack="true"
+      data-3d-page-hinge={hingeActive ? 'true' : 'false'}
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      style={hingeActive ? { perspective: 'var(--qy-3d-perspective-stage, 1100px)' } : undefined}
+      className={`qy-book-spread qy-paper-fiber qy-3d-book-stack border border-[var(--qy-wood-rim)] ${className}`.trim()}
     >
+      {enable3dPageHinge && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-2 left-1/2 w-5 -translate-x-1/2 rounded-full opacity-45"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(138, 108, 78, 0.14) 48%, rgba(255, 250, 240, 0.45) 54%, transparent 100%)',
+          }}
+        />
+      )}
       <div
         key={String(renderedPageKey)}
-        className="qy-page-turn-enter grid grid-cols-1 gap-4 items-start"
+        style={hingeActive ? { transformStyle: 'preserve-3d' } : undefined}
+        className="qy-page-turn-enter relative grid grid-cols-1 gap-4 items-start"
       >
         {(leftImageSrc || rightImageSrc) ? (
           <div className="flex items-center justify-between gap-3">

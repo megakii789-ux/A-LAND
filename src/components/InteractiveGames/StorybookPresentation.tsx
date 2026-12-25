@@ -4,6 +4,7 @@ import { useOptionalApp } from '../../context/AppContext';
 import { ANIMAL_COMPANIONS, AnimalCompanionId } from '../../domain/personalization';
 import { COMPANION_AURA_CLASS_MAP } from '../../domain/companions/CompanionIdentity';
 import { CompanionAvatarSvg } from '../ChildIsland/CompanionIcons';
+import { useReducedMotionFlag } from '../common/StorybookStageShell';
 import './StorybookPanels.css';
 
 type CastId =
@@ -31,7 +32,7 @@ export const StorybookCastPortrait: React.FC<{
   active?: boolean;
   className?: string;
 }> = ({ cast, mood = 'calm', active = false, className = 'w-20 h-20' }) => (
-  <span className={`qy-cast-portrait qy-cast-${mood} ${className}`} data-active={active} aria-hidden="true">
+  <span className={`qy-cast-portrait qy-cast-${mood} qy-3d-standee ${className}`} data-active={active} aria-hidden="true">
     <img
       key={cast}
       src={
@@ -62,14 +63,19 @@ export const StorybookCompanionNote: React.FC<{
   companionId?: AnimalCompanionId;
 }> = ({ children, companionId }) => {
   const app = useOptionalApp();
+  const reducedMotion = useReducedMotionFlag();
   const id = companionId ?? app?.personalization.companionId ?? 'guoguo_squirrel';
   return (
     <aside
-      className={`qy-companion-note qy-paper-card ${COMPANION_AURA_CLASS_MAP[id]}`}
+      className={`qy-companion-note qy-paper-card qy-3d-book-stack ${COMPANION_AURA_CLASS_MAP[id]}`}
       data-testid="storybook-companion-note"
       data-companion-id={id}
+      data-3d-book-stack="true"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
     >
-      <CompanionAvatarSvg companionId={id} className="w-16 h-16 shrink-0" />
+      <span className="qy-3d-standee inline-flex shrink-0">
+        <CompanionAvatarSvg companionId={id} className="w-16 h-16 shrink-0" />
+      </span>
       <div className="min-w-0 flex-1 space-y-0.5">
         <span className="qy-storybook-nameplate text-sm font-bold">{ANIMAL_COMPANIONS[id].name}</span>
         <div className="text-xs sm:text-sm leading-relaxed text-[var(--qy-pebble-ink)]">

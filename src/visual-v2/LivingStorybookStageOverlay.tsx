@@ -590,6 +590,7 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
   return (
     <div
       data-testid={`living-storybook-stage-overlay-${theme}`}
+      data-reduced-motion={app?.reducedMotion ? 'true' : 'false'}
       className={
         flowProps
           ? 'relative w-full pointer-events-none select-none z-25'
@@ -613,7 +614,7 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
             aria-hidden="true"
             viewBox="0 0 1200 675"
             preserveAspectRatio="none"
-            className="absolute inset-0 w-full h-full pointer-events-none opacity-85"
+            className="qy-3d-backdrop absolute inset-0 w-full h-full pointer-events-none opacity-85"
           >
         <defs>
           <linearGradient id={`qy-sunbeam-${theme}`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -744,30 +745,18 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
       >
         {propsList.map((prop) => {
           const isTriggered = activePropId === prop.id;
-          return (
+          const propButton = (
             <button
-              key={prop.id}
+              key={flowProps ? prop.id : undefined}
               type="button"
               data-testid={`stage-ambient-prop-${prop.id}`}
               onClick={(e) => handleTapProp(e, prop)}
               aria-label={`场景互动彩蛋：${prop.label}（${prop.pinyin}），点击听声音与特效`}
-              style={{
-                ...(flowProps
-                  ? {}
-                  : {
-                      left: `${prop.xPct}%`,
-                      top: `${prop.yPct}%`,
-                      transform: 'translate(-50%, -50%)',
-                    }),
-                borderColor: prop.accentColor,
-                boxShadow: isTriggered
-                  ? `0 0 0 6px rgba(207, 166, 107, 0.45), 0 8px 20px rgba(72, 54, 34, 0.20)`
-                  : `0 4px 12px rgba(72, 54, 34, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92)`,
-              }}
-              className={`pointer-events-auto ${flowProps ? 'relative' : 'absolute'} min-w-[56px] min-h-[56px] group flex items-center gap-1.5 rounded-full border-1.5 px-3 py-1.5 cursor-pointer transition-all duration-300 qy-spring-bounce qy-pressable backdrop-blur-xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
+              style={{ borderColor: prop.accentColor }}
+              className={`pointer-events-auto relative min-w-[56px] min-h-[56px] group flex items-center gap-1.5 rounded-full border-1.5 px-3 py-1.5 cursor-pointer qy-3d-clay-pill qy-3d-standee backdrop-blur-xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 isTriggered
-                  ? 'bg-[#F8F0DF]/95 scale-108 ring-4 ring-[#CFA66B]/55'
-                  : 'bg-[#FAF7F0]/90 hover:bg-[#F3EEE3]/95 hover:scale-105'
+                  ? 'bg-[#F8F0DF]/95 ring-4 ring-[#CFA66B]/55'
+                  : 'bg-[#FAF7F0]/90 hover:bg-[#F3EEE3]/95'
               }`}
             >
               <span
@@ -806,6 +795,24 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
                 </span>
               )}
             </button>
+          );
+
+          if (flowProps) {
+            return propButton;
+          }
+
+          return (
+            <div
+              key={prop.id}
+              className="absolute pointer-events-none"
+              style={{
+                left: `${prop.xPct}%`,
+                top: `${prop.yPct}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+            >
+              {propButton}
+            </div>
           );
         })}
       </div>

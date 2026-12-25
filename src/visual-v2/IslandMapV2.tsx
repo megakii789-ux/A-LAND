@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Map, LayoutGrid, Sparkles, Volume2, ArrowRight, X } from 'lucide-react';
 import { sounds } from '../utils/sound';
 import { speechNarrator, type CompanionVoiceId } from '../utils/speech';
@@ -10,6 +10,8 @@ import {
   LivingStorybookStageOverlay,
   type StorybookSceneTheme,
 } from './LivingStorybookStageOverlay';
+import { Interactive3DCard } from '../components/common/Interactive3DCard';
+import { useReducedMotionFlag } from '../components/common/StorybookStageShell';
 
 export type ChildPlace =
   | 'weather'
@@ -229,11 +231,19 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
   className = '',
 }) => {
   const app = useOptionalApp();
+  const reducedMotion = useReducedMotionFlag();
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [navMode, setNavMode] = useState<'map' | 'cards'>(defaultNavMode);
   const [activeClueText, setActiveClueText] = useState<string>(
     '点海岛上的童话木屋或天上云朵彩蛋直接互动；点小喇叭听伙伴温暖伴读'
   );
   const [parallaxOffset, setParallaxOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [stageTilt, setStageTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [specular, setSpecular] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 35,
+    active: false,
+  });
   const [showNextSuggestion, setShowNextSuggestion] = useState(true);
   const [narratorCompanionId, setNarratorCompanionId] = useState<CompanionVoiceId>(() =>
     speechNarrator.getCommittedCompanionId()
@@ -287,7 +297,16 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  useEffect(() => {
+    if (reducedMotion) {
+      setStageTilt({ x: 0, y: 0 });
+      setParallaxOffset({ x: 0, y: 0 });
+      setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+    }
+  }, [reducedMotion]);
+
   const handleEnterPlace = (lm: IslandLandmarkSpecV2) => {
+    sounds.playWoodLatch?.();
     setActiveClueText(`✨ 正在前往「${lm.title}」：${lm.subtitle}`);
     if (lm.id === 'breaker' && onOpenBreaker) {
       onOpenBreaker();
@@ -306,17 +325,38 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
     });
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDesktopStage) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const normX = (e.clientX - rect.left) / rect.width - 0.5;
-    const normY = (e.clientY - rect.top) / rect.height - 0.5;
-    setParallaxOffset({ x: normX * -10, y: normY * -7 });
+  const updateStageFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || !stageRef.current) return;
+    const targetEl = e.target as HTMLElement | null;
+    if (
+      targetEl &&
+      typeof targetEl.closest === 'function' &&
+      targetEl.closest('svg, button, input, a, [data-no-stage-tilt="true"]')
+    ) {
+      return;
+    }
+    const rect = stageRef.current.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    setStageTilt({
+      x: Number((-ny * 3.8).toFixed(3)) || 0,
+      y: Number((nx * 3.8).toFixed(3)) || 0,
+    });
+    if (isDesktopStage) {
+      setParallaxOffset({ x: nx * -5, y: ny * -3.5 });
+    }
+    setSpecular({
+      x: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+      active: true,
+    });
   };
 
-  const handlePointerLeave = () => {
+  const resetStageFromPointer = () => {
+    setStageTilt({ x: 0, y: 0 });
     setParallaxOffset({ x: 0, y: 0 });
+    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   return (
@@ -362,9 +402,9 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 sounds.playClick();
                 setNavMode('map');
               }}
-              className={`qy-pressable min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer qy-spring-bounce whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
+              className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 navMode === 'map'
-                  ? 'bg-[#FAF7F0] text-[#2A2622] border border-[#CFA66B] shadow-xs'
+                  ? 'bg-[#FAF7F0] text-[#2A2622] border border-[#CFA66B]'
                   : 'text-[#6C6359] hover:text-[#2A2622] hover:bg-[#FAF7F0]/60'
               }`}
             >
@@ -382,9 +422,9 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 sounds.playClick();
                 setNavMode('cards');
               }}
-              className={`qy-pressable min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer qy-spring-bounce whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
+              className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 navMode === 'cards'
-                  ? 'bg-[#FAF7F0] text-[#2A2622] border border-[#CFA66B] shadow-xs'
+                  ? 'bg-[#FAF7F0] text-[#2A2622] border border-[#CFA66B]'
                   : 'text-[#6C6359] hover:text-[#2A2622] hover:bg-[#FAF7F0]/60'
               }`}
             >
@@ -413,46 +453,82 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
       {navMode === 'map' ? (
         <div className="space-y-2.5 sm:space-y-3">
         <div
+          ref={stageRef}
           data-testid="v2-island-map-stage"
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
+          data-3d-stage="true"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          onPointerDown={updateStageFromPointer}
+          onPointerMove={updateStageFromPointer}
+          onPointerUp={resetStageFromPointer}
+          onPointerCancel={resetStageFromPointer}
+          onPointerLeave={resetStageFromPointer}
           style={{
             backgroundColor: '#F3EEE3',
             boxShadow:
               '0 20px 44px -14px rgba(56, 40, 24, 0.22), 0 0 0 2px rgba(154, 123, 92, 0.45), inset 0 0 36px rgba(250, 247, 240, 0.5)',
           }}
-          className="relative w-full min-h-[420px] md:min-h-[540px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2.5 sm:p-4 lg:p-0"
+          className="qy-3d-diorama-stage relative w-full min-h-[420px] md:min-h-[540px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2.5 sm:p-4 lg:p-0"
         >
-          {/* Layer 0: 晴雨小岛全景厚涂主地图 + 呼吸镜头与视差位移 */}
           <div
-            data-testid="v2-scene-layer-base"
+            className="qy-3d-diorama-plane relative w-full flex-1 flex flex-col justify-between lg:h-full"
+            style={
+              reducedMotion
+                ? undefined
+                : {
+                    transform: `rotateX(${stageTilt.x}deg) rotateY(${stageTilt.y}deg)`,
+                  }
+            }
+          >
+          {/* Layer 0: 晴雨小岛全景厚涂主地图 + 呼吸镜头与视差位移（独立裁切层，避免 overflow-hidden 压扁 preserve-3d） */}
+          <div
             aria-hidden="true"
-            style={{
-              backgroundImage: !isDesktopStage
-                ? "url('/visual-v2/scene-stage/island_map_mobile_3_4.webp')"
-                : "url('/visual-v2/scene-stage/island_map_desktop_16_9.webp')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center center',
-              backgroundRepeat: 'no-repeat',
-              transform: `translate3d(${parallaxOffset.x}px, ${parallaxOffset.y}px, 0) scale(1.018)`,
-              transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-            className="absolute inset-0 z-0 qy-scene-breathe"
-          />
-
-          {weatherTintClass ? (
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+          >
             <div
-              data-testid="v2-island-weather-tint"
+              data-testid="v2-scene-layer-base"
               aria-hidden="true"
-              className={`absolute inset-0 z-10 pointer-events-none transition-colors duration-700 motion-reduce:transition-none ${weatherTintClass}`}
+              style={{
+                backgroundImage: !isDesktopStage
+                  ? "url('/visual-v2/scene-stage/island_map_mobile_3_4.webp')"
+                  : "url('/visual-v2/scene-stage/island_map_desktop_16_9.webp')",
+                backgroundSize: 'cover',
+                backgroundPosition: 'center center',
+                backgroundRepeat: 'no-repeat',
+                transform: reducedMotion
+                  ? undefined
+                  : `translate3d(${parallaxOffset.x}px, ${parallaxOffset.y}px, -20px) scale(1.03)`,
+                transition: reducedMotion ? 'none' : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className={`qy-3d-backdrop absolute inset-0 z-0 ${reducedMotion ? '' : 'qy-scene-breathe'}`}
             />
-          ) : null}
 
-          {/* Layer 0.5: 绘本纸缘柔光景深晕染 */}
-          <div
-            aria-hidden="true"
-            className="qy-stage-vignette absolute inset-0 z-5 pointer-events-none rounded-[inherit]"
-          />
+            {weatherTintClass ? (
+              <div
+                data-testid="v2-island-weather-tint"
+                aria-hidden="true"
+                className={`absolute inset-0 z-10 pointer-events-none transition-colors duration-700 motion-reduce:transition-none ${weatherTintClass}`}
+              />
+            ) : null}
+
+            {/* Layer 0.5: 绘本纸缘柔光景深晕染 */}
+            <div
+              aria-hidden="true"
+              className="qy-stage-vignette absolute inset-0 z-5 pointer-events-none rounded-[inherit]"
+            />
+
+            {/* Layer 0.8: 暖色矿物高光随指针/触控移动 */}
+            <div
+              aria-hidden="true"
+              className="qy-3d-specular z-10"
+              style={
+                {
+                  '--qy-specular-x': `${specular.x}%`,
+                  '--qy-specular-y': `${specular.y}%`,
+                  opacity: reducedMotion || !specular.active ? 0 : 1,
+                } as React.CSSProperties
+              }
+            />
+          </div>
 
           {/* Layer 1: 动态氛围与可点触绘本彩蛋 */}
           <LivingStorybookStageOverlay
@@ -486,7 +562,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
           {/* Layer 2.5 (z-25): <1024px 2 列防重叠网格 / 1024px+ 16:9 原位悬浮通透木牌 */}
           <div
             data-testid="v2-map-landmarks-grid"
-            className="relative lg:absolute lg:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-3 md:gap-3.5 md:my-auto lg:my-0 lg:block lg:pointer-events-none"
+            className="qy-3d-foreground relative lg:absolute lg:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-3 md:gap-3.5 md:my-auto lg:my-0 lg:block lg:pointer-events-none"
           >
             {V2_ISLAND_LANDMARKS.map((lm) => {
               const desktopStyle = isDesktopStage
@@ -509,14 +585,14 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     boxShadow:
                       '0 8px 18px -6px rgba(56, 40, 24, 0.22), 0 2px 0 rgba(138, 108, 78, 0.20), inset 0 1.5px 0 rgba(255, 255, 255, 0.88)',
                   }}
-                  className="pointer-events-auto lg:absolute lg:max-w-[264px] xl:max-w-[292px] group flex items-center justify-between gap-1 px-2 py-1.5 lg:px-2.5 lg:py-1.5 rounded-2xl lg:rounded-full backdrop-blur-md border-1.5 lg:hover:scale-104 transition-all duration-300 qy-spring-bounce min-w-0"
+                  className="pointer-events-auto lg:absolute lg:max-w-[264px] xl:max-w-[292px] group flex items-center justify-between gap-1 px-2 py-1.5 lg:px-2.5 lg:py-1.5 rounded-2xl lg:rounded-full backdrop-blur-md border-1.5 transition-colors duration-300 min-w-0"
                 >
                   <button
                     type="button"
                     data-testid={`v2-map-landmark-btn-${lm.id}`}
                     onClick={() => handleEnterPlace(lm)}
                     aria-label={`${lm.title}：${lm.subtitle}，点击进入`}
-                    className="min-h-[56px] min-w-0 flex-1 flex items-center gap-1.5 lg:gap-2 text-left cursor-pointer focus-visible:ring-2 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                    className="qy-3d-clay-pill min-h-[56px] min-w-0 flex-1 flex items-center gap-1.5 lg:gap-2 px-1.5 py-0.5 rounded-xl lg:rounded-full text-left cursor-pointer hover:ring-2 hover:ring-[#CFA66B]/65 focus-visible:ring-2 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   >
                     <span
                       style={{
@@ -573,7 +649,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     onClick={(e) => handleSpeakLandmark(e, lm)}
                     aria-label={`听${lm.title}介绍语音`}
                     title={`听伙伴介绍${lm.title}`}
-                    className="qy-pressable w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#5A3F1B] border border-[#CFA66B] flex items-center justify-center shrink-0 cursor-pointer shadow-2xs active:scale-95 transition-transform focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                    className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#5A3F1B] border border-[#CFA66B] flex items-center justify-center shrink-0 cursor-pointer transition-transform focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   >
                     <Volume2 className="w-4 h-4 text-[#5A3F1B]" />
                   </button>
@@ -587,7 +663,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             data-testid="v2-stage-companion-display-only"
             data-companion-id={activeCompanionId}
             aria-hidden="true"
-            className="hidden lg:flex pointer-events-none select-none absolute z-20 bottom-16 left-4 items-end gap-2"
+            className="qy-3d-standee hidden lg:flex pointer-events-none select-none absolute z-20 bottom-16 left-4 items-end gap-2"
           >
             <CompanionActorV2
               companionId={activeCompanionId}
@@ -606,7 +682,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
               boxShadow:
                 '0 10px 24px -6px rgba(56, 40, 24, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
             }}
-            className="relative lg:absolute lg:bottom-3 lg:inset-x-6 z-40 mt-2.5 lg:mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]"
+            className="qy-3d-foreground relative lg:absolute lg:bottom-3 lg:inset-x-6 z-40 mt-2.5 lg:mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A66E2E] shrink-0" />
@@ -615,6 +691,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             <span className="hidden md:inline-block text-xs text-[#6C6359] font-extrabold shrink-0">
               切换「清晰地点卡片」可近距离互动 8 大独立动态绘本场景
             </span>
+          </div>
           </div>
         </div>
 
@@ -645,7 +722,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 type="button"
                 onClick={() => handleEnterPlace(V2_ISLAND_LANDMARKS[0])}
                 aria-label="跟着建议去情绪天气站看看"
-                className="qy-pressable min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black flex items-center gap-1 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black flex items-center gap-1 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
               >
                 <span>去看看</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -657,7 +734,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                   setShowNextSuggestion(false);
                 }}
                 aria-label="收起下一步探索建议"
-                className="qy-pressable min-h-[56px] min-w-[56px] p-2 rounded-xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#6C6359] border border-[#CBBBA0]/75 flex items-center justify-center cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="qy-3d-clay-pill min-h-[56px] min-w-[56px] p-2 rounded-xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#6C6359] border border-[#CBBBA0]/75 flex items-center justify-center cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -673,74 +750,77 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
           >
             {V2_ISLAND_LANDMARKS.map((lm, idx) => (
-              <div
+              <Interactive3DCard
                 key={lm.id}
+                maxTilt={6}
                 data-testid={`v2-card-landmark-item-${lm.id}`}
-                className="qy-glass-wood qy-paper-fiber rounded-[28px] border-1.5 border-[#CBBBA0]/85 overflow-hidden flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:border-[#9A7B5C]"
+                className="qy-glass-wood qy-paper-fiber qy-3d-book-stack rounded-[28px] border-1.5 border-[#CBBBA0]/85 transition-all hover:border-[#9A7B5C]"
               >
-                <div data-testid={`v2-location-card-${lm.id}`}>
-                  <div className="relative w-full aspect-[16/9] overflow-hidden border-b border-[#CBBBA0]/75">
-                    <div
-                      data-testid={`v2-card-scene-img-${lm.id}`}
-                      aria-hidden="true"
-                      style={{
-                        backgroundImage: `url('${lm.sceneImage}')`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center center',
-                      }}
-                      className="absolute inset-0 qy-scene-breathe"
-                    />
-                    <LivingStorybookStageOverlay theme={lm.overlayTheme} compact={true} mode="ambient-only" />
-                    <span className="absolute top-2.5 left-2.5 z-25 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FAF7F0]/92 text-[#2A2622] border border-[#CBBBA0] shadow-2xs">
-                      第{idx + 1}章 · {lm.propIcon} {lm.zoneLabel}
-                    </span>
-                    <span
-                      style={{ backgroundColor: lm.themeColor }}
-                      className="absolute top-2.5 right-2.5 z-25 text-xs font-black px-2.5 py-0.5 rounded-full text-[#FAF7F0] shadow-xs"
-                    >
-                      {lm.badgeText}
-                    </span>
-                  </div>
-                  <div className="p-3.5 sm:p-4">
-                    <div
-                      data-testid={`v2-card-landmark-pinyin-${lm.id}`}
-                      className="text-xs font-bold tracking-wider text-[#6C6359] leading-none mb-1"
-                    >
-                      {lm.pinyin}
-                    </div>
-                    <h3 className="text-base sm:text-lg font-black text-[#2A2622]">{lm.title}</h3>
-                    <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-1 line-clamp-2">
-                      {lm.subtitle}
-                    </p>
-                    {hasFootprint(lm.id) ? (
-                      <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-[#EBF2EA] border border-[#8EB296] text-xs font-black text-[#254A33]">
-                        🌿 已留脚印
+                <div className="flex flex-col justify-between h-full">
+                  <div data-testid={`v2-location-card-${lm.id}`}>
+                    <div className="relative w-full aspect-[16/9] overflow-hidden border-b border-[#CBBBA0]/75">
+                      <div
+                        data-testid={`v2-card-scene-img-${lm.id}`}
+                        aria-hidden="true"
+                        style={{
+                          backgroundImage: `url('${lm.sceneImage}')`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center center',
+                        }}
+                        className="absolute inset-0 qy-scene-breathe"
+                      />
+                      <LivingStorybookStageOverlay theme={lm.overlayTheme} compact={true} mode="ambient-only" />
+                      <span className="absolute top-2.5 left-2.5 z-25 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FAF7F0]/92 text-[#2A2622] border border-[#CBBBA0] shadow-2xs">
+                        第{idx + 1}章 · {lm.propIcon} {lm.zoneLabel}
                       </span>
-                    ) : null}
+                      <span
+                        style={{ backgroundColor: lm.themeColor }}
+                        className="absolute top-2.5 right-2.5 z-25 text-xs font-black px-2.5 py-0.5 rounded-full text-[#FAF7F0] shadow-xs"
+                      >
+                        {lm.badgeText}
+                      </span>
+                    </div>
+                    <div className="p-3.5 sm:p-4">
+                      <div
+                        data-testid={`v2-card-landmark-pinyin-${lm.id}`}
+                        className="text-xs font-bold tracking-wider text-[#6C6359] leading-none mb-1"
+                      >
+                        {lm.pinyin}
+                      </div>
+                      <h3 className="text-base sm:text-lg font-black text-[#2A2622]">{lm.title}</h3>
+                      <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-1 line-clamp-2">
+                        {lm.subtitle}
+                      </p>
+                      {hasFootprint(lm.id) ? (
+                        <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-[#EBF2EA] border border-[#8EB296] text-xs font-black text-[#254A33]">
+                          🌿 已留脚印
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 flex items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid={`v2-card-enter-btn-${lm.id}`}
+                      onClick={() => handleEnterPlace(lm)}
+                      className="qy-3d-wood-tile flex-1 min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#3A280F] text-xs sm:text-sm font-black border-1.5 border-[#CFA66B] cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                      aria-label={`${lm.title}：${lm.subtitle}，点击进入`}
+                    >
+                      进入{lm.title}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`v2-card-voice-btn-${lm.id}`}
+                      onClick={(e) => handleSpeakLandmark(e, lm)}
+                      className="qy-3d-clay-pill min-w-[56px] min-h-[56px] p-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border-1.5 border-[#CBBBA0] text-[#5A3F1B] flex items-center justify-center cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                      aria-label={`朗读${lm.title}的介绍`}
+                    >
+                      <Volume2 className="w-5 h-5" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 flex items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid={`v2-card-enter-btn-${lm.id}`}
-                    onClick={() => handleEnterPlace(lm)}
-                    className="qy-pressable flex-1 min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] text-[#3A280F] text-xs sm:text-sm font-black border-1.5 border-[#CFA66B] cursor-pointer qy-spring-bounce shadow-2xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
-                    aria-label={`${lm.title}：${lm.subtitle}，点击进入`}
-                  >
-                    进入{lm.title}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid={`v2-card-voice-btn-${lm.id}`}
-                    onClick={(e) => handleSpeakLandmark(e, lm)}
-                    className="qy-pressable min-w-[56px] min-h-[56px] p-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border-1.5 border-[#CBBBA0] text-[#5A3F1B] flex items-center justify-center cursor-pointer qy-spring-bounce shadow-2xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
-                    aria-label={`朗读${lm.title}的介绍`}
-                  >
-                    <Volume2 className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+              </Interactive3DCard>
             ))}
           </div>
         </div>

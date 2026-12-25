@@ -30,7 +30,7 @@ import {
   renderStorybookPageFooter,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../common/StorybookPageDeck';
-import { CompanionStagePresence, useReducedMotionFlag } from '../common/StorybookStageShell';
+import { StorybookStageShell, CompanionStagePresence, useReducedMotionFlag } from '../common/StorybookStageShell';
 
 interface Props {
   isOpen: boolean;
@@ -376,6 +376,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
       aria-modal="true"
       aria-label="情绪天气站"
       data-testid="v2-weather-station-modal"
+      data-reduced-motion={isReducedMotion ? 'true' : 'false'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/50 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
@@ -419,7 +420,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               onClick={() =>
                 handleSpeak('挑选今天头顶的天气。晴、阴、雨、雷、雾，或者不想选，都可以。')
               }
-              className="qy-tactile-press w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0 transition-all active:scale-[0.97] motion-reduce:active:scale-100"
+              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
               title="朗读情绪天气站介绍"
               aria-label="朗读情绪天气站介绍"
             >
@@ -429,7 +430,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               type="button"
               data-testid="v2-weather-header-close-btn"
               onClick={handleClose}
-              className="qy-tactile-press w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CBBBA0] rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] flex items-center justify-center cursor-pointer shrink-0 transition-all active:scale-[0.97] motion-reduce:active:scale-100"
+              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CBBBA0] rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] flex items-center justify-center cursor-pointer shrink-0"
               aria-label="关闭天气站"
             >
               <X className="w-5 h-5" />
@@ -483,52 +484,74 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
         {/* STEP 1: 天上的眼睛看自己 */}
         {step === 'camera' && (
           <div className="text-center py-2 space-y-4">
-            <div className="inline-flex items-center gap-2 bg-[#EAF1F5] text-[#234358] px-4 py-2 rounded-full text-sm sm:text-base font-black border border-[#8AAEC3]">
-              <Eye className="w-5 h-5 text-[#3A6D8C]" />
-              <span>云端望远镜 · 用天上的眼睛看自己</span>
-            </div>
-
-            {/* 2.5D Storybook Weather Observatory Stage */}
-            {renderV2Stage()}
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 qy-glass-wood p-4 rounded-[26px] border border-[#8AAEC3]/70">
-              <div className="relative w-32 h-32 sm:w-36 sm:h-36 shrink-0 bg-linear-to-b from-[#DCE8EE] via-[#FAF7F0] to-[#F8F0DF] rounded-full flex flex-col items-center justify-center shadow-inner border-4 border-[#FAF7F0] overflow-hidden">
-                <div className="animate-bounce duration-1000 motion-reduce:animate-none">
-                  <currentPrimaryConfig.icon className={`w-10 h-10 ${currentPrimaryConfig.color} drop-shadow-xs`} />
+            <StorybookStageShell
+              testId="weather-camera-diorama-stage"
+              backdropUrl="/visual-v2/scene-stage/scene_weather_station.webp"
+              dioramaDepth="gentle"
+              showSpecular={true}
+              topBar={
+                <div className="flex justify-center">
+                  <div className="inline-flex items-center gap-2 bg-[#EAF1F5] text-[#234358] px-4 py-2 rounded-full text-sm sm:text-base font-black border border-[#8AAEC3]">
+                    <Eye className="w-5 h-5 text-[#3A6D8C]" />
+                    <span>云端望远镜 · 用天上的眼睛看自己</span>
+                  </div>
                 </div>
-                <div className="mt-1 flex items-center justify-center">
-                  <img
-                    src={companionAvatarUrl(companionId)}
-                    alt=""
-                    aria-hidden="true"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (img.dataset.fallbackApplied === 'true') return;
-                      img.dataset.fallbackApplied = 'true';
-                      img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
-                    }}
-                    className="w-12 h-12 rounded-full object-contain bg-[#FAF7F0]/90 border border-[#CBBBA0]"
-                  />
+              }
+            >
+              <div className="space-y-4">
+                {/* 2.5D Storybook Weather Observatory Stage */}
+                {renderV2Stage()}
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 qy-glass-wood qy-3d-book-stack p-4 rounded-[26px] border border-[#8AAEC3]/70">
+                  <div className="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-[#8AAEC3]/55"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-2 rounded-full border border-[#CFA66B]/45"
+                    />
+                    <div className="relative w-30 h-30 sm:w-34 sm:h-34 bg-linear-to-b from-[#DCE8EE] via-[#FAF7F0] to-[#F8F0DF] rounded-full flex flex-col items-center justify-center shadow-inner border-4 border-[#FAF7F0] overflow-hidden ring-2 ring-[#8AAEC3]/40">
+                      <div className={`qy-3d-standee ${isReducedMotion ? '' : 'animate-bounce duration-1000'}`}>
+                        <currentPrimaryConfig.icon className={`w-10 h-10 ${currentPrimaryConfig.color} drop-shadow-xs`} />
+                      </div>
+                      <div className="qy-3d-standee mt-1 flex items-center justify-center">
+                        <img
+                          src={companionAvatarUrl(companionId)}
+                          alt=""
+                          aria-hidden="true"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (img.dataset.fallbackApplied === 'true') return;
+                            img.dataset.fallbackApplied = 'true';
+                            img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                          }}
+                          className="w-12 h-12 rounded-full object-contain bg-[#FAF7F0]/90 border border-[#CBBBA0]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-center sm:text-left space-y-1.5 max-w-md">
+                    <p className="text-base sm:text-lg font-black text-[#2A2622] leading-relaxed">
+                      “把小镜头升到云端：能看见小小的自己，头顶飘着今天的云朵。”
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#234358] font-bold">
+                      天气会变，云会飘走。情绪只是此刻的天气，你永远是你。
+                    </p>
+                  </div>
                 </div>
               </div>
-
-              <div className="text-center sm:text-left space-y-1.5 max-w-md">
-                <p className="text-base sm:text-lg font-black text-[#2A2622] leading-relaxed">
-                  “把小镜头升到云端：能看见小小的自己，头顶飘着今天的云朵。”
-                </p>
-                <p className="text-xs sm:text-sm text-[#234358] font-bold">
-                  天气会变，云会飘走。情绪只是此刻的天气，你永远是你。
-                </p>
-              </div>
-            </div>
+            </StorybookStageShell>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
               <button
                 onClick={() => {
-                  sounds.playClick();
+                  sounds.playWoodLatch?.();
                   setStep('select');
                 }}
-                className="qy-tactile-press w-full sm:w-auto min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-8 py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl shadow-md transition-all active:scale-[0.97] motion-reduce:active:scale-100 text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="qy-3d-wood-tile w-full sm:w-auto min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-8 py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
                 aria-label="看今天头顶的天气"
               >
                 <span>看今天头顶的天气</span>
@@ -537,7 +560,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
 
               <button
                 onClick={handleOptOutSubmit}
-                className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-6 py-3 bg-[#EFECE5] hover:bg-[#E4DFD4] text-[#463E35] border border-[#B5AA99] font-bold rounded-2xl transition-colors text-base flex items-center justify-center gap-2 cursor-pointer"
+                className="qy-3d-clay-pill w-full sm:w-auto min-h-[56px] min-w-[56px] px-6 py-3 bg-[#EFECE5] hover:bg-[#E4DFD4] text-[#463E35] border border-[#B5AA99] font-bold rounded-2xl text-base flex items-center justify-center gap-2 cursor-pointer"
                 aria-label="我不想选，直接回小岛"
               >
                 <span>我今天不想选</span>
@@ -549,76 +572,84 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
         {/* STEP 2: 选天气与感受 */}
         {step === 'select' && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xl sm:text-2xl font-black text-[#2A2622] flex items-center gap-2">
-                  <span>窗外云朵 · 挑选今天的天气</span>
+            <StorybookStageShell
+              testId="weather-select-diorama-stage"
+              backdropUrl="/visual-v2/scene-stage/scene_weather_station.webp"
+              dioramaDepth="gentle"
+              showSpecular={true}
+              topBar={
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-[#2A2622] flex items-center gap-2">
+                      <span>窗外云朵 · 挑选今天的天气</span>
+                      <button
+                        onClick={() => handleSpeak("挑选今天头顶的天气。晴、阴、雨、雷、雾，或者不想选，都可以。")}
+                        className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] rounded-xl bg-[#FAF7F0] hover:bg-[#EAF1F5] text-[#234358] flex items-center justify-center cursor-pointer"
+                        title="朗读提示"
+                        aria-label="朗读提示"
+                      >
+                        <Volume2 className="w-5 h-5" />
+                      </button>
+                    </h3>
+                    <p className="text-sm sm:text-base text-[#5B5248] font-medium">每种天气都很好，没有对错，只选最像你的感觉</p>
+                  </div>
+
                   <button
-                    onClick={() => handleSpeak("挑选今天头顶的天气。晴、阴、雨、雷、雾，或者不想选，都可以。")}
-                    className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-xl hover:bg-[#EAF1F5] text-[#234358] transition-colors flex items-center justify-center cursor-pointer"
-                    title="朗读提示"
-                    aria-label="朗读提示"
+                    onClick={() => setStep('camera')}
+                    className="qy-3d-clay-pill text-xs sm:text-sm text-[#234358] hover:bg-[#DCE8EE] flex items-center gap-1.5 bg-[#EAF1F5] border border-[#8AAEC3]/70 px-3.5 py-2.5 rounded-xl font-bold min-h-[56px] min-w-[56px] cursor-pointer shrink-0"
+                    aria-label="返回天上的眼睛"
+                  >
+                    <Eye className="w-4 h-4" />
+                    <span>天上的眼睛</span>
+                  </button>
+                </div>
+              }
+            >
+              {/* 6 个天气选项 (动态观象台窗景) */}
+              <div className="space-y-3">
+                {renderV2Stage(false)}
+                {renderWeatherHotspotGrid(
+                  selectedPrimary,
+                  (weather) => {
+                    sounds.playClick();
+                    setSelectedPrimary(weather);
+                    if (selectedSecondary === weather) {
+                      setSelectedSecondary(null);
+                    }
+                    const found = WEATHERS.find((cfg) => cfg.type === weather);
+                    if (found) {
+                      handleSpeak(found.childPhrase);
+                    }
+                  },
+                  'h-14'
+                )}
+
+                {/* 儿童句子卡片 */}
+                <div className="p-3.5 qy-glass-wood qy-3d-book-stack border border-[#CFA66B]/80 rounded-2xl flex items-center justify-between gap-2">
+                  <span className="text-sm sm:text-base text-[#2A2622] font-black">
+                    “{currentPrimaryConfig.childPhrase}”
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleSpeak(currentPrimaryConfig.childPhrase)}
+                    className="qy-3d-clay-pill text-[#5A3F1B] p-2 bg-[#FAF7F0] hover:bg-[#F8F0DF] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="朗读天气句子"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
-                </h3>
-                <p className="text-sm sm:text-base text-[#5B5248] font-medium">每种天气都很好，没有对错，只选最像你的感觉</p>
+                </div>
               </div>
-
-              <button
-                onClick={() => setStep('camera')}
-                className="text-xs sm:text-sm text-[#234358] hover:bg-[#DCE8EE] flex items-center gap-1.5 bg-[#EAF1F5] border border-[#8AAEC3]/70 px-3.5 py-2.5 rounded-xl font-bold min-h-[56px] min-w-[56px] cursor-pointer shrink-0"
-                aria-label="返回天上的眼睛"
-              >
-                <Eye className="w-4 h-4" />
-                <span>天上的眼睛</span>
-              </button>
-            </div>
-
-            {/* 6 个天气选项 (动态观象台窗景) */}
-            <div className="space-y-3">
-              {renderV2Stage(false)}
-              {renderWeatherHotspotGrid(
-                selectedPrimary,
-                (weather) => {
-                  sounds.playClick();
-                  setSelectedPrimary(weather);
-                  if (selectedSecondary === weather) {
-                    setSelectedSecondary(null);
-                  }
-                  const found = WEATHERS.find((cfg) => cfg.type === weather);
-                  if (found) {
-                    handleSpeak(found.childPhrase);
-                  }
-                },
-                'h-14'
-              )}
-
-              {/* 儿童句子卡片 */}
-              <div className="p-3.5 qy-glass-wood border border-[#CFA66B]/80 rounded-2xl flex items-center justify-between gap-2">
-                <span className="text-sm sm:text-base text-[#2A2622] font-black">
-                  “{currentPrimaryConfig.childPhrase}”
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSpeak(currentPrimaryConfig.childPhrase)}
-                  className="text-[#5A3F1B] p-2 hover:bg-[#F8F0DF] rounded-xl min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer shrink-0"
-                  aria-label="朗读天气句子"
-                >
-                  <Volume2 className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
+            </StorybookStageShell>
 
             {/* 如果选了“我不想选”，直接提供轻柔确认退出按钮 */}
             {selectedPrimary === 'opt_out' ? (
-              <div className="qy-glass-wood p-5 rounded-2xl border border-[#B5AA99] text-center space-y-3">
+              <div className="qy-glass-wood qy-3d-book-stack p-5 rounded-2xl border border-[#B5AA99] text-center space-y-3">
                 <p className="text-base font-bold text-[#463E35]">
                   今天不想选天气，完全没关系。你随时可以去任何地方玩。
                 </p>
                 <button
                   onClick={handleOptOutSubmit}
-                  className="min-h-[64px] min-w-[56px] w-full py-4 bg-[#463E35] hover:bg-[#2A2622] text-[#FAF7F0] font-black rounded-2xl shadow-md transition-all text-lg flex items-center justify-center gap-2 cursor-pointer"
+                  className="qy-3d-wood-tile min-h-[64px] min-w-[56px] w-full py-4 bg-[#463E35] hover:bg-[#2A2622] text-[#FAF7F0] font-black rounded-2xl text-lg flex items-center justify-center gap-2 cursor-pointer"
                   aria-label="确认完成，回小岛"
                 >
                   <Check className="w-6 h-6" />
@@ -628,7 +659,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
             ) : (
               <>
                 {/* 双重天气支持 */}
-                <div className="qy-glass-wood p-4 rounded-2xl border border-[#8AAEC3]/70">
+                <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#8AAEC3]/70">
                   <label className="flex items-center justify-between cursor-pointer min-h-[56px] gap-3">
                     <span className="text-sm sm:text-base font-bold text-[#2A2622]">
                       🌈 两种天气也能一起在（例如：又有点高兴，又有点想念）
@@ -659,8 +690,8 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                               sounds.playClick();
                               setSelectedSecondary(w.type);
                             }}
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#3A6D8C] p-2 rounded-xl flex flex-col items-center justify-center border-2 text-sm cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100 ${
-                              isSec ? 'bg-[#EAF1F5] border-[#3A6D8C] font-black text-[#234358] shadow-xs ring-2 ring-[#8AAEC3]/40' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F3EFE8]'
+                            className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#3A6D8C] p-2 rounded-xl flex flex-col items-center justify-center border-2 text-sm cursor-pointer ${
+                              isSec ? 'bg-[#EAF1F5] border-[#3A6D8C] font-black text-[#234358] ring-2 ring-[#8AAEC3]/55' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F3EFE8]'
                             }`}
                             aria-label={`第二种天气：${w.label}`}
                           >
@@ -674,7 +705,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                 </div>
 
                 {/* 风铃强度（定性表达，绝不展示数字分数） */}
-                <div className="qy-glass-wood p-4 rounded-2xl border border-[#CFA66B]/70 space-y-2.5">
+                <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#CFA66B]/70 space-y-2.5">
                   <div className="flex flex-wrap justify-between items-center gap-2">
                     <div className="flex items-center gap-3">
                       <button
@@ -685,7 +716,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                           setIntensity(next);
                         }}
                         aria-label="拨动心情风铃，切换风力大小"
-                        className="qy-tactile-press w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#FAF7F0] border border-[#CFA66B]/80 flex items-center justify-center shrink-0 cursor-pointer"
+                        className="qy-3d-wood-tile w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#FAF7F0] border border-[#CFA66B]/80 flex items-center justify-center shrink-0 cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 64 64"
@@ -697,7 +728,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                           <g
                             style={{
                               transformOrigin: '32px 12px',
-                              transform: `rotate(${(intensity - 1) * 3.5}deg)`,
+                              transform: isReducedMotion ? undefined : `rotate(${(intensity - 1) * 3.5}deg)`,
                               transition: isReducedMotion
                                 ? 'none'
                                 : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -757,12 +788,12 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                           key={lvl.value}
                           type="button"
                           onClick={() => {
-                            sounds.playClick();
+                            sounds.playWoodLatch?.();
                             setIntensity(lvl.value);
                           }}
-                          className={`qy-tactile-press min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#3A6D8C] p-3 rounded-2xl text-left border-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 flex flex-col justify-between cursor-pointer ${
+                          className={`qy-3d-wood-tile min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#3A6D8C] p-3 rounded-2xl text-left border-2 flex flex-col justify-between cursor-pointer ${
                             isSelected
-                              ? 'bg-[#EAF1F5] border-[#3A6D8C] shadow-xs ring-2 ring-[#8AAEC3]/50'
+                              ? 'bg-[#EAF1F5] border-[#3A6D8C] ring-2 ring-[#8AAEC3]/65'
                               : 'bg-[#FAF7F0] border-[#CBBBA0] hover:border-[#9A7B5C]'
                           }`}
                           aria-label={`感觉程度：${lvl.label}`}
@@ -783,7 +814,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                 </div>
 
                 {/* 身体感觉互动棉布偶 */}
-                <div className="qy-glass-wood p-4 rounded-2xl border border-[#CBBBA0]/80 space-y-3">
+                <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#CBBBA0]/80 space-y-3">
                   <span className="text-sm font-black text-[#2A2622] block">
                     ✨ 身体小地图 · 点一点软棉布偶或按钮，看看感觉停在哪里？
                   </span>
@@ -955,9 +986,9 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                             key={bp.id}
                             type="button"
                             onClick={() => toggleSensation(bp.label)}
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-4 py-3 rounded-2xl text-sm sm:text-base font-bold border-2 transition-all active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer ${
+                            className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-4 py-3 rounded-2xl text-sm sm:text-base font-bold border-2 cursor-pointer ${
                               active
-                                ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs ring-2 ring-[#F0D59B]/60'
+                                ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] ring-2 ring-[#F0D59B]/65'
                                 : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#EFECE5]'
                             }`}
                             aria-label={`身体感觉：${bp.label}`}
@@ -973,7 +1004,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                 {/* 身体暖心安抚小物托盘 */}
                 <div
                   data-testid="weather-comfort-prop-bar"
-                  className="qy-glass-wood p-4 rounded-2xl border border-[#CFA66B]/80 space-y-3"
+                  className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#CFA66B]/80 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-black text-[#2A2622]">
@@ -998,14 +1029,14 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                             setSelectedComfortPropId(prop.id);
                             handleSpeak(prop.comfortNote);
                           }}
-                          className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl border-1.5 font-black text-sm transition-all motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer ${
+                          className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl border-1.5 font-black text-sm flex items-center justify-center gap-2 cursor-pointer ${
                             isPicked
-                              ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs'
+                              ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] ring-2 ring-[#F0D59B]/65'
                               : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#EFECE5]'
                           }`}
                         >
                           <span className="text-xl shrink-0">{prop.emoji}</span>
-                          <span>{prop.label}</span>
+                          <span>{isPicked ? '✓ ' : ''}{prop.label}</span>
                         </button>
                       );
                     })}
@@ -1025,7 +1056,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                 <div className="pt-1">
                   <button
                     onClick={handleFinishSelection}
-                    className="qy-tactile-press w-full min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#8AAEC3] py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-[0.97] motion-reduce:active:scale-100 text-lg flex items-center justify-center gap-2 cursor-pointer"
+                    className="qy-3d-wood-tile w-full min-h-[64px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#8AAEC3] py-4 bg-[#3A6D8C] hover:bg-[#2F5A74] text-[#FAF7F0] font-black rounded-2xl text-lg flex items-center justify-center gap-2 cursor-pointer"
                     aria-label="记下今天的天气"
                   >
                     <Check className="w-6 h-6" />
@@ -1052,7 +1083,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
             </div>
 
             {/* 接住三句（事实、许可、陪伴） */}
-            <div className="qy-glass-wood bg-[#ECEFF6]/85 border border-[#96A1C7]/80 rounded-2xl p-4 text-left space-y-3">
+            <div className="qy-glass-wood qy-3d-book-stack bg-[#ECEFF6]/85 border border-[#96A1C7]/80 rounded-2xl p-4 text-left space-y-3">
               <div className="flex items-start gap-2.5">
                 <span className="text-lg">🌧️</span>
                 <div>
@@ -1090,7 +1121,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               <button
                 type="button"
                 onClick={handleSelectAdultSupport}
-                className="w-full min-h-[58px] min-w-[56px] py-3.5 px-4 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black rounded-2xl shadow-sm transition-all text-base flex items-center justify-center gap-2 cursor-pointer"
+                className="qy-3d-wood-tile w-full min-h-[58px] min-w-[56px] py-3.5 px-4 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black rounded-2xl text-base flex items-center justify-center gap-2 cursor-pointer"
                 aria-label="我想和大人在一起抱抱"
               >
                 <Users className="w-5 h-5" />
@@ -1112,7 +1143,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                     stopSessionSpeech();
                     onGoToCalm();
                   }}
-                  className="w-full min-h-[58px] min-w-[56px] py-3.5 px-4 bg-[#3B6E4C] hover:bg-[#2E583C] text-[#FAF7F0] font-black rounded-2xl shadow-sm transition-all text-base flex items-center justify-center gap-2 cursor-pointer"
+                  className="qy-3d-wood-tile w-full min-h-[58px] min-w-[56px] py-3.5 px-4 bg-[#3B6E4C] hover:bg-[#2E583C] text-[#FAF7F0] font-black rounded-2xl text-base flex items-center justify-center gap-2 cursor-pointer"
                   aria-label="去绿草平静角深呼吸"
                 >
                   <Sparkles className="w-5 h-5 text-[#EBF2EA]" />
@@ -1124,7 +1155,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               <button
                 type="button"
                 onClick={handleDeclineCalmCorner}
-                className="w-full min-h-[56px] min-w-[56px] py-3.5 px-4 bg-[#EFECE5] hover:bg-[#E4DFD4] text-[#463E35] border border-[#B5AA99] font-bold rounded-2xl transition-colors text-base flex items-center justify-center cursor-pointer"
+                className="qy-3d-clay-pill w-full min-h-[56px] min-w-[56px] py-3.5 px-4 bg-[#EFECE5] hover:bg-[#E4DFD4] text-[#463E35] border border-[#B5AA99] font-bold rounded-2xl text-base flex items-center justify-center cursor-pointer"
                 aria-label="不去平静角，只想在小岛上玩轻巧的东西"
               >
                 <span>我想留在小岛上玩轻松的（不去平静角）</span>
@@ -1134,7 +1165,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
               <button
                 type="button"
                 onClick={handleClose}
-                className="w-full min-h-[56px] min-w-[56px] py-3 text-[#6C6359] hover:text-[#2A2622] text-sm font-bold transition-colors cursor-pointer flex items-center justify-center"
+                className="qy-3d-clay-pill w-full min-h-[56px] min-w-[56px] py-3 text-[#6C6359] hover:text-[#2A2622] text-sm font-bold cursor-pointer flex items-center justify-center rounded-2xl"
                 aria-label="直接关闭"
               >
                 记好了，先关掉天气站

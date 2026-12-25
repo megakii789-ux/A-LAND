@@ -48,6 +48,52 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
   const [theme, setTheme] = useState<'grass' | 'bear' | 'balloon'>('grass');
   const [showAdultTips, setShowAdultTips] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const sceneStageRef = useRef<HTMLDivElement>(null);
+  const pondStageRef = useRef<HTMLDivElement>(null);
+  const [prefersReduced, setPrefersReduced] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    let mql: MediaQueryList | null = null;
+    try {
+      mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setPrefersReduced(mql.matches);
+    } catch {
+      return;
+    }
+    const handleChange = (event: MediaQueryListEvent) => {
+      setPrefersReduced(event.matches);
+    };
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handleChange);
+      return () => mql?.removeEventListener('change', handleChange);
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(handleChange);
+      return () => mql?.removeListener(handleChange);
+    }
+  }, []);
+
+  const reducedMotion = Boolean(
+    (appState as unknown as { reducedMotion?: boolean })?.reducedMotion || prefersReduced
+  );
+  const [pondTilt, setPondTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [pondSpecular, setPondSpecular] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 35,
+    active: false,
+  });
 
   useModalReliability({
     isOpen,
@@ -69,8 +115,17 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
     if (!isOpen) {
       setIsPaused(false);
       setPhase('inhale');
+      setPondTilt({ x: 0, y: 0 });
+      setPondSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setPondTilt({ x: 0, y: 0 });
+      setPondSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+    }
+  }, [reducedMotion]);
 
   // Breathing Rhythm Timer Loop (Non-incentivized 4-2-4-2 rhythm, speech-coexisting attenuation)
   useEffect(() => {
@@ -150,11 +205,42 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
 
   const calmSceneKey = isPaused ? 'paused' : phase === 'hold' ? 'inhale' : phase;
 
+  const updatePondPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || !pondStageRef.current) return;
+    const targetEl = e.target as HTMLElement | null;
+    if (
+      targetEl &&
+      typeof targetEl.closest === 'function' &&
+      targetEl.closest('svg, button, input, a, [data-no-stage-tilt="true"]')
+    ) {
+      return;
+    }
+    const rect = pondStageRef.current.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    setPondTilt({
+      x: Number((-ny * 4).toFixed(3)) || 0,
+      y: Number((nx * 4).toFixed(3)) || 0,
+    });
+    setPondSpecular({
+      x: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+      active: true,
+    });
+  };
+
+  const resetPondPointer = () => {
+    setPondTilt({ x: 0, y: 0 });
+    setPondSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="绿草平静角"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-md p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-300"
     >
       <div
@@ -190,7 +276,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={toggleMute}
-              className="w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] active:scale-[0.97] motion-reduce:active:scale-100 text-[#254A33] transition-all cursor-pointer"
+              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] cursor-pointer"
               title={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
               aria-label={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
             >
@@ -198,7 +284,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] active:scale-[0.97] motion-reduce:active:scale-100 transition-all cursor-pointer"
+              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] cursor-pointer"
               aria-label="关闭绿草平静角，返回主页"
             >
               <X className="w-6 h-6" />
@@ -216,54 +302,64 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           {getScreenReaderAnnouncement()}
         </div>
 
-        {/* Wave 11: 绿草平静角动态暮光森林场景（按吸气/呼气/休息/暂停实景切换 + 伙伴陪护头像） */}
+        {/* Wave 11: 绿草平静角动态暮光森林场景（外层裁剪 + 内层 preserve-3d 分离，含立体背景与前景伙伴牌） */}
         <div
+          ref={sceneStageRef}
           data-testid="v2-modal-scene-stage-calm"
           data-calm-phase={calmSceneKey}
-          className="relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md bg-[#EBF2EA]"
+          data-3d-stage="true"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          className="qy-3d-diorama-stage relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md bg-[#EBF2EA]"
         >
-          <div
-            aria-hidden="true"
-            style={{
-              backgroundImage: `url('/visual-v2/batch01r-art/scenes/calm_${calmSceneKey}_room_desktop.webp'), url('/visual-v2/scene-stage/scene_calm_corner.webp')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center center',
-            }}
-            className="absolute inset-0 qy-scene-breathe transition-all duration-700"
-          />
-          <div
-            aria-hidden="true"
-            style={{
-              backgroundImage: "url('/visual-v2/batch01r-art/layers/calm_front_canopy_desktop.webp')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center top',
-              opacity: 0.72,
-            }}
-            className="absolute inset-0 pointer-events-none"
-          />
-          <LivingStorybookStageOverlay theme="calm_pond" compact={true} mode="ambient-only" />
-          <div className="flex items-center gap-2 absolute top-3 left-3 z-25 qy-glass-wood px-2.5 py-1.5 rounded-full border border-[#8EB296]/70">
-            <img
-              src={companionAvatarUrl(companionId)}
-              alt=""
+          <div className="qy-3d-diorama-plane relative w-full h-full">
+            <div
               aria-hidden="true"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.dataset.fallbackApplied === 'true') return;
-                img.dataset.fallbackApplied = 'true';
-                img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
-              }}
-              className="w-8 h-8 rounded-full object-contain bg-[#FAF7F0]"
-            />
-            <span className="text-xs font-black text-[#254A33] pr-1">轻轻陪你呼吸</span>
-          </div>
-          <div className="absolute bottom-2 inset-x-3 z-25 flex items-center justify-between text-xs font-black text-[#254A33]">
-            <span className="px-3 py-1 rounded-full qy-glass-wood border border-[#8EB296]/75 shadow-2xs">
-              🌿 暮光森林荷花池与暖光呼吸剧场
-            </span>
-            <span className="hidden sm:inline px-3 py-1 rounded-full qy-glass-wood border border-[#CFA66B]/75 text-[#5A3F1B] shadow-2xs">
-              随时可以休息 · 无计分无压力
-            </span>
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage: `url('/visual-v2/batch01r-art/scenes/calm_${calmSceneKey}_room_desktop.webp'), url('/visual-v2/scene-stage/scene_calm_corner.webp')`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center center',
+                }}
+                className={`qy-3d-backdrop absolute inset-0 ${reducedMotion ? '' : 'qy-scene-breathe'} transition-all duration-700`}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage: "url('/visual-v2/batch01r-art/layers/calm_front_canopy_desktop.webp')",
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center top',
+                  opacity: 0.72,
+                }}
+                className="absolute inset-0 pointer-events-none"
+              />
+            </div>
+            <LivingStorybookStageOverlay theme="calm_pond" compact={true} mode="ambient-only" />
+            <div className="qy-3d-foreground qy-3d-standee flex items-center gap-2 absolute top-3 left-3 z-25 qy-glass-wood px-2.5 py-1.5 rounded-full border border-[#8EB296]/70">
+              <img
+                src={companionAvatarUrl(companionId)}
+                alt=""
+                aria-hidden="true"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied === 'true') return;
+                  img.dataset.fallbackApplied = 'true';
+                  img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                }}
+                className="w-8 h-8 rounded-full object-contain bg-[#FAF7F0]"
+              />
+              <span className="text-xs font-black text-[#254A33] pr-1">轻轻陪你呼吸</span>
+            </div>
+            <div className="qy-3d-foreground absolute bottom-2 inset-x-3 z-25 flex items-center justify-between text-xs font-black text-[#254A33]">
+              <span className="px-3 py-1 rounded-full qy-glass-wood border border-[#8EB296]/75 shadow-2xs">
+                🌿 暮光森林荷花池与暖光呼吸剧场
+              </span>
+              <span className="hidden sm:inline px-3 py-1 rounded-full qy-glass-wood border border-[#CFA66B]/75 text-[#5A3F1B] shadow-2xs">
+                随时可以休息 · 无计分无压力
+              </span>
+            </div>
           </div>
         </div>
 
@@ -277,14 +373,14 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             <button
               key={item.id}
               onClick={() => {
-                sounds.playClick();
+                sounds.playWoodLatch?.();
                 setTheme(item.id);
               }}
               aria-pressed={theme === item.id}
               aria-label={`切换呼吸引导主题为：${item.label}，${item.desc}${theme === item.id ? '（当前正在使用）' : ''}`}
-              className={`min-h-[56px] min-w-[56px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer ${
                 theme === item.id
-                  ? 'bg-[#FAF7F0] text-[#254A33] shadow-xs border border-[#8EB296]'
+                  ? 'bg-[#FAF7F0] text-[#254A33] border border-[#8EB296] ring-2 ring-[#8EB296]/45'
                   : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FAF7F0]/60'
               }`}
             >
@@ -293,69 +389,130 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           ))}
         </div>
 
-        {/* Central Animated Breathing Rhythm Display */}
-        <div className="qy-glass-wood border-1.5 border-[#8EB296]/75 rounded-[28px] p-5 sm:p-7 text-center space-y-5 relative overflow-hidden">
-
-          {/* Pause / Play Control */}
-          <button
-            onClick={() => {
-              sounds.playClick();
-              setIsPaused(!isPaused);
-            }}
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl border border-[#8EB296] bg-[#FAF7F0] text-[#254A33] text-xs font-black flex items-center justify-center gap-1.5 hover:bg-[#EBF2EA] transition-colors cursor-pointer z-20"
-            aria-pressed={isPaused}
-            aria-label={isPaused ? '继续呼吸引导节律动画与声音' : '暂停呼吸引导节律动画与声音'}
+        {/* Central Animated Breathing Rhythm Display inside Twilight Pond Bowl 3D Stage */}
+        <div
+          ref={pondStageRef}
+          data-testid="calm-twilight-pond-stage"
+          data-3d-stage="true"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          onPointerDown={updatePondPointer}
+          onPointerMove={updatePondPointer}
+          onPointerUp={resetPondPointer}
+          onPointerCancel={resetPondPointer}
+          onPointerLeave={resetPondPointer}
+          className="qy-3d-diorama-stage qy-glass-wood border-1.5 border-[#8EB296]/75 rounded-[28px] p-5 sm:p-7 text-center relative overflow-hidden"
+        >
+          <div
+            className="qy-3d-diorama-plane relative space-y-5"
+            style={
+              reducedMotion
+                ? undefined
+                : {
+                    transform: `rotateX(${pondTilt.x}deg) rotateY(${pondTilt.y}deg)`,
+                  }
+            }
           >
-            {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-            <span>{isPaused ? '继续' : '暂停'}</span>
-          </button>
-
-          {/* 3D Organic Tactile Breathing Sphere + Visual Rhythm Progress Bar (accessible reducedMotion fallback) */}
-          <div className="py-2 space-y-3">
-            <Organic3DBreathingSphere phase={phase} theme={theme} isPaused={isPaused} />
             <div
-              data-testid="calm-breathing-rhythm-bar"
               aria-hidden="true"
-              className="max-w-xs mx-auto grid grid-cols-4 gap-1.5 px-2"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
             >
-              {([
-                { key: 'inhale', label: '吸气' },
-                { key: 'hold', label: '停住' },
-                { key: 'exhale', label: '呼气' },
-                { key: 'rest', label: '休息' },
-              ] as const).map((stepItem) => {
-                const isActiveStep = !isPaused && phase === stepItem.key;
-                return (
-                  <div
-                    key={stepItem.key}
-                    className={`rounded-full py-1 px-2 text-xs font-black border transition-all motion-reduce:transition-none ${
-                      isActiveStep
-                        ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33] shadow-2xs'
-                        : 'bg-[#FAF7F0]/80 text-[#5B5248] border-[#8EB296]/50'
-                    }`}
-                  >
-                    {stepItem.label}
-                  </div>
-                );
-              })}
+              <div
+                aria-hidden="true"
+                className="qy-3d-specular"
+                style={
+                  {
+                    '--qy-specular-x': `${pondSpecular.x}%`,
+                    '--qy-specular-y': `${pondSpecular.y}%`,
+                    opacity: reducedMotion || !pondSpecular.active ? 0 : 1,
+                  } as React.CSSProperties
+                }
+              />
             </div>
-          </div>
 
-          {/* Readable Phase Text Instruction with aria-live */}
-          <div className="space-y-1.5">
-            <h3 className="text-lg sm:text-xl font-black text-[#254A33] flex items-center justify-center gap-2">
-              <span aria-live="polite" aria-atomic="true">{getPhaseText()}</span>
-              <button
-                onClick={() => handleSpeakGuidance(getPhaseText())}
-                className="min-w-[56px] min-h-[56px] p-2 text-[#3B6E4C] hover:bg-[#EBF2EA] flex items-center justify-center rounded-xl cursor-pointer"
-                aria-label={`通过语音朗读当前呼吸引导提示：${getPhaseText()}`}
+            {/* Pause / Play Control */}
+            <button
+              onClick={() => {
+                sounds.playClick();
+                setIsPaused(!isPaused);
+              }}
+              className="qy-3d-clay-pill absolute top-0 right-0 min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl border border-[#8EB296] bg-[#FAF7F0] text-[#254A33] text-xs font-black flex items-center justify-center gap-1.5 hover:bg-[#EBF2EA] cursor-pointer z-20"
+              aria-pressed={isPaused}
+              aria-label={isPaused ? '继续呼吸引导节律动画与声音' : '暂停呼吸引导节律动画与声音'}
+            >
+              {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+              <span>{isPaused ? '继续' : '暂停'}</span>
+            </button>
+
+            {/* 3D Organic Tactile Breathing Sphere + Concentric 3D Water-Ripple Depth Rings + Rhythm Bar */}
+            <div className="qy-3d-midground py-2 space-y-3 relative">
+              <div
+                data-testid="calm-pond-water-ripples"
+                className="relative flex items-center justify-center"
               >
-                <Volume2 className="w-5 h-5" />
-              </button>
-            </h3>
-            <p className="text-xs sm:text-sm text-[#5B5248] font-medium">
-              不用跟别人比速度，跟着你舒服的节奏慢慢呼吸就好
-            </p>
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full border border-[#8EB296]/45 transition-transform duration-[3600ms] ease-in-out motion-reduce:transition-none ${
+                    !isPaused && (phase === 'inhale' || phase === 'hold')
+                      ? 'scale-105 opacity-75'
+                      : 'scale-92 opacity-40'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-dashed border-[#8AAEC3]/55 transition-transform duration-[3600ms] ease-in-out motion-reduce:transition-none ${
+                    !isPaused && (phase === 'inhale' || phase === 'hold')
+                      ? 'scale-108 opacity-80'
+                      : 'scale-90 opacity-45'
+                  }`}
+                />
+                <div data-no-stage-tilt="true" className="relative z-10">
+                  <Organic3DBreathingSphere phase={phase} theme={theme} isPaused={isPaused} />
+                </div>
+              </div>
+              <div
+                data-testid="calm-breathing-rhythm-bar"
+                aria-hidden="true"
+                className="max-w-xs mx-auto grid grid-cols-4 gap-1.5 px-2"
+              >
+                {([
+                  { key: 'inhale', label: '吸气' },
+                  { key: 'hold', label: '停住' },
+                  { key: 'exhale', label: '呼气' },
+                  { key: 'rest', label: '休息' },
+                ] as const).map((stepItem) => {
+                  const isActiveStep = !isPaused && phase === stepItem.key;
+                  return (
+                    <div
+                      key={stepItem.key}
+                      className={`rounded-full py-1 px-2 text-xs font-black border transition-all motion-reduce:transition-none ${
+                        isActiveStep
+                          ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33] shadow-2xs'
+                          : 'bg-[#FAF7F0]/80 text-[#5B5248] border-[#8EB296]/50'
+                      }`}
+                    >
+                      {stepItem.label}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Readable Phase Text Instruction with aria-live */}
+            <div className="qy-3d-foreground space-y-1.5">
+              <h3 className="text-lg sm:text-xl font-black text-[#254A33] flex items-center justify-center gap-2">
+                <span aria-live="polite" aria-atomic="true">{getPhaseText()}</span>
+                <button
+                  onClick={() => handleSpeakGuidance(getPhaseText())}
+                  className="qy-3d-clay-pill min-w-[56px] min-h-[56px] p-2 bg-[#FAF7F0] text-[#3B6E4C] hover:bg-[#EBF2EA] flex items-center justify-center rounded-xl cursor-pointer"
+                  aria-label={`通过语音朗读当前呼吸引导提示：${getPhaseText()}`}
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              </h3>
+              <p className="text-xs sm:text-sm text-[#5B5248] font-medium">
+                不用跟别人比速度，跟着你舒服的节奏慢慢呼吸就好
+              </p>
+            </div>
           </div>
         </div>
 
@@ -363,7 +520,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
         <div
           data-testid="calm-pinwheel-toy"
           data-spin-step={pinwheelSpinCount}
-          className="qy-glass-wood border border-[#8EB296]/75 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4"
+          className="qy-glass-wood qy-3d-book-stack border border-[#8EB296]/75 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <div
@@ -382,8 +539,8 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
                   img.dataset.fallbackApplied = 'true';
                   img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
                 }}
-                style={{ transform: `rotate(${pinwheelSpinCount * 144}deg)` }}
-                className="w-14 h-14 object-contain transition-transform duration-1000 ease-out motion-reduce:transition-none"
+                style={reducedMotion ? undefined : { transform: `rotate(${pinwheelSpinCount * 144}deg)` }}
+                className="qy-3d-standee w-14 h-14 object-contain transition-transform duration-1000 ease-out motion-reduce:transition-none"
               />
             </div>
             <div className="min-w-0">
@@ -407,7 +564,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
               setPinwheelSpinCount((prev) => prev + 1);
               handleSpeakGuidance('呼——轻轻吹一口长长的气，七彩小风车带着烦恼慢慢转起来啦。');
             }}
-            className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-3 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border-1.5 border-[#8EB296] text-[#254A33] font-black text-xs sm:text-sm transition-colors motion-reduce:transition-none cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+            className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-4 py-3 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border-1.5 border-[#8EB296] text-[#254A33] font-black text-xs sm:text-sm cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
           >
             <Wind className="w-4 h-4 shrink-0" />
             <span>轻轻吹一口气转风车</span>
@@ -415,7 +572,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
         </div>
 
         {/* Sensory Grounding Task Option (3 Watercolor Grounding Pebbles) */}
-        <div className="qy-glass-wood border border-[#8EB296]/70 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="qy-glass-wood qy-3d-book-stack border border-[#8EB296]/70 rounded-2xl p-4 sm:p-5 space-y-3">
           <h4 className="text-sm font-black text-[#254A33] flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#C2813B]" />
             <span>三色水彩鹅卵石：找一找身边的颜色</span>
@@ -427,14 +584,14 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             <button
               onClick={() => {
                 sounds.playBell();
-                sounds.playWoodLatch?.();
+                sounds.playWaterSplash?.();
                 setGroundingColors(prev => ({ ...prev, red: !prev.red }));
               }}
               aria-pressed={groundingColors.red}
               aria-label={groundingColors.red ? '红色物品感知练习：已标记找到红色的东西，点击可取消' : '红色物品感知练习：请在周围房间里找到一件红色的东西，找到后点击'}
-              className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black flex items-center justify-center gap-1.5 cursor-pointer ${
                 groundingColors.red
-                  ? 'bg-[#F6ECE8] border-[#C98E80] text-[#6D342B] shadow-xs'
+                  ? 'bg-[#F6ECE8] border-[#C98E80] text-[#6D342B] ring-2 ring-[#C98E80]/55'
                   : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F6ECE8]/70'
               }`}
             >
@@ -456,14 +613,14 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             <button
               onClick={() => {
                 sounds.playBell();
-                sounds.playWoodLatch?.();
+                sounds.playWaterSplash?.();
                 setGroundingColors(prev => ({ ...prev, yellow: !prev.yellow }));
               }}
               aria-pressed={groundingColors.yellow}
               aria-label={groundingColors.yellow ? '黄色物品感知练习：已标记找到黄色的东西，点击可取消' : '黄色物品感知练习：请在周围房间里找到一件黄色的东西，找到后点击'}
-              className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black flex items-center justify-center gap-1.5 cursor-pointer ${
                 groundingColors.yellow
-                  ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] shadow-xs'
+                  ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] ring-2 ring-[#CFA66B]/55'
                   : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F8F0DF]/70'
               }`}
             >
@@ -485,14 +642,14 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
             <button
               onClick={() => {
                 sounds.playBell();
-                sounds.playWoodLatch?.();
+                sounds.playWaterSplash?.();
                 setGroundingColors(prev => ({ ...prev, blue: !prev.blue }));
               }}
               aria-pressed={groundingColors.blue}
               aria-label={groundingColors.blue ? '蓝色物品感知练习：已标记找到蓝色的东西，点击可取消' : '蓝色物品感知练习：请在周围房间里找到一件蓝色的东西，找到后点击'}
-              className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] p-2.5 rounded-[20px] border-1.5 font-black flex items-center justify-center gap-1.5 cursor-pointer ${
                 groundingColors.blue
-                  ? 'bg-[#EAF1F5] border-[#8AAEC3] text-[#234358] shadow-xs'
+                  ? 'bg-[#EAF1F5] border-[#8AAEC3] text-[#234358] ring-2 ring-[#8AAEC3]/55'
                   : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#EAF1F5]/70'
               }`}
             >
@@ -609,10 +766,11 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
         <div className="pt-2 border-t border-[#8EB296]/40 flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => {
+              sounds.playWarmHug?.();
               requestHug();
               onClose();
             }}
-            className="flex-1 py-3.5 px-4 bg-linear-to-r from-[#BA685A] to-[#A65346] hover:brightness-105 text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm border border-[#8E4337]/60 transition-all flex items-center justify-center gap-2 min-h-[56px] min-w-[56px] cursor-pointer"
+            className="qy-3d-wood-tile flex-1 py-3.5 px-4 bg-linear-to-r from-[#BA685A] to-[#A65346] hover:brightness-105 text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm border border-[#8E4337]/60 flex items-center justify-center gap-2 min-h-[56px] min-w-[56px] cursor-pointer"
             aria-label="按一下抱抱键，向身边的真人大人请求一个现实中的拥抱并关闭小空间"
           >
             <Heart className="w-5 h-5 fill-[#FAF7F0]" />
@@ -627,7 +785,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
               }
               onClose();
             }}
-            className="py-3.5 px-6 bg-[#FAF7F0] border-2 border-[#8EB296] text-[#254A33] hover:bg-[#EBF2EA] font-black rounded-2xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 min-h-[56px] min-w-[56px] cursor-pointer shadow-xs"
+            className="qy-3d-clay-pill py-3.5 px-6 bg-[#FAF7F0] border-2 border-[#8EB296] text-[#254A33] hover:bg-[#EBF2EA] font-black rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[56px] min-w-[56px] cursor-pointer"
             aria-label="我已经感觉平静好点了，安全返回晴雨小岛主页"
           >
             <ArrowLeft className="w-5 h-5" />

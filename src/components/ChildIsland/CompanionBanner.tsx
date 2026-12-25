@@ -6,6 +6,7 @@ import { speechNarrator, KaraokeSyncState, normalizeTextForTtsKey } from '../../
 import { sounds } from '../../utils/sound';
 import { CompanionAvatarSvg, InterestBadgeSvg } from './CompanionIcons';
 import { tokens } from '../../design-system/tokens';
+import { useReducedMotionFlag } from '../common/StorybookStageShell';
 import {
   COMPANION_AURA_CLASS_MAP,
   COMPANION_SPECIES_MAP,
@@ -76,7 +77,8 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
   const companionTone = COMPANION_TONE_CLASSES[companion.id] || COMPANION_TONE_CLASSES.guoguo_squirrel;
   const companionAuraClass = COMPANION_AURA_CLASS_MAP[companion.id] || COMPANION_AURA_CLASS_MAP.guoguo_squirrel;
   const interest = INTEREST_ACTIVITIES[personalization.primaryInterest] || INTEREST_ACTIVITIES.drawing;
-  const reducedMotion = Boolean(personalization?.accessibility?.reducedMotion);
+  const hookReducedMotion = useReducedMotionFlag();
+  const reducedMotion = Boolean(personalization?.accessibility?.reducedMotion || hookReducedMotion);
   const [sessionMemory, setSessionMemory] = useState<SessionMemory | null>(
     () => latestSessionMemory(getProductExperienceMetrics().latestCompanionMemory, getLatestLandmarkCompanionEcho())
   );
@@ -152,7 +154,8 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
     <div
       data-testid="companion-banner"
       data-companion-id={companion.id}
-      className={`qy-storybook-parchment p-2 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border-2 shadow-sm sm:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 ${companionTone.border}`}
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className={`qy-storybook-parchment qy-3d-book-stack p-2 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border-2 shadow-sm sm:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 ${companionTone.border}`}
     >
       <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
         <button
@@ -160,7 +163,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
           data-testid="companion-banner-avatar-btn"
           data-companion-id={companion.id}
           onClick={handleSpeak}
-          className={`relative w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center shadow-xs border-2 cursor-pointer hover:scale-105 active:scale-[0.97] motion-reduce:hover:scale-100 motion-reduce:active:scale-100 motion-reduce:transition-none transition-transform shrink-0 p-1 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none ${companionAuraClass} ${companionTone.border} ${
+          className={`qy-3d-standee qy-3d-clay-pill relative w-14 h-14 sm:w-16 sm:h-16 min-w-[56px] min-h-[56px] rounded-2xl flex items-center justify-center border-2 cursor-pointer motion-reduce:transition-none shrink-0 p-1 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none ${companionAuraClass} ${companionTone.border} ${
             isSpeaking
               ? reducedMotion
                 ? 'ring-2 ring-[#CFA66B]'
@@ -283,7 +286,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
         <button
           type="button"
           onClick={handleSpeak}
-          className={`${tokens.touchTarget.childMin} px-3.5 rounded-2xl bg-[var(--qy-twilight-bg)] hover:bg-[#DCE8EE] active:scale-[0.97] motion-reduce:active:scale-100 text-[var(--qy-twilight-ink)] border border-[var(--qy-twilight-border)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm transition-all motion-reduce:transition-none cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] focus-visible:outline-none`}
+          className={`${tokens.touchTarget.childMin} qy-3d-clay-pill px-3.5 rounded-2xl bg-[var(--qy-twilight-bg)] hover:bg-[#DCE8EE] text-[var(--qy-twilight-ink)] border border-[var(--qy-twilight-border)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm motion-reduce:transition-none cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] focus-visible:outline-none`}
           title={`听${companion.name}问候`}
           aria-label={`听${companion.name}问候`}
         >
@@ -295,10 +298,10 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
           <button
             type="button"
             onClick={() => {
-              sounds.playCardSelect();
+              sounds.playCardSelect?.();
               onOpenSettings();
             }}
-            className={`${tokens.touchTarget.childMin} px-3.5 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] active:scale-[0.97] motion-reduce:active:scale-100 text-[var(--qy-ochre-ink)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm transition-all motion-reduce:transition-none cursor-pointer border border-[var(--qy-ochre-border)] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none`}
+            className={`${tokens.touchTarget.childMin} qy-3d-wood-tile px-3.5 rounded-2xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE2C8] text-[var(--qy-ochre-ink)] flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm motion-reduce:transition-none cursor-pointer border border-[var(--qy-ochre-border)] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none`}
             title="小岛偏好设置"
             aria-label="打开小岛偏好设置"
           >

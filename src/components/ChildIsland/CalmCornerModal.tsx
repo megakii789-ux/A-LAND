@@ -14,6 +14,7 @@ import {
   renderStorybookPageFooter,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../common/StorybookPageDeck';
+import { useReducedMotionFlag } from '../common/StorybookStageShell';
 
 interface Props {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
   });
   const [pinwheelSpinCount, setPinwheelSpinCount] = useState<number>(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotionFlag();
 
   useModalReliability({
     isOpen,
@@ -71,6 +73,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
       role="dialog"
       aria-modal="true"
       aria-label="绿草平静角"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
     >
       <div
@@ -80,7 +83,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-4 right-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)] p-2 rounded-full qy-glass-wood hover:bg-[var(--qy-moss-bg)] transition-colors flex items-center justify-center cursor-pointer"
+          className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-4 right-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)] p-2 rounded-full qy-glass-wood hover:bg-[var(--qy-moss-bg)] flex items-center justify-center cursor-pointer"
           aria-label="离开平静角"
         >
           <X className="w-5 h-5" />
@@ -109,12 +112,12 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           <button
             type="button"
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodLatch?.();
               setCalmTab('breathe');
             }}
-            className={`min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
               calmTab === 'breathe'
-                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] shadow-sm'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] ring-2 ring-[var(--qy-moss-border)]/45'
                 : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)]'
             }`}
           >
@@ -124,12 +127,12 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           <button
             type="button"
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodLatch?.();
               setCalmTab('colors');
             }}
-            className={`min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
               calmTab === 'colors'
-                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] shadow-sm'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] ring-2 ring-[var(--qy-moss-border)]/45'
                 : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)]'
             }`}
           >
@@ -139,12 +142,12 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           <button
             type="button"
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodLatch?.();
               setCalmTab('adult');
             }}
-            className={`min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
               calmTab === 'adult'
-                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] shadow-sm'
+                ? 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] ring-2 ring-[var(--qy-moss-border)]/45'
                 : 'text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)]'
             }`}
           >
@@ -156,27 +159,41 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
         {/* TAB 1: 呼吸伙伴 */}
         {calmTab === 'breathe' && (
           <div className="qy-page-turn-enter text-center py-3 space-y-5">
-            <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
-              <div
-                aria-hidden="true"
-                className={`absolute inset-2 rounded-full border-2 border-dashed transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none ${
-                  breathePhase === 'inhale'
-                    ? 'scale-110 border-[#3B6E4C]/55 opacity-90'
-                    : 'scale-95 border-[#8EB296]/40 opacity-60'
-                }`}
-              />
-              <div
-                className={`w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none border-2 shadow-lg ${
-                  breathePhase === 'inhale'
-                    ? 'scale-125 bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)]'
-                    : 'scale-90 bg-[var(--qy-paper-cream-1)] border-[var(--qy-pebble-border)]'
-                }`}
-              >
-                <span className="text-3xl mb-1">{breathePhase === 'inhale' ? '🐻' : '😴'}</span>
-                <span className="text-sm font-bold text-[var(--qy-moss-ink)] tracking-wider">
-                  {breathePhase === 'inhale' ? '慢慢吸气...' : '缓缓呼气...'}
-                </span>
-                <span className="text-xs text-[var(--qy-moss-ink)] font-medium mt-0.5">肚子像气球</span>
+            <div
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              className="qy-3d-diorama-stage rounded-[28px] overflow-hidden bg-[var(--qy-moss-bg)]/45 border border-[var(--qy-moss-border)]/60 py-5 px-4"
+            >
+              <div className="qy-3d-diorama-plane relative w-52 h-52 mx-auto flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className={`qy-3d-backdrop absolute inset-0 rounded-full border border-[var(--qy-moss-border)]/45 transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none ${
+                    breathePhase === 'inhale'
+                      ? 'scale-112 opacity-85'
+                      : 'scale-92 opacity-50'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`qy-3d-midground absolute inset-2 rounded-full border-2 border-dashed transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none ${
+                    breathePhase === 'inhale'
+                      ? 'scale-110 border-[#3B6E4C]/55 opacity-90'
+                      : 'scale-95 border-[#8EB296]/40 opacity-60'
+                  }`}
+                />
+                <div
+                  className={`qy-3d-foreground w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-[4000ms] ease-in-out motion-reduce:transition-none border-2 shadow-lg ${
+                    breathePhase === 'inhale'
+                      ? 'scale-125 bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)]'
+                      : 'scale-90 bg-[var(--qy-paper-cream-1)] border-[var(--qy-pebble-border)]'
+                  }`}
+                >
+                  <span className="qy-3d-standee text-3xl mb-1">{breathePhase === 'inhale' ? '🐻' : '😴'}</span>
+                  <span className="text-sm font-bold text-[var(--qy-moss-ink)] tracking-wider">
+                    {breathePhase === 'inhale' ? '慢慢吸气...' : '缓缓呼气...'}
+                  </span>
+                  <span className="text-xs text-[var(--qy-moss-ink)] font-medium mt-0.5">肚子像气球</span>
+                </div>
               </div>
             </div>
 
@@ -208,7 +225,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
             <div
               data-testid="calm-pinwheel-toy"
               data-spin-step={pinwheelSpinCount}
-              className="qy-glass-wood p-4 rounded-2xl border border-[var(--qy-moss-border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-left"
+              className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[var(--qy-moss-border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-left"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
@@ -227,8 +244,8 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
                       img.dataset.fallbackApplied = 'true';
                       img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
                     }}
-                    style={{ transform: `rotate(${pinwheelSpinCount * 144}deg)` }}
-                    className="w-12 h-12 object-contain transition-transform duration-1000 ease-out motion-reduce:transition-none"
+                    style={reducedMotion ? undefined : { transform: `rotate(${pinwheelSpinCount * 144}deg)` }}
+                    className="qy-3d-standee w-12 h-12 object-contain transition-transform duration-1000 ease-out motion-reduce:transition-none"
                   />
                 </div>
                 <div className="min-w-0">
@@ -248,7 +265,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
                   sounds.playPinwheelSpin?.();
                   setPinwheelSpinCount((prev) => prev + 1);
                 }}
-                className="min-h-[56px] min-w-[56px] px-4 py-2.5 rounded-2xl bg-[var(--qy-moss-bg)] hover:bg-[#DCEBD9] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] text-xs sm:text-sm font-bold transition-colors motion-reduce:transition-none cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+                className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-4 py-2.5 rounded-2xl bg-[var(--qy-moss-bg)] hover:bg-[#DCEBD9] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] text-xs sm:text-sm font-bold cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
               >
                 <Wind className="w-4 h-4 shrink-0" />
                 <span>轻轻吹一口气转风车</span>
@@ -260,7 +277,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
         {/* TAB 2: 找三种颜色 (Grounding 接地技术) */}
         {calmTab === 'colors' && (
           <div className="qy-page-turn-enter py-2 space-y-4">
-            <div className="qy-glass-wood p-4 rounded-2xl border border-[var(--qy-moss-border)]">
+            <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[var(--qy-moss-border)]">
               <p className="qy-reading-body font-medium text-[var(--qy-pebble-ink)]">
                 把眼睛拉回房间里，找一找身边能看见的三种颜色：
               </p>
@@ -271,12 +288,12 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
                 type="button"
                 onClick={() => {
                   sounds.playBell();
-                  sounds.playWoodLatch?.();
+                  sounds.playWaterSplash?.();
                   setFoundColors((prev) => ({ ...prev, red: !prev.red }));
                 }}
-                className={`min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer ${
+                className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between cursor-pointer ${
                   foundColors.red
-                    ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs'
+                    ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] ring-2 ring-[var(--qy-hibiscus-border)]/45'
                     : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
@@ -291,12 +308,12 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
                 type="button"
                 onClick={() => {
                   sounds.playBell();
-                  sounds.playWoodLatch?.();
+                  sounds.playWaterSplash?.();
                   setFoundColors((prev) => ({ ...prev, yellow: !prev.yellow }));
                 }}
-                className={`min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer ${
+                className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between cursor-pointer ${
                   foundColors.yellow
-                    ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] shadow-xs'
+                    ? 'bg-[var(--qy-ochre-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)]/45'
                     : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
@@ -311,12 +328,12 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
                 type="button"
                 onClick={() => {
                   sounds.playBell();
-                  sounds.playWoodLatch?.();
+                  sounds.playWaterSplash?.();
                   setFoundColors((prev) => ({ ...prev, green: !prev.green }));
                 }}
-                className={`min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer ${
+                className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] w-full p-3.5 rounded-2xl border-2 flex items-center justify-between cursor-pointer ${
                   foundColors.green
-                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs'
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] ring-2 ring-[var(--qy-moss-border)]/45'
                     : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
@@ -330,7 +347,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
 
             <div
               data-testid="calm-pebble-balance-stack"
-              className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)]"
+              className="qy-3d-book-stack flex items-center justify-center gap-3 p-3 rounded-2xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)]"
             >
               <svg viewBox="0 0 92 44" aria-hidden="true" className="w-22 h-10 shrink-0">
                 <ellipse cx="46" cy="39" rx="34" ry="4" fill="#D9CFC0" />
@@ -380,7 +397,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
         {/* TAB 3: 和大人一起做 */}
         {calmTab === 'adult' && (
           <div className="qy-page-turn-enter py-2 space-y-4">
-            <div className="qy-glass-wood p-4 rounded-2xl border border-[var(--qy-moss-border)] space-y-3">
+            <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[var(--qy-moss-border)] space-y-3">
               <h4 className="qy-reading-lead font-bold text-[var(--qy-moss-ink)] flex items-center gap-2">
                 <span>给身旁大人的共同调节卡</span>
               </h4>
@@ -423,10 +440,11 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           <button
             type="button"
             onClick={() => {
+              sounds.playWarmHug?.();
               onRequestHug();
               onClose();
             }}
-            className="min-h-[56px] min-w-[56px] flex-1 py-3 px-4 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] font-bold rounded-2xl text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="qy-3d-wood-tile min-h-[56px] min-w-[56px] flex-1 py-3 px-4 bg-[#B85F52] hover:bg-[#9E4E42] text-[#FAF7F0] font-bold rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <Heart className="w-4 h-4 fill-[#FAF7F0]" />
             <span>去找一个你信任的大人抱一抱</span>
@@ -434,7 +452,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[56px] min-w-[56px] py-3 px-5 bg-[var(--qy-paper-cream-0)] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-bg)] font-bold rounded-2xl text-sm transition-colors cursor-pointer"
+            className="qy-3d-clay-pill min-h-[56px] min-w-[56px] py-3 px-5 bg-[var(--qy-paper-cream-0)] border border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] hover:bg-[var(--qy-moss-bg)] font-bold rounded-2xl text-sm cursor-pointer"
           >
             我准备好返回小岛了
           </button>

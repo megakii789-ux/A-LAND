@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Volume2 } from 'lucide-react';
 import { useOptionalApp } from '../../context/AppContext';
 import { ANIMAL_COMPANIONS, AnimalCompanionId } from '../../domain/personalization';
@@ -97,6 +97,7 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
   const pose = MOOD_TO_POSE_MAP[mood];
   const auraClass = COMPANION_AURA_CLASS_MAP[companionId] ?? '';
   const displayBubble = bubbleText?.trim() || COMPACT_COMPANION_DEFAULT_LINE[companionId];
+  const reducedMotion = useReducedMotionFlag();
 
   return (
     <div
@@ -104,10 +105,11 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
       data-companion-id={companionId}
       data-scene-key={sceneKey}
       data-mood={mood}
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className={`qy-paper-fiber flex flex-wrap items-center gap-3 rounded-2xl border border-[#C6A982]/65 bg-[#FAF7F0] px-3.5 py-2.5 text-[#3D2C1E] shadow-[0_6px_16px_-8px_rgba(61,44,30,0.16),inset_0_1px_0_rgba(255,255,255,0.82)] ${auraClass} ${className}`}
     >
       <div
-        className={`shrink-0 flex items-center justify-center rounded-full ${
+        className={`qy-3d-standee shrink-0 flex items-center justify-center rounded-full ${
           isSpeaking ? 'qy-companion-speaking-halo' : ''
         }`}
       >
@@ -151,7 +153,13 @@ export interface StorybookStageShellProps {
   companion?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  enable3dParallax?: boolean;
+  maxTilt?: number;
+  dioramaDepth?: 'gentle' | 'deep';
+  showSpecular?: boolean;
 }
+
+const INTERACTIVE_TILT_EXCLUSION_SELECTOR = 'svg, button, input, a, [data-no-stage-tilt="true"]';
 
 /** 4-layer mineral paper storybook container keeping HTML headers/captions cleanly separated from scene art. */
 export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
@@ -163,34 +171,119 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
   companion,
   children,
   className = '',
+  enable3dParallax = true,
+  maxTilt = 4.5,
+  dioramaDepth = 'gentle',
+  showSpecular = true,
 }) => {
   const reducedMotion = useReducedMotionFlag();
+  const stageRef = useRef<HTMLElement | null>(null);
+  const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [specular, setSpecular] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 35,
+    active: false,
+  });
+
+  useEffect(() => {
+    if (reducedMotion || !enable3dParallax) {
+      setTilt({ x: 0, y: 0 });
+      setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+    }
+  }, [reducedMotion, enable3dParallax]);
+
+  const updateStageTiltFromPointer = (e: React.PointerEvent<HTMLElement>) => {
+    if (reducedMotion || !enable3dParallax || !stageRef.current) {
+      return;
+    }
+    const targetEl = e.target as HTMLElement | null;
+    if (targetEl && typeof targetEl.closest === 'function' && targetEl.closest(INTERACTIVE_TILT_EXCLUSION_SELECTOR)) {
+      return;
+    }
+    const rect = stageRef.current.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    const clampedMaxTilt = Math.max(0, Math.min(7, Number.isFinite(maxTilt) ? maxTilt : 4.5));
+
+    setTilt({
+      x: Number((-ny * clampedMaxTilt).toFixed(3)) || 0,
+      y: Number((nx * clampedMaxTilt).toFixed(3)) || 0,
+    });
+    setSpecular({
+      x: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+      active: true,
+    });
+  };
+
+  const resetStageTilt = () => {
+    setTilt({ x: 0, y: 0 });
+    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
+  const planeTransformStyle: React.CSSProperties | undefined =
+    reducedMotion || !enable3dParallax
+      ? undefined
+      : {
+          transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+        };
 
   return (
     <section
+      ref={stageRef}
       data-testid={testId}
+      data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className={`qy-book-surface qy-paper-fiber relative overflow-hidden rounded-[26px] border-2 border-[#C6A982]/75 bg-[#FAF7F0] text-[#3D2C1E] shadow-[0_12px_28px_-12px_rgba(61,44,30,0.22)] ${className}`}
+      data-diorama-depth={dioramaDepth}
+      onPointerDown={updateStageTiltFromPointer}
+      onPointerMove={updateStageTiltFromPointer}
+      onPointerUp={resetStageTilt}
+      onPointerCancel={resetStageTilt}
+      onPointerLeave={resetStageTilt}
+      className={`qy-book-surface qy-paper-fiber qy-3d-diorama-stage relative overflow-hidden rounded-[26px] border-2 border-[#C6A982]/75 bg-[#FAF7F0] text-[#3D2C1E] shadow-[0_12px_28px_-12px_rgba(61,44,30,0.22)] ${className}`}
     >
-      {backdropUrl && (
-        <img
-          src={backdropUrl}
-          alt={backdropAlt}
-          aria-hidden={backdropAlt ? undefined : true}
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 select-none"
-        />
-      )}
-      <div
-        aria-hidden="true"
-        className="qy-stage-vignette pointer-events-none absolute inset-0 rounded-[inherit]"
-      />
+      <div className="qy-3d-diorama-plane relative w-full" style={planeTransformStyle}>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          {backdropUrl && (
+            <img
+              src={backdropUrl}
+              alt={backdropAlt}
+              aria-hidden={backdropAlt ? undefined : true}
+              draggable={false}
+              className="qy-3d-backdrop pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 select-none"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            className="qy-stage-vignette pointer-events-none absolute inset-0 rounded-[inherit]"
+          />
+          {showSpecular && (
+            <div
+              aria-hidden="true"
+              className="qy-3d-specular"
+              style={
+                {
+                  '--qy-specular-x': `${specular.x}%`,
+                  '--qy-specular-y': `${specular.y}%`,
+                  opacity: reducedMotion || !specular.active ? 0 : 1,
+                } as React.CSSProperties
+              }
+            />
+          )}
+        </div>
 
-      <div className="relative z-10 flex flex-col gap-3 p-3 sm:p-4">
-        {topBar && <div className="relative z-20">{topBar}</div>}
-        <div className="relative z-10 min-w-0">{children}</div>
-        {companion && <div className="relative z-20">{companion}</div>}
-        {bottomCaption && <div className="relative z-20">{bottomCaption}</div>}
+        <div className="relative z-10 flex flex-col gap-3 p-3 sm:p-4" style={{ transformStyle: 'preserve-3d' }}>
+          {topBar && <div className="qy-3d-foreground relative z-20">{topBar}</div>}
+          <div className="qy-3d-midground relative z-10 min-w-0">{children}</div>
+          {companion && <div className="qy-3d-foreground relative z-20">{companion}</div>}
+          {bottomCaption && <div className="qy-3d-foreground relative z-20">{bottomCaption}</div>}
+        </div>
       </div>
     </section>
   );

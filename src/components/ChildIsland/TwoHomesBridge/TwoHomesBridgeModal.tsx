@@ -38,6 +38,7 @@ import {
   renderStorybookPageFooter,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
+import { useReducedMotionFlag } from '../../common/StorybookStageShell';
 
 const BRIDGE_CHAPTER_IDS: readonly TransitionSliceId[] = [
   'SLICE_A_BIDIRECTIONAL_ATTACHMENT',
@@ -244,6 +245,14 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [ephemeralComfortItems, setEphemeralComfortItems] = useState<string[]>([]);
   const [isBridgeLanternLit, setIsBridgeLanternLit] = useState<boolean>(false);
+  const reducedMotion = useReducedMotionFlag();
+  const [dioramaPointer, setDioramaPointer] = useState<{
+    stageId: string | null;
+    x: number;
+    y: number;
+    sx: number;
+    sy: number;
+  }>({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
 
   useModalReliability({
     isOpen,
@@ -340,7 +349,64 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (reducedMotion || !isOpen) {
+      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+    }
+  }, [reducedMotion, isOpen]);
+
   if (!isOpen) return null;
+
+  const handleStagePointer = (
+    stageId: string,
+    maxTilt: number,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (reducedMotion) return;
+    const targetEl = e?.target as HTMLElement | null;
+    if (
+      targetEl &&
+      typeof targetEl.closest === 'function' &&
+      targetEl.closest('svg, button, input, a, [data-no-stage-tilt="true"]')
+    ) {
+      return;
+    }
+    const rect = e?.currentTarget?.getBoundingClientRect?.();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    setDioramaPointer({
+      stageId,
+      x: Number((-ny * maxTilt).toFixed(3)) || 0,
+      y: Number((nx * maxTilt).toFixed(3)) || 0,
+      sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+      sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+    });
+  };
+
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
+  const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
+    if (reducedMotion || dioramaPointer.stageId !== stageId) {
+      return undefined;
+    }
+    return {
+      transform: `rotateX(${dioramaPointer.x}deg) rotateY(${dioramaPointer.y}deg)`,
+    };
+  };
+
+  const getSpecularStyle = (stageId: string): React.CSSProperties =>
+    ({
+      '--qy-specular-x': `${dioramaPointer.stageId === stageId ? dioramaPointer.sx : 50}%`,
+      '--qy-specular-y': `${dioramaPointer.stageId === stageId ? dioramaPointer.sy : 35}%`,
+      opacity: reducedMotion || dioramaPointer.stageId !== stageId ? 0 : 1,
+    }) as React.CSSProperties;
 
   const speakWithCurrentCompanion = (
     text: string,
@@ -581,21 +647,22 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
     >
       <div
-        className="qy-paper-cream border-2 border-[#8AAEC3]/85 rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[94dvh] flex flex-col overflow-hidden"
+        data-reduced-motion={reducedMotion ? 'true' : 'false'}
+        className="qy-paper-cream qy-3d-book-stack border-2 border-[#8AAEC3]/85 rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[94dvh] flex flex-col overflow-hidden"
       >
         {/* 顶部固定标题与关闭按钮（滚动时不裁切） */}
         <div className="relative shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#8AAEC3]/30 bg-[#FAF7F0]/90">
           <button
             type="button"
             onClick={onClose}
-            className="qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#8AAEC3] absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-all z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
+            className="qy-3d-clay-pill focus-visible:ring-4 focus-visible:ring-[#8AAEC3] absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-all z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
             aria-label="离开双向小桥"
           >
             <X className="w-6 h-6" />
           </button>
 
           <div className="flex items-start gap-2.5 pr-16">
-            <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
+            <div className="qy-3d-standee w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
               <LocationBadgeIllustration type="bridge" className="w-full h-full" />
             </div>
             <div className="flex-1 min-w-0">
@@ -615,7 +682,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   onClick={() =>
                     speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.ENTRY_GREETING)
                   }
-                  className="qy-tactile-press focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-3.5 py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center gap-1 transition-all cursor-pointer shrink-0"
+                  className="qy-3d-clay-pill focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-3.5 py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center gap-1 transition-all cursor-pointer shrink-0"
                   aria-label="听一听双向小桥介绍"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -635,33 +702,46 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           className="flex-1 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 space-y-3.5"
         >
 
-        {/* 双向小桥专属 2.5D 溪流双岸花桥与安心小背包动态绘本舞台 + 防挤压外置图注条 */}
+        {/* 双向小桥专属 3D 溪流双岸花桥与安心小背包动态绘本舞台 + 防挤压外置图注条 */}
         <div
           data-testid="v2-modal-scene-stage-bridge"
-          className="rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 shadow-md bg-[#FAF7F0]"
+          data-3d-stage="true"
+          data-diorama-depth="deep"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          onPointerDown={(e) => handleStagePointer('hero', 4.5, e)}
+          onPointerMove={(e) => handleStagePointer('hero', 4.5, e)}
+          onPointerUp={resetStagePointer}
+          onPointerCancel={resetStagePointer}
+          onPointerLeave={resetStagePointer}
+          className="qy-3d-diorama-stage rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 shadow-md bg-[#FAF7F0]"
         >
-          <div className="relative w-full aspect-[16/9] max-h-48 overflow-hidden">
-            <div
-              aria-hidden="true"
-              style={{
-                backgroundImage: "url('/visual-v2/scene-stage/scene_two_homes_bridge.webp')",
-                backgroundSize: 'cover',
-                backgroundPosition: 'center center',
-              }}
-              className="absolute inset-0 qy-scene-breathe"
-            />
-            <LivingStorybookStageOverlay theme="empathy_bridge" compact={true} mode="ambient-only" />
-          </div>
-          <div className="flex flex-wrap items-center justify-center sm:justify-between gap-1.5 px-3 py-2 bg-[#FAF7F0]/95 border-t border-[#8AAEC3]/50 text-xs font-black text-[#2A2622]">
-            <span className="px-3 py-0.5 rounded-full bg-[#F6ECE8] border border-[#C98E80]/80 text-[#6D342B] shadow-2xs">
-              🏡 左岸花园暖屋
-            </span>
-            <span className="px-3 py-0.5 rounded-full bg-[#F8F0DF] border border-[#CFA66B]/80 text-[#5A3F1B] shadow-2xs">
-              🌉 鲜花木拱桥 · 小背包与想念盒
-            </span>
-            <span className="px-3 py-0.5 rounded-full bg-[#EAF1F5] border border-[#8AAEC3]/80 text-[#234358] shadow-2xs">
-              ⛵ 右岸海湾暖屋
-            </span>
+          <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+              <div className="qy-3d-specular" style={getSpecularStyle('hero')} />
+            </div>
+            <div className="relative w-full aspect-[16/9] max-h-48 overflow-hidden rounded-t-[24px]">
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage: "url('/visual-v2/scene-stage/scene_two_homes_bridge.webp')",
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center center',
+                }}
+                className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
+              />
+              <LivingStorybookStageOverlay theme="empathy_bridge" compact={true} mode="ambient-only" />
+            </div>
+            <div className="qy-3d-foreground relative z-10 flex flex-wrap items-center justify-center sm:justify-between gap-1.5 px-3 py-2 bg-[#FAF7F0]/95 border-t border-[#8AAEC3]/50 text-xs font-black text-[#2A2622]">
+              <span className="qy-3d-clay-pill px-3 py-0.5 rounded-full bg-[#F6ECE8] border border-[#C98E80]/80 text-[#6D342B] shadow-2xs">
+                🏡 左岸花园暖屋
+              </span>
+              <span className="qy-3d-clay-pill px-3 py-0.5 rounded-full bg-[#F8F0DF] border border-[#CFA66B]/80 text-[#5A3F1B] shadow-2xs">
+                🌉 鲜花木拱桥 · 小背包与想念盒
+              </span>
+              <span className="qy-3d-clay-pill px-3 py-0.5 rounded-full bg-[#EAF1F5] border border-[#8AAEC3]/80 text-[#234358] shadow-2xs">
+                ⛵ 右岸海湾暖屋
+              </span>
+            </div>
           </div>
         </div>
 
@@ -670,12 +750,12 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           data-testid="transition-companion-bar"
           data-companion-id={activeCompanion.id}
           data-voice-profile={activeVoiceProfileId}
-          className={`qy-glass-wood p-2.5 sm:p-3 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
+          className={`qy-glass-wood qy-3d-book-stack p-2.5 sm:p-3 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-11 h-11 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
+                className="qy-3d-standee w-11 h-11 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
               >
                 <CompanionAvatarSvg companionId={activeCompanion.id} className="w-9 h-9" />
               </div>
@@ -710,7 +790,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     type="button"
                     data-testid={`transition-companion-switch-${compId}`}
                     onClick={() => handleSwitchCompanionInline(compId)}
-                    className={`min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358] shadow-2xs'
                         : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EAF1F5]'
@@ -742,7 +822,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       speechNarrator.pause();
                     }
                   }}
-                  className="qy-tactile-press min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-2xl bg-[#EAF1F5] hover:bg-[#DAE8F0] text-[#234358] border border-[#8AAEC3] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+                  className="qy-3d-clay-pill min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-2xl bg-[#EAF1F5] hover:bg-[#DAE8F0] text-[#234358] border border-[#8AAEC3] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
                   aria-label={isPaused ? '继续朗读' : '暂停朗读'}
                 >
                   <span>{isPaused ? '▶ 继续' : '⏸ 暂停'}</span>
@@ -752,7 +832,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 type="button"
                 data-testid="transition-replay-current-speech"
                 onClick={() => speakWithCurrentCompanion(currentState.currentCompanionSpeech)}
-                className="qy-tactile-press min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+                className="qy-3d-clay-pill min-w-[56px] min-h-[56px] px-3 py-1.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
                 aria-label="重听当前伙伴语音"
               >
                 <Volume2 className="w-3.5 h-3.5" />
@@ -766,7 +846,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {showNeutralEntryGate ? (
           <div
             data-testid="bridge-neutral-entry-gate"
-            className="qy-glass-wood p-3.5 sm:p-4 rounded-2xl border-2 border-[#8EB296] shadow-xs space-y-2.5"
+            className="qy-glass-wood qy-3d-book-stack p-3.5 sm:p-4 rounded-2xl border-2 border-[#8EB296] shadow-xs space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
@@ -786,7 +866,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   type="button"
                   data-testid={choice.testId}
                   onClick={() => handlePickNeutralEntryChoice(choice.id)}
-                  className="qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border-1.5 border-[#8EB296]/80 bg-[#FAF7F0] hover:bg-[#EBF2EA] hover:border-[#3B6E4C] text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs"
+                  className="qy-3d-wood-tile min-h-[56px] p-2.5 rounded-2xl border-1.5 border-[#8EB296]/80 bg-[#FAF7F0] hover:bg-[#EBF2EA] hover:border-[#3B6E4C] text-left transition-all cursor-pointer flex flex-col justify-between shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs sm:text-sm font-black text-[#2A2622]">
@@ -806,7 +886,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         ) : (
           <div
             data-testid="bridge-restored-progress-banner"
-            className="px-3.5 py-2.5 rounded-2xl qy-glass-wood border border-[#8EB296]/80 flex items-center justify-between gap-2 flex-wrap text-xs"
+            className="px-3.5 py-2.5 rounded-2xl qy-glass-wood qy-3d-book-stack border border-[#8EB296]/80 flex items-center justify-between gap-2 flex-wrap text-xs"
           >
             <span className="font-bold text-[#254A33]">
               ✨ 已为你保留当前探索状态：{SLICE_TABS.find((t) => t.id === activeSliceId)?.shortTitle}
@@ -819,7 +899,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 sounds.playClick();
                 setShowNeutralEntryGate(true);
               }}
-              className="qy-tactile-press px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] border border-[#8EB296] font-black text-xs cursor-pointer min-h-[56px] min-w-[56px]"
+              className="qy-3d-clay-pill px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] border border-[#8EB296] font-black text-xs cursor-pointer min-h-[56px] min-w-[56px]"
             >
               切换首次入口选项
             </button>
@@ -829,7 +909,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Step 1: 多维感受共存选择条（支持同时选多个，绝不强制单选 — 反例 #1 & #2） */}
         <div
           data-testid="transition-feeling-bar"
-          className="qy-glass-wood p-3 sm:p-4 rounded-2xl border border-[#CBBBA0]/85 shadow-2xs space-y-2.5"
+          className="qy-glass-wood qy-3d-book-stack p-3 sm:p-4 rounded-2xl border border-[#CBBBA0]/85 shadow-2xs space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs sm:text-sm font-black text-[#2A2622]">
@@ -844,7 +924,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   currentState.context === 'own_life_practice'
                     ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
                     : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
-                } qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
+                } qy-3d-clay-pill min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
               >
                 我的生活练习
               </button>
@@ -856,7 +936,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   currentState.context === 'story_experience'
                     ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
                     : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
-                } qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
+                } qy-3d-clay-pill min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer`}
               >
                 小刺猬乐乐的故事
               </button>
@@ -868,7 +948,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div
               data-testid="lele-third-person-story-card"
               data-character-name={LELE_THIRD_PERSON_STORIES[activeSliceId].characterName}
-              className="p-3.5 rounded-2xl bg-[#EAF1F5] border-2 border-[#8AAEC3] space-y-1.5 text-[#2A2622]"
+              className="qy-3d-book-stack p-3.5 rounded-2xl bg-[#EAF1F5] border-2 border-[#8AAEC3] space-y-1.5 text-[#2A2622]"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span
@@ -884,7 +964,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       img.dataset.fallbackApplied = 'true';
                       img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
                     }}
-                    className="w-7 h-7 rounded-full object-contain bg-[#FAF7F0] shrink-0"
+                    className="qy-3d-standee w-7 h-7 rounded-full object-contain bg-[#FAF7F0] shrink-0"
                   />
                   <span>{LELE_THIRD_PERSON_STORIES[activeSliceId].characterRoleLabel}</span>
                 </span>
@@ -917,7 +997,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   data-testid={`feeling-chip-${opt.id}`}
                   aria-pressed={active}
                   onClick={() => handleToggleFeeling(opt.id)}
-                  className={`qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`qy-3d-clay-pill min-h-[56px] px-3.5 py-2 rounded-2xl text-xs font-black border transition-all cursor-pointer flex items-center gap-1 ${
                     active
                       ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239] shadow-2xs'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:border-[#CFA66B]'
@@ -959,7 +1039,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 aria-selected={isSelected}
                 data-testid={`transition-slice-tab-${item.id}`}
                 onClick={() => handleSelectSliceTab(item.id)}
-                className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-3d-wood-tile min-h-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   isSelected
                     ? 'bg-[#EBF2EA] text-[#254A33] border-[#3B6E4C] shadow-xs'
                     : 'qy-glass-wood text-[#2A2622] border-[#CBBBA0] hover:border-[#8EB296]'
@@ -991,19 +1071,37 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           })}
         </div>
 
-        {/* ================= 核心交互舞台：可触控 SVG 场景与道具 (Section 4 & Section 7) ================= */}
+        {/* ================= 核心交互舞台：多平面 3D 溪流花桥 Diorama ================= */}
         <div
           data-testid="transition-interactive-svg-stage"
-          className="qy-glass-wood rounded-3xl border-2 border-[#8EB296] shadow-sm overflow-hidden p-3 sm:p-4 space-y-3"
+          data-3d-stage="true"
+          data-diorama-depth="deep"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          onPointerDown={(e) => handleStagePointer('bridge-stage', 4.5, e)}
+          onPointerMove={(e) => handleStagePointer('bridge-stage', 4.5, e)}
+          onPointerUp={resetStagePointer}
+          onPointerCancel={resetStagePointer}
+          onPointerLeave={resetStagePointer}
+          className="qy-glass-wood qy-3d-diorama-stage rounded-3xl border-2 border-[#8EB296] shadow-sm overflow-hidden p-3 sm:p-4"
         >
-          {/* SVG 视觉画布：桥、左岸住处、右岸住处、双星、小背包、分界镜、路标与安全护盾 */}
-          <div className="relative rounded-2xl overflow-hidden bg-linear-to-b from-[#EAF1F5] via-[#F2F6EE] to-[#F8F0DF] border border-[#8EB296]/80">
-            <svg
-              viewBox="0 0 680 230"
-              className="w-full h-44 sm:h-52 block select-none"
-              role="img"
-              aria-label="双向桥与两个生活地点互动场景"
-            >
+          <div className="qy-3d-diorama-plane relative space-y-3" style={getPlaneStyle('bridge-stage')}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+              <div className="qy-3d-specular" style={getSpecularStyle('bridge-stage')} />
+            </div>
+
+            {/* 立体多平面溪流花桥视觉画布：远山背景层 -> 溪桥中景层 -> 星灯交互前景层 */}
+            <div className="relative rounded-2xl overflow-hidden bg-linear-to-b from-[#EAF1F5] via-[#F2F6EE] to-[#F8F0DF] border border-[#8EB296]/80">
+              <div
+                aria-hidden="true"
+                className="qy-3d-backdrop pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-[#DCEAF2]/65 to-transparent"
+              />
+              <div className="qy-3d-midground relative z-10">
+                <svg
+                  viewBox="0 0 680 230"
+                  className="w-full h-44 sm:h-52 block select-none"
+                  role="img"
+                  aria-label="双向桥与两个生活地点互动场景"
+                >
               {/* 远山层次与柔光天际 */}
               <path
                 d="M0 154 Q110 105 245 148 T500 138 T680 156 L680 230 L0 230 Z"
@@ -1209,9 +1307,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   />
                 )}
             </svg>
+              </div>
 
-            {/* 顶部真实 >=12 CSS px 交互徽章与提示浮层（>=56×56 触控契约 + 减动效，避免 SVG 缩尺把文字缩到 <12px） */}
-            <div className="p-2.5 sm:px-3.5 sm:py-2.5 bg-[#FAF7F0]/90 border-t border-[#8EB296]/50 flex items-center justify-between flex-wrap gap-2">
+            {/* 顶部真实 >=12 CSS px 交互徽章与提示浮层（.qy-3d-foreground，>=56×56 触控契约 + 减动效） */}
+            <div className="qy-3d-foreground relative z-20 p-2.5 sm:px-3.5 sm:py-2.5 bg-[#FAF7F0]/90 border-t border-[#8EB296]/50 flex items-center justify-between flex-wrap gap-2">
               <button
                 type="button"
                 data-testid="svg-west-home-btn"
@@ -1222,7 +1321,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     );
                   }
                 }}
-                className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#F8F0DF] border border-[#C2813B] text-xs font-bold text-[#5A3F1B] inline-flex items-center justify-center cursor-pointer motion-reduce:transition-none"
+                className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#F8F0DF] border border-[#C2813B] text-xs font-bold text-[#5A3F1B] inline-flex items-center justify-center cursor-pointer motion-reduce:transition-none"
               >
                 🏡 这边住处
               </button>
@@ -1237,7 +1336,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         interactWithSliceAObject(currentState, { type: 'TOGGLE_WEST_STAR' })
                       )
                     }
-                    className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors motion-reduce:transition-none inline-flex items-center justify-center ${
+                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors motion-reduce:transition-none inline-flex items-center justify-center ${
                       currentState.interactiveObjects.westStarLit
                         ? 'bg-[#FDE047] border-[#D97706] text-[#78350F]'
                         : 'bg-[#FAF7F0] border-[#D97706] text-[#78350F]'
@@ -1249,7 +1348,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     currentState.interactiveObjects.eastStarLit && (
                       <span
                         data-testid="svg-dual-stars-connected"
-                        className="px-3 py-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-xs font-bold text-[#92400E]"
+                        className="qy-3d-clay-pill px-3 py-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-xs font-bold text-[#92400E]"
                       >
                         双星同亮·免二选一
                       </span>
@@ -1262,7 +1361,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         interactWithSliceAObject(currentState, { type: 'TOGGLE_EAST_STAR' })
                       )
                     }
-                    className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors motion-reduce:transition-none inline-flex items-center justify-center ${
+                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-bold cursor-pointer transition-colors motion-reduce:transition-none inline-flex items-center justify-center ${
                       currentState.interactiveObjects.eastStarLit
                         ? 'bg-[#7DD3FC] border-[#0284C7] text-[#0C4A6E]'
                         : 'bg-[#FAF7F0] border-[#0284C7] text-[#0C4A6E]'
@@ -1311,7 +1410,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     );
                   }
                 }}
-                className="min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#EAF1F5] border border-[#3A6D8C] text-xs font-bold text-[#234358] inline-flex items-center justify-center cursor-pointer motion-reduce:transition-none"
+                className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#EAF1F5] border border-[#3A6D8C] text-xs font-bold text-[#234358] inline-flex items-center justify-center cursor-pointer motion-reduce:transition-none"
               >
                 ⛵ 另一边住处
               </button>
@@ -1392,7 +1491,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   type="button"
                   data-testid="slice-a-stepping-stones"
                   onClick={() => {
-                    sounds.playClick();
+                    sounds.playWoodLatch?.();
                     commitSliceState(
                       interactWithSliceAObject(currentState, {
                         type: 'SET_BRIDGE_PACE',
@@ -1403,7 +1502,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       })
                     );
                   }}
-                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-3d-wood-tile min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.bridgePaceMode
                       ? 'bg-[#EBF2EA] text-[#254A33] border-[#3B6E4C]'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
@@ -1416,7 +1515,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   type="button"
                   data-testid="slice-a-backpack"
                   onClick={() => {
-                    sounds.playClick();
+                    sounds.playWoodLatch?.();
                     commitSliceState(
                       interactWithSliceAObject(currentState, {
                         type: 'SET_BACKPACK_MODE',
@@ -1427,7 +1526,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       })
                     );
                   }}
-                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-3d-wood-tile min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.backpackMode
                       ? 'bg-[#F8F0DF] text-[#5A3F1B] border-[#C2813B]'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
@@ -1441,7 +1540,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   data-testid="slice-a-decline-hug-toggle"
                   aria-pressed={currentState.interactiveObjects.declineHug}
                   onClick={() => {
-                    sounds.playClick();
+                    sounds.playWoodClack?.();
                     commitSliceState(
                       interactWithSliceAObject(currentState, {
                         type: 'SET_DECLINE_HUG_OR_LETTER',
@@ -1450,7 +1549,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       TRANSITION_FIXED_VOICE_LINES.SLICE_A_OUTCOME_NO_HUG_NO_LETTER
                     );
                   }}
-                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-3d-clay-pill min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.declineHug
                       ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52]'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
@@ -1464,7 +1563,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   data-testid="slice-a-decline-letter-toggle"
                   aria-pressed={currentState.interactiveObjects.declineLetter}
                   onClick={() => {
-                    sounds.playClick();
+                    sounds.playWoodClack?.();
                     commitSliceState(
                       interactWithSliceAObject(currentState, {
                         type: 'SET_DECLINE_HUG_OR_LETTER',
@@ -1473,7 +1572,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       TRANSITION_FIXED_VOICE_LINES.SLICE_A_OUTCOME_NO_HUG_NO_LETTER
                     );
                   }}
-                  className={`qy-tactile-press min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`qy-3d-clay-pill min-h-[56px] px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                     currentState.interactiveObjects.declineLetter
                       ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52]'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
@@ -1658,7 +1757,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             type="button"
                             data-testid={`slice-b-evidence-btn-${bubble.id}`}
                             onClick={() => {
-                              sounds.playClick();
+                              sounds.playMagnifierChime?.();
                               commitSliceState(
                                 interactWithSliceBObject(currentState, {
                                   type: 'INSPECT_EVIDENCE',
@@ -1666,7 +1765,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 })
                               );
                             }}
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                            className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
                               isEvidenceOpen
                                 ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
                                 : 'bg-[#FAF7F0] text-[#234358] border-[#8AAEC3] hover:bg-[#EAF1F5]'
@@ -1679,7 +1778,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             type="button"
                             data-testid={factBtnTestId}
                             onClick={() => classifyBubbleTo(bubble.id, 'known_fact')}
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
                               currentPlacement === 'known_fact'
                                 ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
                                 : 'bg-[#FAF7F0] text-[#254A33] border-[#8EB296] hover:bg-[#EBF2EA]'
@@ -1694,7 +1793,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             onClick={() =>
                               classifyBubbleTo(bubble.id, 'guess_about_adult_or_future')
                             }
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
                               currentPlacement === 'guess_about_adult_or_future'
                                 ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8C6239]'
                                 : 'bg-[#FAF7F0] text-[#5A3F1B] border-[#CFA66B] hover:bg-[#F8F0DF]'
@@ -1886,14 +1985,14 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     type="button"
                     data-testid="slice-b-raise-fence"
                     onClick={() => {
-                      sounds.playClick();
+                      sounds.playWoodLatch?.();
                       commitSliceState(
                         interactWithSliceBObject(currentState, {
                           type: 'RAISE_RESPONSIBILITY_FENCE',
                         })
                       );
                     }}
-                    className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
+                    className={`qy-3d-wood-tile min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
                       currentState.interactiveObjects.responsibilityFenceRaised
                         ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
                         : 'bg-[#EBF2EA] text-[#254A33] border-[#8EB296] hover:bg-[#DCEBD9]'
@@ -1914,7 +2013,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         })
                       );
                     }}
-                    className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
+                    className={`qy-3d-clay-pill min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
                       currentState.interactiveObjects.placeAttitude === 'like_both_places'
                         ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358]'
                         : 'bg-[#EAF1F5] text-[#234358] border-[#8AAEC3] hover:bg-[#DAE8F0]'
@@ -1935,7 +2034,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         })
                       );
                     }}
-                    className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
+                    className={`qy-3d-clay-pill min-h-[56px] p-2.5 rounded-2xl border text-xs font-black cursor-pointer ${
                       currentState.interactiveObjects.placeAttitude ===
                       'dislike_or_unadapted_to_one_place'
                         ? 'bg-[#463E35] text-[#FAF7F0] border-[#2A2622]'
@@ -1999,10 +2098,10 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       data-testid={`slice-c-reason-${reasonKey}`}
                       aria-pressed={isSelected}
                       onClick={() => {
-                        sounds.playClick();
+                        sounds.playWoodLatch?.();
                         commitSliceState(investigateSliceCFearReason(currentState, reasonKey));
                       }}
-                      className={`qy-tactile-press min-h-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
+                      className={`qy-3d-wood-tile min-h-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
                         isSelected
                           ? isSafetyReason
                             ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52] shadow-xs'
@@ -2080,7 +2179,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       },
                     });
                   }}
-                  className={`qy-tactile-press min-h-[56px] px-4 py-2 rounded-2xl border text-xs font-black cursor-pointer ${
+                  className={`qy-3d-clay-pill min-h-[56px] px-4 py-2 rounded-2xl border text-xs font-black cursor-pointer ${
                     currentState.interactiveObjects.everydayItemPicked === 'sketchbook'
                       ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
@@ -2101,7 +2200,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       },
                     });
                   }}
-                  className={`qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border text-xs font-black cursor-pointer ${
+                  className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl border text-xs font-black cursor-pointer ${
                     currentState.interactiveObjects.everydayItemPicked === 'soccer_ball'
                       ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33]'
                       : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0]'
@@ -2112,15 +2211,16 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
               </div>
             </div>
           )}
+          </div>
         </div>
 
-        {/* ================= 随身安心小包 · 纯内存临时打包台 & 拱桥暖灯（安全护盾激活时自动避让） ================= */}
+        {/* ================= 随身安心小包 · 3D 木质亚麻托盘与纸模立体小物件 & 拱桥暖灯（安全护盾激活时自动避让） ================= */}
         {!currentState.ordinaryRitualsBlockedBySafety ? (
           <div
             data-testid="bridge-comfort-pack-tray"
             data-packed-count={String(ephemeralComfortItems.length)}
             data-lantern-lit={isBridgeLanternLit ? 'true' : 'false'}
-            className="qy-glass-wood rounded-3xl border-2 border-[#CFA66B] p-3.5 sm:p-4 space-y-3 shadow-2xs"
+            className="qy-glass-wood qy-3d-book-stack rounded-3xl border-2 border-[#CFA66B] shadow-[inset_0_3px_12px_rgba(120,90,62,0.12),0_4px_0_rgba(154,123,92,0.22)] p-3.5 sm:p-4 space-y-3"
           >
             <div className="flex items-start justify-between gap-2.5 flex-wrap">
               <div className="flex items-center gap-3 min-w-0">
@@ -2133,7 +2233,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     img.dataset.fallbackApplied = 'true';
                     img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
                   }}
-                  className="w-16 h-16 rounded-2xl object-contain bg-[#FAF7F0] border border-[#CFA66B] p-1 shrink-0"
+                  className="qy-3d-standee w-16 h-16 rounded-2xl object-contain bg-[#FAF7F0] border border-[#CFA66B] p-1 shrink-0"
                 />
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -2162,7 +2262,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     speakWithCurrentCompanion(BRIDGE_LANTERN_GLOW_LINE);
                   }
                 }}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl border-2 text-xs font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl border-2 text-xs font-black transition-all motion-reduce:transition-none cursor-pointer flex items-center gap-1.5 shrink-0 ${
                   isBridgeLanternLit
                     ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-2xs'
                     : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#CFA66B]'
@@ -2194,9 +2294,9 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         speakWithCurrentCompanion(BRIDGE_COMFORT_PACK_LINE);
                       }
                     }}
-                    className={`qy-tactile-press min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-1.5 ${
+                    className={`qy-3d-clay-pill qy-3d-standee min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex items-center justify-between gap-1.5 ${
                       isPacked
-                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] shadow-2xs'
+                        ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] ring-2 ring-[#F0D59B]/80'
                         : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#CFA66B]'
                     }`}
                   >
@@ -2231,7 +2331,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* ================= 已知事实、愿望与可尝试行动面板 (Section 5: 六步引导链路) ================= */}
         <div
           data-testid="transition-actions-panel"
-          className="qy-glass-wood rounded-3xl border-2 border-[#CFA66B] p-3.5 sm:p-4 space-y-3 shadow-2xs"
+          className="qy-glass-wood qy-3d-book-stack rounded-3xl border-2 border-[#CFA66B] p-3.5 sm:p-4 space-y-3 shadow-2xs"
         >
           {/* ③ 哪些是已经知道的 & ④ 你希望发生什么 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -2278,7 +2378,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   sounds.playClick();
                   commitSliceState(pauseTransitionExperienceVoluntarily(currentState));
                 }}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer"
+                className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer"
               >
                 <PauseCircle className="w-4 h-4" />
                 <span>先停下休息/暂不选</span>
@@ -2304,14 +2404,14 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     data-testid={`transition-action-${act.id}`}
                     aria-pressed={isChosen}
                     onClick={() => {
-                      sounds.playClick();
+                      sounds.playWoodLatch?.();
                       commitSliceState(
                         executeTransitionAction(currentState, act.id, {
                           requireSliceBSortingForConclusion: true,
                         })
                       );
                     }}
-                    className={`qy-tactile-press min-h-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
+                    className={`qy-3d-wood-tile min-h-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
                       isChosen
                         ? act.isSafetyAction
                           ? 'bg-[#F6ECE8] text-[#6D342B] border-[#B85F52] shadow-xs'
@@ -2389,7 +2489,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     sounds.playClick();
                     commitSliceState(prepareRetryTransitionAttempt(currentState));
                   }}
-                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer"
+                  className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>换个做法再试一次</span>
@@ -2539,7 +2639,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       <button
                         type="button"
                         onClick={() => speakWithCurrentCompanion(spokenTonightSchedule)}
-                        className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#FAF7F0] border border-[#CFA66B] text-xs font-bold text-[#5A3F1B] cursor-pointer"
+                        className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-xl bg-[#FAF7F0] border border-[#CFA66B] text-xs font-bold text-[#5A3F1B] cursor-pointer"
                       >
                         播报日程
                       </button>
@@ -2605,7 +2705,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                               sounds.playClick();
                               togglePackedItem(item.text);
                             }}
-                            className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-between cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100 ${
+                            className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-between cursor-pointer transition-all ${
                               isPacked
                                 ? 'bg-[var(--qy-ochre-bg)] border-[#C2813B] text-[var(--qy-ochre-ink)] shadow-2xs'
                                 : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)] text-[#463E35]'

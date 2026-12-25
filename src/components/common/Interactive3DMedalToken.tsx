@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { sounds } from '../../utils/sound';
+import { useReducedMotionFlag } from './StorybookStageShell';
 
 export interface Interactive3DMedalTokenProps {
   frontIcon: string;
@@ -96,16 +97,19 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
   interactiveInspect = true
 }) => {
   const [isFlipped, setIsFlipped] = useState(false);
-  const [rotY, setRotY] = useState(0);
-  const [rotX, setRotX] = useState(0);
+  const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0, startRotY: 0, startRotX: 0 });
   const theme = COLOR_THEMES[variant] || COLOR_THEMES.gold;
   const dimensions = SIZE_CONFIGS[size] || SIZE_CONFIGS.md;
-  const prefersReducedMotion =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = useReducedMotionFlag();
+
+  useEffect(() => {
+    if (reducedMotion || !interactiveInspect) {
+      setIsDragging(false);
+      setTilt({ x: 0, y: 0 });
+    }
+  }, [reducedMotion, interactiveInspect]);
 
   const handleFlip = () => {
     sounds.playWoodClack();
@@ -113,49 +117,64 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (!interactiveInspect || prefersReducedMotion) return;
+    if (!interactiveInspect || reducedMotion) return;
     setIsDragging(true);
     dragStart.current = {
       x: e.clientX,
       y: e.clientY,
-      startRotY: rotY,
-      startRotX: rotX
+      startRotY: tilt.y,
+      startRotX: tilt.x
     };
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || !interactiveInspect || prefersReducedMotion) return;
+    if (!isDragging || !interactiveInspect || reducedMotion) return;
     const deltaX = e.clientX - dragStart.current.x;
     const deltaY = e.clientY - dragStart.current.y;
     // Map drag distance to rotation angles
-    setRotY(dragStart.current.startRotY + deltaX * 0.7);
-    setRotX(Math.max(-45, Math.min(45, dragStart.current.startRotX - deltaY * 0.7)));
+    setTilt({
+      x: Math.max(-45, Math.min(45, dragStart.current.startRotX - deltaY * 0.7)),
+      y: dragStart.current.startRotY + deltaX * 0.7
+    });
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (!isDragging) return;
+  const resetPointerDrag = (e?: React.PointerEvent) => {
     setIsDragging(false);
-    (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+    setTilt({ x: 0, y: 0 });
+    if (e) {
+      try {
+        const el = e.currentTarget as HTMLElement;
+        if (el?.hasPointerCapture?.(e.pointerId)) {
+          el.releasePointerCapture?.(e.pointerId);
+        }
+      } catch {
+        // Ignore synthetic event release errors in test renderers
+      }
+    }
   };
 
   const handleResetRotation = (e: React.MouseEvent) => {
     e.stopPropagation();
     sounds.playClick();
-    setRotX(0);
-    setRotY(0);
+    setTilt({ x: 0, y: 0 });
   };
 
-  const totalRotateY = (isFlipped ? 180 : 0) + rotY;
+  const totalRotateY = (isFlipped ? 180 : 0) + (reducedMotion ? 0 : tilt.y);
 
   return (
-    <div className="flex flex-col items-center select-none">
+    <div
+      className="flex flex-col items-center select-none"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+    >
       {/* 3D Perspective Stage */}
       <div
         className={`perspective-[1200px] cursor-grab active:cursor-grabbing min-w-[56px] min-h-[56px] ${dimensions.box}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        onPointerUp={resetPointerDrag}
+        onPointerCancel={resetPointerDrag}
+        onPointerLeave={resetPointerDrag}
         onClick={handleFlip}
         role="button"
         tabIndex={0}
@@ -168,12 +187,12 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
         }}
       >
         <div
-          className={`w-full h-full relative transition-transform motion-reduce:transition-none ${isDragging || prefersReducedMotion ? 'duration-0' : 'duration-500'}`}
+          className={`w-full h-full relative transition-transform motion-reduce:transition-none ${isDragging || reducedMotion ? 'duration-0' : 'duration-500'}`}
           style={{
             transformStyle: 'preserve-3d',
-            transform: prefersReducedMotion
+            transform: reducedMotion
               ? `rotateY(${isFlipped ? 180 : 0}deg)`
-              : `rotateX(${rotX}deg) rotateY(${totalRotateY}deg)`
+              : `rotateX(${tilt.x}deg) rotateY(${totalRotateY}deg)`
           }}
         >
           {/* FRONT FACE */}
@@ -240,7 +259,7 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
             点击翻转 🔄
           </button>
           <span>· 拖拽3D视角</span>
-          {rotX !== 0 || rotY !== 0 ? (
+          {tilt.x !== 0 || tilt.y !== 0 ? (
             <button
               type="button"
               onClick={handleResetRotation}

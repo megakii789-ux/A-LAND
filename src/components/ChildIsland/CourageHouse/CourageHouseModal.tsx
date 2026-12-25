@@ -25,7 +25,7 @@ import {
   renderStorybookPageFooter,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
-import { CompanionStagePresence } from '../../common/StorybookStageShell';
+import { CompanionStagePresence, useReducedMotionFlag } from '../../common/StorybookStageShell';
 
 const COURAGE_TABS = ['toolbox', 'rooms', 'blocks', 'secretBox'] as const;
 
@@ -136,6 +136,14 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [voicePosture, setVoicePosture] = useState<VoicePostureId>('gentle');
   const [isEnvelopeFolded, setIsEnvelopeFolded] = useState<boolean>(false);
+  const reducedMotion = useReducedMotionFlag();
+  const [dioramaPointer, setDioramaPointer] = useState<{
+    stageId: string | null;
+    x: number;
+    y: number;
+    sx: number;
+    sy: number;
+  }>({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
 
   const app = useOptionalApp();
   const companionId: AnimalCompanionId = app?.personalization?.companionId || 'guoguo_squirrel';
@@ -180,10 +188,68 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
       }
       setLetterSaved(false);
       setIsEnvelopeFolded(false);
+      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (reducedMotion) {
+      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+    }
+  }, [reducedMotion]);
+
   if (!isOpen) return null;
+
+  const handleStagePointer = (
+    stageId: string,
+    maxTilt: number,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (reducedMotion) return;
+    const targetEl = e?.target as HTMLElement | null;
+    if (
+      targetEl &&
+      typeof targetEl.closest === 'function' &&
+      targetEl.closest('svg, button, input, a, [data-no-stage-tilt="true"]')
+    ) {
+      return;
+    }
+    const rect = e?.currentTarget?.getBoundingClientRect?.();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    setDioramaPointer({
+      stageId,
+      x: Number((-ny * maxTilt).toFixed(3)) || 0,
+      y: Number((nx * maxTilt).toFixed(3)) || 0,
+      sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+      sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+    });
+  };
+
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
+  const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
+    if (reducedMotion || dioramaPointer.stageId !== stageId) {
+      return undefined;
+    }
+    return {
+      transform: `rotateX(${dioramaPointer.x}deg) rotateY(${dioramaPointer.y}deg)`,
+    };
+  };
+
+  const getSpecularStyle = (stageId: string): React.CSSProperties =>
+    ({
+      '--qy-specular-x': `${dioramaPointer.stageId === stageId ? dioramaPointer.sx : 50}%`,
+      '--qy-specular-y': `${dioramaPointer.stageId === stageId ? dioramaPointer.sy : 35}%`,
+      opacity: reducedMotion || dioramaPointer.stageId !== stageId ? 0 : 1,
+    }) as React.CSSProperties;
 
   const handleSpeak = (text: string) => {
     speechNarrator.speak(text, undefined, undefined, { speakerId: companionId });
@@ -216,11 +282,12 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
     >
       <div
         ref={scrollRef}
-        className="qy-paper-cream border-2 border-[#C98E80]/85 rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+        data-reduced-motion={reducedMotion ? 'true' : 'false'}
+        className="qy-paper-cream qy-3d-book-stack border-2 border-[#C98E80]/85 rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
       >
         <button
           onClick={handleClose}
-          className="motion-reduce:transition-none absolute top-3 right-3 sm:top-4 sm:right-4 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#F6ECE8] border border-[#C98E80]/60 transition-colors z-20 cursor-pointer"
+          className="qy-3d-clay-pill motion-reduce:transition-none absolute top-3 right-3 sm:top-4 sm:right-4 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#F6ECE8] border border-[#C98E80]/60 transition-colors z-20 cursor-pointer"
           aria-label="离开勇气小屋"
         >
           <X className="w-5 h-5" />
@@ -228,7 +295,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-4 pr-14">
-          <div className="w-14 h-14 rounded-2xl bg-[#F6ECE8] text-[#6D342B] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#C98E80]">
+          <div className="qy-3d-standee w-14 h-14 rounded-2xl bg-[#F6ECE8] text-[#6D342B] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#C98E80]">
             <LocationBadgeIllustration type="courage" className="w-full h-full" />
           </div>
           <div className="flex-1 min-w-0">
@@ -248,7 +315,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     '这里是勇气小屋。在这里练习大声说出不，学会把心里的困惑和委屈讲给信任的大人听。'
                   )
                 }
-                className="qy-tactile-press motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#F6ECE8] focus-visible:ring-4 focus-visible:ring-[#C98E80] active:scale-[0.97] motion-reduce:active:scale-100 min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer shrink-0"
+                className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#F6ECE8] focus-visible:ring-4 focus-visible:ring-[#C98E80] min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer shrink-0"
                 aria-label="听一听勇气小屋介绍"
               >
                 <Volume2 className="w-5 h-5" />
@@ -258,21 +325,38 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Storybook Hero Illustration */}
-        <div data-testid="v2-modal-scene-stage-courage" className="mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F6ECE8]">
-          <CourageShieldIllustration className="w-full h-32 sm:h-40 object-cover" />
+        {/* Storybook Hero Diorama */}
+        <div
+          data-testid="v2-modal-scene-stage-courage"
+          data-3d-stage="true"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          onPointerDown={(e) => handleStagePointer('hero', 4.5, e)}
+          onPointerMove={(e) => handleStagePointer('hero', 4.5, e)}
+          onPointerUp={resetStagePointer}
+          onPointerCancel={resetStagePointer}
+          onPointerLeave={resetStagePointer}
+          className="qy-3d-diorama-stage mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F6ECE8] border border-[#C98E80]/70"
+        >
+          <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
+            <div className="overflow-hidden rounded-[inherit]">
+              <CourageShieldIllustration className="qy-3d-backdrop w-full h-32 sm:h-40 object-cover" />
+            </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+              <div className="qy-3d-specular" style={getSpecularStyle('hero')} />
+            </div>
+          </div>
         </div>
 
         {/* 真实可玩互动演练横幅 */}
         <button
           onClick={() => {
-            sounds.playClick();
+            sounds.playWoodLatch?.();
             setIsFriendAsksGameOpen(true);
           }}
-          className="min-w-[56px] motion-reduce:transition-none w-full min-h-[64px] mb-4 p-3.5 bg-linear-to-r from-[#BA685A] to-[#A65346] hover:brightness-105 text-[#FAF7F0] border border-[#8E4337]/60 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between shadow-sm transition-all active:scale-98 cursor-pointer"
+          className="qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none w-full min-h-[64px] mb-4 p-3.5 bg-linear-to-r from-[#BA685A] to-[#A65346] hover:brightness-105 text-[#FAF7F0] border border-[#8E4337]/60 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between shadow-sm transition-all cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl" aria-hidden="true">💬</span>
+            <span className="qy-3d-standee text-2xl" aria-hidden="true">💬</span>
             <span className="text-left">
               <span>开始真实互动演练：《朋友来做客》</span>
               <span className="block text-xs font-normal text-[#F6ECE8] mt-0.5">选择怎么说、跟谁说，面对起哄立刻保护自己</span>
@@ -289,7 +373,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <button
                 type="button"
                 onClick={() => setIsFriendAsksGameOpen(false)}
-                className="min-w-[56px] motion-reduce:transition-none min-h-[56px] px-4 py-2.5 bg-[#EFECE5] hover:bg-[#E4DFD4] border border-[#CBBBA0] text-[#2A2622] rounded-xl text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] px-4 py-2.5 bg-[#EFECE5] hover:bg-[#E4DFD4] border border-[#CBBBA0] text-[#2A2622] rounded-xl text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 ← 返回勇气小屋
               </button>
@@ -323,10 +407,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-[#F6ECE8]/85 border border-[#C98E80]/60 rounded-2xl mb-6">
           <button
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodClack?.();
               setTab('toolbox');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               tab === 'toolbox'
                 ? 'bg-[#FAF7F0] text-[#6D342B] shadow-sm border border-[#C98E80]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -338,10 +422,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </button>
           <button
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodClack?.();
               setTab('rooms');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               tab === 'rooms'
                 ? 'bg-[#FAF7F0] text-[#6D342B] shadow-sm border border-[#C98E80]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -353,10 +437,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </button>
           <button
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodClack?.();
               setTab('blocks');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               tab === 'blocks'
                 ? 'bg-[#FAF7F0] text-[#6D342B] shadow-sm border border-[#C98E80]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -368,10 +452,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </button>
           <button
             onClick={() => {
-              sounds.playClick();
+              sounds.playWoodClack?.();
               setTab('secretBox');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] py-2.5 px-2 rounded-xl text-sm sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               tab === 'secretBox'
                 ? 'bg-[#FAF7F0] text-[#6D342B] shadow-sm border border-[#C98E80]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -386,11 +470,11 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* ================= TAB 1: 三句话工具箱 ================= */}
         {tab === 'toolbox' && (
           <div className="space-y-4">
-            {/* 表达小拨盘：三档说话姿态与伙伴支持神态实时联动 */}
+            {/* 表达小拨盘：物理斜角木栓拨盘与伙伴支持神态实时联动 */}
             <div
               data-testid="courage-voice-posture-dial"
               data-posture={voicePosture}
-              className="qy-glass-wood p-4 rounded-2xl border-2 border-[#C98E80]/85 space-y-3 shadow-2xs"
+              className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border-2 border-[#C98E80]/85 space-y-3 shadow-2xs"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
@@ -402,7 +486,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     拨动木栓选档位：轻柔温和说、坚定立边界，或者先不说去找大人
                   </p>
                 </div>
-                <span className="text-xs font-black px-2.5 py-1 rounded-full bg-[#F6ECE8] text-[#6D342B] border border-[#C98E80]">
+                <span className="qy-3d-clay-pill text-xs font-black px-2.5 py-1 rounded-full bg-[#F6ECE8] text-[#6D342B] border border-[#C98E80]">
                   当前档位：{activePostureMeta.badge}
                 </span>
               </div>
@@ -427,7 +511,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         });
                         handleSpeak(posture.spokenLine);
                       }}
-                      className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between ${
+                      className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl border-2 text-left transition-all motion-reduce:transition-none cursor-pointer flex flex-col justify-between ${
                         isActive
                           ? 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B] shadow-2xs'
                           : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#C98E80]'
@@ -442,46 +526,55 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 })}
               </div>
 
-              {/* 木栓拨盘指针 + 伙伴鼓励神态预览 */}
+              {/* 实体木栓拨盘斜角底座 + 伙伴鼓励神态预览 */}
               <div
                 data-testid="courage-companion-posture-preview"
-                className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#C98E80]/75 flex flex-col sm:flex-row items-center gap-3"
+                className="p-3 rounded-2xl bg-[#FAF7F0] border-2 border-[#C98E80]/75 shadow-[inset_0_2px_6px_rgba(109,52,43,0.08),0_4px_0_rgba(184,95,82,0.14)] flex flex-col sm:flex-row items-center gap-3"
               >
-                <svg
-                  viewBox="0 0 96 60"
-                  aria-hidden="true"
-                  className="w-20 h-13 shrink-0 overflow-visible"
-                >
-                  <path
-                    d="M 14 48 A 34 34 0 0 1 82 48"
-                    fill="none"
-                    stroke="#CFA66B"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="20" cy="34" r="3.5" fill="#3B6E4C" />
-                  <circle cx="48" cy="14" r="3.5" fill="#C2813B" />
-                  <circle cx="76" cy="34" r="3.5" fill="#B85F52" />
-                  <g
-                    style={{
-                      transformOrigin: '48px 48px',
-                      transform: `rotate(${activePostureMeta.dialAngleDeg}deg)`,
-                      transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-                    }}
-                    className="motion-reduce:transition-none"
+                <div className="p-2 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] shadow-[var(--qy-3d-wood-bevel)] shrink-0">
+                  <svg
+                    viewBox="0 0 96 60"
+                    aria-hidden="true"
+                    className="w-20 h-13 shrink-0 overflow-visible"
                   >
-                    <line
-                      x1="48"
-                      y1="48"
-                      x2="48"
-                      y2="20"
-                      stroke="#6D342B"
-                      strokeWidth="4"
+                    <path
+                      d="M 14 48 A 34 34 0 0 1 82 48"
+                      fill="none"
+                      stroke="#CFA66B"
+                      strokeWidth="6"
                       strokeLinecap="round"
                     />
-                  </g>
-                  <circle cx="48" cy="48" r="6" fill="#8C6239" stroke="#FAF7F0" strokeWidth="1.5" />
-                </svg>
+                    <circle cx="20" cy="34" r="3.5" fill="#3B6E4C" />
+                    <circle cx="48" cy="14" r="3.5" fill="#C2813B" />
+                    <circle cx="76" cy="34" r="3.5" fill="#B85F52" />
+                    <g
+                      style={
+                        reducedMotion
+                          ? {
+                              transformOrigin: '48px 48px',
+                              transform: `rotate(${activePostureMeta.dialAngleDeg}deg)`,
+                            }
+                          : {
+                              transformOrigin: '48px 48px',
+                              transform: `rotate(${activePostureMeta.dialAngleDeg}deg)`,
+                              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                            }
+                      }
+                      className="motion-reduce:transition-none"
+                    >
+                      <line
+                        x1="48"
+                        y1="48"
+                        x2="48"
+                        y2="20"
+                        stroke="#6D342B"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                      />
+                    </g>
+                    <circle cx="48" cy="48" r="6" fill="#8C6239" stroke="#FAF7F0" strokeWidth="1.5" />
+                  </svg>
+                </div>
 
                 <div className="flex items-center gap-2.5 flex-1 min-w-0">
                   <img
@@ -493,7 +586,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                       img.dataset.fallbackApplied = 'true';
                       img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
                     }}
-                    className="w-12 h-12 rounded-2xl object-contain bg-[#F8F0DF] border border-[#CFA66B] p-1 shrink-0"
+                    className="qy-3d-standee w-12 h-12 rounded-2xl object-contain bg-[#F8F0DF] border border-[#CFA66B] p-1 shrink-0"
                   />
                   <p className="text-xs sm:text-sm font-bold text-[#2A2622] leading-relaxed">
                     {activePostureMeta.buildCompanionReaction(activeCompanionMeta.name)}
@@ -502,7 +595,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
               </div>
             </div>
 
-            <div className="qy-glass-wood p-4 rounded-2xl border border-[#C98E80]/75">
+            <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#C98E80]/75">
               <h4 className="text-base sm:text-lg font-black text-[#2A2622] mb-1">
                 当有人好奇问：“你爸爸/妈妈今天怎么没来？”
               </h4>
@@ -545,10 +638,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <div
                   key={item.id}
                   onClick={() => {
-                    sounds.playClick();
+                    sounds.playWoodClack?.();
                     setActiveSentence(item.id);
                   }}
-                  className={`p-4 rounded-2xl border-1.5 cursor-pointer transition-all min-h-[64px] ${
+                  className={`qy-3d-book-stack p-4 rounded-2xl border-1.5 cursor-pointer transition-all min-h-[64px] ${
                     activeSentence === item.id
                       ? 'bg-[#F6ECE8] border-[#C98E80] shadow-sm ring-2 ring-[#C98E80]/40'
                       : 'qy-glass-wood border-[#CBBBA0] hover:border-[#C98E80]'
@@ -565,15 +658,15 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xl">{item.icon}</span>
+                      <span className="qy-3d-standee text-xl">{item.icon}</span>
                       <span className="text-sm sm:text-base font-black text-[#6D342B]">{item.tag}</span>
                     </div>
                     <button
                       onClick={(e) => {
-                        e.stopPropagation();
+                        e?.stopPropagation?.();
                         handleSpeak(item.text);
                       }}
-                      className="qy-tactile-press motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#FAF7F0] focus-visible:ring-4 focus-visible:ring-[#C98E80] active:scale-[0.97] motion-reduce:active:scale-100 min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer"
+                      className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#FAF7F0] focus-visible:ring-4 focus-visible:ring-[#C98E80] min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer"
                       aria-label={`朗读句子：${item.text}`}
                     >
                       <Volume2 className="w-5 h-5" />
@@ -589,135 +682,159 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        {/* ================= TAB 2: 信息小房子 ================= */}
+        {/* ================= TAB 2: 信息小房子 (3D Cutaway Shadow-Box) ================= */}
         {tab === 'rooms' && (
           <div className="space-y-4">
-            <div className="qy-glass-wood p-4 rounded-2xl border border-[#C98E80]/75 flex flex-col sm:flex-row items-center gap-4">
-              {/* 绘本三层信息小木屋互动舞台（保留 SVG >=56px 点击楼层 + 清晰分层图） */}
-              <div className="relative w-56 h-72 rounded-2xl bg-[#FAF7F0] border border-[#C98E80]/80 p-1.5 flex items-center justify-center shrink-0 shadow-inner overflow-hidden">
-                <img
-                  src="/visual-v2/storybook-v5/props/courage_three_floor_house.webp"
-                  alt="三层信息小木屋绘本剖面插画"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (img.dataset.fallbackApplied === 'true') return;
-                    img.dataset.fallbackApplied = 'true';
-                    img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
-                  }}
-                  className="w-full h-full object-contain pointer-events-none select-none"
-                />
-                <svg
-                  viewBox="0 0 180 225"
-                  data-testid="courage-interactive-house-svg"
-                  role="group"
-                  aria-label="三层信息小木屋互动楼层图"
-                  className="absolute inset-0 w-full h-full"
-                >
-                  <g
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={currentRoom === 'family'}
-                    aria-label="点击三层楼阁：家人房"
-                    data-testid="courage-house-floor-family"
-                    onClick={() => {
-                      sounds.playBell();
-                      setCurrentRoom('family');
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
+            <div
+              data-3d-stage="true"
+              data-diorama-depth="deep"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              onPointerDown={(e) => handleStagePointer('house', 4.5, e)}
+              onPointerMove={(e) => handleStagePointer('house', 4.5, e)}
+              onPointerUp={resetStagePointer}
+              onPointerCancel={resetStagePointer}
+              onPointerLeave={resetStagePointer}
+              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-4 rounded-2xl border border-[#C98E80]/75"
+            >
+              <div className="qy-3d-diorama-plane relative flex flex-col sm:flex-row items-center gap-4" style={getPlaneStyle('house')}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <div className="qy-3d-specular" style={getSpecularStyle('house')} />
+                </div>
+
+                {/* 立体剖面盒阴影景深框 + 3 层点击交互 SVG */}
+                <div className="qy-3d-midground relative z-10 w-56 h-72 rounded-2xl bg-[#FAF7F0] border-2 border-[#C98E80]/85 p-1.5 flex items-center justify-center shrink-0 shadow-[inset_0_5px_16px_rgba(109,52,43,0.18),0_6px_0_rgba(184,95,82,0.16)]">
+                  <div className="relative w-full h-full rounded-xl overflow-hidden flex items-center justify-center">
+                    <img
+                      src="/visual-v2/storybook-v5/props/courage_three_floor_house.webp"
+                      alt="三层信息小木屋绘本剖面插画"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.dataset.fallbackApplied === 'true') return;
+                        img.dataset.fallbackApplied = 'true';
+                        img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                      }}
+                      className="qy-3d-backdrop w-full h-full object-contain pointer-events-none select-none"
+                    />
+                    <svg
+                      viewBox="0 0 180 225"
+                      data-testid="courage-interactive-house-svg"
+                      role="group"
+                      aria-label="三层信息小木屋互动楼层图"
+                      className="absolute inset-0 w-full h-full"
+                    >
+                    <g
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={currentRoom === 'family'}
+                      aria-label="点击三层楼阁：家人房"
+                      data-testid="courage-house-floor-family"
+                      onClick={() => {
+                        sounds.playWoodLatch?.();
                         sounds.playBell();
                         setCurrentRoom('family');
-                      }
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <rect
-                      x="16"
-                      y="10"
-                      width="148"
-                      height="64"
-                      rx="10"
-                      fill={currentRoom === 'family' ? 'rgba(246, 236, 232, 0.36)' : 'rgba(250, 247, 240, 0.04)'}
-                      stroke={currentRoom === 'family' ? '#B85F52' : 'transparent'}
-                      strokeWidth="2.8"
-                    />
-                  </g>
-                  <g
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={currentRoom === 'bedroom'}
-                    aria-label="点击二层房间：卧室与好朋友"
-                    data-testid="courage-house-floor-bedroom"
-                    onClick={() => {
-                      sounds.playBell();
-                      setCurrentRoom('bedroom');
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          sounds.playWoodLatch?.();
+                          sounds.playBell();
+                          setCurrentRoom('family');
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <rect
+                        x="16"
+                        y="10"
+                        width="148"
+                        height="64"
+                        rx="10"
+                        fill={currentRoom === 'family' ? 'rgba(246, 236, 232, 0.36)' : 'rgba(250, 247, 240, 0.04)'}
+                        stroke={currentRoom === 'family' ? '#B85F52' : 'transparent'}
+                        strokeWidth="2.8"
+                      />
+                    </g>
+                    <g
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={currentRoom === 'bedroom'}
+                      aria-label="点击二层房间：卧室与好朋友"
+                      data-testid="courage-house-floor-bedroom"
+                      onClick={() => {
+                        sounds.playWoodLatch?.();
                         sounds.playBell();
                         setCurrentRoom('bedroom');
-                      }
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <rect
-                      x="16"
-                      y="80"
-                      width="148"
-                      height="64"
-                      rx="10"
-                      fill={currentRoom === 'bedroom' ? 'rgba(234, 241, 245, 0.36)' : 'rgba(250, 247, 240, 0.04)'}
-                      stroke={currentRoom === 'bedroom' ? '#3A6D8C' : 'transparent'}
-                      strokeWidth="2.8"
-                    />
-                  </g>
-                  <g
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={currentRoom === 'living'}
-                    aria-label="点击一层大厅：客厅与大家"
-                    data-testid="courage-house-floor-living"
-                    onClick={() => {
-                      sounds.playBell();
-                      setCurrentRoom('living');
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          sounds.playWoodLatch?.();
+                          sounds.playBell();
+                          setCurrentRoom('bedroom');
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <rect
+                        x="16"
+                        y="80"
+                        width="148"
+                        height="64"
+                        rx="10"
+                        fill={currentRoom === 'bedroom' ? 'rgba(234, 241, 245, 0.36)' : 'rgba(250, 247, 240, 0.04)'}
+                        stroke={currentRoom === 'bedroom' ? '#3A6D8C' : 'transparent'}
+                        strokeWidth="2.8"
+                      />
+                    </g>
+                    <g
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={currentRoom === 'living'}
+                      aria-label="点击一层大厅：客厅与大家"
+                      data-testid="courage-house-floor-living"
+                      onClick={() => {
+                        sounds.playWoodLatch?.();
                         sounds.playBell();
                         setCurrentRoom('living');
-                      }
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <rect
-                      x="16"
-                      y="150"
-                      width="148"
-                      height="66"
-                      rx="10"
-                      fill={currentRoom === 'living' ? 'rgba(248, 240, 223, 0.36)' : 'rgba(250, 247, 240, 0.04)'}
-                      stroke={currentRoom === 'living' ? '#C2813B' : 'transparent'}
-                      strokeWidth="2.8"
-                    />
-                  </g>
-                </svg>
-              </div>
-              <div className="flex-1 text-center sm:text-left space-y-2">
-                <h4 className="text-base sm:text-lg font-black text-[#2A2622]">三层信息小木屋：说多少、对谁说</h4>
-                <p className="text-sm text-[#5B5248] font-medium">直接点击屋顶家人房、二楼卧室或一楼客厅，点亮暖灯看清边界</p>
-                <div className="flex flex-wrap gap-1.5 justify-center sm:justify-start">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-black border ${currentRoom === 'family' ? 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'}`}>
-                    🏡 三楼 · 家人房
-                  </span>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-black border ${currentRoom === 'bedroom' ? 'bg-[#EAF1F5] border-[#3A6D8C] text-[#234358]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'}`}>
-                    🛏️ 二楼 · 卧室好朋友
-                  </span>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-black border ${currentRoom === 'living' ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'}`}>
-                    🛋️ 一楼 · 客厅大家
-                  </span>
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          sounds.playWoodLatch?.();
+                          sounds.playBell();
+                          setCurrentRoom('living');
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <rect
+                        x="16"
+                        y="150"
+                        width="148"
+                        height="66"
+                        rx="10"
+                        fill={currentRoom === 'living' ? 'rgba(248, 240, 223, 0.36)' : 'rgba(250, 247, 240, 0.04)'}
+                        stroke={currentRoom === 'living' ? '#C2813B' : 'transparent'}
+                        strokeWidth="2.8"
+                      />
+                    </g>
+                    </svg>
+                  </div>
+                </div>
+                <div className="qy-3d-foreground relative z-10 flex-1 text-center sm:text-left space-y-2">
+                  <h4 className="text-base sm:text-lg font-black text-[#2A2622]">三层信息小木屋：说多少、对谁说</h4>
+                  <p className="text-sm text-[#5B5248] font-medium">直接点击屋顶家人房、二楼卧室或一楼客厅，点亮暖灯看清边界</p>
+                  <div className="flex flex-wrap gap-1.5 justify-center sm:justify-start">
+                    <span className={`qy-3d-clay-pill px-2.5 py-1 rounded-full text-xs font-black border ${currentRoom === 'family' ? 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'}`}>
+                      🏡 三楼 · 家人房
+                    </span>
+                    <span className={`qy-3d-clay-pill px-2.5 py-1 rounded-full text-xs font-black border ${currentRoom === 'bedroom' ? 'bg-[#EAF1F5] border-[#3A6D8C] text-[#234358]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'}`}>
+                      🛏️ 二楼 · 卧室好朋友
+                    </span>
+                    <span className={`qy-3d-clay-pill px-2.5 py-1 rounded-full text-xs font-black border ${currentRoom === 'living' ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]' : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#5B5248]'}`}>
+                      🛋️ 一楼 · 客厅大家
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -725,10 +842,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div className="grid grid-cols-3 gap-2.5">
               <button
                 onClick={() => {
-                  sounds.playClick();
+                  sounds.playWoodLatch?.();
                   setCurrentRoom('living');
                 }}
-                className={`min-w-[56px] motion-reduce:transition-none min-h-[72px] p-3 rounded-2xl border-1.5 text-center transition-all cursor-pointer ${
+                className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[72px] p-3 rounded-2xl border-1.5 text-center transition-all cursor-pointer ${
                   currentRoom === 'living'
                     ? 'bg-[#F8F0DF] border-[#CFA66B] text-[#5A3F1B] font-black shadow-xs'
                     : 'qy-glass-wood border-[#CBBBA0] text-[#463E35]'
@@ -742,10 +859,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
               <button
                 onClick={() => {
-                  sounds.playClick();
+                  sounds.playWoodLatch?.();
                   setCurrentRoom('bedroom');
                 }}
-                className={`min-w-[56px] motion-reduce:transition-none min-h-[72px] p-3 rounded-2xl border-1.5 text-center transition-all cursor-pointer ${
+                className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[72px] p-3 rounded-2xl border-1.5 text-center transition-all cursor-pointer ${
                   currentRoom === 'bedroom'
                     ? 'bg-[#EAF1F5] border-[#8AAEC3] text-[#234358] font-black shadow-xs'
                     : 'qy-glass-wood border-[#CBBBA0] text-[#463E35]'
@@ -759,10 +876,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
               <button
                 onClick={() => {
-                  sounds.playClick();
+                  sounds.playWoodLatch?.();
                   setCurrentRoom('family');
                 }}
-                className={`min-w-[56px] motion-reduce:transition-none min-h-[72px] p-3 rounded-2xl border-1.5 text-center transition-all cursor-pointer ${
+                className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[72px] p-3 rounded-2xl border-1.5 text-center transition-all cursor-pointer ${
                   currentRoom === 'family'
                     ? 'bg-[#F6ECE8] border-[#C98E80] text-[#6D342B] font-black shadow-xs'
                     : 'qy-glass-wood border-[#CBBBA0] text-[#463E35]'
@@ -842,12 +959,12 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        sounds.playClick();
+                        sounds.playWoodClack?.();
                         setBodyTension('relaxed');
                         setBodyTensionTouched(true);
                         handleSpeak('小肚子松松的，说明这间屋子里的事让你觉得很自在、很安全。');
                       }}
-                      className={`motion-reduce:transition-none min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-sm font-black border transition-all cursor-pointer ${
+                      className={`qy-3d-clay-pill motion-reduce:transition-none min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-sm font-black border transition-all cursor-pointer ${
                         bodyTension === 'relaxed'
                           ? 'bg-[#EBF2EA] text-[#254A33] border-[#3B6E4C] ring-2 ring-[#8EB296]'
                           : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35]'
@@ -859,14 +976,14 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        sounds.playClick();
+                        sounds.playWoodClack?.();
                         setBodyTension('tight');
                         setBodyTensionTouched(true);
                         handleSpeak(
                           '小肚子紧紧的，这是身体在提醒你：这件事让你有点担心或不舒服，你可以不说，也可以找信任的大人帮忙。'
                         );
                       }}
-                      className={`motion-reduce:transition-none min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-sm font-black border transition-all cursor-pointer ${
+                      className={`qy-3d-clay-pill motion-reduce:transition-none min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-sm font-black border transition-all cursor-pointer ${
                         bodyTension === 'tight'
                           ? 'bg-[#F8F0DF] text-[#5A3F1B] border-[#CFA66B] ring-2 ring-[#E2B96F]'
                           : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35]'
@@ -902,10 +1019,10 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </div>
           </div>
         )}
-        {/* ================= TAB 3: 积木魔法句 ================= */}
+        {/* ================= TAB 3: 积木魔法句 (3D Extruded Mortise-and-Tenon Blocks) ================= */}
         {tab === 'blocks' && (
           <div className="space-y-4">
-            <div className="qy-glass-wood p-4 rounded-2xl border border-[#C98E80]/75">
+            <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#C98E80]/75">
               <h4 className="text-base sm:text-lg font-black text-[#2A2622]">榫卯实木表达积木 · “我感到……我需要……”</h4>
               <p className="text-sm text-[#5B5248] font-medium mt-1">挑一块感受木块和一块需要木块，轻轻拼到一起：</p>
             </div>
@@ -920,24 +1037,32 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   { text: '想念', emoji: '💌' },
                   { text: '有点累', emoji: '🥱' },
                   { text: '孤单', emoji: '🎈' }
-                ].map((f) => (
-                  <button
-                    key={f.text}
-                    onClick={() => {
-                      sounds.playScaleClink();
-                      setFeelingPart(f.text);
-                    }}
-                    className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] p-2.5 rounded-2xl text-base font-black border-1.5 transition-all flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                      feelingPart === f.text
-                        ? 'bg-[#B85F52] text-[#FAF7F0] border-[#8E4337] shadow-[0_4px_0_rgba(142,67,55,0.28)]'
-                        : 'qy-glass-wood border-[#C98E80]/75 text-[#463E35] hover:bg-[#F6ECE8]'
-                    }`}
-                    aria-label={`选择感受积木：${f.text}`}
-                  >
-                    <span className="text-xl">{f.emoji}</span>
-                    <span>{f.text}</span>
-                  </button>
-                ))}
+                ].map((f) => {
+                  const isActive = feelingPart === f.text;
+                  return (
+                    <button
+                      key={f.text}
+                      onClick={() => {
+                        sounds.playScaleClink();
+                        setFeelingPart(f.text);
+                      }}
+                      style={
+                        isActive && !reducedMotion
+                          ? { transform: 'translate3d(0, -2px, 8px)' }
+                          : undefined
+                      }
+                      className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] p-2.5 rounded-2xl text-base font-black border-1.5 transition-all flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                        isActive
+                          ? 'bg-[#B85F52] text-[#FAF7F0] border-[#8E4337] ring-2 ring-[#F0D59B]/80'
+                          : 'qy-glass-wood border-[#C98E80]/75 text-[#463E35] hover:bg-[#F6ECE8]'
+                      }`}
+                      aria-label={`选择感受积木：${f.text}`}
+                    >
+                      <span className="qy-3d-standee text-xl">{f.emoji}</span>
+                      <span>{f.text}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -951,64 +1076,86 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   { text: '安静一会儿', emoji: '🤫' },
                   { text: '听你讲个故事', emoji: '📖' },
                   { text: '喝一口温水', emoji: '💧' }
-                ].map((n) => (
-                  <button
-                    key={n.text}
-                    onClick={() => {
-                      sounds.playScaleClink();
-                      setNeedPart(n.text);
-                    }}
-                    className={`min-w-[56px] motion-reduce:transition-none qy-tactile-press min-h-[56px] p-3 rounded-2xl text-base font-black border-1.5 transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      needPart === n.text
-                        ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8E5B24] shadow-[0_4px_0_rgba(142,91,36,0.28)]'
-                        : 'qy-glass-wood border-[#CFA66B]/75 text-[#463E35] hover:bg-[#F8F0DF]'
-                    }`}
-                    aria-label={`选择需要积木：${n.text}`}
-                  >
-                    <span className="text-xl">{n.emoji}</span>
-                    <span>{n.text}</span>
-                  </button>
-                ))}
+                ].map((n) => {
+                  const isActive = needPart === n.text;
+                  return (
+                    <button
+                      key={n.text}
+                      onClick={() => {
+                        sounds.playScaleClink();
+                        setNeedPart(n.text);
+                      }}
+                      style={
+                        isActive && !reducedMotion
+                          ? { transform: 'translate3d(0, -2px, 8px)' }
+                          : undefined
+                      }
+                      className={`qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] p-3 rounded-2xl text-base font-black border-1.5 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        isActive
+                          ? 'bg-[#C2813B] text-[#FAF7F0] border-[#8E5B24] ring-2 ring-[#F0D59B]/80'
+                          : 'qy-glass-wood border-[#CFA66B]/75 text-[#463E35] hover:bg-[#F8F0DF]'
+                      }`}
+                      aria-label={`选择需要积木：${n.text}`}
+                    >
+                      <span className="qy-3d-standee text-xl">{n.emoji}</span>
+                      <span>{n.text}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Assembled sentence preview in responsive mortise wooden blocks (zero SVG text clip) */}
-            <div className="p-5 qy-glass-wood rounded-[26px] border-2 border-[#CFA66B] text-center space-y-3">
-              <span className="text-xs font-black text-[#6C6359] block tracking-wider">🪵 咬合好的榫卯木块魔法句</span>
-              <div
-                data-testid="courage-interlocking-blocks-svg"
-                role="img"
-                aria-label={`榫卯拼接积木：我现在感到${feelingPart}，我需要${needPart}`}
-                className="flex flex-wrap items-center justify-center gap-2 py-1"
-              >
-                <div className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F6ECE8] border-2 border-[#B85F52] text-[#6D342B] text-sm sm:text-base font-black shadow-2xs">
-                  <span className="text-xs text-[#8E4337]">感到</span>
-                  <span>{feelingPart}</span>
-                  <span aria-hidden="true" className="ml-1 inline-block w-2.5 h-2.5 rounded-full bg-[#B85F52]" />
+            {/* Assembled sentence preview in responsive 3D mortise wooden blocks with magnetic snap preview */}
+            <div
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              onPointerDown={(e) => handleStagePointer('blocks', 4, e)}
+              onPointerMove={(e) => handleStagePointer('blocks', 4, e)}
+              onPointerUp={resetStagePointer}
+              onPointerCancel={resetStagePointer}
+              onPointerLeave={resetStagePointer}
+              className="qy-3d-diorama-stage qy-3d-book-stack overflow-hidden p-5 qy-glass-wood rounded-[26px] border-2 border-[#CFA66B] text-center"
+            >
+              <div className="qy-3d-diorama-plane relative space-y-3" style={getPlaneStyle('blocks')}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <div className="qy-3d-specular" style={getSpecularStyle('blocks')} />
                 </div>
-                <span aria-hidden="true" className="text-base font-black text-[#8C6239]">⇄</span>
-                <div className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F8F0DF] border-2 border-[#C2813B] text-[#5A3F1B] text-sm sm:text-base font-black shadow-2xs">
-                  <span aria-hidden="true" className="mr-1 inline-block w-2.5 h-2.5 rounded-full bg-[#C2813B]" />
-                  <span className="text-xs text-[#8C6239]">需要</span>
-                  <span>{needPart}</span>
-                </div>
-              </div>
-              <div className="text-lg sm:text-2xl font-black text-[#2A2622] leading-relaxed flex flex-wrap items-center justify-center gap-1.5">
-                <span>“我现在感到</span>
-                <span className="inline-block px-3 py-1 rounded-xl bg-[#F6ECE8] border border-[#C98E80] text-[#6D342B]">{feelingPart}</span>
-                <span>，我需要</span>
-                <span className="inline-block px-3 py-1 rounded-xl bg-[#F8F0DF] border border-[#CFA66B] text-[#5A3F1B]">{needPart}</span>
-                <span>。”</span>
-              </div>
-              <div>
-                <button
-                  onClick={() => handleSpeak(`我现在感到${feelingPart}，我需要${needPart}。`)}
-                  className="min-w-[56px] motion-reduce:transition-none min-h-[56px] px-6 py-2.5 bg-[#F6ECE8] hover:bg-[#EEDAD4] border border-[#C98E80] text-[#6D342B] rounded-2xl text-base font-black inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
-                  aria-label="听一听拼好的积木魔法句"
+                <span className="qy-3d-foreground relative z-10 text-xs font-black text-[#6C6359] block tracking-wider">🪵 磁吸咬合好的榫卯木块魔法句</span>
+                <div
+                  data-testid="courage-interlocking-blocks-svg"
+                  role="img"
+                  aria-label={`榫卯拼接积木：我现在感到${feelingPart}，我需要${needPart}`}
+                  className="qy-3d-midground relative z-10 flex flex-wrap items-center justify-center gap-2 py-1"
                 >
-                  <Volume2 className="w-5 h-5" />
-                  <span>听一听这句话</span>
-                </button>
+                  <div className="qy-3d-wood-tile inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F6ECE8] border-2 border-[#B85F52] text-[#6D342B] text-sm sm:text-base font-black">
+                    <span className="text-xs text-[#8E4337]">感到</span>
+                    <span>{feelingPart}</span>
+                    <span aria-hidden="true" className="ml-1 inline-block w-2.5 h-2.5 rounded-full bg-[#B85F52] shadow-[0_0_6px_rgba(184,95,82,0.5)]" />
+                  </div>
+                  <span aria-hidden="true" className="text-base font-black text-[#8C6239]">⇄</span>
+                  <div className="qy-3d-wood-tile inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F8F0DF] border-2 border-[#C2813B] text-[#5A3F1B] text-sm sm:text-base font-black">
+                    <span aria-hidden="true" className="mr-1 inline-block w-2.5 h-2.5 rounded-full bg-[#C2813B] shadow-[0_0_6px_rgba(194,129,59,0.5)]" />
+                    <span className="text-xs text-[#8C6239]">需要</span>
+                    <span>{needPart}</span>
+                  </div>
+                </div>
+                <div className="qy-3d-foreground relative z-10 text-lg sm:text-2xl font-black text-[#2A2622] leading-relaxed flex flex-wrap items-center justify-center gap-1.5">
+                  <span>“我现在感到</span>
+                  <span className="inline-block px-3 py-1 rounded-xl bg-[#F6ECE8] border border-[#C98E80] text-[#6D342B]">{feelingPart}</span>
+                  <span>，我需要</span>
+                  <span className="inline-block px-3 py-1 rounded-xl bg-[#F8F0DF] border border-[#CFA66B] text-[#5A3F1B]">{needPart}</span>
+                  <span>。”</span>
+                </div>
+                <div className="qy-3d-foreground relative z-10">
+                  <button
+                    onClick={() => handleSpeak(`我现在感到${feelingPart}，我需要${needPart}。`)}
+                    className="qy-3d-clay-pill min-w-[56px] motion-reduce:transition-none min-h-[56px] px-6 py-2.5 bg-[#F6ECE8] hover:bg-[#EEDAD4] border border-[#C98E80] text-[#6D342B] rounded-2xl text-base font-black inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                    aria-label="听一听拼好的积木魔法句"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                    <span>听一听这句话</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1017,17 +1164,17 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* ================= TAB 4: 不寄出的信 ================= */}
         {tab === 'secretBox' && (
           <div className="space-y-4">
-            <div className="qy-glass-wood p-4 rounded-2xl border-2 border-[#CFA66B]/85 flex items-center justify-between gap-3">
+            <div className="qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border-2 border-[#CFA66B]/85 flex items-center justify-between gap-3">
               <div>
                 <h4 className="text-base sm:text-lg font-black text-[#2A2622]">黄铜锁橡木信匣 · 不寄出的信</h4>
                 <p className="text-sm text-[#5B5248] font-medium mt-0.5">这里只属于你自己，默认绝对不会给大人看，安心安放感受</p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] flex items-center justify-center shrink-0 text-[#8E5B24]">
+              <div className="qy-3d-standee w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] flex items-center justify-center shrink-0 text-[#8E5B24]">
                 <Lock className="w-6 h-6" />
               </div>
             </div>
 
-            {/* 6岁儿童友好：一键点选心情贴纸，无需打字也能封存心事 */}
+            {/* 6岁儿童友好：一键点选粘土感心情贴纸 (.qy-3d-clay-pill)，无需打字也能封存心事 */}
             <div>
               <span className="text-xs sm:text-sm font-bold text-[#5B5248] block mb-2">
                 点选心情贴纸放入信中（不用打字也可以哦）：
@@ -1038,12 +1185,12 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     key={sticker.label}
                     type="button"
                     onClick={() => {
-                      sounds.playClick();
+                      sounds.playWoodClack?.();
                       setSecretLetter((prev) =>
                         prev.trim() ? `${prev} ${sticker.emoji}${sticker.label}` : `${sticker.emoji}${sticker.label}`
                       );
                     }}
-                    className="motion-reduce:transition-none min-h-[56px] min-w-[56px] p-2.5 bg-[#F6ECE8] hover:bg-[#EDD8D0] border border-[#C98E80] rounded-2xl text-xs sm:text-sm font-black text-[#6D342B] flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer"
+                    className="qy-3d-clay-pill motion-reduce:transition-none min-h-[56px] min-w-[56px] p-2.5 bg-[#F6ECE8] hover:bg-[#EDD8D0] border border-[#C98E80] rounded-2xl text-xs sm:text-sm font-black text-[#6D342B] flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer"
                     aria-label={`贴上心情贴纸：${sticker.label}`}
                   >
                     <span className="text-xl" aria-hidden="true">{sticker.emoji}</span>
@@ -1058,137 +1205,149 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
               onChange={(e) => setSecretLetter(e.target.value)}
               placeholder="写下或请大朋友帮忙打字：任何今天让你委屈、想念或悄悄难过的事情……放进橡木抽屉后盖上黄铜小锁。"
               rows={4}
-              className="min-w-[56px] min-h-[56px] qy-paper-stationary w-full p-4 rounded-2xl border-2 border-[#CBBBA0] text-base sm:text-lg focus:outline-hidden focus:ring-2 focus:ring-[#CFA66B] font-medium text-[#2A2622]"
+              className="min-w-[56px] min-h-[56px] qy-paper-stationary qy-3d-book-stack w-full p-4 rounded-2xl border-2 border-[#CBBBA0] text-base sm:text-lg focus:outline-hidden focus:ring-2 focus:ring-[#CFA66B] font-medium text-[#2A2622]"
               aria-label="写下你的小秘密心事"
             />
 
-            {/* 棉纸折信封与火漆封存具身互动卡 */}
+            {/* 棉纸折信封与火漆封存具身互动卡 (.qy-3d-book-stack) */}
             <div
-              className={`qy-glass-wood p-3.5 rounded-2xl border-2 flex flex-col sm:flex-row items-center justify-between gap-3 transition-all motion-reduce:transition-none ${
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              onPointerDown={(e) => handleStagePointer('envelope', 3.5, e)}
+              onPointerMove={(e) => handleStagePointer('envelope', 3.5, e)}
+              onPointerUp={resetStagePointer}
+              onPointerCancel={resetStagePointer}
+              onPointerLeave={resetStagePointer}
+              className={`qy-glass-wood qy-3d-diorama-stage qy-3d-book-stack overflow-hidden p-3.5 rounded-2xl border-2 transition-all motion-reduce:transition-none ${
                 isEnvelopeFolded
                   ? 'border-[#3B6E4C] bg-[#EBF2EA]/40 shadow-xs'
                   : 'border-[#CFA66B]/85'
               }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <svg
-                  viewBox="0 0 104 72"
-                  data-testid="courage-paper-envelope-svg"
-                  data-folded={isEnvelopeFolded ? 'true' : 'false'}
-                  role="img"
-                  aria-label={
-                    isEnvelopeFolded
-                      ? '棉纸信封已折好并盖上暖蜡封章'
-                      : '敞开的温暖棉纸信封，等待折起心事'
-                  }
-                  className="w-22 h-16 shrink-0 overflow-visible"
-                >
-                  {/* 信封底袋 */}
-                  <rect
-                    x="10"
-                    y="22"
-                    width="84"
-                    height="44"
-                    rx="6"
-                    fill="#FAF7F0"
-                    stroke="#C2813B"
-                    strokeWidth="2.2"
-                  />
-                  {isEnvelopeFolded ? (
-                    <g>
-                      {/* 折下的封口三角盖 */}
-                      <polygon
-                        points="10,22 52,50 94,22"
-                        fill="#F8F0DF"
-                        stroke="#C2813B"
-                        strokeWidth="2.2"
-                        strokeLinejoin="round"
-                      />
-                      {/* 暖陶红火漆蜡章 */}
-                      <circle
-                        cx="52"
-                        cy="46"
-                        r="9"
-                        fill="#B85F52"
-                        stroke="#6D342B"
-                        strokeWidth="1.8"
-                      />
-                      <circle cx="52" cy="46" r="4" fill="#F0D59B" />
-                    </g>
-                  ) : (
-                    <g>
-                      {/* 敞开的封口盖与露出的棉纸信笺 */}
-                      <polygon
-                        points="10,22 52,4 94,22"
-                        fill="#F8F0DF"
-                        stroke="#C2813B"
-                        strokeWidth="2"
-                        strokeLinejoin="round"
-                      />
-                      <rect
-                        x="22"
-                        y="14"
-                        width="60"
-                        height="24"
-                        rx="3"
-                        fill="#EFECE5"
-                        stroke="#CBBBA0"
-                        strokeWidth="1.5"
-                      />
-                      <line x1="30" y1="22" x2="74" y2="22" stroke="#9A7B5C" strokeWidth="1.5" strokeLinecap="round" />
-                      <line x1="30" y1="29" x2="62" y2="29" stroke="#9A7B5C" strokeWidth="1.5" strokeLinecap="round" />
-                    </g>
-                  )}
-                  {/* 信封前折角 */}
-                  <path
-                    d="M 10 66 L 42 42 M 94 66 L 62 42"
-                    stroke="#CFA66B"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="space-y-0.5">
-                  <span className="text-xs sm:text-sm font-black text-[#5A3F1B] block">
-                    {isEnvelopeFolded
-                      ? '🔒 棉纸信封已折好盖上暖蜡章'
-                      : '✉️ 柔软棉纸信封敞开着'}
-                  </span>
-                  <span className="text-xs text-[#5B5248] font-medium block">
-                    {isEnvelopeFolded
-                      ? '你的悄悄话已被棉纸轻轻包好，想看时也能随时展开'
-                      : '不想打字也没关系，点右侧按钮就能把心事轻轻折进信封里'}
-                  </span>
+              <div className="qy-3d-diorama-plane relative flex flex-col sm:flex-row items-center justify-between gap-3" style={getPlaneStyle('envelope')}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <div className="qy-3d-specular" style={getSpecularStyle('envelope')} />
                 </div>
-              </div>
+                <div className="qy-3d-midground relative z-10 flex items-center gap-3 min-w-0">
+                  <svg
+                    viewBox="0 0 104 72"
+                    data-testid="courage-paper-envelope-svg"
+                    data-folded={isEnvelopeFolded ? 'true' : 'false'}
+                    role="img"
+                    aria-label={
+                      isEnvelopeFolded
+                        ? '棉纸信封已折好并盖上暖蜡封章'
+                        : '敞开的温暖棉纸信封，等待折起心事'
+                    }
+                    className="qy-3d-standee w-22 h-16 shrink-0 overflow-visible"
+                  >
+                    {/* 信封底袋 */}
+                    <rect
+                      x="10"
+                      y="22"
+                      width="84"
+                      height="44"
+                      rx="6"
+                      fill="#FAF7F0"
+                      stroke="#C2813B"
+                      strokeWidth="2.2"
+                    />
+                    {isEnvelopeFolded ? (
+                      <g>
+                        {/* 折下的封口三角盖 */}
+                        <polygon
+                          points="10,22 52,50 94,22"
+                          fill="#F8F0DF"
+                          stroke="#C2813B"
+                          strokeWidth="2.2"
+                          strokeLinejoin="round"
+                        />
+                        {/* 暖陶红火漆蜡章 */}
+                        <circle
+                          cx="52"
+                          cy="46"
+                          r="9"
+                          fill="#B85F52"
+                          stroke="#6D342B"
+                          strokeWidth="1.8"
+                        />
+                        <circle cx="52" cy="46" r="4" fill="#F0D59B" />
+                      </g>
+                    ) : (
+                      <g>
+                        {/* 敞开的封口盖与露出的棉纸信笺 */}
+                        <polygon
+                          points="10,22 52,4 94,22"
+                          fill="#F8F0DF"
+                          stroke="#C2813B"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
+                        <rect
+                          x="22"
+                          y="14"
+                          width="60"
+                          height="24"
+                          rx="3"
+                          fill="#EFECE5"
+                          stroke="#CBBBA0"
+                          strokeWidth="1.5"
+                        />
+                        <line x1="30" y1="22" x2="74" y2="22" stroke="#9A7B5C" strokeWidth="1.5" strokeLinecap="round" />
+                        <line x1="30" y1="29" x2="62" y2="29" stroke="#9A7B5C" strokeWidth="1.5" strokeLinecap="round" />
+                      </g>
+                    )}
+                    {/* 信封前折角 */}
+                    <path
+                      d="M 10 66 L 42 42 M 94 66 L 62 42"
+                      stroke="#CFA66B"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="space-y-0.5">
+                    <span className="text-xs sm:text-sm font-black text-[#5A3F1B] block">
+                      {isEnvelopeFolded
+                        ? '🔒 棉纸信封已折好盖上暖蜡章'
+                        : '✉️ 柔软棉纸信封敞开着'}
+                    </span>
+                    <span className="text-xs text-[#5B5248] font-medium block">
+                      {isEnvelopeFolded
+                        ? '你的悄悄话已被棉纸轻轻包好，想看时也能随时展开'
+                        : '不想打字也没关系，点右侧按钮就能把心事轻轻折进信封里'}
+                    </span>
+                  </div>
+                </div>
 
-              <button
-                type="button"
-                data-testid="courage-envelope-fold-btn"
-                aria-pressed={isEnvelopeFolded}
-                onClick={() => {
-                  sounds.playPaperFold?.();
-                  const nextFolded = !isEnvelopeFolded;
-                  setIsEnvelopeFolded(nextFolded);
-                  if (nextFolded) {
-                    recordLandmarkCompanionEcho({
-                      placeId: 'courage',
-                      childChoiceSummary: '在勇气小屋折好了棉纸信封',
-                      companionReactionText: '刚才我们折好了绘本里的小信封。想说的话，可以慢慢说。',
-                      eventStage: 'COMPLETED_OBSERVED',
-                    });
-                    handleSpeak(COURAGE_ENVELOPE_FOLD_LINE);
-                  }
-                }}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-4 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none cursor-pointer shrink-0 ${
-                  isEnvelopeFolded
-                    ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
-                    : 'bg-[#F8F0DF] hover:bg-[#F0DFBE] border-[#C2813B] text-[#5A3F1B]'
-                }`}
-              >
-                {isEnvelopeFolded
-                  ? '🔓 已把心事折进棉纸信封（点此展开）'
-                  : '✉️ 把心事折进棉纸信封'}
-              </button>
+                <button
+                  type="button"
+                  data-testid="courage-envelope-fold-btn"
+                  aria-pressed={isEnvelopeFolded}
+                  onClick={() => {
+                    sounds.playPaperFold?.();
+                    const nextFolded = !isEnvelopeFolded;
+                    setIsEnvelopeFolded(nextFolded);
+                    if (nextFolded) {
+                      recordLandmarkCompanionEcho({
+                        placeId: 'courage',
+                        childChoiceSummary: '在勇气小屋折好了棉纸信封',
+                        companionReactionText: '刚才我们折好了绘本里的小信封。想说的话，可以慢慢说。',
+                        eventStage: 'COMPLETED_OBSERVED',
+                      });
+                      handleSpeak(COURAGE_ENVELOPE_FOLD_LINE);
+                    }
+                  }}
+                  className={`qy-3d-wood-tile relative z-10 min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] px-4 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all motion-reduce:transition-none cursor-pointer shrink-0 ${
+                    isEnvelopeFolded
+                      ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
+                      : 'bg-[#F8F0DF] hover:bg-[#F0DFBE] border-[#C2813B] text-[#5A3F1B]'
+                  }`}
+                >
+                  {isEnvelopeFolded
+                    ? '🔓 已把心事折进棉纸信封（点此展开）'
+                    : '✉️ 把心事折进棉纸信封'}
+                </button>
+              </div>
             </div>
 
             {letterSaved ? (
@@ -1207,7 +1366,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 type="button"
                 disabled={!secretLetter.trim()}
                 onClick={handleSaveSecretLetter}
-                className="min-w-[56px] motion-reduce:transition-none min-h-[56px] px-8 py-3 bg-[#B85F52] hover:bg-[#9E4E42] disabled:opacity-40 text-[#FAF7F0] rounded-2xl text-base sm:text-lg font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                className="qy-3d-wood-tile min-w-[56px] motion-reduce:transition-none min-h-[56px] px-8 py-3 bg-[#B85F52] hover:bg-[#9E4E42] disabled:opacity-40 text-[#FAF7F0] rounded-2xl text-base sm:text-lg font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
                 aria-label="盖上盖子，放进抽屉"
               >
                 <Send className="w-5 h-5" />

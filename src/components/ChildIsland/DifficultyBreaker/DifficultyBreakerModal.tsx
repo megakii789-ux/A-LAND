@@ -36,7 +36,7 @@ import {
   renderStorybookPageFooter,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
-import { CompanionStagePresence } from '../../common/StorybookStageShell';
+import { CompanionStagePresence, useReducedMotionFlag } from '../../common/StorybookStageShell';
 
 const BREAKER_STEPS = ['pick', 'fen', 'tong', 'ze', 'complete'] as const;
 
@@ -491,6 +491,14 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
   );
   const scrollRef = useRef<HTMLDivElement>(null);
   const [riverHopStage, setRiverHopStage] = useState<0 | 1 | 2 | 3 | 4>(0);
+  const reducedMotion = useReducedMotionFlag();
+  const [dioramaPointer, setDioramaPointer] = useState<{
+    stageId: string | null;
+    x: number;
+    y: number;
+    sx: number;
+    sy: number;
+  }>({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
 
   useModalReliability({
     isOpen,
@@ -525,6 +533,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     if (!isOpen) {
       setRiverHopStage(0);
       setIsHarmSafetyActive(false);
+      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
       return;
     }
     speechNarrator.syncWithCompanion(activeCompanion.id);
@@ -536,7 +545,64 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     });
   }, [isOpen]);
 
+  useEffect(() => {
+    if (reducedMotion) {
+      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+    }
+  }, [reducedMotion]);
+
   if (!isOpen) return null;
+
+  const handleStagePointer = (
+    stageId: string,
+    maxTilt: number,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (reducedMotion) return;
+    const targetEl = e?.target as HTMLElement | null;
+    if (
+      targetEl &&
+      typeof targetEl.closest === 'function' &&
+      targetEl.closest('svg, button, input, a, [data-no-stage-tilt="true"]')
+    ) {
+      return;
+    }
+    const rect = e?.currentTarget?.getBoundingClientRect?.();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    setDioramaPointer({
+      stageId,
+      x: Number((-ny * maxTilt).toFixed(3)) || 0,
+      y: Number((nx * maxTilt).toFixed(3)) || 0,
+      sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
+      sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
+    });
+  };
+
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
+  const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
+    if (reducedMotion || dioramaPointer.stageId !== stageId) {
+      return undefined;
+    }
+    return {
+      transform: `rotateX(${dioramaPointer.x}deg) rotateY(${dioramaPointer.y}deg)`,
+    };
+  };
+
+  const getSpecularStyle = (stageId: string): React.CSSProperties =>
+    ({
+      '--qy-specular-x': `${dioramaPointer.stageId === stageId ? dioramaPointer.sx : 50}%`,
+      '--qy-specular-y': `${dioramaPointer.stageId === stageId ? dioramaPointer.sy : 35}%`,
+      opacity: reducedMotion || dioramaPointer.stageId !== stageId ? 0 : 1,
+    }) as React.CSSProperties;
 
   const speakWithCompanion = (
     text: string,
@@ -642,165 +708,179 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     return (
       <div
         data-testid="breaker-river-hop-stage"
+        data-3d-stage="true"
+        data-diorama-depth="deep"
+        data-reduced-motion={reducedMotion ? 'true' : 'false'}
         data-hop-position={String(riverHopStage)}
         data-reached-bank={riverHopStage === 4 ? 'true' : 'false'}
-        className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] space-y-3 text-left shadow-2xs"
+        onPointerDown={(e) => handleStagePointer('river-hop', 4, e)}
+        onPointerMove={(e) => handleStagePointer('river-hop', 4, e)}
+        onPointerUp={resetStagePointer}
+        onPointerCancel={resetStagePointer}
+        onPointerLeave={resetStagePointer}
+        className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-3.5 rounded-2xl border-2 border-[#8EB296] text-left shadow-2xs"
       >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h4 className="text-xs sm:text-sm font-black text-[#254A33] flex items-center gap-1.5">
-              <Footprints className="w-4 h-4 text-[#3B6E4C] shrink-0" />
-              <span>小溪发光踏脚石 · 一步步跳过河</span>
-            </h4>
-            <p className="text-xs text-[#5B5248] font-medium mt-0.5">
-              点按钮陪{activeCompanion.name}从左岸踩过三块发光踏脚石，稳稳跳上对岸草坡
-            </p>
+        <div className="qy-3d-diorama-plane relative space-y-3" style={getPlaneStyle('river-hop')}>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+            <div className="qy-3d-specular" style={getSpecularStyle('river-hop')} />
           </div>
 
-          <button
-            type="button"
-            data-testid="breaker-river-hop-btn"
-            onClick={() => handleHopRiverStep()}
-            className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] border border-[#254A33] text-xs sm:text-sm font-black cursor-pointer transition-colors motion-reduce:transition-none shrink-0"
-          >
-            {riverHopStage < 4
-              ? `🐾 跳下一步踏脚石（${riverHopStage}/4）`
-              : '🎉 已跳到对岸 · 再跳一次踏脚石'}
-          </button>
-        </div>
+          <div className="qy-3d-foreground relative z-10 flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h4 className="text-xs sm:text-sm font-black text-[#254A33] flex items-center gap-1.5">
+                <Footprints className="w-4 h-4 text-[#3B6E4C] shrink-0" />
+                <span>小溪发光踏脚石 · 一步步跳过河</span>
+              </h4>
+              <p className="text-xs text-[#5B5248] font-medium mt-0.5">
+                点按钮陪{activeCompanion.name}从左岸踩过三块发光踏脚石，稳稳跳上对岸草坡
+              </p>
+            </div>
 
-        {/* 小溪左岸 → 溪流木闸门与三块发光踏脚石 → 右岸庆贺草坡 */}
-        <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
-          <div className="w-24 sm:w-28 rounded-2xl bg-[#FAF7F0] border border-[#8AAEC3]/75 p-1.5 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+            <button
+              type="button"
+              data-testid="breaker-river-hop-btn"
+              onClick={() => handleHopRiverStep()}
+              className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] border border-[#254A33] text-xs sm:text-sm font-black cursor-pointer transition-colors motion-reduce:transition-none shrink-0"
+            >
+              {riverHopStage < 4
+                ? `🐾 跳下一步踏脚石（${riverHopStage}/4）`
+                : '🎉 已跳到对岸 · 再跳一次踏脚石'}
+            </button>
+          </div>
+
+          {/* 小溪左岸 → 溪流木闸门与三块发光踏脚石 → 右岸庆贺草坡 */}
+          <div className="qy-3d-midground relative z-10 flex flex-col sm:flex-row items-stretch gap-2.5">
+            <div className="qy-3d-book-stack w-24 sm:w-28 rounded-2xl bg-[#FAF7F0] border border-[#8AAEC3]/75 p-1.5 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+              <img
+                src="/visual-v2/storybook-v4/props/river_sluice_gate.webp"
+                alt="溪流木闸门"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied === 'true') return;
+                  img.dataset.fallbackApplied = 'true';
+                  img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                }}
+                className="qy-3d-standee w-16 h-16 object-contain"
+              />
+              <span className="text-xs font-black text-[#234358] mt-0.5">溪畔木闸门</span>
+            </div>
+            <div className="relative flex-1 h-24 rounded-2xl overflow-hidden bg-linear-to-r from-[#EBF2EA] via-[#DCEBF2] to-[#F8F0DF] border border-[#8AAEC3]/80 px-2">
+            <svg
+              viewBox="0 0 360 96"
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full select-none pointer-events-none"
+            >
+              {/* 左岸草坡 */}
+              <path d="M 0 38 Q 42 34 56 96 L 0 96 Z" fill="#CDE3D0" stroke="#3B6E4C" strokeWidth="1.8" />
+              {/* 溪流波纹 */}
+              <path d="M 64 72 Q 120 64 180 72 T 296 72" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+              {/* 三块发光踏脚石 */}
+              {[1, 2, 3].map((stoneNum) => {
+                const cx = stoneNum === 1 ? 108 : stoneNum === 2 ? 180 : 252;
+                const isLit = riverHopStage >= stoneNum;
+                return (
+                  <g key={stoneNum}>
+                    {isLit ? (
+                      <ellipse cx={cx} cy="68" rx="40" ry="16" fill="#F0D59B" opacity="0.55" />
+                    ) : null}
+                    <ellipse
+                      cx={cx}
+                      cy="68"
+                      rx="34"
+                      ry="15"
+                      fill={isLit ? '#F8F0DF' : '#EFECE5'}
+                      stroke={isLit ? '#C2813B' : '#8AAEC3'}
+                      strokeWidth="2.4"
+                    />
+                    <text
+                      x={cx}
+                      y="74"
+                      textAnchor="middle"
+                      fontSize="16"
+                      fontWeight="900"
+                      fill={isLit ? '#5A3F1B' : '#463E35'}
+                    >
+                      石 {stoneNum}
+                    </text>
+                  </g>
+                );
+              })}
+              {/* 右岸庆贺草坡 */}
+              <path d="M 360 34 Q 318 32 304 96 L 360 96 Z" fill="#F3DFB4" stroke="#C2813B" strokeWidth="1.8" />
+            </svg>
+
+            {/* 当前陪伴角色真实头像跳跃定位 */}
             <img
-              src="/visual-v2/storybook-v4/props/river_sluice_gate.webp"
-              alt="溪流木闸门"
+              data-testid="breaker-river-hop-avatar"
+              src={`/visual-v2/storybook-v3/companions/avatar_${activeCompanion.id}.webp`}
+              alt={`${activeCompanion.name}跳过发光踏脚石`}
               onError={(e) => {
                 const img = e.currentTarget;
                 if (img.dataset.fallbackApplied === 'true') return;
                 img.dataset.fallbackApplied = 'true';
-                img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
               }}
-              className="w-16 h-16 object-contain"
+              style={{ left: `${hopPercents[riverHopStage]}%` }}
+              className="qy-3d-standee absolute top-2 -translate-x-1/2 w-12 h-12 rounded-full object-contain bg-[#FAF7F0] border-2 border-[#C2813B] p-0.5 shadow-sm transition-all duration-300 motion-reduce:transition-none z-10"
             />
-            <span className="text-xs font-black text-[#234358] mt-0.5">溪畔木闸门</span>
+
+            <div className="absolute bottom-1.5 inset-x-3 flex items-center justify-between text-xs font-black pointer-events-none">
+              <span className="text-[#254A33]">🌿 左岸出发</span>
+              <span className="text-[#5A3F1B]">
+                {riverHopStage === 4 ? '🌟 对岸欢呼岸' : '🌻 对岸草坡'}
+              </span>
+            </div>
+            </div>
           </div>
-          <div className="relative flex-1 h-24 rounded-2xl overflow-hidden bg-linear-to-r from-[#EBF2EA] via-[#DCEBF2] to-[#F8F0DF] border border-[#8AAEC3]/80 px-2">
-          <svg
-            viewBox="0 0 360 96"
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full select-none pointer-events-none"
-          >
-            {/* 左岸草坡 */}
-            <path d="M 0 38 Q 42 34 56 96 L 0 96 Z" fill="#CDE3D0" stroke="#3B6E4C" strokeWidth="1.8" />
-            {/* 溪流波纹 */}
-            <path d="M 64 72 Q 120 64 180 72 T 296 72" fill="none" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
-            {/* 三块发光踏脚石 */}
-            {[1, 2, 3].map((stoneNum) => {
-              const cx = stoneNum === 1 ? 108 : stoneNum === 2 ? 180 : 252;
-              const isLit = riverHopStage >= stoneNum;
+
+          {/* 可直接点选任一踏脚石或对岸的 56px+ 物理按压触控按钮栏 */}
+          <div className="qy-3d-foreground relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {([1, 2, 3] as const).map((stoneNum) => {
+              const isVisited = riverHopStage >= stoneNum;
+              const slotStone = steppingStones[stoneNum - 1];
               return (
-                <g key={stoneNum}>
-                  {isLit ? (
-                    <ellipse cx={cx} cy="68" rx="40" ry="16" fill="#F0D59B" opacity="0.55" />
-                  ) : null}
-                  <ellipse
-                    cx={cx}
-                    cy="68"
-                    rx="34"
-                    ry="15"
-                    fill={isLit ? '#F8F0DF' : '#EFECE5'}
-                    stroke={isLit ? '#C2813B' : '#8AAEC3'}
-                    strokeWidth="2.4"
-                  />
-                  <text
-                    x={cx}
-                    y="74"
-                    textAnchor="middle"
-                    fontSize="16"
-                    fontWeight="900"
-                    fill={isLit ? '#5A3F1B' : '#463E35'}
-                  >
-                    石 {stoneNum}
-                  </text>
-                </g>
+                <button
+                  key={stoneNum}
+                  type="button"
+                  data-testid={`breaker-hop-stone-${stoneNum}`}
+                  aria-pressed={riverHopStage === stoneNum}
+                  onClick={() => handleHopRiverStep(stoneNum)}
+                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border text-xs font-black cursor-pointer transition-all motion-reduce:transition-none ${
+                    isVisited
+                      ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] ring-1 ring-[#CFA66B]/60'
+                      : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#8EB296]'
+                  }`}
+                >
+                  ✨ 踏脚石 {stoneNum}
+                  {slotStone ? ` · ${slotStone.badge}` : ''}
+                </button>
               );
             })}
-            {/* 右岸庆贺草坡 */}
-            <path d="M 360 34 Q 318 32 304 96 L 360 96 Z" fill="#F3DFB4" stroke="#C2813B" strokeWidth="1.8" />
-          </svg>
-
-          {/* 当前陪伴角色真实头像跳跃定位 */}
-          <img
-            data-testid="breaker-river-hop-avatar"
-            src={`/visual-v2/storybook-v3/companions/avatar_${activeCompanion.id}.webp`}
-            alt={`${activeCompanion.name}跳过发光踏脚石`}
-            onError={(e) => {
-              const img = e.currentTarget;
-              if (img.dataset.fallbackApplied === 'true') return;
-              img.dataset.fallbackApplied = 'true';
-              img.src = '/visual-v2/storybook-v3/props/fallback_portrait_calm.webp';
-            }}
-            style={{ left: `${hopPercents[riverHopStage]}%` }}
-            className="absolute top-2 -translate-x-1/2 w-12 h-12 rounded-full object-contain bg-[#FAF7F0] border-2 border-[#C2813B] p-0.5 shadow-sm transition-all duration-300 motion-reduce:transition-none z-10"
-          />
-
-          <div className="absolute bottom-1.5 inset-x-3 flex items-center justify-between text-xs font-black pointer-events-none">
-            <span className="text-[#254A33]">🌿 左岸出发</span>
-            <span className="text-[#5A3F1B]">
-              {riverHopStage === 4 ? '🌟 对岸欢呼岸' : '🌻 对岸草坡'}
-            </span>
+            <button
+              type="button"
+              data-testid="breaker-hop-bank-btn"
+              aria-pressed={riverHopStage === 4}
+              onClick={() => handleHopRiverStep(4)}
+              className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors motion-reduce:transition-none ${
+                riverHopStage === 4
+                  ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
+                  : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#3B6E4C]'
+              }`}
+            >
+              🎉 跳上对岸庆贺
+            </button>
           </div>
-          </div>
+
+          {riverHopStage === 4 ? (
+            <div
+              data-testid="breaker-river-hop-celebration"
+              role="status"
+              className="p-3 rounded-xl bg-[#EBF2EA] border border-[#8EB296] text-xs sm:text-sm font-black text-[#254A33]"
+            >
+              🎉 {activeCompanion.name}陪你踩着发光踏脚石稳稳过河啦！按自己舒服的小步子前进真棒！
+            </div>
+          ) : null}
         </div>
-
-        {/* 可直接点选任一踏脚石或对岸的 56px+ 触控按钮栏 */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {([1, 2, 3] as const).map((stoneNum) => {
-            const isVisited = riverHopStage >= stoneNum;
-            const slotStone = steppingStones[stoneNum - 1];
-            return (
-              <button
-                key={stoneNum}
-                type="button"
-                data-testid={`breaker-hop-stone-${stoneNum}`}
-                aria-pressed={riverHopStage === stoneNum}
-                onClick={() => handleHopRiverStep(stoneNum)}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] focus-visible:ring-4 px-3 py-2 rounded-xl border text-xs font-black cursor-pointer transition-all active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none ${
-                  isVisited
-                    ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] ring-1 ring-[#CFA66B]/60'
-                    : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#8EB296]'
-                }`}
-              >
-                ✨ 踏脚石 {stoneNum}
-                {slotStone ? ` · ${slotStone.badge}` : ''}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            data-testid="breaker-hop-bank-btn"
-            aria-pressed={riverHopStage === 4}
-            onClick={() => handleHopRiverStep(4)}
-            className={`qy-tactile-press min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition-colors motion-reduce:transition-none ${
-              riverHopStage === 4
-                ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]'
-                : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:border-[#3B6E4C]'
-            }`}
-          >
-            🎉 跳上对岸庆贺
-          </button>
-        </div>
-
-        {riverHopStage === 4 ? (
-          <div
-            data-testid="breaker-river-hop-celebration"
-            role="status"
-            className="p-3 rounded-xl bg-[#EBF2EA] border border-[#8EB296] text-xs sm:text-sm font-black text-[#254A33]"
-          >
-            🎉 {activeCompanion.name}陪你踩着发光踏脚石稳稳过河啦！按自己舒服的小步子前进真棒！
-          </div>
-        ) : null}
       </div>
     );
   };
@@ -866,12 +946,13 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     >
       <div
         ref={scrollRef}
-        className="qy-paper-cream border-2 border-[#8EB296] rounded-[32px] p-3.5 sm:p-5 max-w-3xl w-full shadow-2xl relative my-auto text-[#2A2622] max-h-[95dvh] overflow-y-auto space-y-3"
+        data-reduced-motion={reducedMotion ? 'true' : 'false'}
+        className="qy-paper-cream qy-3d-book-stack border-2 border-[#8EB296] rounded-[32px] p-3.5 sm:p-5 max-w-3xl w-full shadow-2xl relative my-auto text-[#2A2622] max-h-[95dvh] overflow-y-auto space-y-3"
       >
         <button
           type="button"
           onClick={onClose}
-          className="motion-reduce:transition-none absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/70 transition-colors z-20 cursor-pointer"
+          className="qy-3d-clay-pill motion-reduce:transition-none absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/70 transition-colors z-20 cursor-pointer"
           aria-label="关闭拆解台"
         >
           <X className="w-6 h-6" />
@@ -879,7 +960,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
 
         {/* ================= 顶部标题与原创矢量徽章 ================= */}
         <div className="flex items-center gap-3 pr-14">
-          <div className="w-12 h-12 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] flex items-center justify-center shadow-inner shrink-0 p-1.5">
+          <div className="qy-3d-standee w-12 h-12 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] flex items-center justify-center shadow-inner shrink-0 p-1.5">
             <svg viewBox="0 0 56 56" className="w-full h-full" aria-hidden="true">
               {/* 魔法木槌与三颗发光踏脚晶石 */}
               <rect
@@ -928,28 +1009,40 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           </div>
         </div>
 
-        {/* 大困难拆解台专属 2.5D 溪畔水车工坊与三块发光踏脚石动态绘本舞台 */}
+        {/* 大困难拆解台专属 3D 溪畔水车工坊与三块发光踏脚石动态绘本舞台 */}
         <div
           data-testid="v2-modal-scene-stage-breaker"
-          className="relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
+          data-3d-stage="true"
+          data-diorama-depth="deep"
+          data-reduced-motion={reducedMotion ? 'true' : 'false'}
+          onPointerDown={(e) => handleStagePointer('hero', 4.5, e)}
+          onPointerMove={(e) => handleStagePointer('hero', 4.5, e)}
+          onPointerUp={resetStagePointer}
+          onPointerCancel={resetStagePointer}
+          onPointerLeave={resetStagePointer}
+          className="qy-3d-diorama-stage relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
         >
-          <div
-            aria-hidden="true"
-            style={{
-              backgroundImage: "url('/visual-v2/scene-stage/scene_difficulty_breaker.webp')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center center',
-            }}
-            className="absolute inset-0 qy-scene-breathe"
-          />
-          <LivingStorybookStageOverlay theme="difficulty_breaker" compact={true} mode="ambient-only" />
-          <div className="absolute bottom-2 inset-x-3 z-25 flex items-center justify-between text-xs font-black text-[#2A2622]">
-            <span className="px-3 py-0.5 rounded-full qy-glass-wood border border-[#8EB296]/80 text-[#254A33] shadow-2xs">
-              🔨 橡木巧手工坊：大青苔石拆成三块发光踏脚石
-            </span>
-            <span className="hidden sm:inline px-3 py-0.5 rounded-full qy-glass-wood border border-[#CFA66B]/80 text-[#5A3F1B] shadow-2xs">
-              第一块踏脚石 → 第二块踏脚石 → 轻松跨过小溪
-            </span>
+          <div className="qy-3d-diorama-plane relative w-full h-full" style={getPlaneStyle('hero')}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+              <div
+                style={{
+                  backgroundImage: "url('/visual-v2/scene-stage/scene_difficulty_breaker.webp')",
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center center',
+                }}
+                className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
+              />
+              <div className="qy-3d-specular" style={getSpecularStyle('hero')} />
+            </div>
+            <LivingStorybookStageOverlay theme="difficulty_breaker" compact={true} mode="ambient-only" />
+            <div className="qy-3d-foreground absolute bottom-2 inset-x-3 z-25 flex items-center justify-between text-xs font-black text-[#2A2622]">
+              <span className="qy-3d-clay-pill px-3 py-0.5 rounded-full qy-glass-wood border border-[#8EB296]/80 text-[#254A33] shadow-2xs">
+                🔨 橡木巧手工坊：大青苔石拆成三块发光踏脚石
+              </span>
+              <span className="qy-3d-clay-pill hidden sm:inline px-3 py-0.5 rounded-full qy-glass-wood border border-[#CFA66B]/80 text-[#5A3F1B] shadow-2xs">
+                第一块踏脚石 → 第二块踏脚石 → 轻松跨过小溪
+              </span>
+            </div>
           </div>
         </div>
 
@@ -974,12 +1067,12 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           data-testid="breaker-companion-bar"
           data-companion-id={activeCompanion.id}
           data-voice-profile={activeVoiceProfileId}
-          className={`qy-glass-wood p-2.5 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
+          className={`qy-glass-wood qy-3d-book-stack p-2.5 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
               <div
-                className="w-10 h-10 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
+                className="qy-3d-standee w-10 h-10 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
               >
                 <CompanionAvatarSvg companionId={activeCompanion.id} className="w-8 h-8" />
               </div>
@@ -1010,7 +1103,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     type="button"
                     data-testid={`breaker-companion-switch-${compId}`}
                     onClick={() => handleSwitchCompanionInline(compId)}
-                    className={`min-h-[56px] min-w-[56px] px-3 py-1 rounded-xl text-xs font-black border cursor-pointer ${
+                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-1 rounded-xl text-xs font-black border cursor-pointer ${
                       isSelected
                         ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33] shadow-2xs'
                         : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EBF2EA]'
@@ -1032,7 +1125,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               type="button"
               data-testid="breaker-replay-speech"
               onClick={() => speakWithCompanion(lastSpokenText)}
-              className="min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
+              className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border border-[var(--qy-ochre-border)] text-xs font-black shrink-0 flex items-center justify-center gap-1 cursor-pointer"
               aria-label="重听拆解台语音"
             >
               <Volume2 className="w-3.5 h-3.5" />
@@ -1048,8 +1141,11 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 data-testid="breaker-step-tab-fen"
-                onClick={() => setCurrentStep('fen')}
-                className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
+                onClick={() => {
+                  sounds.playWoodClack?.();
+                  setCurrentStep('fen');
+                }}
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
                   currentStep === 'fen'
                     ? 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-transparent hover:border-[var(--qy-ochre-border)]'
@@ -1061,8 +1157,11 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 data-testid="breaker-step-tab-tong"
-                onClick={() => setCurrentStep('tong')}
-                className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
+                onClick={() => {
+                  sounds.playWoodClack?.();
+                  setCurrentStep('tong');
+                }}
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
                   currentStep === 'tong'
                     ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-transparent hover:border-[var(--qy-ochre-border)]'
@@ -1074,8 +1173,11 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 data-testid="breaker-step-tab-ze"
-                onClick={() => setCurrentStep('ze')}
-                className={`min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
+                onClick={() => {
+                  sounds.playWoodClack?.();
+                  setCurrentStep('ze');
+                }}
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-2 py-2 rounded-xl font-black text-xs sm:text-sm text-center cursor-pointer border-2 ${
                   currentStep === 'ze'
                     ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] border-[#C2813B] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] text-[#463E35] border-transparent hover:border-[var(--qy-ochre-border)]'
@@ -1114,7 +1216,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                         data-testid={`breaker-sub-${subKey}`}
                         aria-pressed={isSubActive}
                         onClick={() => handleSwitchTransitionSubBranch(subKey)}
-                        className={`min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                        className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-2.5 py-2 rounded-xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                           isSubActive
                             ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] shadow-2xs'
                             : 'bg-[var(--qy-paper-cream-1)] text-[#463E35] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)]'
@@ -1140,7 +1242,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         {/* ================= STEP 0: 挑选大石头困难 (PICK) ================= */}
         {currentStep === 'pick' && (
           <div data-testid="breaker-step-pick" className="space-y-2.5">
-            <div className="bg-[var(--qy-paper-cream-0)] p-3 rounded-2xl border-2 border-[var(--qy-ochre-border)] flex items-center justify-between gap-2">
+            <div className="bg-[var(--qy-paper-cream-0)] qy-3d-book-stack p-3 rounded-2xl border-2 border-[var(--qy-ochre-border)] flex items-center justify-between gap-2">
               <div>
                 <h4 className="text-sm font-black text-[#2A2622]">
                   选一块你想拆解的生活情况：
@@ -1152,7 +1254,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => speakWithCompanion(BREAKER_FIXED_VOICE_LINES.ENTRY_GREETING)}
-                className="qy-tactile-press min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#F8F0DF] text-[#5A3F1B] hover:bg-[#F0DFBE] flex items-center justify-center cursor-pointer shrink-0 border border-[#CFA66B]"
+                className="qy-3d-clay-pill min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#F8F0DF] text-[#5A3F1B] hover:bg-[#F0DFBE] flex items-center justify-center cursor-pointer shrink-0 border border-[#CFA66B]"
                 aria-label="听一听挑选困难提示"
               >
                 <Volume2 className="w-5 h-5" />
@@ -1164,13 +1266,13 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 <div
                   key={p.id}
                   data-testid={`breaker-preset-card-${p.id}`}
-                  className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#CFA66B]/85 hover:border-[#C2813B] transition-all shadow-2xs space-y-2.5"
+                  className="qy-glass-wood qy-3d-book-stack p-3.5 rounded-2xl border-2 border-[#CFA66B]/85 hover:border-[#C2813B] transition-all shadow-2xs space-y-2.5"
                 >
                   <button
                     type="button"
                     data-testid={`breaker-pick-${p.id}`}
                     onClick={() => handlePickPreset(p.id)}
-                    className="min-w-[56px] w-full min-h-[56px] text-left flex items-start gap-3 group cursor-pointer"
+                    className="qy-3d-wood-tile rounded-2xl p-2 min-w-[56px] w-full min-h-[56px] text-left flex items-start gap-3 group cursor-pointer"
                   >
                     <div className="w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] flex items-center justify-center shrink-0 p-2">
                       {p.id === 'diff-two-homes' && (
@@ -1226,7 +1328,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                             type="button"
                             data-testid={`breaker-pick-sub-${subKey}`}
                             onClick={() => handlePickPreset('diff-two-homes', subKey)}
-                            className="min-w-[56px] qy-tactile-press min-h-[56px] px-2.5 py-1.5 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-left cursor-pointer"
+                            className="min-w-[56px] qy-3d-clay-pill min-h-[56px] px-2.5 py-1.5 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-left cursor-pointer"
                           >
                             <div className="text-xs font-black text-[#254A33]">{sub.shortLabel}</div>
                             <div className="text-xs text-[#3B6E4C]">{sub.subtitle}</div>
@@ -1241,121 +1343,134 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           </div>
         )}
 
-        {/* ================= STEP 1: 分 (2.5D 可直接触控拆分晶石舞台 + 三块卡片) ================= */}
+        {/* ================= STEP 1: 分 (3D 可直接触控拆分晶石舞台 + 三块卡片) ================= */}
         {currentStep === 'fen' && (
           <div data-testid="breaker-step-fen" className="space-y-2.5">
-            {/* 2.5D 交互式拆分大石头 SVG 舞台 */}
+            {/* 3D 交互式拆分大石头 Diorama 舞台 */}
             <div
               data-testid="breaker-svg-stage-fen"
-              className="qy-glass-wood rounded-2xl border-2 border-[#8AAEC3] p-3 shadow-2xs space-y-2"
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              onPointerDown={(e) => handleStagePointer('fen', 4, e)}
+              onPointerMove={(e) => handleStagePointer('fen', 4, e)}
+              onPointerUp={resetStagePointer}
+              onPointerCancel={resetStagePointer}
+              onPointerLeave={resetStagePointer}
+              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden rounded-2xl border-2 border-[#8AAEC3] p-3 shadow-2xs"
             >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-black text-[#234358] bg-[#EAF1F5] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
-                    第 1 步 · 看清事实、感受与脑中想法
+              <div className="qy-3d-diorama-plane relative space-y-2" style={getPlaneStyle('fen')}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <div className="qy-3d-specular" style={getSpecularStyle('fen')} />
+                </div>
+
+                <div className="qy-3d-foreground relative z-10 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-black text-[#234358] bg-[#EAF1F5] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
+                      第 1 步 · 看清事实、感受与脑中想法
+                    </span>
+                    <h4
+                      data-testid="breaker-active-headline"
+                      className="text-sm sm:text-base font-black text-[#2A2622]"
+                    >
+                      “{activeContent.stoneHeadline}”
+                    </h4>
+                  </div>
+                  <span className="text-xs font-black text-[#234358] bg-[#FAF7F0] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
+                    已敲开{' '}
+                    {[fenRevealed.fact, fenRevealed.feeling, fenRevealed.guess].filter(Boolean)
+                      .length}{' '}
+                    / 3 块
                   </span>
-                  <h4
-                    data-testid="breaker-active-headline"
-                    className="text-sm sm:text-base font-black text-[#2A2622]"
-                  >
-                    “{activeContent.stoneHeadline}”
-                  </h4>
                 </div>
-                <span className="text-xs font-black text-[#234358] bg-[#FAF7F0] px-2.5 py-0.5 rounded-full border border-[#8AAEC3]">
-                  已敲开{' '}
-                  {[fenRevealed.fact, fenRevealed.feeling, fenRevealed.guess].filter(Boolean)
-                    .length}{' '}
-                  / 3 块
-                </span>
-              </div>
 
-              <div className="rounded-2xl overflow-hidden bg-[#FAF7F0] border border-[#CBBBA0] p-3 space-y-2.5">
-                <div className="w-full aspect-[2/1] max-h-40 rounded-xl overflow-hidden bg-[#F5EFE4] border border-[#CFA66B]/50 flex items-center justify-center">
-                  <img
-                    src="/visual-v2/storybook-v5/props/breaker_amber_crystal_stones.webp"
-                    alt="橡木工作台上的三块琥珀色晶石与小木槌"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (img.dataset.fallbackApplied === 'true') return;
-                      img.dataset.fallbackApplied = 'true';
-                      img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
-                    }}
-                    className="w-full h-full object-contain pointer-events-none select-none"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {[
-                    { key: 'fact' as const, title: '1. 已知事实', doneText: '✓ 看清真事', activeCls: 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]' },
-                    { key: 'feeling' as const, title: '2. 真实感受', doneText: '✓ 接纳感受', activeCls: 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B]' },
-                    { key: 'guess' as const, title: '3. 想法猜测', doneText: '✓ 分清边界', activeCls: 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]' },
-                  ].map((stone) => {
-                    const isOpenPiece = fenRevealed[stone.key];
-                    return (
-                      <button
-                        key={stone.key}
-                        type="button"
-                        aria-pressed={isOpenPiece}
-                        onClick={() => handleToggleFenPiece(stone.key)}
-                        className={`qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl border-2 text-xs font-black transition-all flex items-center justify-between gap-2 cursor-pointer ${
-                          isOpenPiece
-                            ? stone.activeCls
-                            : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F5EFE4]'
-                        }`}
-                      >
-                        <span>{stone.title}</span>
-                        <span>{isOpenPiece ? stone.doneText : '● 轻敲打开'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 木槌敲击晶石裂纹进度条与快捷轻敲按钮 */}
-              <div
-                data-testid="breaker-crystal-crack-progress"
-                data-cracked-count={String(crackedCrystalCount)}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1"
-              >
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#463E35]">
-                    <span>🔨 木槌轻敲原石透光裂纹进度</span>
-                    <span>{crackedCrystalCount} / 3 块已透出微光</span>
+                <div className="qy-3d-midground relative z-10 rounded-2xl bg-[#FAF7F0] border border-[#CBBBA0] p-3 space-y-2.5">
+                  <div className="w-full aspect-[2/1] max-h-40 rounded-xl overflow-hidden bg-[#F5EFE4] border border-[#CFA66B]/50 flex items-center justify-center">
+                    <img
+                      src="/visual-v2/storybook-v5/props/breaker_amber_crystal_stones.webp"
+                      alt="橡木工作台上的三块琥珀色晶石与小木槌"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.dataset.fallbackApplied === 'true') return;
+                        img.dataset.fallbackApplied = 'true';
+                        img.src = DEFAULT_STORYBOOK_FALLBACK_PORTRAIT;
+                      }}
+                      className="qy-3d-standee w-full h-full object-contain pointer-events-none select-none"
+                    />
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(['fact', 'feeling', 'guess'] as const).map((pieceKey) => (
-                      <div
-                        key={pieceKey}
-                        className={`h-3 rounded-full border transition-all motion-reduce:transition-none ${
-                          fenRevealed[pieceKey]
-                            ? 'bg-[#3B6E4C] border-[#254A33] shadow-[0_0_8px_rgba(59,110,76,0.35)]'
-                            : 'bg-[#EFECE5] border-[#CBBBA0]'
-                        }`}
-                      />
-                    ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                      { key: 'fact' as const, title: '1. 已知事实', doneText: '✓ 看清真事', activeCls: 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33]' },
+                      { key: 'feeling' as const, title: '2. 真实感受', doneText: '✓ 接纳感受', activeCls: 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B]' },
+                      { key: 'guess' as const, title: '3. 想法猜测', doneText: '✓ 分清边界', activeCls: 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]' },
+                    ].map((stone) => {
+                      const isOpenPiece = fenRevealed[stone.key];
+                      return (
+                        <button
+                          key={stone.key}
+                          type="button"
+                          aria-pressed={isOpenPiece}
+                          onClick={() => handleToggleFenPiece(stone.key)}
+                          className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl border-2 text-xs font-black transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                            isOpenPiece
+                              ? stone.activeCls
+                              : 'bg-[#FAF7F0] border-[#CBBBA0] text-[#463E35] hover:bg-[#F5EFE4]'
+                          }`}
+                        >
+                          <span>{stone.title}</span>
+                          <span>{isOpenPiece ? stone.doneText : '● 轻敲打开'}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {crackedCrystalCount < 3 ? (
-                  <button
-                    type="button"
-                    data-testid="breaker-tap-next-crystal-btn"
-                    onClick={() => {
-                      const nextPiece = !fenRevealed.fact
-                        ? 'fact'
-                        : !fenRevealed.feeling
-                          ? 'feeling'
-                          : 'guess';
-                      handleToggleFenPiece(nextPiece);
-                    }}
-                    className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#C2813B] text-[#5A3F1B] text-xs font-black cursor-pointer shrink-0 transition-colors motion-reduce:transition-none"
-                  >
-                    🔨 轻敲下一块晶石
-                  </button>
-                ) : null}
+                {/* 木槌敲击晶石裂纹进度条与快捷轻敲按钮 */}
+                <div
+                  data-testid="breaker-crystal-crack-progress"
+                  data-cracked-count={String(crackedCrystalCount)}
+                  className="qy-3d-foreground relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1"
+                >
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#463E35]">
+                      <span>🔨 木槌轻敲原石透光裂纹进度</span>
+                      <span>{crackedCrystalCount} / 3 块已透出微光</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(['fact', 'feeling', 'guess'] as const).map((pieceKey) => (
+                        <div
+                          key={pieceKey}
+                          className={`h-3 rounded-full border transition-all motion-reduce:transition-none ${
+                            fenRevealed[pieceKey]
+                              ? 'bg-[#3B6E4C] border-[#254A33] shadow-[0_0_8px_rgba(59,110,76,0.35)]'
+                              : 'bg-[#EFECE5] border-[#CBBBA0]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {crackedCrystalCount < 3 ? (
+                    <button
+                      type="button"
+                      data-testid="breaker-tap-next-crystal-btn"
+                      onClick={() => {
+                        const nextPiece = !fenRevealed.fact
+                          ? 'fact'
+                          : !fenRevealed.feeling
+                            ? 'feeling'
+                            : 'guess';
+                        handleToggleFenPiece(nextPiece);
+                      }}
+                      className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#C2813B] text-[#5A3F1B] text-xs font-black cursor-pointer shrink-0 transition-colors motion-reduce:transition-none"
+                    >
+                      🔨 轻敲下一块晶石
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
 
-            {/* 三块可敲开详情卡片（桌面端三列直接对应上方三块晶石，移动端单列舒展） */}
+            {/* 三块可敲开详情卡片（.qy-3d-wood-tile 实体晶石卡） */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {/* 1. 事实 */}
               <button
@@ -1363,7 +1478,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-fen-fact"
                 aria-pressed={fenRevealed.fact}
                 onClick={() => handleToggleFenPiece('fact')}
-                className={`min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   fenRevealed.fact
                     ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] hover:bg-[var(--qy-moss-bg)] text-[#2A2622]'
@@ -1407,7 +1522,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-fen-feeling"
                 aria-pressed={fenRevealed.feeling}
                 onClick={() => handleToggleFenPiece('feeling')}
-                className={`min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   fenRevealed.feeling
                     ? 'bg-[var(--qy-hibiscus-bg)] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)] hover:bg-[var(--qy-hibiscus-bg)] text-[#2A2622]'
@@ -1451,7 +1566,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid="breaker-fen-guess"
                 aria-pressed={fenRevealed.guess}
                 onClick={() => handleToggleFenPiece('guess')}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
                   fenRevealed.guess
                     ? 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs'
                     : 'qy-glass-wood border-[#CFA66B] hover:border-[#C2813B] text-[#2A2622]'
@@ -1495,7 +1610,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 type="button"
                 data-testid="breaker-back-to-pick"
                 onClick={() => setCurrentStep('pick')}
-                className="min-w-[56px] qy-tactile-press min-h-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
+                className="min-w-[56px] qy-3d-clay-pill min-h-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> 换个生活情况
               </button>
@@ -1507,7 +1622,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   setCurrentStep('tong');
                   speakWithCompanion(activeContent.tongPerspective.tongSpeech, 'warm-dual-empathy');
                 }}
-                className="min-w-[56px] qy-tactile-press min-h-[56px] px-5 py-2 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="min-w-[56px] qy-3d-wood-tile min-h-[56px] px-5 py-2 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <span>看清楚了，去换个角度看看</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1516,88 +1631,121 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           </div>
         )}
 
-        {/* ================= STEP 2: 通 (换个镜头翻转看) ================= */}
+        {/* ================= STEP 2: 通 (3D 双面透镜翻转舞台) ================= */}
         {currentStep === 'tong' && (
           <div data-testid="breaker-step-tong" className="space-y-4">
             <div
               data-testid="breaker-svg-stage-tong"
-              className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] space-y-2.5"
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              onPointerDown={(e) => handleStagePointer('tong', 4, e)}
+              onPointerMove={(e) => handleStagePointer('tong', 4, e)}
+              onPointerUp={resetStagePointer}
+              onPointerCancel={resetStagePointer}
+              onPointerLeave={resetStagePointer}
+              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-3.5 rounded-2xl border-2 border-[#8EB296]"
             >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-black text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 px-2.5 py-0.5 rounded-full">
-                  第 2 步 · 转动双面透镜，换个角度看看
-                </span>
-                <span className="text-xs font-bold text-[#254A33]">
-                  当前镜头：{activeContent.tongPerspective.lensName}
-                </span>
-              </div>
+              <div className="qy-3d-diorama-plane relative space-y-2.5" style={getPlaneStyle('tong')}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <div className="qy-3d-specular" style={getSpecularStyle('tong')} />
+                </div>
 
-              {/* 2.5D 双面透镜黄铜镜框交互区 */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 bg-[#FAF7F0] p-3.5 rounded-2xl border border-[#CFA66B]/80">
-                <button
-                  type="button"
-                  data-testid="breaker-flip-lens-btn"
-                  onClick={() => {
-                    sounds.playCoinFlip();
-                    const nextFlipped = !isCoinFlipped;
-                    setIsCoinFlipped(nextFlipped);
-                    speakWithCompanion(
-                      nextFlipped
-                        ? activeContent.tongPerspective.silverLining
-                        : activeContent.tongPerspective.shiftContent,
-                      'warm-dual-empathy'
-                    );
-                  }}
-                  className="min-w-[56px] min-h-[56px] qy-tactile-press w-28 h-28 rounded-2xl bg-linear-to-b from-[#F8F0DF] to-[#EBF2EA] border-2 border-[#CFA66B] ring-2 ring-[#FAF7F0] shadow-xs flex flex-col items-center justify-center p-2 text-center cursor-pointer shrink-0"
-                >
-                  <svg viewBox="0 0 64 64" className="w-12 h-12" aria-hidden="true">
-                    <circle
-                      cx="32"
-                      cy="32"
-                      r="27"
-                      fill="none"
-                      stroke="#8C6239"
-                      strokeWidth="2"
-                      strokeDasharray="3 2"
-                    />
-                    <circle
-                      cx="32"
-                      cy="32"
-                      r="23"
-                      fill={isCoinFlipped ? '#F8F0DF' : '#EBF2EA'}
-                      stroke="#3B6E4C"
-                      strokeWidth="3"
-                    />
-                    {isCoinFlipped ? (
-                      <>
-                        <circle cx="24" cy="28" r="5" fill="#C2813B" />
-                        <circle cx="40" cy="28" r="5" fill="#3A6D8C" />
-                        <path
-                          d="M20 42 Q32 50 44 42"
-                          stroke="#254A33"
-                          strokeWidth="3"
-                          fill="none"
-                          strokeLinecap="round"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <circle cx="32" cy="32" r="12" fill="#8EB296" opacity="0.4" />
-                        <path
-                          d="M20 32 H44 M32 20 V44"
-                          stroke="#254A33"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                        />
-                      </>
-                    )}
-                  </svg>
-                  <span className="text-xs font-black text-[#254A33] mt-1">
-                    {isCoinFlipped ? '已翻转 · 新发现' : '点我翻转透镜'}
+                <div className="qy-3d-foreground relative z-10 flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-xs font-black text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 px-2.5 py-0.5 rounded-full">
+                    第 2 步 · 转动双面透镜，换个角度看看
                   </span>
-                </button>
+                  <span className="text-xs font-bold text-[#254A33]">
+                    当前镜头：{activeContent.tongPerspective.lensName}
+                  </span>
+                </div>
 
-                <div className="flex-1 space-y-2 text-xs sm:text-sm">
+                {/* 3D 双面透镜黄铜镜框交互区 */}
+                <div className="qy-3d-midground relative z-10 flex flex-col sm:flex-row items-center gap-3 bg-[#FAF7F0] p-3.5 rounded-2xl border border-[#CFA66B]/80 perspective-[900px]">
+                  <button
+                    type="button"
+                    data-testid="breaker-flip-lens-btn"
+                    onClick={() => {
+                      sounds.playCoinFlip();
+                      const nextFlipped = !isCoinFlipped;
+                      setIsCoinFlipped(nextFlipped);
+                      speakWithCompanion(
+                        nextFlipped
+                          ? activeContent.tongPerspective.silverLining
+                          : activeContent.tongPerspective.shiftContent,
+                        'warm-dual-empathy'
+                      );
+                    }}
+                    style={
+                      reducedMotion
+                        ? undefined
+                        : {
+                            transformStyle: 'preserve-3d',
+                            transform: isCoinFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                          }
+                    }
+                    className="qy-3d-wood-tile min-w-[56px] min-h-[56px] w-28 h-28 rounded-2xl bg-linear-to-b from-[#F8F0DF] to-[#EBF2EA] border-2 border-[#CFA66B] ring-2 ring-[#FAF7F0] shadow-xs flex flex-col items-center justify-center p-2 text-center cursor-pointer shrink-0 transition-transform duration-500 motion-reduce:transition-none"
+                  >
+                    <div
+                      style={
+                        reducedMotion
+                          ? undefined
+                          : {
+                              transform: isCoinFlipped
+                                ? 'rotateY(180deg) translateZ(4px)'
+                                : 'translateZ(4px)',
+                            }
+                      }
+                      className="flex flex-col items-center justify-center"
+                    >
+                      <svg viewBox="0 0 64 64" className="w-12 h-12" aria-hidden="true">
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r="27"
+                          fill="none"
+                          stroke="#8C6239"
+                          strokeWidth="2"
+                          strokeDasharray="3 2"
+                        />
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r="23"
+                          fill={isCoinFlipped ? '#F8F0DF' : '#EBF2EA'}
+                          stroke="#3B6E4C"
+                          strokeWidth="3"
+                        />
+                        {isCoinFlipped ? (
+                          <>
+                            <circle cx="24" cy="28" r="5" fill="#C2813B" />
+                            <circle cx="40" cy="28" r="5" fill="#3A6D8C" />
+                            <path
+                              d="M20 42 Q32 50 44 42"
+                              stroke="#254A33"
+                              strokeWidth="3"
+                              fill="none"
+                              strokeLinecap="round"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <circle cx="32" cy="32" r="12" fill="#8EB296" opacity="0.4" />
+                            <path
+                              d="M20 32 H44 M32 20 V44"
+                              stroke="#254A33"
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
+                          </>
+                        )}
+                      </svg>
+                      <span className="text-xs font-black text-[#254A33] mt-1">
+                        {isCoinFlipped ? '已翻转 · 新发现' : '点我翻转透镜'}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="flex-1 space-y-2 text-xs sm:text-sm">
                   <div className="p-2.5 rounded-xl bg-[#EFECE5]/80 border border-[#CBBBA0]">
                     <div className="font-black text-[#463E35] text-xs">
                       原本容易卡住的想法：
@@ -1626,6 +1774,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       {activeContent.tongPerspective.silverLining}
                     </p>
                   </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1634,7 +1783,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => setCurrentStep('fen')}
-                className="min-w-[56px] qy-tactile-press min-h-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
+                className="min-w-[56px] qy-3d-clay-pill min-h-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> 上一步：看清哪件事
               </button>
@@ -1645,7 +1794,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   sounds.playBell();
                   setCurrentStep('ze');
                 }}
-                className="min-w-[56px] qy-tactile-press min-h-[56px] px-5 py-2.5 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="min-w-[56px] qy-3d-wood-tile min-h-[56px] px-5 py-2.5 bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <span>去挑舒服的小踏脚石</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1657,7 +1806,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         {/* ================= STEP 3: 择 (踏脚石小路 + 允许选 1~3 步或主动暂停) ================= */}
         {currentStep === 'ze' && (
           <div data-testid="breaker-step-ze" className="space-y-3.5">
-            <div className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#CFA66B] flex items-center justify-between gap-2 flex-wrap">
+            <div className="qy-glass-wood qy-3d-book-stack p-3.5 rounded-2xl border-2 border-[#CFA66B] flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <span className="text-xs sm:text-sm font-black text-[#5A3F1B]">
                   第 3 步 · 挑 1~3 块你觉得舒服的小踏脚石（也可以先休息）
@@ -1674,7 +1823,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   setPausedVoluntarily(true);
                   speakWithCompanion(BREAKER_FIXED_VOICE_LINES.PAUSE_SPEECH, 'gentle-inquiry');
                 }}
-                className="min-w-[56px] qy-tactile-press min-h-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer shrink-0"
+                className="min-w-[56px] qy-3d-clay-pill min-h-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] text-xs font-black flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <PauseCircle className="w-4 h-4" />
                 <span>先停下休息/暂不选</span>
@@ -1711,65 +1860,77 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     setIsHarmSafetyActive(false);
                     setSteppingStones([null, null, null]);
                   }}
-                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#C98E80] text-[#6D342B] text-xs font-black shrink-0 cursor-pointer"
+                  className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-2 rounded-xl bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#C98E80] text-[#6D342B] text-xs font-black shrink-0 cursor-pointer"
                 >
                   确认没有危险，返回重选普通步骤
                 </button>
               </div>
             )}
 
-            {/* 三块溪流踏脚石插槽 */}
+            {/* 三块 3D 溪流踏脚石插槽 */}
             <div
               data-testid="breaker-svg-stage-ze"
-              className="p-3 rounded-2xl bg-[#EAF1F5]/75 border border-[#8AAEC3]/70 grid grid-cols-3 gap-2"
+              data-3d-stage="true"
+              data-reduced-motion={reducedMotion ? 'true' : 'false'}
+              onPointerDown={(e) => handleStagePointer('ze-slots', 3.5, e)}
+              onPointerMove={(e) => handleStagePointer('ze-slots', 3.5, e)}
+              onPointerUp={resetStagePointer}
+              onPointerCancel={resetStagePointer}
+              onPointerLeave={resetStagePointer}
+              className="qy-3d-diorama-stage overflow-hidden p-3 rounded-2xl bg-[#EAF1F5]/75 border border-[#8AAEC3]/70"
             >
-              {[0, 1, 2].map((slotIdx) => {
-                const stone = steppingStones[slotIdx];
-                return (
-                  <div
-                    key={slotIdx}
-                    data-testid={`breaker-stone-slot-${slotIdx}`}
-                    className={`min-h-[92px] p-2.5 rounded-[22px] border-2 flex flex-col justify-between text-center ${
-                      stone
-                        ? stone.isSafetyAction
-                          ? 'bg-[#F6ECE8] border-[#B85F52] text-[#6D342B] shadow-xs'
-                          : 'bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B] shadow-xs'
-                        : 'bg-[#FAF7F0]/85 border-dashed border-[#CFA66B] text-[#6C6359]'
-                    }`}
-                  >
-                    {stone ? (
-                      <>
-                        <div className="flex items-center justify-between text-xs gap-1">
-                          <span className="font-black px-1.5 py-0.5 rounded-md bg-[#FAF7F0]/90">
-                            第 {slotIdx + 1} 步 · {stone.badge}
+              <div className="qy-3d-diorama-plane relative grid grid-cols-3 gap-2" style={getPlaneStyle('ze-slots')}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <div className="qy-3d-specular" style={getSpecularStyle('ze-slots')} />
+                </div>
+                {[0, 1, 2].map((slotIdx) => {
+                  const stone = steppingStones[slotIdx];
+                  return (
+                    <div
+                      key={slotIdx}
+                      data-testid={`breaker-stone-slot-${slotIdx}`}
+                      className={`qy-3d-midground relative z-10 min-h-[92px] p-2.5 rounded-[22px] border-2 flex flex-col justify-between text-center ${
+                        stone
+                          ? stone.isSafetyAction
+                            ? 'qy-3d-book-stack bg-[#F6ECE8] border-[#B85F52] text-[#6D342B]'
+                            : 'qy-3d-book-stack bg-[#F8F0DF] border-[#C2813B] text-[#5A3F1B]'
+                          : 'bg-[#FAF7F0]/85 border-dashed border-[#CFA66B] text-[#6C6359] shadow-[inset_0_3px_8px_rgba(138,108,78,0.14)]'
+                      }`}
+                    >
+                      {stone ? (
+                        <>
+                          <div className="flex items-center justify-between text-xs gap-1">
+                            <span className="font-black px-1.5 py-0.5 rounded-md bg-[#FAF7F0]/90">
+                              第 {slotIdx + 1} 步 · {stone.badge}
+                            </span>
+                            {!isHarmSafetyActive && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveStone(slotIdx)}
+                                className="min-h-[56px] min-w-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#6D342B] font-black px-2 rounded-xl cursor-pointer"
+                                aria-label={`移除第${slotIdx + 1}步`}
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                          <p className="text-xs font-black leading-snug line-clamp-2 my-1">
+                            {stone.text}
+                          </p>
+                        </>
+                      ) : (
+                        <div className="my-auto flex flex-col items-center justify-center">
+                          <Footprints className="w-5 h-5 mb-1 opacity-60" />
+                          <span className="text-xs font-black text-[#463E35]">
+                            踏脚石 {slotIdx + 1}
                           </span>
-                          {!isHarmSafetyActive && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveStone(slotIdx)}
-                              className="min-h-[56px] min-w-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#6D342B] font-black px-2 rounded-xl cursor-pointer"
-                              aria-label={`移除第${slotIdx + 1}步`}
-                            >
-                              ✕
-                            </button>
-                          )}
+                          <span className="text-xs text-[#6C6359]">点下方卡片放入</span>
                         </div>
-                        <p className="text-xs font-black leading-snug line-clamp-2 my-1">
-                          {stone.text}
-                        </p>
-                      </>
-                    ) : (
-                      <div className="my-auto flex flex-col items-center justify-center">
-                        <Footprints className="w-5 h-5 mb-1 opacity-60" />
-                        <span className="text-xs font-black text-[#463E35]">
-                          踏脚石 {slotIdx + 1}
-                        </span>
-                        <span className="text-xs text-[#6C6359]">点下方卡片放入</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* 备选小动作池 */}
@@ -1785,7 +1946,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     aria-pressed={isUsed}
                     onClick={() => handlePlaceAction(act)}
                     disabled={isUsed || isBlockedBySafety}
-                    className={`min-w-[56px] qy-tactile-press min-h-[56px] p-3 rounded-2xl border-2 text-left flex items-center justify-between gap-2 ${
+                    className={`min-w-[56px] qy-3d-wood-tile min-h-[56px] p-3 rounded-2xl border-2 text-left flex items-center justify-between gap-2 ${
                       isUsed
                         ? 'bg-[#EBF2EA] border-[#3B6E4C] text-[#254A33] cursor-pointer'
                         : isBlockedBySafety
@@ -1824,7 +1985,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => setCurrentStep('tong')}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
+                className="qy-3d-clay-pill min-h-[56px] min-w-[56px] px-4 py-2 text-xs sm:text-sm font-black text-[#463E35] bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] flex items-center gap-1.5 rounded-2xl cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> 上一步：换个角度看看
               </button>
@@ -1849,7 +2010,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   setCurrentStep('complete');
                   speakWithCompanion(BREAKER_FIXED_VOICE_LINES.COMPLETE_SPEECH, 'light-everyday');
                 }}
-                className={`qy-tactile-press min-h-[56px] min-w-[56px] px-5 py-2.5 disabled:opacity-50 text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer ${
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] px-5 py-2.5 disabled:opacity-50 text-[#FAF7F0] rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm cursor-pointer ${
                   isHarmSafetyActive
                     ? 'bg-[#9B3B30] hover:bg-[#7F2E25]'
                     : 'bg-[#3B6E4C] hover:bg-[#2F593D]'
@@ -1877,7 +2038,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           >
             {isHarmSafetyActive ? (
               <>
-                <div className="w-16 h-16 bg-[#F6ECE8] border-2 border-[#B85F52] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
+                <div className="qy-3d-standee w-16 h-16 bg-[#F6ECE8] border-2 border-[#B85F52] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
                   <ShieldAlert className="w-9 h-9 text-[#9B3B30]" />
                 </div>
 
@@ -1904,7 +2065,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       setSteppingStones([null, null, null]);
                       setCurrentStep('pick');
                     }}
-                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
+                    className="min-w-[56px] qy-3d-clay-pill flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>拆解另一个情况</span>
@@ -1912,7 +2073,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   <button
                     type="button"
                     onClick={onClose}
-                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#9B3B30] hover:bg-[#7F2E25] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
+                    className="min-w-[56px] qy-3d-wood-tile flex-1 min-h-[56px] py-2.5 bg-[#9B3B30] hover:bg-[#7F2E25] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
                   >
                     返回小岛找大人
                   </button>
@@ -1920,7 +2081,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               </>
             ) : (
               <>
-                <div className="w-16 h-16 bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
+                <div className="qy-3d-standee w-16 h-16 bg-[#F8F0DF] border-2 border-[#CFA66B] rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2">
                   <CompanionAvatarSvg companionId={activeCompanion.id} className="w-12 h-12" />
                 </div>
 
@@ -1933,7 +2094,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   </p>
                 </div>
 
-                <div className="qy-glass-wood p-3.5 rounded-2xl border-2 border-[#8EB296] text-left space-y-2 max-w-md mx-auto shadow-2xs">
+                <div className="qy-glass-wood qy-3d-book-stack p-3.5 rounded-2xl border-2 border-[#8EB296] text-left space-y-2 max-w-md mx-auto shadow-2xs">
                   {steppingStones.filter(Boolean).map((st, idx) => (
                     <div key={st!.id} className="flex items-center gap-2.5 text-xs text-[#2A2622]">
                       <span className="w-6 h-6 rounded-full bg-[#3B6E4C] text-[#FAF7F0] flex items-center justify-center font-black text-xs shrink-0">
@@ -1963,7 +2124,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                       setSteppingStones([null, null, null]);
                       setCurrentStep('pick');
                     }}
-                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
+                    className="min-w-[56px] qy-3d-clay-pill flex-1 min-h-[56px] py-2.5 bg-[#FAF7F0] hover:bg-[#EFECE5] text-[#463E35] border border-[#CBBBA0] font-black rounded-2xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>拆解另一个情况</span>
@@ -1971,7 +2132,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                   <button
                     type="button"
                     onClick={onClose}
-                    className="min-w-[56px] qy-tactile-press flex-1 min-h-[56px] py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
+                    className="min-w-[56px] qy-3d-wood-tile flex-1 min-h-[56px] py-2.5 bg-[#3B6E4C] hover:bg-[#2F593D] text-[#FAF7F0] font-black rounded-2xl text-xs sm:text-sm shadow-sm cursor-pointer flex items-center justify-center"
                   >
                     完成拆解，回小岛
                   </button>
