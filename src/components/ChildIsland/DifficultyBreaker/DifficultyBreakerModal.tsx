@@ -36,7 +36,7 @@ import {
   renderStorybookPageFooter,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
-import { CompanionStagePresence, useReducedMotionFlag } from '../../common/StorybookStageShell';
+import { useReducedMotionFlag } from '../../common/StorybookStageShell';
 
 const BREAKER_STEPS = ['pick', 'fen', 'tong', 'ze', 'complete'] as const;
 
@@ -945,69 +945,85 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-paper-cream qy-3d-book-stack border-2 border-[#8EB296] rounded-[32px] p-3.5 sm:p-5 max-w-3xl w-full shadow-2xl relative my-auto text-[#2A2622] max-h-[95dvh] overflow-y-auto space-y-3"
+        className="qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal border-2 border-[#8EB296] rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto text-[#2A2622] max-h-[92dvh] flex flex-col overflow-hidden"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="qy-3d-clay-pill motion-reduce:transition-none absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/70 transition-colors z-20 cursor-pointer"
-          aria-label="关闭拆解台"
-        >
-          <X className="w-6 h-6" />
-        </button>
-
-        {/* ================= 顶部标题与原创矢量徽章 ================= */}
-        <div className="flex items-center gap-3 pr-14">
-          <div className="qy-3d-standee w-12 h-12 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] flex items-center justify-center shadow-inner shrink-0 p-1.5">
-            <svg viewBox="0 0 56 56" className="w-full h-full" aria-hidden="true">
-              {/* 魔法木槌与三颗发光踏脚晶石 */}
-              <rect
-                x="24"
-                y="22"
-                width="7"
-                height="26"
-                rx="3.5"
-                transform="rotate(-35 27 35)"
-                fill="#7A5423"
-              />
-              <rect
-                x="10"
-                y="10"
-                width="26"
-                height="14"
-                rx="4"
-                transform="rotate(-35 23 17)"
-                fill="#E2B96F"
-                stroke="#5A3F1B"
-                strokeWidth="2.2"
-              />
-              <circle cx="14" cy="44" r="5" fill="#8EB296" stroke="#254A33" strokeWidth="1.8" />
-              <circle cx="28" cy="46" r="5" fill="#C98E80" stroke="#6D342B" strokeWidth="1.8" />
-              <circle cx="42" cy="42" r="5" fill="#8AAEC3" stroke="#234358" strokeWidth="1.8" />
-            </svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <span
-              data-testid="v2-breaker-header-pinyin"
-              className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-none mb-0.5"
-            >
-              {LANDMARK_PINYIN_LEXICON.breaker.pinyin}
-            </span>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base sm:text-xl font-black text-[#2A2622]">
+        {/* ================= 顶部固定标题与关闭按钮（Row 1 + Row 2 防孤字/防挤压） ================= */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 border-b border-[#8EB296]/30 bg-[#FAF7F0]/90">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="qy-3d-standee w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] flex items-center justify-center shadow-inner shrink-0 p-1 sm:p-1.5">
+              <svg viewBox="0 0 56 56" className="w-full h-full" aria-hidden="true">
+                {/* 魔法木槌与三颗发光踏脚晶石 */}
+                <rect
+                  x="24"
+                  y="22"
+                  width="7"
+                  height="26"
+                  rx="3.5"
+                  transform="rotate(-35 27 35)"
+                  fill="#7A5423"
+                />
+                <rect
+                  x="10"
+                  y="10"
+                  width="26"
+                  height="14"
+                  rx="4"
+                  transform="rotate(-35 23 17)"
+                  fill="#E2B96F"
+                  stroke="#5A3F1B"
+                  strokeWidth="2.2"
+                />
+                <circle cx="14" cy="44" r="5" fill="#8EB296" stroke="#254A33" strokeWidth="1.8" />
+                <circle cx="28" cy="46" r="5" fill="#C98E80" stroke="#6D342B" strokeWidth="1.8" />
+                <circle cx="42" cy="42" r="5" fill="#8AAEC3" stroke="#234358" strokeWidth="1.8" />
+              </svg>
+            </div>
+            <div className="flex-1 min-w-0">
+              <span
+                data-testid="v2-breaker-header-pinyin"
+                className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-none mb-0.5 truncate"
+              >
+                {LANDMARK_PINYIN_LEXICON.breaker.pinyin}
+              </span>
+              <h3 className="text-[17px] sm:text-xl font-black text-[#2A2622] leading-snug">
                 大困难拆解台
               </h3>
-              <span className="text-xs bg-[#EBF2EA] text-[#254A33] px-2.5 py-0.5 rounded-full font-extrabold border border-[#8EB296]">
-                看清 · 换招 · 小步走
-              </span>
             </div>
-            <p className="text-xs text-[#5B5248] font-medium mt-0.5">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => speakWithCompanion(BREAKER_FIXED_VOICE_LINES.ENTRY_GREETING)}
+                className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#254A33] bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/70 min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                aria-label="听一听大困难拆解台介绍"
+              >
+                <Volume2 className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="qy-3d-clay-pill motion-reduce:transition-none w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#EBF2EA] border border-[#8EB296]/70 transition-colors cursor-pointer shrink-0"
+                aria-label="关闭拆解台"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs bg-[#EBF2EA] text-[#254A33] px-2.5 py-0.5 rounded-full font-extrabold border border-[#8EB296] shrink-0">
+              看清 · 换招 · 小步走
+            </span>
+            <p className="text-xs text-[#5B5248] font-medium leading-snug">
               遇到头绪多或心里打结的事，先看清事实与感受，换个镜头看，再挑几块发光踏脚石慢慢过溪。
             </p>
           </div>
         </div>
+
+        {/* 主体可滚动内容区 */}
+        <div
+          ref={scrollRef}
+          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5 pt-3 pb-6 space-y-3"
+        >
 
         {/* 大困难拆解台专属 3D 溪畔水车工坊与三块发光踏脚石动态绘本舞台 */}
         <div
@@ -1020,7 +1036,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           onPointerUp={resetStagePointer}
           onPointerCancel={resetStagePointer}
           onPointerLeave={resetStagePointer}
-          className="qy-3d-diorama-stage relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
+          className="qy-3d-diorama-stage relative w-full aspect-[16/9] max-h-36 sm:max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
         >
           <div className="qy-3d-diorama-plane relative w-full h-full" style={getPlaneStyle('hero')}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1046,37 +1062,21 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           </div>
         </div>
 
-        <CompanionStagePresence
-          sceneKey="difficulty_breaker"
-          mood={pausedVoluntarily ? 'comforting' : currentStep === 'complete' ? 'cheering' : 'thinking'}
-          compact
-          bubbleText={
-            pausedVoluntarily
-              ? '先停下来歇一歇完全没关系，等你准备好了我们再选最小的一步。'
-              : currentStep === 'ze'
-                ? '只选一块让你觉得不那么难的踏脚石就够了，我陪你踩上去！'
-                : currentStep === 'tong'
-                  ? '把铜透镜转一转，从另一个方向看这件大事情，压力就会变小。'
-                  : '别被一大块石头吓到，我们拿小木槌轻轻敲成三小块看清楚。'
-          }
-          onReplaySpeech={() => speakWithCompanion(lastSpokenText, 'gentle-inquiry')}
-        />
-
-        {/* ================= 四伙伴全域声音与字幕同步栏 ================= */}
+        {/* ================= 四伙伴全域声音与字幕同步栏（单栏紧凑横向排版） ================= */}
         <div
           data-testid="breaker-companion-bar"
           data-companion-id={activeCompanion.id}
           data-voice-profile={activeVoiceProfileId}
           className={`qy-glass-wood qy-3d-book-stack p-2.5 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
         >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div
                 className="qy-3d-standee w-10 h-10 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
               >
                 <CompanionAvatarSvg companionId={activeCompanion.id} className="w-8 h-8" />
               </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                 <span
                   data-testid="breaker-companion-name"
                   className="text-xs sm:text-sm font-black text-[#2A2622]"
@@ -1093,7 +1093,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap" aria-label="切换拆解台伙伴角色">
+            <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 shrink-0" aria-label="切换拆解台伙伴角色">
               {BREAKER_COMPANION_ORDER.map((compId) => {
                 const comp = ANIMAL_COMPANIONS[compId];
                 const isSelected = compId === activeCompanion.id;
@@ -1103,7 +1103,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     type="button"
                     data-testid={`breaker-companion-switch-${compId}`}
                     onClick={() => handleSwitchCompanionInline(compId)}
-                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-1 rounded-xl text-xs font-black border cursor-pointer ${
+                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-2 sm:px-3 py-1 rounded-xl text-xs font-black border cursor-pointer flex items-center justify-center ${
                       isSelected
                         ? 'bg-[#3B6E4C] text-[#FAF7F0] border-[#254A33] shadow-2xs'
                         : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EBF2EA]'
@@ -2160,6 +2160,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
             nextAriaLabel: '下一页 · 大困难拆解台',
             pageDotLabels: ['第 1 步', '第 2 步', '第 3 步', '第 4 步', '第 5 步']
           })}
+        </div>
         </div>
       </div>
     </div>

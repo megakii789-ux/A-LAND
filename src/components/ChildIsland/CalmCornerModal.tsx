@@ -74,38 +74,42 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
       aria-modal="true"
       aria-label="绿草平静角"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
-        className="qy-paper-cream border-2 border-[var(--qy-moss-border)] rounded-[32px] p-5 sm:p-7 max-w-xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 text-[var(--qy-ink)] max-h-[92vh] overflow-y-auto space-y-5"
+        className="qy-paper-cream qy-landscape-scroll-modal border-2 border-[var(--qy-moss-border)] rounded-[32px] max-w-xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 text-[var(--qy-ink)] flex flex-col max-h-[92dvh] overflow-hidden"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-4 right-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)] p-2 rounded-full qy-glass-wood hover:bg-[var(--qy-moss-bg)] flex items-center justify-center cursor-pointer"
-          aria-label="离开平静角"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 pr-14">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] flex items-center justify-center text-[var(--qy-moss-ink)] shadow-inner shrink-0">
-            <Wind className="w-6 h-6" />
+        {/* Header: Row 1 (Icon + Title + Close), Row 2 (Full-width Badge + Subtitle) */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[var(--qy-moss-border)]/35 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] flex items-center justify-center text-[var(--qy-moss-ink)] shadow-inner shrink-0">
+                <Wind className="w-5 h-5" />
+              </div>
+              <h3 className="text-[17px] sm:text-xl leading-snug font-bold text-[var(--qy-ink)] min-w-0 flex-1">
+                绿草平静角
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] shrink-0 focus-visible:ring-4 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-ink)] p-2 rounded-full qy-glass-wood hover:bg-[var(--qy-moss-bg)] flex items-center justify-center cursor-pointer"
+              aria-label="离开平静角"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <div>
-            <h3 className="qy-reading-lead font-bold text-[var(--qy-ink)] flex flex-wrap items-center gap-2">
-              <span>绿草平静角</span>
-              <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2.5 py-0.5 rounded-full font-bold">
-                无压力 · 随时可停
-              </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-[var(--qy-ink-muted)] mt-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2.5 py-0.5 rounded-full font-bold shrink-0">
+              无压力 · 随时可停
+            </span>
+            <p className="text-xs sm:text-sm text-[var(--qy-ink-muted)] leading-snug">
               深吸一口气，让心里的浪花慢慢平息
             </p>
           </div>
         </div>
+
+        <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-5">
 
         {/* Tabs */}
         <div className="grid grid-cols-3 gap-2 p-1.5 bg-[var(--qy-moss-bg)]/80 border border-[var(--qy-moss-border)]/70 rounded-2xl">
@@ -456,6 +460,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           >
             我准备好返回小岛了
           </button>
+        </div>
         </div>
       </div>
     </div>

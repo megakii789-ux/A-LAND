@@ -74,11 +74,11 @@ export const StorybookCompanionNote: React.FC<{
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
     >
       <span className="qy-3d-standee inline-flex shrink-0">
-        <CompanionAvatarSvg companionId={id} className="w-16 h-16 shrink-0" />
+        <CompanionAvatarSvg companionId={id} className="w-11 h-11 sm:w-14 sm:h-14 shrink-0" />
       </span>
       <div className="min-w-0 flex-1 space-y-0.5">
-        <span className="qy-storybook-nameplate text-sm font-bold">{ANIMAL_COMPANIONS[id].name}</span>
-        <div className="text-xs sm:text-sm leading-relaxed text-[var(--qy-pebble-ink)]">
+        <span className="qy-storybook-nameplate text-xs sm:text-sm font-bold">{ANIMAL_COMPANIONS[id].name}</span>
+        <div className="text-xs sm:text-sm leading-snug sm:leading-relaxed text-[var(--qy-pebble-ink)]">
           {children ?? COMPANION_PASSIVE_NOTES[id]}
         </div>
       </div>

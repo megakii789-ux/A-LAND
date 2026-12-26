@@ -805,6 +805,11 @@ svg g[role="button"]:focus-visible {
   .qy-landscape-scroll-modal {
     overflow-y: auto !important;
   }
+  .qy-landscape-scroll-modal > .qy-modal-scroll-body {
+    overflow-y: visible !important;
+    min-height: auto !important;
+    flex: none !important;
+  }
   [role="dialog"] [data-testid^="v2-modal-scene-stage-"],
   [role="dialog"] [data-testid^="v2-game-stage-"] {
     max-height: 6.25rem !important;

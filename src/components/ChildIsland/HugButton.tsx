@@ -40,7 +40,7 @@ export const HugButton: React.FC = () => {
       <button
         type="button"
         onClick={handleHugClick}
-        className={`qy-3d-clay-pill group relative flex items-center gap-3 px-6 py-4 rounded-3xl font-bold text-lg cursor-pointer min-h-[64px] min-w-[56px] border-2 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none ${
+        className={`qy-3d-clay-pill group relative flex items-center gap-2.5 sm:gap-3 px-4 py-2.5 sm:px-6 sm:py-4 rounded-2xl sm:rounded-3xl font-bold text-base sm:text-lg cursor-pointer min-h-[56px] sm:min-h-[64px] min-w-[56px] border-2 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none ${
           showLocalPrompt
             ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)] ring-4 ring-[var(--qy-moss-border)]/45'
             : 'bg-linear-to-r from-[var(--qy-hibiscus-bg)] to-[var(--qy-ochre-bg)] hover:from-[var(--qy-ochre-bg)] hover:to-[var(--qy-hibiscus-bg)] text-[var(--qy-hibiscus-ink)] border-[var(--qy-hibiscus-border)] ring-4 ring-[var(--qy-hibiscus-border)]/35'

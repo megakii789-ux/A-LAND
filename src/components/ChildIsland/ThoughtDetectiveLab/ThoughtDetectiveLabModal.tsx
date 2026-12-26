@@ -308,54 +308,63 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
       role="dialog"
       aria-modal="true"
       aria-label="念头侦探社"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-paper-cream qy-3d-book-stack border-2 border-[#CFA66B] rounded-[32px] p-4 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+        className="qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal border-2 border-[#CFA66B] rounded-[32px] max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[92dvh] flex flex-col overflow-hidden"
       >
-        <button
-          onClick={onClose}
-          className="qy-3d-clay-pill motion-reduce:transition-none absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] transition-colors z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
-          aria-label="离开念头侦探社"
-        >
-          <X className="w-6 h-6" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-4 pr-14">
-          <div className="qy-3d-standee w-14 h-14 rounded-2xl bg-[#F8F0DF] text-[#5A3F1B] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#CFA66B]">
-            <LocationBadgeIllustration type="detective" className="w-full h-full" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <span
-              data-testid="v2-detective-header-pinyin"
-              className="text-xs font-bold text-[#6C6359] tracking-wide block leading-none mb-0.5"
-            >
-              {LANDMARK_PINYIN_LEXICON.detective.pinyin}
-            </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-xl sm:text-3xl font-black text-[#2A2622]">
-                念头侦探社 · 工具坊
+        {/* Header (shrink-0, Row 1 + Row 2 anti-orphan layout) */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#CFA66B]/30 bg-[#FAF7F0]/90">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="qy-3d-standee w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-[#F8F0DF] text-[#5A3F1B] flex items-center justify-center p-1 sm:p-1.5 shadow-inner shrink-0 border border-[#CFA66B]">
+              <LocationBadgeIllustration type="detective" className="w-full h-full" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <span
+                data-testid="v2-detective-header-pinyin"
+                className="text-xs font-bold text-[#6C6359] tracking-wide block leading-none mb-0.5 truncate"
+              >
+                {LANDMARK_PINYIN_LEXICON.detective.pinyin}
+              </span>
+              <h3 className="text-[17px] sm:text-2xl font-black text-[#2A2622] leading-snug">
+                <span className="inline-block">念头侦探社</span>{' '}
+                <span className="inline-block whitespace-nowrap">· 工具坊</span>
               </h3>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={() =>
                   handleSpeak(
                     '这里是念头侦探社。在这里当个聪明的小侦探，用放大镜看清楚眼前发生的事情，不凭感觉瞎猜。'
                   )
                 }
-                className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#5A3F1B] hover:bg-[#F8F0DF] min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#5A3F1B] bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 min-w-[56px] min-h-[56px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 aria-label="听一听念头侦探社介绍"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="qy-3d-clay-pill motion-reduce:transition-none text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] transition-colors cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center shrink-0"
+                aria-label="离开念头侦探社"
+              >
+                <X className="w-6 h-6" />
+              </button>
             </div>
-            <p className="text-sm sm:text-base text-[#5B5248] font-medium mt-0.5">
-              工具是拿在手里的把手，帮我们退后一步看清真相
-            </p>
           </div>
+          <p className="text-xs sm:text-base text-[#5B5248] font-medium mt-1.5 leading-snug">
+            工具是拿在手里的把手，帮我们退后一步看清真相
+          </p>
         </div>
+
+        {/* Scrollable Body (ref={scrollRef} inside flex-1 min-h-0 overflow-y-auto pb-6) */}
+        <div
+          ref={scrollRef}
+          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6"
+        >
 
         {/* Storybook Hero Diorama */}
         <div
@@ -371,7 +380,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         >
           <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
             <div className="overflow-hidden rounded-[inherit]">
-              <DetectiveMagnifierIllustration className="qy-3d-backdrop w-full h-32 sm:h-40 object-cover" />
+              <DetectiveMagnifierIllustration className="qy-3d-backdrop w-full h-28 sm:h-40 object-cover" />
             </div>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
               <div className="qy-3d-specular" style={getSpecularStyle('hero')} />
@@ -1743,6 +1752,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         </div>
         </>
         )}
+        </div>
 
         {/* Difficulty Breaker Modal */}
         <DifficultyBreakerModal

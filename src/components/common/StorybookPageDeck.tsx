@@ -117,42 +117,46 @@ export function renderStorybookPageHeader(
   } = options;
 
   return (
-    <header className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--qy-wood-rim)]">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        {cameoSrc ? (
-          <img
-            src={cameoSrc}
-            alt={cameoAlt}
-            onError={(e) => handleSafeImageError(e, DEFAULT_STORYBOOK_FALLBACK_PORTRAIT, cameoSrc)}
-            className="w-12 h-12 rounded-2xl object-contain bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] p-0.5 shrink-0 shadow-[var(--qy-shadow-lift-1)]"
-          />
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <div className="qy-reading-lead font-black text-[var(--qy-ink)]">{titleJSX}</div>
-          {subtitleJSX ? (
-            <div className="qy-reading-body text-[var(--qy-pebble-ink)] mt-0.5">{subtitleJSX}</div>
+    <header className="space-y-1.5 pb-3 border-b border-[var(--qy-wood-rim)]">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          {cameoSrc ? (
+            <img
+              src={cameoSrc}
+              alt={cameoAlt}
+              onError={(e) => handleSafeImageError(e, DEFAULT_STORYBOOK_FALLBACK_PORTRAIT, cameoSrc)}
+              className="w-11 h-11 rounded-2xl object-contain bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] p-0.5 shrink-0 shadow-[var(--qy-shadow-lift-1)]"
+            />
           ) : null}
+          <div className="text-[17px] sm:text-xl leading-snug font-black text-[var(--qy-ink)] min-w-0 flex-1">
+            {titleJSX}
+          </div>
         </div>
-      </div>
 
-      {onCloseRequest ? (
-        <button
-          type="button"
-          onClick={onCloseRequest}
-          aria-label={closeAriaLabel}
-          className="qy-pressable min-h-[56px] min-w-[56px] rounded-2xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-1)] flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.2}
+        {onCloseRequest ? (
+          <button
+            type="button"
+            onClick={onCloseRequest}
+            aria-label={closeAriaLabel}
+            className="qy-pressable min-h-[56px] min-w-[56px] rounded-2xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-1)] flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] focus-visible:outline-none"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+      {subtitleJSX ? (
+        <div className="text-xs sm:text-sm leading-relaxed text-[var(--qy-pebble-ink)]">
+          {subtitleJSX}
+        </div>
       ) : null}
     </header>
   );

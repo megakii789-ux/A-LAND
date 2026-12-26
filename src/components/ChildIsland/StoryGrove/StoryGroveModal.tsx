@@ -1079,50 +1079,96 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
-        className="qy-paper-cream border-2 border-[#CFA66B] rounded-[32px] p-4 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+        className="qy-paper-cream qy-landscape-scroll-modal border-2 border-[#CFA66B] rounded-[32px] max-w-2xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] flex flex-col max-h-[92dvh] overflow-hidden"
       >
-        <button
-          onClick={handleCloseStoryGrove}
-          className="qy-3d-clay-pill absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 z-20 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
-          aria-label="离开故事林"
-        >
-          <X className="w-6 h-6" />
-        </button>
-
-        {/* ================= STAGE 0: 叶子选择目录 (CATALOG) ================= */}
-        {stage === 'catalog' && (
-          <div className="space-y-5">
-            <div className="flex items-center gap-3 pr-14">
-              <div className="w-13 h-13 rounded-2xl bg-[#EBF2EA] text-[#254A33] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#8EB296]">
-                <LocationBadgeIllustration type="story" className="w-full h-full" />
-              </div>
-              <div>
-                <span
-                  data-testid="v2-story-header-pinyin"
-                  className="text-xs font-bold text-[#6C6359] tracking-wide block leading-none mb-0.5"
-                >
-                  {LANDMARK_PINYIN_LEXICON.story.pinyin}
-                </span>
-                <h3 className="text-lg sm:text-2xl font-black text-[#2A2622] flex items-center gap-1.5 flex-wrap">
-                  <span>故事林 · 发现思考之叶</span>
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#CFA66B]/45">
+          {stage === 'catalog' ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-11 h-11 rounded-2xl bg-[#EBF2EA] text-[#254A33] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8EB296]">
+                    <LocationBadgeIllustration type="story" className="w-full h-full" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span
+                      data-testid="v2-story-header-pinyin"
+                      className="text-xs font-bold text-[#6C6359] tracking-wide block leading-tight mb-0.5"
+                    >
+                      {LANDMARK_PINYIN_LEXICON.story.pinyin}
+                    </span>
+                    <h3 className="text-[17px] sm:text-2xl leading-snug font-black text-[#2A2622]">
+                      <span className="whitespace-nowrap">故事林 ·</span>{' '}
+                      <span className="whitespace-nowrap">发现思考之叶</span>
+                    </h3>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     onClick={() =>
                       handleSpeak(
                         '欢迎来到故事林。点点童话场景里的东西，自己试试不同的办法，看看伙伴们会有什么反应！'
                       )
                     }
-                    className="p-2 rounded-xl hover:bg-[#F8F0DF] text-[#5A3F1B] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
+                    className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 text-[#5A3F1B] flex items-center justify-center cursor-pointer"
                     aria-label="朗读故事林介绍"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
-                </h3>
-                <p className="text-xs sm:text-sm text-[#5B5248] font-medium">
-                  古树书屋 · 翻开精装双页故事书：认一认、换一换、试一试
-                </p>
+                  <button
+                    onClick={handleCloseStoryGrove}
+                    className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 flex items-center justify-center cursor-pointer"
+                    aria-label="离开故事林"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
               </div>
+              <p className="text-xs sm:text-sm text-[#5B5248] font-medium leading-snug">
+                古树书屋 · 翻开精装双页故事书：认一认、换一换、试一试
+              </p>
             </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (stage === 'walkLoop') {
+                    setStage('doorIntro');
+                  } else if (stage === 'choose') {
+                    setStage('walkLoop');
+                  } else {
+                    handleReturnToCatalog();
+                  }
+                }}
+                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>
+                  {stage === 'walkLoop'
+                    ? '重新选门'
+                    : stage === 'choose'
+                      ? '回到思考回路'
+                      : !isCurrentLeafApproved || (stage === 'doorIntro' && (!interactiveLeafDef || leafMode === 'classicDoors'))
+                        ? '返回叶子目录'
+                        : '返回目录'}
+                </span>
+              </button>
+              <button
+                onClick={handleCloseStoryGrove}
+                className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#F8F0DF] border border-[#CFA66B]/60 flex items-center justify-center cursor-pointer shrink-0"
+                aria-label="离开故事林"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6">
+
+        {/* ================= STAGE 0: 叶子选择目录 (CATALOG) ================= */}
+        {stage === 'catalog' && (
+          <div className="space-y-5">
 
             {/* 故事林专属 2.5D 千年古树洞书屋动态绘本舞台（mode="ambient-only" 清零顶栏无字胶囊） */}
             <div
@@ -1315,13 +1361,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         {/* ================= NON-CATALOG FALLBACK: 家长暂时隐藏该故事叶 ================= */}
         {stage !== 'catalog' && !isCurrentLeafApproved && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between pr-14">
-              <button
-                onClick={handleReturnToCatalog}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" /> 返回叶子目录
-              </button>
+            <div className="flex items-center justify-end">
               <span className="text-xs bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] px-3 py-1 rounded-full font-bold">
                 {currentLeaf.category} · {currentLeaf.character}
               </span>
@@ -1370,40 +1410,32 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
           interactiveLeafDef &&
           leafMode === 'interactiveScene' && (
             <div className="space-y-3" data-testid={`interactive-leaf-view-${interactiveLeafDef.id}`}>
-              <div className="flex items-center justify-between gap-2 pr-14 flex-wrap">
-                <button
-                  onClick={handleReturnToCatalog}
-                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span
+                  data-testid="story-inspected-counter"
+                  className="text-xs bg-[#EBF2EA] text-[#254A33] px-3 py-1.5 rounded-full font-extrabold border border-[#8EB296]"
                 >
-                  <ArrowLeft className="w-4 h-4" /> 返回目录
-                </button>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span
-                    data-testid="story-inspected-counter"
-                    className="text-xs bg-[#EBF2EA] text-[#254A33] px-3 py-1.5 rounded-full font-extrabold border border-[#8EB296]"
+                  已观察物件 {inspectedHotspotIds.length}/{interactiveLeafDef.hotspots.length}
+                </span>
+                {canEnterTradeoffEvaluation ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!canEnterTradeoffEvaluation) return;
+                      setLeafMode('classicDoors');
+                    }}
+                    className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] text-[#5A3F1B] border border-[#CFA66B] text-xs font-black cursor-pointer"
                   >
-                    已观察物件 {inspectedHotspotIds.length}/{interactiveLeafDef.hotspots.length}
+                    三扇门卡片
+                  </button>
+                ) : (
+                  <span
+                    data-testid="story-boundary-guard-pill"
+                    className="text-xs bg-[#F6ECE8] text-[#6D342B] px-3 py-1.5 rounded-full font-extrabold border border-[#C98E80]"
+                  >
+                    🛡️ 成人责任边界 · 不做利弊权衡
                   </span>
-                  {canEnterTradeoffEvaluation ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!canEnterTradeoffEvaluation) return;
-                        setLeafMode('classicDoors');
-                      }}
-                      className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] text-[#5A3F1B] border border-[#CFA66B] text-xs font-black cursor-pointer"
-                    >
-                      三扇门卡片
-                    </button>
-                  ) : (
-                    <span
-                      data-testid="story-boundary-guard-pill"
-                      className="text-xs bg-[#F6ECE8] text-[#6D342B] px-3 py-1.5 rounded-full font-extrabold border border-[#C98E80]"
-                    >
-                      🛡️ 成人责任边界 · 不做利弊权衡
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
 
               {(() => {
@@ -1444,55 +1476,55 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                     dioramaDepth="deep"
                     showSpecular={true}
                     topBar={
-                      <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          {INTERACTIVE_LEAF_CAST_CAMEOS[interactiveLeafDef.id] ? (
-                            <div className="flex items-center -space-x-2 shrink-0">
-                              {(INTERACTIVE_LEAF_CAST_CAMEOS[interactiveLeafDef.id] || []).map(
-                                (cameo) => (
-                                  <img
-                                    key={cameo.src}
-                                    src={cameo.src}
-                                    alt={cameo.alt}
-                                    onError={handleStoryPortraitError}
-                                    className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#CFA66B] p-0.5 shadow-2xs"
-                                  />
-                                )
-                              )}
-                            </div>
-                          ) : (
-                            <div className="flex items-center -space-x-2 shrink-0">
-                              <img
-                                src="/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/idle.webp"
-                                alt="小松鼠跳跳"
-                                onError={handleStoryPortraitError}
-                                className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#CFA66B] p-0.5 shadow-2xs"
-                              />
-                              <img
-                                src="/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/pupu_story_elephant/states/idle.webp"
-                                alt="小象噗噗"
-                                onError={handleStoryPortraitError}
-                                className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3] p-0.5 shadow-2xs"
-                              />
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-base sm:text-lg font-black text-[#2A2622] leading-tight">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            {INTERACTIVE_LEAF_CAST_CAMEOS[interactiveLeafDef.id] ? (
+                              <div className="flex items-center -space-x-2 shrink-0">
+                                {(INTERACTIVE_LEAF_CAST_CAMEOS[interactiveLeafDef.id] || []).map(
+                                  (cameo) => (
+                                    <img
+                                      key={cameo.src}
+                                      src={cameo.src}
+                                      alt={cameo.alt}
+                                      onError={handleStoryPortraitError}
+                                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#CFA66B] p-0.5 shadow-2xs"
+                                    />
+                                  )
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex items-center -space-x-2 shrink-0">
+                                <img
+                                  src="/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/tiaotiao_story_squirrel/states/idle.webp"
+                                  alt="小松鼠跳跳"
+                                  onError={handleStoryPortraitError}
+                                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#CFA66B] p-0.5 shadow-2xs"
+                                />
+                                <img
+                                  src="/visual-v2/story-cup-pilot/exports/webp/02_STORY_CHARACTERS/pupu_story_elephant/states/idle.webp"
+                                  alt="小象噗噗"
+                                  onError={handleStoryPortraitError}
+                                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#8AAEC3] p-0.5 shadow-2xs"
+                                />
+                              </div>
+                            )}
+                            <h3 className="text-[16px] sm:text-lg font-black text-[#2A2622] leading-snug min-w-0 flex-1">
                               {interactiveLeafDef.title}
                             </h3>
-                            <p className="text-xs text-[#5A3F1B] font-bold mt-0.5">
-                              {interactiveLeafDef.subtitle}
-                            </p>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => handleSpeak(interactiveLeafDef.sceneSettingPrompt)}
+                            className="w-14 h-14 min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#CFA66B]/70 text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
+                            aria-label="朗读场景提示"
+                          >
+                            <Volume2 className="w-5 h-5" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleSpeak(interactiveLeafDef.sceneSettingPrompt)}
-                          className="min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#CFA66B]/70 text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
-                          aria-label="朗读场景提示"
-                        >
-                          <Volume2 className="w-5 h-5" />
-                        </button>
+                        <p className="text-xs sm:text-sm text-[#5A3F1B] font-bold leading-snug">
+                          {interactiveLeafDef.subtitle}
+                        </p>
                       </div>
                     }
                     companion={
@@ -2748,18 +2780,22 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       )}
 
                       {interactiveLeafDef.id === 'rain-weather' && (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold min-w-0">
-                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-1.5 text-[#254A33]">
-                            🐸 呱呱 · 荷叶池塘
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold min-w-0 leading-snug">
+                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-2 text-[#254A33]">
+                            <span className="block sm:inline">🐸 呱呱</span>
+                            <span className="hidden sm:inline"> · </span>
+                            <span className="block sm:inline">荷叶池塘</span>
                           </div>
-                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-1.5 text-[#254A33]">
-                            🌱 喝饱水的小麦苗
+                          <div className="rounded-xl bg-[#EBF2EA] border border-[#8EB296] px-2.5 py-2 text-[#254A33] flex items-center">
+                            <span>🌱 喝饱水的小麦苗</span>
                           </div>
-                          <div className="rounded-xl bg-[#F8F0DF] border border-[#CFA66B] px-2.5 py-1.5 text-[#5A3F1B]">
-                            🏡 干爽木屋廊檐
+                          <div className="rounded-xl bg-[#F8F0DF] border border-[#CFA66B] px-2.5 py-2 text-[#5A3F1B] flex items-center">
+                            <span>🏡 干爽木屋廊檐</span>
                           </div>
-                          <div className="rounded-xl bg-[#F6ECE8] border border-[#C98E80] px-2.5 py-1.5 text-[#6D342B]">
-                            🐰 提莫 · 收起的纸风筝
+                          <div className="rounded-xl bg-[#F6ECE8] border border-[#C98E80] px-2.5 py-2 text-[#6D342B]">
+                            <span className="block sm:inline">🐰 提莫</span>
+                            <span className="hidden sm:inline"> · </span>
+                            <span className="block sm:inline">收起的纸风筝</span>
                           </div>
                         </div>
                       )}
@@ -3179,39 +3215,31 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         {/* ================= STAGE C: 跨游戏认知迁移综合童话挑战 (leaf-camp-transfer) ================= */}
         {stage === 'transferChallenge' && isCurrentLeafApproved && (
           <div className="space-y-3" data-testid="story-grove-transfer-challenge-view">
-            <div className="flex items-center justify-between gap-2 pr-14 flex-wrap">
-              <button
-                onClick={handleReturnToCatalog}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span
+                data-testid="camp-transfer-clue-counter"
+                className="text-xs bg-[#ECEFF6] text-[#2C365C] px-3 py-1 rounded-full font-extrabold border border-[#96A1C7]"
               >
-                <ArrowLeft className="w-4 h-4" /> 返回目录
-              </button>
-              <div className="flex items-center gap-1.5 flex-wrap">
+                已观察 {campInspectedIds.length}/
+                {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.hotspots.length}
+              </span>
+              {hasCompletedCampTransfer ? (
                 <span
-                  data-testid="camp-transfer-clue-counter"
-                  className="text-xs bg-[#ECEFF6] text-[#2C365C] px-3 py-1 rounded-full font-extrabold border border-[#96A1C7]"
+                  data-testid="camp-historical-lantern-badge"
+                  className="text-xs bg-[#F8F0DF] text-[#5A3F1B] px-3 py-1 rounded-full font-extrabold border border-[#CFA66B]"
                 >
-                  已观察 {campInspectedIds.length}/
-                  {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.hotspots.length}
+                  🏮 小岛历史暖灯常亮中
                 </span>
-                {hasCompletedCampTransfer ? (
+              ) : (
+                savedMetricsSnapshot.historicalCompletedCampGoals.length > 0 && (
                   <span
-                    data-testid="camp-historical-lantern-badge"
-                    className="text-xs bg-[#F8F0DF] text-[#5A3F1B] px-3 py-1 rounded-full font-extrabold border border-[#CFA66B]"
+                    data-testid="camp-historical-partial-badge"
+                    className="text-xs bg-[#EAF1F5] text-[#234358] px-3 py-1 rounded-full font-extrabold border border-[#8AAEC3]"
                   >
-                    🏮 小岛历史暖灯常亮中
+                    ✨ 历史累计探索 {savedMetricsSnapshot.historicalCompletedCampGoals.length}/3 项
                   </span>
-                ) : (
-                  savedMetricsSnapshot.historicalCompletedCampGoals.length > 0 && (
-                    <span
-                      data-testid="camp-historical-partial-badge"
-                      className="text-xs bg-[#EAF1F5] text-[#234358] px-3 py-1 rounded-full font-extrabold border border-[#8AAEC3]"
-                    >
-                      ✨ 历史累计探索 {savedMetricsSnapshot.historicalCompletedCampGoals.length}/3 项
-                    </span>
-                  )
-                )}
-              </div>
+                )
+              )}
             </div>
 
             <StorybookStageShell
@@ -3221,28 +3249,28 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
               dioramaDepth="deep"
               showSpecular={true}
               topBar={
-                <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-base sm:text-lg font-black text-[#2A2622] leading-tight">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <h3 className="text-[16px] sm:text-lg font-black text-[#2A2622] leading-snug min-w-0 flex-1">
                       {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.title}
                     </h3>
-                    <p className="text-xs text-[#2C365C] font-bold mt-0.5">
-                      {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.subtitle}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSpeak(
+                          STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative,
+                          'camp_transfer'
+                        )
+                      }
+                      className="w-14 h-14 min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#ECEFF6] hover:bg-[#DDE3F0] border border-[#96A1C7]/70 text-[#2C365C] flex items-center justify-center cursor-pointer shrink-0"
+                      aria-label="朗读露营夜情境"
+                    >
+                      <Volume2 className="w-5 h-5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSpeak(
-                        STORY_GROVE_CAMP_TRANSFER_CHALLENGE.openingNarrative,
-                        'camp_transfer'
-                      )
-                    }
-                    className="min-w-[56px] min-h-[56px] p-2 rounded-2xl bg-[#ECEFF6] hover:bg-[#DDE3F0] border border-[#96A1C7]/70 text-[#2C365C] flex items-center justify-center cursor-pointer shrink-0"
-                    aria-label="朗读露营夜情境"
-                  >
-                    <Volume2 className="w-5 h-5" />
-                  </button>
+                  <p className="text-xs sm:text-sm text-[#2C365C] font-bold leading-snug">
+                    {STORY_GROVE_CAMP_TRANSFER_CHALLENGE.subtitle}
+                  </p>
                 </div>
               }
               companion={
@@ -3878,27 +3906,19 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
           isCurrentLeafApproved &&
           (!interactiveLeafDef || leafMode === 'classicDoors') && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between pr-14 flex-wrap gap-2">
-                <button
-                  onClick={handleReturnToCatalog}
-                  className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs sm:text-sm font-black text-[#463E35] flex items-center gap-1.5 border border-[#CBBBA0] cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4" /> 返回叶子目录
-                </button>
-                <div className="flex items-center gap-2">
-                  {interactiveLeafDef && canEnterTradeoffEvaluation && (
-                    <button
-                      type="button"
-                      onClick={() => setLeafMode('interactiveScene')}
-                      className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-[#254A33] text-xs font-black cursor-pointer"
-                    >
-                      切换到动手场景
-                    </button>
-                  )}
-                  <span className="text-xs bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] px-3 py-1 rounded-full font-bold">
-                    {currentLeaf.category} · {currentLeaf.character}
-                  </span>
-                </div>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                {interactiveLeafDef && canEnterTradeoffEvaluation ? (
+                  <button
+                    type="button"
+                    onClick={() => setLeafMode('interactiveScene')}
+                    className="qy-tactile-press min-h-[56px] min-w-[56px] px-3.5 py-2 rounded-2xl bg-[#EBF2EA] hover:bg-[#DCEBD9] border border-[#8EB296] text-[#254A33] text-xs font-black cursor-pointer"
+                  >
+                    切换到动手场景
+                  </button>
+                ) : <span />}
+                <span className="text-xs bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] px-3 py-1 rounded-full font-bold">
+                  {currentLeaf.category} · {currentLeaf.character}
+                </span>
               </div>
 
               <div className="qy-glass-wood p-4 rounded-3xl border border-[#CFA66B]/85 overflow-hidden shadow-sm space-y-3">
@@ -3917,8 +3937,8 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                       dioramaDepth="deep"
                       showSpecular={true}
                       topBar={
-                        <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <div className="flex items-center -space-x-2 shrink-0">
                               {(INTERACTIVE_LEAF_CAST_CAMEOS['hitting-boundary'] || []).map((cameo) => (
                                 <img
@@ -3926,19 +3946,17 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                                   src={cameo.src}
                                   alt={cameo.alt}
                                   onError={handleStoryPortraitError}
-                                  className="w-11 h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#C98E80] p-0.5 shadow-2xs"
+                                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-[#FAF7F0] border border-[#C98E80] p-0.5 shadow-2xs"
                                 />
                               ))}
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <span className="text-sm sm:text-base font-black text-[#6D342B] block leading-tight">
-                                {currentLeaf.title}
-                              </span>
-                              <span className="text-xs font-bold text-[#8E4337] block mt-0.5">
-                                身体安全保护盾 · 不对伤害身体的行为做利弊权衡
-                              </span>
-                            </div>
+                            <span className="text-[16px] sm:text-base font-black text-[#6D342B] leading-snug min-w-0 flex-1">
+                              {currentLeaf.title}
+                            </span>
                           </div>
+                          <span className="text-xs font-bold text-[#8E4337] block leading-snug">
+                            身体安全保护盾 · 不对伤害身体的行为做利弊权衡
+                          </span>
                         </div>
                       }
                       bottomCaption={
@@ -4001,16 +4019,18 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                   )}
                 </div>
 
-                <h3 className="text-lg sm:text-xl font-black text-[#2A2622] mb-1 flex items-center gap-2">
-                  <span>{currentLeaf.title}</span>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <h3 className="text-[17px] sm:text-xl font-black text-[#2A2622] leading-snug min-w-0 flex-1">
+                    {currentLeaf.title}
+                  </h3>
                   <button
                     onClick={() => handleSpeak(currentLeaf.summary)}
-                    className="p-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#CFA66B]/70 text-[#5A3F1B] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer"
+                    className="p-2 rounded-2xl bg-[#F8F0DF] hover:bg-[#F0DFBE] border border-[#CFA66B]/70 text-[#5A3F1B] w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer shrink-0"
                     aria-label="朗读故事概述"
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
-                </h3>
+                </div>
                 <p className="text-xs sm:text-sm text-[#5B5248] leading-relaxed mt-2 font-medium">
                   {currentLeaf.summary}
                 </p>
@@ -4181,16 +4201,8 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         {/* ================= STAGE 2: 走完 分 -> 同 -> 择 完整小回路 (WALK LOOP) ================= */}
         {stage === 'walkLoop' && isCurrentLeafApproved && canEnterTradeoffEvaluation && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between pr-14 flex-wrap gap-2">
-              <button
-                onClick={() => setStage('doorIntro')}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs font-black text-[#463E35] flex items-center gap-1 border border-[#CBBBA0] cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> 重新选门
-              </button>
-              <div className="text-xs font-bold text-[#6C6359]">
-                完整的思考回路：先看事实 → 再看两边 → 最后做选择
-              </div>
+            <div className="text-xs font-bold text-[#6C6359]">
+              完整的思考回路：先看事实 → 再看两边 → 最后做选择
             </div>
 
             {currentLeaf.id === 'cup-size' && (
@@ -4423,14 +4435,8 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
         {/* ================= STAGE 3: 选择行动与我的原话 (CHOOSE & QUOTE) ================= */}
         {stage === 'choose' && isCurrentLeafApproved && canEnterTradeoffEvaluation && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between pr-14 flex-wrap gap-2">
-              <button
-                onClick={() => setStage('walkLoop')}
-                className="qy-tactile-press min-h-[56px] min-w-[56px] px-4 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F8F0DF] text-xs font-black text-[#463E35] flex items-center gap-1 border border-[#CBBBA0] cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> 回到思考回路
-              </button>
-              <span className="text-xs font-bold text-[#5A3F1B]">不追求唯一标准答案，试试你的做法</span>
+            <div className="text-xs font-bold text-[#5A3F1B]">
+              不追求唯一标准答案，试试你的做法
             </div>
 
             <h4 className="text-base sm:text-lg font-bold text-[#2A2622]">
@@ -4608,6 +4614,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

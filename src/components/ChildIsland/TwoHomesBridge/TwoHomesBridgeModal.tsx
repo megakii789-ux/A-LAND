@@ -648,58 +648,58 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
     >
       <div
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-paper-cream qy-3d-book-stack border-2 border-[#8AAEC3]/85 rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[94dvh] flex flex-col overflow-hidden"
+        className="qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal border-2 border-[#8AAEC3]/85 rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto transition-all duration-200 text-[#2A2622] max-h-[92dvh] flex flex-col overflow-hidden"
       >
-        {/* 顶部固定标题与关闭按钮（滚动时不裁切） */}
-        <div className="relative shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#8AAEC3]/30 bg-[#FAF7F0]/90">
-          <button
-            type="button"
-            onClick={onClose}
-            className="qy-3d-clay-pill focus-visible:ring-4 focus-visible:ring-[#8AAEC3] absolute top-2.5 right-2.5 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-all z-20 cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center"
-            aria-label="离开双向小桥"
-          >
-            <X className="w-6 h-6" />
-          </button>
-
-          <div className="flex items-start gap-2.5 pr-16">
-            <div className="qy-3d-standee w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
+        {/* 顶部固定标题与关闭按钮（Row 1 + Row 2 防孤字/防挤压） */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#8AAEC3]/30 bg-[#FAF7F0]/90">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="qy-3d-standee w-10 h-10 sm:w-13 sm:h-13 rounded-2xl bg-[#EAF1F5] text-[#234358] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8AAEC3]">
               <LocationBadgeIllustration type="bridge" className="w-full h-full" />
             </div>
             <div className="flex-1 min-w-0">
               <span
                 data-testid="v2-bridge-header-pinyin"
-                className="text-xs font-bold text-[#3A6D8C] tracking-wide block leading-none mb-0.5"
+                className="text-xs font-bold text-[#3A6D8C] tracking-wide block leading-none mb-0.5 truncate"
               >
                 {LANDMARK_PINYIN_LEXICON.bridge.pinyin}
               </span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-lg sm:text-2xl font-black text-[#2A2622]">
-                  双向小桥 · 出行与小住心情
-                </h3>
-                <button
-                  type="button"
-                  data-testid="transition-speak-entry-btn"
-                  onClick={() =>
-                    speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.ENTRY_GREETING)
-                  }
-                  className="qy-3d-clay-pill focus-visible:ring-4 focus-visible:ring-[#8AAEC3] px-3.5 py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center gap-1 transition-all cursor-pointer shrink-0"
-                  aria-label="听一听双向小桥介绍"
-                >
-                  <Volume2 className="w-4 h-4" />
-                  <span>听引导</span>
-                </button>
-              </div>
-              <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
-                换地方住不一定都会害怕：可以同时想念两边、分清事实与猜测、调查具体担忧，也可以轻松过桥。
-              </p>
+              <h3 className="text-[17px] sm:text-2xl font-black text-[#2A2622] leading-snug">
+                <span className="inline-block">双向小桥 ·</span>{' '}
+                <span className="inline-block">出行与小住心情</span>
+              </h3>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="transition-speak-entry-btn"
+                onClick={() =>
+                  speakWithCurrentCompanion(TRANSITION_FIXED_VOICE_LINES.ENTRY_GREETING)
+                }
+                className="qy-3d-clay-pill focus-visible:ring-4 focus-visible:ring-[#8AAEC3] p-2 sm:px-3.5 sm:py-1.5 rounded-xl bg-[#EAF1F5] hover:bg-[#DCE8EE] text-[#234358] border border-[#8AAEC3] text-xs font-black min-h-[56px] min-w-[56px] flex items-center justify-center gap-1 transition-all cursor-pointer shrink-0"
+                aria-label="听一听双向小桥介绍"
+              >
+                <Volume2 className="w-5 h-5 sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">听引导</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="qy-3d-clay-pill focus-visible:ring-4 focus-visible:ring-[#8AAEC3] text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#EAF1F5] border border-[#8AAEC3]/60 transition-all cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center shrink-0"
+                aria-label="离开双向小桥"
+              >
+                <X className="w-6 h-6" />
+              </button>
             </div>
           </div>
+          <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-1.5 leading-snug">
+            换地方住不一定都会害怕：可以同时想念两边、分清事实与猜测、调查具体担忧，也可以轻松过桥。
+          </p>
         </div>
 
         {/* 主体可滚动内容区 */}
         <div
           ref={scrollRef}
-          className="flex-1 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 space-y-3.5"
+          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6 space-y-3"
         >
 
         {/* 双向小桥专属 3D 溪流双岸花桥与安心小背包动态绘本舞台 + 防挤压外置图注条 */}
@@ -719,7 +719,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
               <div className="qy-3d-specular" style={getSpecularStyle('hero')} />
             </div>
-            <div className="relative w-full aspect-[16/9] max-h-48 overflow-hidden rounded-t-[24px]">
+            <div className="relative w-full aspect-[16/9] max-h-36 sm:max-h-48 overflow-hidden rounded-t-[24px]">
               <div
                 aria-hidden="true"
                 style={{
@@ -752,14 +752,14 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           data-voice-profile={activeVoiceProfileId}
           className={`qy-glass-wood qy-3d-book-stack p-2.5 sm:p-3 rounded-2xl border-1.5 space-y-2 ${COMPANION_AURA_CLASS_MAP[activeCompanion.id] || activeCompanion.themeColorBorder}`}
         >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="qy-3d-standee w-11 h-11 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
+                className="qy-3d-standee w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FAF7F0] flex items-center justify-center border-2 border-[#CFA66B] shrink-0 p-0.5"
               >
-                <CompanionAvatarSvg companionId={activeCompanion.id} className="w-9 h-9" />
+                <CompanionAvatarSvg companionId={activeCompanion.id} className="w-8 h-8 sm:w-9 sm:h-9" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
                     data-testid="transition-companion-name"
@@ -780,7 +780,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </div>
 
             {/* 场景内一键切换四伙伴 */}
-            <div className="flex items-center gap-1.5 flex-wrap" aria-label="切换陪伴角色">
+            <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 shrink-0" aria-label="切换陪伴角色">
               {COMPANION_ORDER.map((compId) => {
                 const comp = ANIMAL_COMPANIONS[compId];
                 const isSelected = compId === activeCompanion.id;
@@ -790,7 +790,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     type="button"
                     data-testid={`transition-companion-switch-${compId}`}
                     onClick={() => handleSwitchCompanionInline(compId)}
-                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                    className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] px-2 sm:px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer flex items-center justify-center ${
                       isSelected
                         ? 'bg-[#3A6D8C] text-[#FAF7F0] border-[#234358] shadow-2xs'
                         : 'bg-[#FAF7F0] text-[#463E35] border-[#CBBBA0] hover:bg-[#EAF1F5]'

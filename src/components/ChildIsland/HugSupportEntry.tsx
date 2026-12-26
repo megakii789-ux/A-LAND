@@ -287,63 +287,65 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
       {isOpen
         ? portalOrInline(
             <div
-              className="fixed inset-0 z-[70] flex items-center justify-center bg-[#2A2622]/45 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+              className="fixed inset-0 z-[70] flex items-center justify-center bg-[#2A2622]/45 backdrop-blur-xs p-2.5 sm:p-5 overflow-y-auto"
               role="dialog"
               aria-modal="true"
               aria-label="找大人支持与想念"
               data-reduced-motion={reducedMotion ? 'true' : 'false'}
             >
           <div
-            ref={scrollRef}
-            className="qy-paper-cream qy-3d-book-stack rounded-[30px] p-5 sm:p-7 max-w-lg w-full shadow-2xl border-2 border-[#C98E80] relative my-auto animate-in zoom-in-95 duration-200 motion-reduce:animate-none text-[#2A2622] max-h-[92vh] overflow-y-auto"
+            className="qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal rounded-[30px] max-w-lg w-full shadow-2xl border-2 border-[#C98E80] relative my-auto animate-in zoom-in-95 duration-200 motion-reduce:animate-none text-[#2A2622] flex flex-col max-h-[92dvh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* 关闭按钮：允许随时离开屏幕，不强迫等待 */}
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="qy-3d-clay-pill absolute top-4 right-4 text-[#6C6359] hover:text-[#2A2622] p-2 rounded-full qy-glass-wood hover:bg-[#EFECE5] cursor-pointer min-w-[56px] min-h-[56px] flex items-center justify-center focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
-              aria-label="暂时关闭窗口，回小岛自由玩"
-            >
-              <X className="w-6 h-6" />
-            </button>
+            {/* 顶栏双入口切换 Tab + 关闭按钮（无绝对定位重叠） */}
+            <div className="shrink-0 px-3 pt-3 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 border-b border-[#CBBBA0]/60 flex items-center gap-1.5 sm:gap-2">
+              <div className="flex-1 min-w-0 flex gap-1 p-1 bg-[#EFECE5]/90 border border-[#CBBBA0]/80 rounded-2xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playWoodLatch?.();
+                    setActiveTab('A_INSTANT');
+                  }}
+                  className={`qy-3d-wood-tile flex-1 min-w-0 min-h-[56px] py-2 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-base flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
+                    activeTab === 'A_INSTANT'
+                      ? 'bg-[#B85F52] text-[#FAF7F0] border border-[#8E4337]'
+                      : 'bg-[#FAF7F0]/80 text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FAF7F0] border border-[#CBBBA0]/60'
+                  }`}
+                  aria-label="入口A：我现在需要大人"
+                >
+                  <Heart className="w-4 h-4 shrink-0" />
+                  <span className="truncate">我现在找大人</span>
+                </button>
 
-            {/* 顶栏双入口切换 Tab */}
-            <div className="flex gap-2 p-1.5 bg-[#EFECE5]/90 border border-[#CBBBA0]/80 rounded-2xl mb-5 pr-14 sm:pr-16">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playWoodLatch?.();
+                    setActiveTab('B_ASYNC');
+                  }}
+                  className={`qy-3d-wood-tile flex-1 min-w-0 min-h-[56px] py-2 px-2 sm:px-3 rounded-xl font-black text-xs sm:text-base flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
+                    activeTab === 'B_ASYNC'
+                      ? 'bg-[#3A6D8C] text-[#FAF7F0] border border-[#234358]'
+                      : 'bg-[#FAF7F0]/80 text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FAF7F0] border border-[#CBBBA0]/60'
+                  }`}
+                  aria-label="入口B：我想告诉 Ta 我想 Ta 了"
+                >
+                  <Mail className="w-4 h-4 shrink-0" />
+                  <span className="truncate">我想告诉 Ta</span>
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => {
-                  sounds.playWoodLatch?.();
-                  setActiveTab('A_INSTANT');
-                }}
-                className={`qy-3d-wood-tile flex-1 min-h-[56px] min-w-[56px] py-2.5 px-3 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
-                  activeTab === 'A_INSTANT'
-                    ? 'bg-[#B85F52] text-[#FAF7F0] border border-[#8E4337]'
-                    : 'bg-[#FAF7F0]/80 text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FAF7F0] border border-[#CBBBA0]/60'
-                }`}
-                aria-label="入口A：我现在需要大人"
+                onClick={() => setIsOpen(false)}
+                className="qy-3d-clay-pill shrink-0 text-[#6C6359] hover:text-[#2A2622] p-2 rounded-full qy-glass-wood hover:bg-[#EFECE5] cursor-pointer w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                aria-label="暂时关闭窗口，回小岛自由玩"
               >
-                <Heart className="w-4 h-4 shrink-0" />
-                <span>我现在需要大人</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.playWoodLatch?.();
-                  setActiveTab('B_ASYNC');
-                }}
-                className={`qy-3d-wood-tile flex-1 min-h-[56px] min-w-[56px] py-2.5 px-3 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
-                  activeTab === 'B_ASYNC'
-                    ? 'bg-[#3A6D8C] text-[#FAF7F0] border border-[#234358]'
-                    : 'bg-[#FAF7F0]/80 text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FAF7F0] border border-[#CBBBA0]/60'
-                }`}
-                aria-label="入口B：我想告诉 Ta 我想 Ta 了"
-              >
-                <Mail className="w-4 h-4 shrink-0" />
-                <span>我想告诉 Ta</span>
+                <X className="w-6 h-6" />
               </button>
             </div>
+
+            <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 pb-6 space-y-4">
 
             {/* 照顾者选择器 */}
             <div className="mb-4">
@@ -710,6 +712,7 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
               >
                 退出求助窗口，回小岛自由玩（随时可重新打开）
               </button>
+            </div>
             </div>
           </div>
         </div>

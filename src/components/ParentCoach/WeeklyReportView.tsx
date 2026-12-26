@@ -115,7 +115,7 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Banner & Control Bar (Editorial Forest Moss Gradient) */}
-      <div className="bg-linear-to-r from-[#254A33] via-[#3B6E4C] to-[#3A6D8C] text-[#FFFCF7] rounded-3xl p-6 sm:p-7 shadow-lg border border-[#254A33]/30 relative overflow-hidden">
+      <div className="bg-linear-to-r from-[#254A33] via-[#3B6E4C] to-[#3A6D8C] text-[#FFFCF7] rounded-3xl p-4 sm:p-6 md:p-7 shadow-lg border border-[#254A33]/30 relative overflow-hidden">
         <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#FFFCF7]/10 blur-xl pointer-events-none" />
         <div className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-[#F0D59B]/15 blur-xl pointer-events-none" />
 
@@ -131,27 +131,27 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
                 仅统计可追溯客观记录 · 非心理能力评估
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+            <h2 className="text-lg sm:text-2xl font-black tracking-tight leading-snug">
               只记录发生过的具体活动，不给孩子打心理分或贴能力标签
             </h2>
-            <div className="flex items-center gap-3 text-xs text-[#EBF2EA]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#EBF2EA]">
               <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" />
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
                 统计周期：{report.dateRange}
               </span>
-              <span>·</span>
+              <span className="hidden sm:inline" aria-hidden="true">·</span>
               <span>更新时间：{report.generatedAt}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-full md:w-auto grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleShareReport}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FFFCF7]/15 hover:bg-[#FFFCF7]/25 active:scale-[0.97] text-[#FFFCF7] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer backdrop-blur-xs"
+              className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-[#FFFCF7]/15 hover:bg-[#FFFCF7]/25 active:scale-[0.97] text-[#FFFCF7] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer backdrop-blur-xs whitespace-nowrap"
               title="复制客观记录摘要至剪贴板"
             >
-              <Share2 className="w-3.5 h-3.5" />
+              <Share2 className="w-3.5 h-3.5 shrink-0" />
               <span>{copiedNotice ? '已复制记录摘要！' : '复制摘要'}</span>
             </button>
 
@@ -161,9 +161,9 @@ export const WeeklyReportView: React.FC<WeeklyReportViewProps> = ({
                 onRefresh();
               }}
               disabled={isLoading}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#FFFCF7] text-[#254A33] hover:bg-[#EBF2EA] active:scale-[0.97] font-black text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#FFFCF7] text-[#254A33] hover:bg-[#EBF2EA] active:scale-[0.97] font-black text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isLoading ? 'animate-spin' : ''}`} />
               <span>{isLoading ? '正在刷新记录...' : '刷新客观记录'}</span>
             </button>
           </div>

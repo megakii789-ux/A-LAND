@@ -155,7 +155,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
       data-testid="companion-banner"
       data-companion-id={companion.id}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className={`qy-storybook-parchment qy-3d-book-stack p-2 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border-2 shadow-sm sm:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 ${companionTone.border}`}
+      className={`qy-storybook-parchment qy-3d-book-stack p-2 sm:p-3.5 md:p-4 rounded-2xl sm:rounded-3xl border-2 shadow-sm sm:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 ${companionTone.border}`}
     >
       <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
         <button
@@ -282,7 +282,7 @@ export const CompanionBanner: React.FC<Props> = ({ onOpenSettings }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:flex items-center sm:justify-end gap-2 w-full sm:w-auto shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[var(--qy-pebble-border)]/45">
+      <div className="grid grid-cols-2 sm:flex items-center sm:justify-end gap-2 w-full sm:w-auto shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-[var(--qy-pebble-border)]/45">
         <button
           type="button"
           onClick={handleSpeak}

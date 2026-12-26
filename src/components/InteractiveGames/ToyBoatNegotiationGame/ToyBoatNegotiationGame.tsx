@@ -1,7 +1,8 @@
 import { loadPersonalizationProfile } from '../../../domain/personalization';
 import { useOptionalApp } from '../../../context/AppContext';
-import { StorybookCompanionNote, StorybookCastPortrait, StorybookSymbol } from '../StorybookPresentation';
-import { renderStorybookPageFooter } from '../../common/StorybookPageDeck';
+import { StorybookCastPortrait, StorybookSymbol } from '../StorybookPresentation';
+import { AdventureSmartCoach, deriveAdventureSmartCoachAdvice } from '../AdventureSmartCoach';
+import { renderStorybookPageFooter, useModalReliability } from '../../common/StorybookPageDeck';
 import { useReducedMotionFlag } from '../../common/StorybookStageShell';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -33,7 +34,23 @@ interface Props {
   onExit: () => void;
   isAdultPreview?: boolean;
   previewSessionToken?: string | null;
+  embeddedInHub?: boolean;
 }
+
+const BOAT_TASK_CHILD_COPY: Record<string, { shortHint: string; sceneCue: string }> = {
+  task_turn_and_waiting: {
+    shortHint: '谁先开船 · 等的时候做什么',
+    sceneCue: '⛵ 只有 1 条红帆船，轮流或一起玩才开心',
+  },
+  task_limited_resource_coop: {
+    shortHint: '只有1支桨 · 分工运松果',
+    sceneCue: '🪵 只有 1 支船桨，分工装运或挖水渠不卡船',
+  },
+  task_rain_canal_sluice_coop: {
+    shortHint: '上下游双木闸 · 一起放水通航',
+    sceneCue: '🌊 雨后水渠两道木闸，小兔小熊一起拨才通航',
+  },
+};
 
 /** Watercolor portraits retain every negotiation-state cue. */
 const AnimalFriendPortrait: React.FC<{
@@ -113,6 +130,7 @@ function createDefaultTaskProgress(taskId: string): ToyBoatTaskProgressSnapshot 
 
 export const ToyBoatNegotiationGame: React.FC<Props> = ({
   onExit,
+  embeddedInHub = false,
 }) => {
   const app = useOptionalApp();
   const personalization = app?.personalization ?? loadPersonalizationProfile();
@@ -749,6 +767,18 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     onExit();
   };
 
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
+  const stableExitBoatRef = useRef(() => {
+    speechNarrator.stop();
+    onExitRef.current?.();
+  });
+
+  useModalReliability({
+    isOpen: Boolean(onExit) && !embeddedInHub,
+    onClose: stableExitBoatRef.current,
+  });
+
   if (!isApproved) {
     return (
       <div
@@ -809,113 +839,148 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
   const currentWaitActivityMeta =
     WAITING_ACTIVITY_OPTIONS.find((w) => w.id === waitingActivityId) || WAITING_ACTIVITY_OPTIONS[0];
 
+  const isSluiceTask = task.id === 'task_rain_canal_sluice_coop';
+  const coachAdvice = deriveAdventureSmartCoachAdvice({
+    gameId: 'toy_boat',
+    companionId: personalization.companionId,
+    boatExecutionPhase: executionPhase,
+    hasPredictedOutcome: Boolean(predictedOutcome),
+    upstreamSluiceOpen: isSluiceTask ? upstreamSluiceOpen : undefined,
+    downstreamSluiceOpen: isSluiceTask ? downstreamSluiceOpen : undefined,
+  });
+
+  const activeTaskChildCopy = BOAT_TASK_CHILD_COPY[task.id] ?? {
+    shortHint: task.title,
+    sceneCue: '⛵ 一起商量怎么开小船吧',
+  };
+
   return (
     <div
       data-testid="toy-boat-negotiation-game"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="qy-book-surface qy-storybook-parchment qy-paper-cream w-full min-w-0 max-w-4xl mx-auto bg-[var(--qy-moss-bg)]/40 rounded-3xl border-2 border-[var(--qy-moss-border)] shadow-[var(--qy-shadow-lift-2)] overflow-hidden flex flex-col my-1"
     >
-      {/* Stage 11.3: 玩具小船协商记专属 2.5D 林间溪流双木码头与红金帆船动态绘本横幅 */}
-      <div
-        data-testid="v2-game-stage-toy-boat"
-        data-3d-stage="true"
-        data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-3d-diorama-stage relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-moss-border)]/80"
-      >
-        <div className="qy-3d-diorama-plane relative w-full h-full">
+      {/* 仅独立打开时展示 2.5D 外层剧场横幅与完整顶栏；嵌入游戏集时改用紧凑状态条 */}
+      {!embeddedInHub ? (
+        <>
+          {/* Stage 11.3: 玩具小船协商记专属 2.5D 林间溪流双木码头与红金帆船动态绘本横幅 */}
           <div
-            aria-hidden="true"
-            style={{
-              backgroundImage: "url('/visual-v2/scene-stage/game_toy_boat.webp')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center 55%',
-            }}
-            className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
-          />
-          <LivingStorybookStageOverlay theme="game_toy_boat" compact={true} mode="ambient-only" />
-          <div className="qy-3d-foreground absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-twilight-ink)] pointer-events-none">
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-twilight-bg)]/92 border border-[var(--qy-twilight-border)]/80 text-[var(--qy-twilight-ink)] shadow-2xs">
-              ⛵ 玩具小船协商记 · 阳光溪流双岸码头剧场
-            </span>
-            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
-              沙漏轮流开船 · 双岸合作共赢
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 顶部紧凑标题栏 */}
-      <div className="bg-linear-to-r from-[var(--qy-moss-bg)] via-[var(--qy-twilight-bg)] to-[var(--qy-twilight-bg)] px-3 sm:px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-[var(--qy-moss-border)] min-w-0">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[var(--qy-moss-bg)]/90 flex items-center justify-center shrink-0 shadow-xs">
-            <ToySailboatPortrait className="w-7 h-7" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span
-              data-testid="v2-game-toy-boat-pinyin"
-              className="text-xs font-bold text-[var(--qy-moss-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
-            >
-              {MINI_GAME_PINYIN_LEXICON.game_toy_boat.pinyin}
-            </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-sm sm:text-xl font-black text-[var(--qy-moss-ink)]">
-                {MINI_GAME_PINYIN_LEXICON.game_toy_boat.title}
-              </h2>
-              <span
-                data-testid="toy-boat-completed-count"
-                className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2 py-0.5 rounded-full font-black"
-              >
-                已完成 {completedTaskIds.filter((id) => TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{TOY_BOAT_TASKS.length} 个协商任务
-                {' · '}全扩展 {completedTaskIds.filter((id) => ALL_TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{ALL_TOY_BOAT_TASKS.length} 关
-                {completedTaskIds.includes('task_rain_canal_sluice_coop')
-                  ? ' · 双闸挑战已通航'
-                  : ' · 含雨后双闸挑战'}
-              </span>
+            data-testid="v2-game-stage-toy-boat"
+            data-3d-stage="true"
+            data-reduced-motion={reducedMotion ? 'true' : 'false'}
+            className="qy-3d-diorama-stage relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-moss-border)]/80"
+          >
+            <div className="qy-3d-diorama-plane relative w-full h-full">
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage: "url('/visual-v2/scene-stage/game_toy_boat.webp')",
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center 55%',
+                }}
+                className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
+              />
+              <LivingStorybookStageOverlay theme="game_toy_boat" compact={true} mode="ambient-only" />
+              <div className="qy-3d-foreground absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-twilight-ink)] pointer-events-none">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-twilight-bg)]/92 border border-[var(--qy-twilight-border)]/80 text-[var(--qy-twilight-ink)] shadow-2xs">
+                  ⛵ 玩具小船协商记 · 阳光溪流双岸码头剧场
+                </span>
+                <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+                  沙漏轮流开船 · 双岸合作共赢
+                </span>
+              </div>
             </div>
           </div>
+
+          {/* 顶部紧凑标题栏 */}
+          <div className="bg-linear-to-r from-[var(--qy-moss-bg)] via-[var(--qy-twilight-bg)] to-[var(--qy-twilight-bg)] px-3 sm:px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-[var(--qy-moss-border)] min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[var(--qy-moss-bg)]/90 flex items-center justify-center shrink-0 shadow-xs">
+                <ToySailboatPortrait className="w-7 h-7" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span
+                  data-testid="v2-game-toy-boat-pinyin"
+                  className="text-xs font-bold text-[var(--qy-moss-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
+                >
+                  {MINI_GAME_PINYIN_LEXICON.game_toy_boat.pinyin}
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="text-sm sm:text-xl font-black text-[var(--qy-moss-ink)]">
+                    {MINI_GAME_PINYIN_LEXICON.game_toy_boat.title}
+                  </h2>
+                  <span
+                    data-testid="toy-boat-completed-count"
+                    className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2 py-0.5 rounded-full font-black"
+                  >
+                    已完成 {completedTaskIds.filter((id) => TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{TOY_BOAT_TASKS.length} 个协商任务
+                    {' · '}全扩展 {completedTaskIds.filter((id) => ALL_TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{ALL_TOY_BOAT_TASKS.length} 关
+                    {completedTaskIds.includes('task_rain_canal_sluice_coop')
+                      ? ' · 双闸挑战已通航'
+                      : ' · 含雨后双闸挑战'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExitGame}
+              className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] sm:min-h-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-moss-border)] text-xs font-bold cursor-pointer flex items-center justify-center shrink-0"
+              aria-label="离开游戏"
+            >
+              离开小岛
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="bg-linear-to-r from-[var(--qy-moss-bg)] via-[var(--qy-twilight-bg)] to-[var(--qy-twilight-bg)] px-2.5 py-0.5 flex items-center justify-between gap-2 border-b border-[var(--qy-moss-border)] min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            <span
+              data-testid="toy-boat-completed-count"
+              className="text-xs bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-moss-ink)] border border-[var(--qy-moss-border)] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap shrink-0"
+            >
+              已完成 {completedTaskIds.filter((id) => TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{TOY_BOAT_TASKS.length}
+              {' · '}全扩展 {completedTaskIds.filter((id) => ALL_TOY_BOAT_TASKS.some((t) => t.id === id)).length}/{ALL_TOY_BOAT_TASKS.length} 关
+            </span>
+            <span className="hidden sm:inline text-xs font-bold text-[var(--qy-twilight-ink)] whitespace-nowrap shrink-0">
+              {completedTaskIds.includes('task_rain_canal_sluice_coop')
+                ? '· 双闸挑战已通航'
+                : '· 含雨后双闸挑战'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRenegotiate}
+            className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-2.5 py-1 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-moss-border)] text-xs font-bold cursor-pointer flex items-center justify-center shrink-0"
+            aria-label="重新布置小船协商"
+          >
+            重来
+          </button>
         </div>
+      )}
 
-        <button
-          type="button"
-          onClick={handleExitGame}
-          className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] sm:min-h-[56px] px-3 py-1.5 rounded-xl bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-moss-border)] text-xs font-bold cursor-pointer flex items-center justify-center shrink-0"
-          aria-label="离开游戏"
-        >
-          离开小岛
-        </button>
-      </div>
-
-      <div className="p-3 sm:p-5 space-y-4 min-w-0">
-        <StorybookCompanionNote companionId={personalization.companionId}>
-          {executionPhase === 'RUNNING'
-            ? `我们一起看第 ${activeExecutionRound} 轮的小船，听听什么时候摇铃。`
-            : executionPhase === 'OBSERVED_RESULT'
-              ? '小船到啦！你想看看两位朋友的感受，还是换个办法再试？'
-              : upstreamSluiceOpen && downstreamSluiceOpen
-                ? '两扇木闸都打开啦，我们看看小船会到哪里。'
-                : upstreamSluiceOpen || downstreamSluiceOpen
-                  ? '我陪你看两扇木闸和水流发生了什么。'
-                  : `小船现在停在${BOAT_ZONE_META.find((zone) => zone.zone === boatPositionZone)?.label ?? '码头'}，你选了每轮 ${turnDurationSeconds} 秒，我们试试看？`}
-        </StorybookCompanionNote>
-        {/* 三个不同冲突条件的任务切换栏 */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="p-2 sm:p-3.5 space-y-2.5 sm:space-y-3 min-w-0">
+        {/* 三个任务单排卡片条（移动端单行横滑，桌面三列；使用童趣大白话描述） */}
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 gap-1.5 sm:gap-2 pb-0.5">
           {ALL_TOY_BOAT_TASKS.map((t) => {
             const isSelected = t.id === task.id;
             const isDone = completedTaskIds.includes(t.id);
+            const childHint = BOAT_TASK_CHILD_COPY[t.id]?.shortHint ?? t.title;
             return (
               <button
                 key={t.id}
                 type="button"
                 data-testid={`boat-task-tab-${t.id}`}
                 onClick={() => handleSelectTask(t.id)}
-                className={`qy-paper-card qy-3d-wood-tile focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] min-w-[56px] p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between ${
+                className={`qy-paper-card qy-3d-wood-tile focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] min-w-[56px] shrink-0 sm:shrink px-2.5 py-1.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
                   isSelected
                     ? 'bg-[var(--qy-moss-bg)] hover:bg-[#DBE8DA] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
                     : 'bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1 min-w-0">
-                  <span className="text-xs font-black truncate">{t.badge}：{t.title}</span>
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <span className="text-xs font-black whitespace-nowrap sm:truncate">{t.badge}：{t.title}</span>
                   {isDone && (
                     <span
                       data-testid={`boat-task-done-badge-${t.id}`}
@@ -925,17 +990,18 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold truncate mt-0.5">
-                  {t.conflictFocus}
+                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold whitespace-nowrap sm:truncate mt-0.5">
+                  {childHint}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* 1. 核心视觉中心：可移动玩具船水塘立体 3D 溪流实验舞台 + 角色动态表情 */}
+        {/* 1. 核心视觉中心：可移动玩具船水塘立体 3D 分层溪流与双闸舞台 */}
         <div
           ref={riverStageRef}
+          data-testid="toy-boat-3d-stage"
           data-3d-stage="true"
           data-reduced-motion={reducedMotion ? 'true' : 'false'}
           onPointerDown={updateRiverTiltFromPointer}
@@ -943,7 +1009,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           onPointerUp={resetRiverTilt}
           onPointerCancel={resetRiverTilt}
           onPointerLeave={resetRiverTilt}
-          className="qy-river-stage qy-3d-diorama-stage relative overflow-hidden rounded-2xl border-2 border-[var(--qy-moss-border)] p-3 shadow-inner min-w-0 bg-[#FAF7F0]"
+          className="qy-river-stage qy-3d-diorama-stage relative overflow-hidden rounded-2xl border-2 border-[var(--qy-moss-border)] p-2.5 sm:p-3 shadow-inner min-w-0 bg-[#FAF7F0]"
         >
           <div
             className="qy-3d-diorama-plane relative space-y-2.5"
@@ -961,11 +1027,12 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 className="qy-3d-backdrop absolute inset-0"
                 style={{
                   backgroundImage:
-                    "linear-gradient(to bottom, rgba(250,247,240,0.24), rgba(250,247,240,0.88)), url('/visual-v2/scene-stage/game_toy_boat.webp')",
+                    "linear-gradient(to bottom, rgba(250,247,240,0.22), rgba(250,247,240,0.84)), url('/visual-v2/scene-stage/game_toy_boat.webp')",
                   backgroundSize: 'cover',
                   backgroundPosition: 'center top',
                 }}
               />
+              <div className="qy-3d-water-wave pointer-events-none absolute inset-x-0 top-10 bottom-0 opacity-75" />
               <div
                 aria-hidden="true"
                 className="qy-3d-specular"
@@ -980,8 +1047,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
             </div>
 
             <div className="qy-3d-foreground relative z-10 flex flex-wrap items-center justify-between gap-1.5">
-              <div className="text-xs font-black text-[var(--qy-moss-ink)] bg-[var(--qy-paper-cream-0)]/90 px-2.5 py-1 rounded-xl border border-[var(--qy-moss-border)]">
-                {task.resourceConstraintNote}
+              <div className="text-xs font-black text-[var(--qy-moss-ink)] bg-[var(--qy-paper-cream-0)]/92 px-2.5 py-1 rounded-xl border border-[var(--qy-moss-border)]">
+                {activeTaskChildCopy.sceneCue}
               </div>
               <div
                 data-testid="boat-execution-status-badge"
@@ -996,8 +1063,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* 动手移动玩具船的四个水域码头槽位 */}
-            <div className="qy-3d-midground relative z-10 bg-[var(--qy-twilight-bg)]/45 rounded-2xl border-2 border-[var(--qy-twilight-border)] p-2.5 space-y-2 min-w-0">
+            {/* 立体分层溪流码头槽位 */}
+            <div className="qy-3d-midground qy-3d-water-wave relative z-10 bg-[var(--qy-twilight-bg)]/55 rounded-2xl border-2 border-[var(--qy-twilight-border)] p-2.5 space-y-2 min-w-0 shadow-inner">
               <div className="flex items-center justify-between text-xs font-black text-[var(--qy-twilight-ink)]">
                 <span>
                   ⛵ 点选码头移船（当前：{BOAT_ZONE_META.find((z) => z.zone === boatPositionZone)?.label}）
@@ -1007,6 +1074,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {BOAT_ZONE_META.map((z) => {
                   const hasBoatHere = boatPositionZone === z.zone;
+                  const isWoodBank = z.zone === 'RABBIT_DOCK' || z.zone === 'BEAR_DOCK';
                   return (
                     <button
                       key={z.zone}
@@ -1018,7 +1086,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                       className={`qy-3d-wood-tile focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] qy-dock min-h-[64px] min-w-[56px] p-2 rounded-xl border-2 cursor-pointer flex flex-col items-center justify-center relative overflow-hidden ${
                         hasBoatHere
                           ? 'bg-[var(--qy-paper-cream-0)] hover:bg-[#F3EEE3] border-[var(--qy-moss-border)] shadow-md ring-2 ring-[var(--qy-moss-border)] scale-102'
-                          : 'bg-[var(--qy-twilight-bg)]/80 border-[var(--qy-twilight-border)] hover:bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-twilight-ink)]'
+                          : isWoodBank
+                            ? 'bg-[var(--qy-ochre-bg)]/85 border-[var(--qy-ochre-border)] hover:bg-[var(--qy-paper-cream-0)]/95 text-[var(--qy-ochre-ink)]'
+                            : 'bg-[var(--qy-twilight-bg)]/85 border-[var(--qy-twilight-border)] hover:bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-twilight-ink)]'
                       }`}
                     >
                     {hasBoatHere ? (
@@ -1026,6 +1096,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute -inset-1 rounded-full border border-[#3A6D8C]/45 qy-water-ripple-ring"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -bottom-1 inset-x-2 h-2 rounded-full bg-[var(--qy-twilight-ink)]/20 blur-[1px]"
                         />
                         <ToySailboatPortrait
                           hasCargo={
@@ -1038,7 +1112,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                       </div>
                     ) : (
                       <div className="px-2 py-1 rounded-full border-2 border-dashed border-[var(--qy-twilight-border)] flex items-center justify-center text-xs font-black text-[var(--qy-twilight-ink)]">
-                        停船点
+                        {isWoodBank ? '木头泊位' : '溪流水道'}
                       </div>
                     )}
                     <span className="text-xs font-black text-[var(--qy-pebble-ink)] mt-1 break-words max-w-full">
@@ -1054,7 +1128,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           <div
             data-testid="boat-dual-sluice-stage"
             data-both-open={upstreamSluiceOpen && downstreamSluiceOpen ? 'true' : 'false'}
-            className="qy-3d-midground relative z-10 bg-[var(--qy-paper-cream-0)]/92 rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 space-y-2.5 shadow-2xs"
+            className={`qy-3d-midground relative z-10 bg-[var(--qy-paper-cream-0)]/92 rounded-2xl border-2 border-[var(--qy-ochre-border)] p-3 space-y-2.5 shadow-2xs ${
+              !reducedMotion && coachAdvice.pulseTarget === 'sluice-lever' ? 'qy-3d-coach-pulse' : ''
+            }`}
           >
             <div className="flex flex-col sm:flex-row items-center gap-3">
               <div className="qy-3d-standee w-24 h-20 sm:w-28 sm:h-20 rounded-xl overflow-hidden border border-[var(--qy-ochre-border)] bg-[var(--qy-twilight-bg)] shrink-0 flex items-center justify-center">
@@ -1314,6 +1390,16 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           </div>
         </div>
 
+        {/* 本地智能小伙伴步步引导条（紧随立体溪流舞台下方） */}
+        <AdventureSmartCoach
+          gameId="toy_boat"
+          companionId={personalization.companionId}
+          boatExecutionPhase={executionPhase}
+          hasPredictedOutcome={Boolean(predictedOutcome)}
+          upstreamSluiceOpen={isSluiceTask ? upstreamSluiceOpen : undefined}
+          downstreamSluiceOpen={isSluiceTask ? downstreamSluiceOpen : undefined}
+        />
+
         {/* 2. 紧凑协商操作台：核心 3 步 + 等待道具 + 先做预测 + 主执行按钮 */}
         <div className="qy-oak-desk rounded-2xl border-2 border-[var(--qy-pebble-border)] p-3 sm:p-4 space-y-3 shadow-xs min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--qy-pebble-border)] pb-2">
@@ -1453,7 +1539,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           {/* Sprint 3 A4：操作维度 5 —— 孩子先做预测，运行后再观察结果与修改安排 */}
           <div
             data-testid="negotiation-prediction-selector"
-            className="bg-[var(--qy-ochre-bg)]/70 rounded-xl border border-[var(--qy-ochre-border)] p-2.5 space-y-1.5"
+            className={`bg-[var(--qy-ochre-bg)]/70 rounded-xl border border-[var(--qy-ochre-border)] p-2.5 space-y-1.5 ${
+              !reducedMotion && coachAdvice.pulseTarget === 'boat-predict' ? 'qy-3d-coach-pulse' : ''
+            }`}
           >
             <div className="text-xs font-black text-[var(--qy-ochre-ink)]">
               5. 先猜一猜：这样安排执行后，小兔和小熊会有什么反应？
@@ -1523,7 +1611,9 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid="execute-negotiation-plan-btn"
                 onClick={handleExecutePlan}
-                className="qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-5 py-2.5 rounded-2xl bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-lg text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base cursor-pointer shadow-md"
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-5 py-2.5 rounded-2xl bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] hover:shadow-lg text-[var(--qy-paper-cream-0)] font-black text-sm sm:text-base cursor-pointer shadow-md ${
+                  !reducedMotion && coachAdvice.pulseTarget === 'boat-launch' ? 'qy-3d-coach-pulse' : ''
+                }`}
               >
                 {executionPhase === 'PLANNING'
                   ? '🚀 开始执行协商方案'

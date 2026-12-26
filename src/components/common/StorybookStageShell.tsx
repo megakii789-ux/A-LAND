@@ -106,7 +106,7 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
       data-scene-key={sceneKey}
       data-mood={mood}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className={`qy-paper-fiber flex flex-wrap items-center gap-3 rounded-2xl border border-[#C6A982]/65 bg-[#FAF7F0] px-3.5 py-2.5 text-[#3D2C1E] shadow-[0_6px_16px_-8px_rgba(61,44,30,0.16),inset_0_1px_0_rgba(255,255,255,0.82)] ${auraClass} ${className}`}
+      className={`qy-paper-fiber flex flex-nowrap items-center gap-2.5 sm:gap-3 rounded-2xl border border-[#C6A982]/65 bg-[#FAF7F0] px-3 py-2 sm:px-3.5 sm:py-2.5 text-[#3D2C1E] shadow-[0_6px_16px_-8px_rgba(61,44,30,0.16),inset_0_1px_0_rgba(255,255,255,0.82)] ${auraClass} ${className}`}
     >
       <div
         className={`qy-3d-standee shrink-0 flex items-center justify-center rounded-full ${
@@ -114,20 +114,20 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
         }`}
       >
         {compact ? (
-          <CompanionAvatarSvg companionId={companionId} size="md" className="w-12 h-12" />
+          <CompanionAvatarSvg companionId={companionId} size="md" className="w-11 h-11 sm:w-12 sm:h-12" />
         ) : (
-          <CompanionCharacterSvg companionId={companionId} pose={pose} className="w-16 h-16" />
+          <CompanionCharacterSvg companionId={companionId} pose={pose} className="w-11 h-11 sm:w-16 sm:h-16" />
         )}
       </div>
 
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm font-extrabold text-[#3D2C1E]">{companion.name}</span>
+          <span className="text-xs sm:text-sm font-extrabold text-[#3D2C1E]">{companion.name}</span>
           <span className="inline-flex items-center rounded-full border border-[#C6A982]/60 bg-[#F5EFE4] px-2 py-0.5 text-xs font-bold text-[#6E563B]">
             {voiceProfile.name}
           </span>
         </div>
-        <p className="text-xs sm:text-sm leading-relaxed text-[#524333]">{displayBubble}</p>
+        <p className="text-xs sm:text-sm leading-snug sm:leading-relaxed text-[#524333]">{displayBubble}</p>
       </div>
 
       {onReplaySpeech && (
@@ -135,7 +135,7 @@ export const CompanionStagePresence: React.FC<CompanionStagePresenceProps> = ({
           type="button"
           onClick={onReplaySpeech}
           aria-label={replayAriaLabel || `听${companion.name}说一遍`}
-          className="qy-pressable min-w-[56px] min-h-[56px] shrink-0 inline-flex items-center justify-center rounded-2xl border border-[#C6A982]/70 bg-[#F5EFE4] hover:bg-[#EDE3D2] text-[#3D2C1E] cursor-pointer transition-colors px-3 shadow-[var(--qy-shadow-lift-1)] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+          className="qy-pressable w-14 h-14 min-w-[56px] min-h-[56px] shrink-0 inline-flex items-center justify-center rounded-2xl border border-[#C6A982]/70 bg-[#F5EFE4] hover:bg-[#EDE3D2] text-[#3D2C1E] cursor-pointer transition-colors shadow-[var(--qy-shadow-lift-1)] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
         >
           <Volume2 className="w-5 h-5" aria-hidden="true" />
         </button>

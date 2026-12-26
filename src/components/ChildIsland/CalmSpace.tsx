@@ -241,56 +241,64 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
       aria-modal="true"
       aria-label="绿草平静角"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-md p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-300"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-md p-2.5 sm:p-6 overflow-y-auto animate-in fade-in duration-300"
     >
       <div
-        ref={scrollRef}
-        className="qy-paper-cream border-2 border-[#8EB296]/85 rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto text-[#2A2622] space-y-5 max-h-[92vh] overflow-y-auto"
+        className="qy-paper-cream qy-landscape-scroll-modal border-2 border-[#8EB296]/85 rounded-[32px] max-w-2xl w-full shadow-2xl relative my-auto text-[#2A2622] flex flex-col max-h-[92dvh] overflow-hidden"
       >
-
-        {/* Top Header & Controls */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#8EB296]/40 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-13 h-13 rounded-2xl bg-[#EBF2EA] text-[#254A33] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#8EB296]">
-              <LocationBadgeIllustration type="calm" className="w-full h-full" />
-            </div>
-            <div>
-              <span
-                data-testid="v2-calm-header-pinyin"
-                className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-none mb-0.5"
-              >
-                {LANDMARK_PINYIN_LEXICON.calm.pinyin}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-[#254A33] flex items-center gap-2 flex-wrap">
-                <span>绿草平静角</span>
-                <span className="text-xs bg-[#EBF2EA] text-[#254A33] border border-[#8EB296]/70 px-2.5 py-0.5 rounded-full font-bold">
-                  非竞争 · 随时可离开
+        {/* Top Header & Controls: Row 1 (Icon + Pinyin/Title + Mute + Close), Row 2 (Full-width Badge + Subtitle) */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#8EB296]/40 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-2xl bg-[#EBF2EA] text-[#254A33] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#8EB296]">
+                <LocationBadgeIllustration type="calm" className="w-full h-full" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span
+                  data-testid="v2-calm-header-pinyin"
+                  className="text-xs font-bold text-[#3B6E4C] tracking-wide block leading-tight mb-0.5"
+                >
+                  {LANDMARK_PINYIN_LEXICON.calm.pinyin}
                 </span>
-              </h2>
-              <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5">
-                给心里的波浪留一点时间，跟着呼吸节律慢慢松开
-              </p>
+                <h2 className="text-[17px] sm:text-2xl leading-snug font-black text-[#254A33]">
+                  绿草平静角
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={toggleMute}
+                className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] cursor-pointer"
+                title={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
+                aria-label={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
+              >
+                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              </button>
+              <button
+                onClick={onClose}
+                className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] cursor-pointer"
+                aria-label="关闭绿草平静角，返回主页"
+              >
+                <X className="w-6 h-6" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleMute}
-              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#8EB296] bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] cursor-pointer"
-              title={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
-              aria-label={isMuted ? '取消静音，开启语音指导与呼吸音效' : '静音，关闭语音指导与呼吸音效'}
-            >
-              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-            </button>
-            <button
-              onClick={onClose}
-              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 flex items-center justify-center rounded-2xl border border-[#CBBBA0] bg-[#FAF7F0] text-[#5B5248] hover:text-[#2A2622] hover:bg-[#EFECE5] cursor-pointer"
-              aria-label="关闭绿草平静角，返回主页"
-            >
-              <X className="w-6 h-6" />
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs bg-[#EBF2EA] text-[#254A33] border border-[#8EB296]/70 px-2.5 py-0.5 rounded-full font-bold shrink-0">
+              非竞争 · 随时可离开
+            </span>
+            <p className="text-xs sm:text-sm text-[#5B5248] font-medium leading-snug">
+              给心里的波浪留一点时间，跟着呼吸节律慢慢松开
+            </p>
           </div>
         </div>
+
+        <div
+          ref={scrollRef}
+          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-5"
+        >
 
         {/* 屏幕阅读器呼吸引导专属实时播报区 (Screen Reader Live Region) */}
         <div
@@ -793,6 +801,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           </button>
         </div>
 
+        </div>
       </div>
     </div>
   );

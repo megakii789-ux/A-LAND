@@ -278,52 +278,62 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
       role="dialog"
       aria-modal="true"
       aria-label="勇气小屋"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-paper-cream qy-3d-book-stack border-2 border-[#C98E80]/85 rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+        className="qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal border-2 border-[#C98E80]/85 rounded-[32px] max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] max-h-[92dvh] flex flex-col overflow-hidden"
       >
-        <button
-          onClick={handleClose}
-          className="qy-3d-clay-pill motion-reduce:transition-none absolute top-3 right-3 sm:top-4 sm:right-4 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#F6ECE8] border border-[#C98E80]/60 transition-colors z-20 cursor-pointer"
-          aria-label="离开勇气小屋"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-4 pr-14">
-          <div className="qy-3d-standee w-14 h-14 rounded-2xl bg-[#F6ECE8] text-[#6D342B] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#C98E80]">
-            <LocationBadgeIllustration type="courage" className="w-full h-full" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <span
-              data-testid="v2-courage-header-pinyin"
-              className="text-xs font-bold text-[#8E4337] tracking-wide block leading-none mb-0.5"
-            >
-              {LANDMARK_PINYIN_LEXICON.courage.pinyin}
-            </span>
-            <div className="flex items-center gap-2">
-              <h3 className="text-2xl sm:text-3xl font-black text-[#2A2622]">
+        {/* Header (shrink-0, Row 1 + Row 2 anti-orphan layout) */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#C98E80]/30 bg-[#FAF7F0]/90">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="qy-3d-standee w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-[#F6ECE8] text-[#6D342B] flex items-center justify-center p-1 sm:p-1.5 shadow-inner shrink-0 border border-[#C98E80]">
+              <LocationBadgeIllustration type="courage" className="w-full h-full" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <span
+                data-testid="v2-courage-header-pinyin"
+                className="text-xs font-bold text-[#8E4337] tracking-wide block leading-none mb-0.5 truncate"
+              >
+                {LANDMARK_PINYIN_LEXICON.courage.pinyin}
+              </span>
+              <h3 className="text-[17px] sm:text-2xl font-black text-[#2A2622] leading-snug">
                 勇气小屋
               </h3>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={() =>
                   handleSpeak(
                     '这里是勇气小屋。在这里练习大声说出不，学会把心里的困惑和委屈讲给信任的大人听。'
                   )
                 }
-                className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] hover:bg-[#F6ECE8] focus-visible:ring-4 focus-visible:ring-[#C98E80] min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer shrink-0"
+                className="qy-3d-clay-pill motion-reduce:transition-none p-2 rounded-xl text-[#6D342B] bg-[#FAF7F0] hover:bg-[#F6ECE8] border border-[#C98E80]/60 focus-visible:ring-4 focus-visible:ring-[#C98E80] min-w-[56px] min-h-[56px] flex items-center justify-center transition-all cursor-pointer shrink-0"
                 aria-label="听一听勇气小屋介绍"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="qy-3d-clay-pill motion-reduce:transition-none w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center text-[#5B5248] hover:text-[#2A2622] rounded-full bg-[#FAF7F0] hover:bg-[#F6ECE8] border border-[#C98E80]/60 transition-colors cursor-pointer shrink-0"
+                aria-label="离开勇气小屋"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <p className="text-sm sm:text-base text-[#5B5248] font-medium">被问到时有话可说，不说也没关系，永远有权利保护自己</p>
           </div>
+          <p className="text-xs sm:text-base text-[#5B5248] font-medium mt-1.5 leading-snug">
+            被问到时有话可说，不说也没关系，永远有权利保护自己
+          </p>
         </div>
+
+        {/* Scrollable Body (ref={scrollRef} inside flex-1 min-h-0 overflow-y-auto pb-6) */}
+        <div
+          ref={scrollRef}
+          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6"
+        >
 
         {/* Storybook Hero Diorama */}
         <div
@@ -339,7 +349,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
         >
           <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
             <div className="overflow-hidden rounded-[inherit]">
-              <CourageShieldIllustration className="qy-3d-backdrop w-full h-32 sm:h-40 object-cover" />
+              <CourageShieldIllustration className="qy-3d-backdrop w-full h-28 sm:h-40 object-cover" />
             </div>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
               <div className="qy-3d-specular" style={getSpecularStyle('hero')} />
@@ -1397,6 +1407,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
         </div>
         </>
         )}
+        </div>
       </div>
     </div>
   );

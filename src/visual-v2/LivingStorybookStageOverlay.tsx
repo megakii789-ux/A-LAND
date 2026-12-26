@@ -739,7 +739,7 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
       <div
         className={
           flowProps
-            ? 'relative z-26 flex flex-wrap items-center justify-center gap-2 px-1 pb-2.5 pointer-events-none'
+            ? 'relative z-26 flex flex-wrap items-center justify-center gap-3 px-2 py-1.5 pointer-events-none'
             : 'absolute inset-0 pointer-events-none z-20'
         }
       >
@@ -753,7 +753,11 @@ export const LivingStorybookStageOverlay: React.FC<LivingStorybookStageOverlayPr
               onClick={(e) => handleTapProp(e, prop)}
               aria-label={`场景互动彩蛋：${prop.label}（${prop.pinyin}），点击听声音与特效`}
               style={{ borderColor: prop.accentColor }}
-              className={`pointer-events-auto relative min-w-[56px] min-h-[56px] group flex items-center gap-1.5 rounded-full border-1.5 px-3 py-1.5 cursor-pointer qy-3d-clay-pill qy-3d-standee backdrop-blur-xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
+              className={`pointer-events-auto relative min-w-[56px] min-h-[56px] group flex items-center justify-center rounded-full border-1.5 cursor-pointer ${
+                flowProps
+                  ? 'qy-3d-clay-pill w-14 h-14 p-0 gap-0.5 md:w-auto md:h-auto md:px-3 md:py-1.5 md:gap-1.5'
+                  : 'qy-3d-clay-pill qy-3d-standee gap-1.5 px-3 py-1.5'
+              } backdrop-blur-xs focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${
                 isTriggered
                   ? 'bg-[#F8F0DF]/95 ring-4 ring-[#CFA66B]/55'
                   : 'bg-[#FAF7F0]/90 hover:bg-[#F3EEE3]/95'

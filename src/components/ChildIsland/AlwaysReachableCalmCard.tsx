@@ -32,17 +32,17 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
 
   return (
     <div
-      className="qy-glass-wood qy-landmark-calm px-3 py-2 sm:p-3.5 rounded-2xl sm:rounded-[26px] border-2 border-[#8EB296]/80 transition-all duration-200 motion-reduce:transition-none flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 h-full"
+      className="qy-glass-wood qy-landmark-calm px-2.5 py-1.5 sm:p-3.5 rounded-2xl sm:rounded-[26px] border-2 border-[#8EB296]/80 transition-all duration-200 motion-reduce:transition-none flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 sm:gap-3 h-full"
       role="region"
       aria-label="绿草平静角与大困难拆解常驻入口"
     >
-      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
         <div
           onClick={() => {
             sounds.playClick();
             onOpenCalm();
           }}
-          className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#3B6E4C] text-[#FAF7F0] flex items-center justify-center shadow-xs border border-[#8EB296]/50 shrink-0 cursor-pointer qy-spring-bounce"
+          className="qy-3d-wood-tile w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#3B6E4C] text-[#FAF7F0] flex items-center justify-center shadow-xs border border-[#8EB296]/50 shrink-0 cursor-pointer"
           aria-hidden="true"
         >
           <Wind className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -60,8 +60,8 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
             <h3 className="text-base sm:text-xl font-black text-[#254A33] whitespace-nowrap">
               绿草平静角
             </h3>
-            <span className="text-xs font-extrabold text-[#254A33] bg-[#FAF7F0]/85 border border-[#8EB296]/70 px-2 sm:px-2.5 py-0.5 rounded-full shrink-0">
-              🪷 潮汐呼吸 · 随时可达
+            <span className="text-xs font-extrabold text-[#254A33] bg-[#FAF7F0]/85 border border-[#8EB296]/70 px-2 sm:px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
+              🪷 潮汐呼吸<span className="hidden sm:inline"> · 随时可达</span>
             </span>
           </div>
           <p className="hidden sm:block text-xs sm:text-sm text-[#355A42] mt-0.5 leading-snug font-medium">
@@ -72,7 +72,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
         <button
           type="button"
           onClick={handleSpeak}
-          className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer shadow-2xs border-2 border-[#8EB296] shrink-0 qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+          className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#FAF7F0] hover:bg-[#EBF2EA] text-[#254A33] flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer shadow-2xs border-2 border-[#8EB296] shrink-0 focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
           title="听一听平静角介绍"
           aria-label="听一听平静角介绍"
         >
@@ -89,7 +89,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
               sounds.playClick();
               onOpenBreaker();
             }}
-            className="qy-tactile-press min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#E2B96F] hover:bg-[#D7AA5B] active:scale-[0.97] motion-reduce:active:scale-100 text-[#3A280F] border-2 border-[#B9893C] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+            className="qy-3d-wood-tile qy-tactile-press min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#E2B96F] hover:bg-[#D7AA5B] active:scale-[0.97] motion-reduce:active:scale-100 text-[#3A280F] border-2 border-[#B9893C] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
             aria-label="打开大困难拆解台：把大问题拆成三小步"
           >
             <IslandUiIconSvg name="detective_hammer" className="w-5 h-5 shrink-0" />
@@ -103,7 +103,7 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
             sounds.playClick();
             onOpenCalm();
           }}
-          className="qy-tactile-press min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#3B6E4C] hover:bg-[#2E583C] active:scale-[0.97] motion-reduce:active:scale-100 text-[#FAF7F0] border-2 border-[#254A33] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap qy-spring-bounce focus-visible:ring-4 focus-visible:ring-[#8EB296] focus-visible:outline-none"
+          className="qy-3d-wood-tile qy-tactile-press min-h-[56px] min-w-[56px] px-3 sm:px-3.5 xl:px-4 py-2.5 bg-[#3B6E4C] hover:bg-[#2E583C] active:scale-[0.97] motion-reduce:active:scale-100 text-[#FAF7F0] border-2 border-[#254A33] text-sm sm:text-base font-black rounded-2xl shadow-xs transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#8EB296] focus-visible:outline-none"
           aria-label="进入绿草平静角呼吸练习：跟随圆圈节律呼吸，调节情绪与放松身体"
         >
           <IslandUiIconSvg name="calm_leaf" className="w-5 h-5 shrink-0" />

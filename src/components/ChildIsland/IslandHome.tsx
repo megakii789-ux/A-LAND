@@ -140,7 +140,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
       ref={containerRef}
       data-testid="island-home-root"
       data-reduced-motion={isReducedMotion ? 'true' : 'false'}
-      className={`qy-viewport-min-h qy-safe-bottom ${tokens.surface.islandBackground} ${tokens.spacing.container} pt-2 sm:pt-2.5 ${
+      className={`qy-viewport-min-h qy-safe-bottom ${tokens.surface.islandBackground} ${tokens.spacing.container} pt-1 sm:pt-2.5 ${
         isQaOverlay ? 'pb-36 sm:pb-40' : 'pb-32 sm:pb-36'
       } relative flex flex-col justify-between max-w-full`}
     >
@@ -152,11 +152,11 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
       </div>
 
       {/* 1. Top Section: Sleek Companion Greeting + Guardian Duo (max-w-6xl aligns with Navbar & ParentDashboard) */}
-      <div className="relative max-w-6xl mx-auto w-full pt-0.5 sm:pt-1 space-y-2 sm:space-y-2.5">
+      <div className="relative max-w-6xl mx-auto w-full pt-0 sm:pt-1 space-y-1.5 sm:space-y-2.5">
         <CompanionBanner onOpenSettings={() => setIsPersonalizationOpen(true)} />
 
         {/* 2. Guardian Duo: 平静角 + 大困难拆解台 (7/8col) 并排 现实抱抱求助信笺 (5/4col) from md (768px) */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-3 items-stretch">
           <div className="md:col-span-7 lg:col-span-8">
             <AlwaysReachableCalmCard
               onOpenCalm={() => handleOpenPlace('calm')}
@@ -165,7 +165,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
           </div>
 
           <div
-            className="md:col-span-5 lg:col-span-4 qy-glass-wood qy-landmark-courage rounded-2xl sm:rounded-[26px] p-2 sm:p-3 border-2 border-[#C98E80]/70 flex flex-col justify-center"
+            className="md:col-span-5 lg:col-span-4 qy-glass-wood qy-landmark-courage rounded-2xl sm:rounded-[26px] p-1.5 sm:p-3 border-2 border-[#C98E80]/70 flex flex-col justify-center"
             role="region"
             aria-label="首屏现实求助常驻入口"
           >
@@ -176,9 +176,9 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
       </div>
 
       {/* 3. Main Island: Single Unified ModeTabs + 2.5D Picture-Book Island & 8 Hardcover Cards */}
-      <div className="relative max-w-6xl mx-auto w-full py-1 sm:py-2">
+      <div className="relative max-w-6xl mx-auto w-full py-0.5 sm:py-2">
         <div className="text-center mb-1 sm:mb-2">
-          <h1 className="text-base sm:text-2xl font-black text-[#2A2622] tracking-tight whitespace-nowrap">
+          <h1 className="text-sm sm:text-2xl font-black text-[#2A2622] tracking-tight whitespace-nowrap">
             你想先去哪儿玩？
           </h1>
           <p className="hidden sm:block text-sm sm:text-base text-[#6C6359] mt-0.5 font-medium">

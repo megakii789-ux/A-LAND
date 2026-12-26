@@ -380,63 +380,71 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/50 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={modalScrollRef}
-        className="qy-paper-cream border-2 border-[#CBBBA0] rounded-[32px] p-3.5 sm:p-6 max-w-3xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto space-y-3 sm:space-y-4"
+        className="qy-paper-cream qy-landscape-scroll-modal border-2 border-[#CBBBA0] rounded-[32px] max-w-3xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] flex flex-col max-h-[92dvh] overflow-hidden"
       >
         <div
           data-testid="v2-weather-observatory-header"
-          className="qy-glass-wood px-3.5 py-2.5 rounded-2xl border border-[#CFA66B]/80 shadow-xs flex items-center justify-between gap-2"
+          className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#CBBBA0]/50"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-[#EAF1F5] border border-[#8AAEC3] p-1 shrink-0">
-              <LocationBadgeIllustration type="weather" className="w-full h-full" />
-            </div>
-            <div className="min-w-0">
-              <span
-                data-testid="v2-weather-header-pinyin"
-                className="text-xs font-bold text-[#6C6359] tracking-wide block leading-none mb-0.5 truncate"
-              >
-                {LANDMARK_PINYIN_LEXICON.weather.pinyin}
-              </span>
-              <h2
-                data-testid="v2-weather-header-title"
-                className="text-lg sm:text-2xl font-black tracking-tight text-[#2A2622] truncate"
-              >
-                情绪天气站
-              </h2>
-              <p
-                data-testid="v2-weather-header-subtitle"
-                className="text-xs text-[#6C6359] font-bold truncate"
-              >
-                每种天气都被欢迎 · 只选最像你现在的感觉
-              </p>
-            </div>
-          </div>
+          <div className="qy-glass-wood px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl border border-[#CFA66B]/80 shadow-xs space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="w-11 h-11 rounded-xl bg-[#EAF1F5] border border-[#8AAEC3] p-1 shrink-0">
+                  <LocationBadgeIllustration type="weather" className="w-full h-full" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span
+                    data-testid="v2-weather-header-pinyin"
+                    className="text-xs font-bold text-[#6C6359] tracking-wide block leading-tight mb-0.5"
+                  >
+                    {LANDMARK_PINYIN_LEXICON.weather.pinyin}
+                  </span>
+                  <h2
+                    data-testid="v2-weather-header-title"
+                    className="text-[17px] sm:text-2xl font-black tracking-tight leading-snug text-[#2A2622]"
+                  >
+                    情绪天气站
+                  </h2>
+                </div>
+              </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-testid="v2-weather-header-audio-btn"
-              onClick={() =>
-                handleSpeak('挑选今天头顶的天气。晴、阴、雨、雷、雾，或者不想选，都可以。')
-              }
-              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
-              title="朗读情绪天气站介绍"
-              aria-label="朗读情绪天气站介绍"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="v2-weather-header-audio-btn"
+                  onClick={() =>
+                    handleSpeak('挑选今天头顶的天气。晴、阴、雨、雷、雾，或者不想选，都可以。')
+                  }
+                  className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] rounded-2xl bg-[#F8F0DF] hover:bg-[#EFE0C3] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center cursor-pointer shrink-0"
+                  title="朗读情绪天气站介绍"
+                  aria-label="朗读情绪天气站介绍"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="v2-weather-header-close-btn"
+                  onClick={handleClose}
+                  className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CBBBA0] rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] flex items-center justify-center cursor-pointer shrink-0"
+                  aria-label="关闭天气站"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <p
+              data-testid="v2-weather-header-subtitle"
+              className="text-xs sm:text-sm text-[#6C6359] font-bold leading-snug"
             >
-              <Volume2 className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              data-testid="v2-weather-header-close-btn"
-              onClick={handleClose}
-              className="qy-3d-clay-pill w-14 h-14 min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[#CBBBA0] rounded-2xl bg-[#FAF7F0] hover:bg-[#EFECE5] border border-[#CBBBA0] text-[#463E35] flex items-center justify-center cursor-pointer shrink-0"
-              aria-label="关闭天气站"
-            >
-              <X className="w-5 h-5" />
-            </button>
+              每种天气都被欢迎 · 只选最像你现在的感觉
+            </p>
           </div>
         </div>
+
+        <div
+          ref={modalScrollRef}
+          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-3 sm:space-y-4"
+        >
 
         <CompanionStagePresence
           sceneKey="weather_station"
@@ -1193,6 +1201,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
             })}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

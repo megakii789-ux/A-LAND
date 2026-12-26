@@ -143,10 +143,10 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
           onPointerUp={resetHeaderStageTilt}
           onPointerCancel={resetHeaderStageTilt}
           onPointerLeave={resetHeaderStageTilt}
-          className="qy-landscape-hub-header qy-3d-diorama-stage relative overflow-hidden bg-[var(--qy-paper-cream-0)] px-3 sm:px-5 py-2 sm:py-3 border-b border-[var(--qy-pebble-border)] min-w-0"
+          className="qy-landscape-hub-header qy-3d-diorama-stage shrink-0 relative overflow-hidden bg-[var(--qy-paper-cream-0)] px-2.5 sm:px-4 py-1.5 sm:py-2 border-b border-[var(--qy-pebble-border)] min-w-0"
         >
           <div
-            className="qy-3d-diorama-plane relative flex flex-col gap-1.5 sm:gap-2 min-w-0"
+            className="qy-3d-diorama-plane relative flex flex-col gap-1 sm:gap-1.5 min-w-0"
             style={
               reducedMotion
                 ? undefined
@@ -165,17 +165,20 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
               }
             />
             <div className="qy-3d-foreground flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span className="qy-3d-standee inline-flex shrink-0">
-                  <StorybookSymbol kind="book" className="w-8 h-8" />
+                  <StorybookSymbol kind="book" className="w-7 h-7 sm:w-8 sm:h-8" />
                 </span>
-                <div className="min-w-0">
-                  <h2 className="text-sm sm:text-lg font-black text-[var(--qy-pebble-ink)] truncate">
+                <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+                  <h2 className="text-sm sm:text-lg font-black text-[var(--qy-pebble-ink)] whitespace-nowrap">
                     真实动动手探险岛
                   </h2>
-                  <p className="hidden sm:block text-xs text-[var(--qy-pebble-ink)] truncate">
-                    选一本小故事，动动手，慢慢试
-                  </p>
+                  <span
+                    data-testid="games-nav-scroll-hint"
+                    className="hidden sm:inline-flex text-xs font-bold text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)]/80 px-2 py-0.5 rounded-full border border-[var(--qy-ochre-border)]/60"
+                  >
+                    点按切换 4 个游戏
+                  </span>
                 </div>
               </div>
               <button
@@ -188,97 +191,121 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
               </button>
             </div>
 
-            {/* 游戏切换标签（手机单列横向纸卡、平板双列、桌面四列绘本入口） */}
-            <div className="qy-3d-foreground flex items-center justify-between gap-2 text-xs font-bold text-[var(--qy-pebble-ink)] px-0.5">
-              <span>选择小岛互动游戏：</span>
-              <span data-testid="games-nav-scroll-hint" className="text-[var(--qy-ochre-ink)]">
-                点按切换 4 个游戏
-              </span>
-            </div>
-            <div className="qy-atlas-tabs qy-3d-midground min-w-0 max-w-full gap-2 pb-1">
+            {/* 紧凑 3D 探险游戏卡带切换条（手机单行横滑 <= 132px，平板/桌面 4 列 <= 148px） */}
+            <div className="qy-atlas-tabs qy-3d-midground min-w-0 max-w-full pb-0.5">
               <button
                 type="button"
                 onClick={() => handleSwitchGame('detective')}
                 aria-pressed={activeGame === 'detective' && !isTransferOpen}
-                className={`qy-paper-card qy-3d-wood-tile w-full min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] p-2 rounded-xl text-xs font-bold flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1 shrink-0 cursor-pointer border border-[#C6A982]/70 ${
+                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1.5 sm:px-2 sm:py-1.5 rounded-xl text-xs font-bold flex flex-row items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer border border-[#C6A982]/70 ${
                   activeGame === 'detective' && !isTransferOpen
                     ? 'bg-[#F5EFE4] hover:bg-[#EFE5D4] text-[var(--qy-ochre-ink)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
                     : 'bg-[#FAF7F0] text-[var(--qy-pebble-ink)] hover:bg-[#F3ECE0]'
                 }`}
               >
-                <img src="/visual-v2/scene-stage/game_crayon_detective.webp" alt="" draggable={false} className="qy-3d-standee pointer-events-none w-12 h-12 sm:w-full sm:h-14 object-cover rounded-lg border border-[#C6A982]/60 shrink-0" />
-                <div className="min-w-0 flex-1 flex flex-col items-start gap-0.5">
+                <img
+                  src="/visual-v2/scene-stage/game_crayon_detective.webp"
+                  alt=""
+                  draggable={false}
+                  className="qy-3d-standee pointer-events-none hidden sm:block w-9 h-9 object-cover rounded-lg border border-[#C6A982]/60 shrink-0"
+                />
+                <div className="min-w-0 flex-1 flex flex-col items-start">
                   <span className="flex items-center gap-1 min-w-0 max-w-full">
-                    <StorybookSymbol kind="search" className="w-4 h-4" />
-                    <span className="break-words text-left">{MINI_GAME_PINYIN_LEXICON.game_crayon_detective.title}</span>
+                    <StorybookSymbol kind="search" className="w-4 h-4 shrink-0" />
+                    <span className="whitespace-nowrap sm:truncate text-left">
+                      {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.title}
+                    </span>
                   </span>
-                  <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_crayon_detective.pinyin}</span>
                 </div>
                 {!isDetectiveApproved && (
-                  <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium shrink-0">已隐藏</span>
+                  <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium shrink-0">
+                    已隐藏
+                  </span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => handleSwitchGame('friend_asks')}
                 aria-pressed={activeGame === 'friend_asks' && !isTransferOpen}
-                className={`qy-paper-card qy-3d-wood-tile w-full min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] p-2 rounded-xl text-xs font-bold flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1 shrink-0 cursor-pointer border border-[#C6A982]/70 ${
+                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] px-2.5 py-1.5 sm:px-2 sm:py-1.5 rounded-xl text-xs font-bold flex flex-row items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer border border-[#C6A982]/70 ${
                   activeGame === 'friend_asks' && !isTransferOpen
                     ? 'bg-[#F5EFE4] hover:bg-[#EFE5D4] text-[var(--qy-hibiscus-ink)] shadow-xs ring-2 ring-[var(--qy-hibiscus-border)]'
                     : 'bg-[#FAF7F0] text-[var(--qy-pebble-ink)] hover:bg-[#F3ECE0]'
                 }`}
               >
-                <img src="/visual-v2/scene-stage/game_friend_asks_home.webp" alt="" draggable={false} className="qy-3d-standee pointer-events-none w-12 h-12 sm:w-full sm:h-14 object-cover rounded-lg border border-[#C6A982]/60 shrink-0" />
-                <div className="min-w-0 flex-1 flex flex-col items-start gap-0.5">
+                <img
+                  src="/visual-v2/scene-stage/game_friend_asks_home.webp"
+                  alt=""
+                  draggable={false}
+                  className="qy-3d-standee pointer-events-none hidden sm:block w-9 h-9 object-cover rounded-lg border border-[#C6A982]/60 shrink-0"
+                />
+                <div className="min-w-0 flex-1 flex flex-col items-start">
                   <span className="flex items-center gap-1 min-w-0 max-w-full">
-                    <StorybookSymbol kind="chat" className="w-4 h-4" />
-                    <span className="break-words text-left">{MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.title}</span>
+                    <StorybookSymbol kind="chat" className="w-4 h-4 shrink-0" />
+                    <span className="whitespace-nowrap sm:truncate text-left">
+                      {MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.title}
+                    </span>
                   </span>
-                  <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_friend_asks_home.pinyin}</span>
                 </div>
                 {!isFriendAsksApproved && (
-                  <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium shrink-0">已隐藏</span>
+                  <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium shrink-0">
+                    已隐藏
+                  </span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => handleSwitchGame('boat')}
                 aria-pressed={activeGame === 'boat' && !isTransferOpen}
-                className={`qy-paper-card qy-3d-wood-tile w-full min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] p-2 rounded-xl text-xs font-bold flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1 shrink-0 cursor-pointer border border-[#C6A982]/70 ${
+                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-2.5 py-1.5 sm:px-2 sm:py-1.5 rounded-xl text-xs font-bold flex flex-row items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer border border-[#C6A982]/70 ${
                   activeGame === 'boat' && !isTransferOpen
                     ? 'bg-[#F5EFE4] hover:bg-[#EFE5D4] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
                     : 'bg-[#FAF7F0] text-[var(--qy-pebble-ink)] hover:bg-[#F3ECE0]'
                 }`}
               >
-                <img src="/visual-v2/scene-stage/game_toy_boat.webp" alt="" draggable={false} className="qy-3d-standee pointer-events-none w-12 h-12 sm:w-full sm:h-14 object-cover rounded-lg border border-[#C6A982]/60 shrink-0" />
-                <div className="min-w-0 flex-1 flex flex-col items-start gap-0.5">
+                <img
+                  src="/visual-v2/scene-stage/game_toy_boat.webp"
+                  alt=""
+                  draggable={false}
+                  className="qy-3d-standee pointer-events-none hidden sm:block w-9 h-9 object-cover rounded-lg border border-[#C6A982]/60 shrink-0"
+                />
+                <div className="min-w-0 flex-1 flex flex-col items-start">
                   <span className="flex items-center gap-1 min-w-0 max-w-full">
-                    <StorybookSymbol kind="boat" className="w-4 h-4" />
-                    <span className="break-words text-left">{MINI_GAME_PINYIN_LEXICON.game_toy_boat.title}</span>
+                    <StorybookSymbol kind="boat" className="w-4 h-4 shrink-0" />
+                    <span className="whitespace-nowrap sm:truncate text-left">
+                      {MINI_GAME_PINYIN_LEXICON.game_toy_boat.title}
+                    </span>
                   </span>
-                  <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_toy_boat.pinyin}</span>
                 </div>
                 {!isBoatApproved && (
-                  <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium shrink-0">已隐藏</span>
+                  <span className="text-xs px-1.5 py-0.5 bg-[var(--qy-pebble-bg)]/90 text-[var(--qy-pebble-ink)] rounded font-medium shrink-0">
+                    已隐藏
+                  </span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => handleSwitchGame('transfer')}
                 aria-pressed={isTransferOpen}
-                className={`qy-paper-card qy-3d-wood-tile w-full min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] p-2 rounded-xl text-xs font-bold flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1 border border-[#C6A982]/70 shrink-0 cursor-pointer ${
+                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1.5 sm:px-2 sm:py-1.5 rounded-xl text-xs font-bold flex flex-row items-center gap-1.5 sm:gap-2 border border-[#C6A982]/70 shrink-0 cursor-pointer ${
                   isTransferOpen
                     ? 'bg-[#F5EFE4] hover:bg-[#EFE5D4] text-[var(--qy-ochre-ink)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
                     : 'bg-[#FAF7F0] hover:bg-[#F3ECE0] text-[var(--qy-ochre-ink)]'
                 }`}
               >
-                <img src="/visual-v2/scene-stage/game_transfer_lab.webp" alt="" draggable={false} className="qy-3d-standee pointer-events-none w-12 h-12 sm:w-full sm:h-14 object-cover rounded-lg border border-[#C6A982]/60 shrink-0" />
-                <div className="min-w-0 flex-1 flex flex-col items-start gap-0.5">
+                <img
+                  src="/visual-v2/scene-stage/game_transfer_lab.webp"
+                  alt=""
+                  draggable={false}
+                  className="qy-3d-standee pointer-events-none hidden sm:block w-9 h-9 object-cover rounded-lg border border-[#C6A982]/60 shrink-0"
+                />
+                <div className="min-w-0 flex-1 flex flex-col items-start">
                   <span className="flex items-center gap-1 min-w-0 max-w-full">
-                    <StorybookSymbol kind="leaf" className="w-4 h-4" />
-                    <span className="break-words text-left">{MINI_GAME_PINYIN_LEXICON.game_transfer_lab.title}</span>
+                    <StorybookSymbol kind="leaf" className="w-4 h-4 shrink-0" />
+                    <span className="whitespace-nowrap sm:truncate text-left">
+                      {MINI_GAME_PINYIN_LEXICON.game_transfer_lab.title}
+                    </span>
                   </span>
-                  <span className="qy-atlas-tab-pinyin text-xs leading-snug break-words text-left max-w-full">{MINI_GAME_PINYIN_LEXICON.game_transfer_lab.pinyin}</span>
                 </div>
               </button>
             </div>
@@ -286,7 +313,7 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
         </div>
 
         {/* 动态游戏主体展示 */}
-        <div ref={scrollRef} className="flex-1 min-w-0 overflow-y-auto p-1.5 sm:p-3">
+        <div ref={scrollRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain p-2 sm:p-3 pb-6">
           {!isCurrentGameApproved ? (
             <div
               data-testid="interactive-game-audit-gate-blocked"
@@ -315,13 +342,14 @@ export const InteractiveGamesHubModal: React.FC<Props> = ({
                 <CrayonDetectiveGame
                   onExit={handleCloseHub}
                   onOpenTransferLab={() => setIsTransferOpen(true)}
+                  embeddedInHub={true}
                 />
               )}
               {activeGame === 'friend_asks' && (
-                <FriendAsksHomeGame onExit={handleCloseHub} />
+                <FriendAsksHomeGame onExit={handleCloseHub} embeddedInHub={true} />
               )}
               {activeGame === 'boat' && (
-                <ToyBoatNegotiationGame onExit={handleCloseHub} />
+                <ToyBoatNegotiationGame onExit={handleCloseHub} embeddedInHub={true} />
               )}
             </>
           )}

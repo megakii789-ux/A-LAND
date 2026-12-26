@@ -207,51 +207,58 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
       aria-modal="true"
       aria-label="星光木屋"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
-        className="qy-paper-cream border-2 border-[#96A1C7]/85 rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] max-h-[92vh] overflow-y-auto"
+        className="qy-paper-cream qy-landscape-scroll-modal border-2 border-[#96A1C7]/85 rounded-[32px] max-w-2xl w-full shadow-2xl relative my-auto animate-in zoom-in-95 duration-200 text-[#2A2622] flex flex-col max-h-[92dvh] overflow-hidden"
       >
-        <button
-          onClick={onClose}
-          className="qy-3d-clay-pill absolute top-3 right-3 sm:top-4 sm:right-4 text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#ECEFF6] border border-[#96A1C7]/60 z-20 cursor-pointer w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center"
-          aria-label="离开星光木屋"
-        >
-          <X className="w-6 h-6" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-4 pr-14">
-          <div className="w-14 h-14 rounded-2xl bg-[#ECEFF6] text-[#2C365C] flex items-center justify-center p-1.5 shadow-inner shrink-0 border border-[#96A1C7]">
-            <LocationBadgeIllustration type="starlight" className="w-full h-full" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <span
-              data-testid="v2-starlight-header-pinyin"
-              className="text-xs font-bold text-[#4A5580] tracking-wide block leading-none mb-0.5"
-            >
-              {LANDMARK_PINYIN_LEXICON.starlight.pinyin}
-            </span>
-            <div className="flex items-center gap-2">
-              <h3 className="text-2xl sm:text-3xl font-black text-[#2A2622]">
-                星光木屋 · 我是谁拼图
-              </h3>
+        {/* Header: Row 1 (Icon + Pinyin/Title + Audio + Close), Row 2 (Full-width Subtitle) */}
+        <div className="shrink-0 px-3.5 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 border-b border-[#96A1C7]/45 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-2xl bg-[#ECEFF6] text-[#2C365C] flex items-center justify-center p-1 shadow-inner shrink-0 border border-[#96A1C7]">
+                <LocationBadgeIllustration type="starlight" className="w-full h-full" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span
+                  data-testid="v2-starlight-header-pinyin"
+                  className="text-xs font-bold text-[#4A5580] tracking-wide block leading-tight mb-0.5"
+                >
+                  {LANDMARK_PINYIN_LEXICON.starlight.pinyin}
+                </span>
+                <h3 className="text-[16px] sm:text-2xl leading-snug font-black text-[#2A2622]">
+                  <span className="whitespace-nowrap">星光木屋</span>{' '}
+                  <span className="whitespace-nowrap">· 我是谁拼图</span>
+                </h3>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={() =>
                   handleSpeak(
                     '这里是星光木屋。在夜空树梢上点亮属于你的爱好、特长与好朋友，每一块拼图都在照亮闪闪发光的你。'
                   )
                 }
-                className="qy-3d-clay-pill p-2 rounded-xl bg-[#FAF7F0] text-[#2C365C] hover:bg-[#ECEFF6] min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer shrink-0"
+                className="qy-3d-clay-pill p-2 rounded-xl bg-[#FAF7F0] text-[#2C365C] hover:bg-[#ECEFF6] border border-[#96A1C7]/60 w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center cursor-pointer shrink-0"
                 aria-label="听一听星光木屋介绍"
               >
                 <Volume2 className="w-5 h-5" />
               </button>
+              <button
+                onClick={onClose}
+                className="qy-3d-clay-pill text-[#5B5248] hover:text-[#2A2622] p-2 rounded-full bg-[#FAF7F0] hover:bg-[#ECEFF6] border border-[#96A1C7]/60 cursor-pointer w-14 h-14 min-w-[56px] min-h-[56px] flex items-center justify-center shrink-0"
+                aria-label="离开星光木屋"
+              >
+                <X className="w-6 h-6" />
+              </button>
             </div>
-            <p className="text-sm sm:text-base text-[#5B5248] font-medium">爱好、善良、勇气和被爱——拼在一起就是无比灿烂的你</p>
           </div>
+          <p className="text-xs sm:text-sm text-[#5B5248] font-medium leading-snug">
+            爱好、善良、勇气和被爱——拼在一起就是无比灿烂的你
+          </p>
         </div>
+
+        <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6">
 
         {/* Storybook Hero Illustration */}
         <div className="mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#2C365C]">
@@ -866,6 +873,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
             nextAriaLabel: '下一页 · 星光木屋',
             pageDotLabels: ['第 1 页：我喜欢', '第 2 页：我擅长', '第 3 页：我想试']
           })}
+        </div>
         </div>
       </div>
     </div>

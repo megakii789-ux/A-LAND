@@ -248,6 +248,9 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
   const [narratorCompanionId, setNarratorCompanionId] = useState<CompanionVoiceId>(() =>
     speechNarrator.getCommittedCompanionId()
   );
+  const [isSpatialStage, setIsSpatialStage] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [isDesktopStage, setIsDesktopStage] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -291,6 +294,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleResize = () => {
+      setIsSpatialStage(window.innerWidth >= 768);
       setIsDesktopStage(window.innerWidth >= 1024);
     };
     window.addEventListener('resize', handleResize);
@@ -343,7 +347,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
       x: Number((-ny * 3.8).toFixed(3)) || 0,
       y: Number((nx * 3.8).toFixed(3)) || 0,
     });
-    if (isDesktopStage) {
+    if (isSpatialStage) {
       setParallaxOffset({ x: nx * -5, y: ny * -3.5 });
     }
     setSpecular({
@@ -364,10 +368,10 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
       data-testid="v2-island-navigation-section"
       data-nav-mode={navMode}
       aria-label="晴雨小岛八大探索地点导航"
-      className={`w-full space-y-2.5 sm:space-y-3.5 ${className}`}
+      className={`w-full space-y-1.5 sm:space-y-3.5 ${className}`}
     >
       {/* 顶部唯一绘本木框模式切换栏（地图模式 vs 卡片模式严格互斥，role="tablist" 按钮均 >= 56px） */}
-      <div className="qy-storybook-parchment qy-glass-wood rounded-2xl sm:rounded-full px-3 sm:px-4 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="qy-storybook-parchment qy-glass-wood rounded-2xl sm:rounded-full px-2 sm:px-4 py-1 sm:py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="hidden sm:flex items-center gap-2 min-w-0">
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F8F0DF] text-[#5A3F1B] border border-[#CFA66B] shadow-2xs text-sm font-black shrink-0">
             岛
@@ -467,10 +471,10 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             boxShadow:
               '0 20px 44px -14px rgba(56, 40, 24, 0.22), 0 0 0 2px rgba(154, 123, 92, 0.45), inset 0 0 36px rgba(250, 247, 240, 0.5)',
           }}
-          className="qy-3d-diorama-stage relative w-full min-h-[420px] md:min-h-[540px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2.5 sm:p-4 lg:p-0"
+          className="qy-3d-diorama-stage relative w-full min-h-[420px] md:aspect-[4/3] md:min-h-[580px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[24px] md:rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2 sm:p-3 md:p-0"
         >
           <div
-            className="qy-3d-diorama-plane relative w-full flex-1 flex flex-col justify-between lg:h-full"
+            className="qy-3d-diorama-plane relative w-full flex-1 flex flex-col gap-2.5 md:gap-0 md:justify-between md:h-full"
             style={
               reducedMotion
                 ? undefined
@@ -479,74 +483,76 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                   }
             }
           >
-          {/* Layer 0: 晴雨小岛全景厚涂主地图 + 呼吸镜头与视差位移（独立裁切层，避免 overflow-hidden 压扁 preserve-3d） */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-          >
+          {/* Layer 0 + Layer 1: <768px 独立绘本全景画窗（不遮挡插画） / 768px+ 全舞台背景与彩蛋 */}
+          <div className="relative w-full aspect-[4/3] max-h-[240px] rounded-2xl overflow-hidden border border-[#CBBBA0]/80 shadow-xs shrink-0 md:static md:w-auto md:aspect-auto md:max-h-none md:rounded-none md:overflow-visible md:border-0 md:shadow-none">
             <div
-              data-testid="v2-scene-layer-base"
               aria-hidden="true"
-              style={{
-                backgroundImage: !isDesktopStage
-                  ? "url('/visual-v2/scene-stage/island_map_mobile_3_4.webp')"
-                  : "url('/visual-v2/scene-stage/island_map_desktop_16_9.webp')",
-                backgroundSize: 'cover',
-                backgroundPosition: 'center center',
-                backgroundRepeat: 'no-repeat',
-                transform: reducedMotion
-                  ? undefined
-                  : `translate3d(${parallaxOffset.x}px, ${parallaxOffset.y}px, -20px) scale(1.03)`,
-                transition: reducedMotion ? 'none' : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-              className={`qy-3d-backdrop absolute inset-0 z-0 ${reducedMotion ? '' : 'qy-scene-breathe'}`}
-            />
-
-            {weatherTintClass ? (
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+            >
               <div
-                data-testid="v2-island-weather-tint"
+                data-testid="v2-scene-layer-base"
                 aria-hidden="true"
-                className={`absolute inset-0 z-10 pointer-events-none transition-colors duration-700 motion-reduce:transition-none ${weatherTintClass}`}
+                style={{
+                  backgroundImage: !isSpatialStage
+                    ? "url('/visual-v2/scene-stage/island_map_mobile_3_4.webp')"
+                    : "url('/visual-v2/scene-stage/island_map_desktop_16_9.webp')",
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center center',
+                  backgroundRepeat: 'no-repeat',
+                  transform: reducedMotion
+                    ? undefined
+                    : `translate3d(${parallaxOffset.x}px, ${parallaxOffset.y}px, -20px) scale(1.03)`,
+                  transition: reducedMotion ? 'none' : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+                className={`qy-3d-backdrop absolute inset-0 z-0 ${reducedMotion ? '' : 'qy-scene-breathe'}`}
               />
-            ) : null}
 
-            {/* Layer 0.5: 绘本纸缘柔光景深晕染 */}
-            <div
-              aria-hidden="true"
-              className="qy-stage-vignette absolute inset-0 z-5 pointer-events-none rounded-[inherit]"
-            />
+              {weatherTintClass ? (
+                <div
+                  data-testid="v2-island-weather-tint"
+                  aria-hidden="true"
+                  className={`absolute inset-0 z-10 pointer-events-none transition-colors duration-700 motion-reduce:transition-none ${weatherTintClass}`}
+                />
+              ) : null}
 
-            {/* Layer 0.8: 暖色矿物高光随指针/触控移动 */}
-            <div
-              aria-hidden="true"
-              className="qy-3d-specular z-10"
-              style={
-                {
-                  '--qy-specular-x': `${specular.x}%`,
-                  '--qy-specular-y': `${specular.y}%`,
-                  opacity: reducedMotion || !specular.active ? 0 : 1,
-                } as React.CSSProperties
+              {/* Layer 0.5: 绘本纸缘柔光景深晕染 */}
+              <div
+                aria-hidden="true"
+                className="qy-stage-vignette absolute inset-0 z-5 pointer-events-none rounded-[inherit]"
+              />
+
+              {/* Layer 0.8: 暖色矿物高光随指针/触控移动 */}
+              <div
+                aria-hidden="true"
+                className="qy-3d-specular z-10"
+                style={
+                  {
+                    '--qy-specular-x': `${specular.x}%`,
+                    '--qy-specular-y': `${specular.y}%`,
+                    opacity: reducedMotion || !specular.active ? 0 : 1,
+                  } as React.CSSProperties
+                }
+              />
+            </div>
+
+            {/* Layer 1: 动态氛围与可点触绘本彩蛋 */}
+            <LivingStorybookStageOverlay
+              theme="island_panoramic"
+              flowProps={!isDesktopStage}
+              speakerId={activeCompanionId}
+              sceneId="island_landmarks"
+              onPropTriggered={(prop) =>
+                setActiveClueText(`✨ 触发小岛奇景「${prop.label}」：${prop.voiceText}`)
               }
             />
           </div>
 
-          {/* Layer 1: 动态氛围与可点触绘本彩蛋 */}
-          <LivingStorybookStageOverlay
-            theme="island_panoramic"
-            flowProps={!isDesktopStage}
-            speakerId={activeCompanionId}
-            sceneId="island_landmarks"
-            onPropTriggered={(prop) =>
-              setActiveClueText(`✨ 触发小岛奇景「${prop.label}」：${prop.voiceText}`)
-            }
-          />
-
-          {/* Layer 1.8: 桌面端发光鹅卵石探险步道连线 */}
+          {/* Layer 1.8: 平板与桌面端发光鹅卵石探险步道连线 */}
           <svg
             aria-hidden="true"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="hidden lg:block absolute inset-0 w-full h-full z-20 pointer-events-none opacity-65"
+            className="hidden md:block absolute inset-0 w-full h-full z-20 pointer-events-none opacity-65"
           >
             <path
               d="M 17 35 Q 33 28 50 27 T 83 31 Q 84 43 83 54 T 50 52 Q 34 55 18 59 T 50 75 Q 67 76 83 76"
@@ -559,13 +565,13 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             />
           </svg>
 
-          {/* Layer 2.5 (z-25): <1024px 2 列防重叠网格 / 1024px+ 16:9 原位悬浮通透木牌 */}
+          {/* Layer 2.5 (z-25): <768px 2 列防重叠网格 / 768px+ 16:9 原位悬浮通透宝石木牌 */}
           <div
             data-testid="v2-map-landmarks-grid"
-            className="qy-3d-foreground relative lg:absolute lg:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-3 md:gap-3.5 md:my-auto lg:my-0 lg:block lg:pointer-events-none"
+            className="qy-3d-foreground relative md:absolute md:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-2.5 md:block md:pointer-events-none"
           >
             {V2_ISLAND_LANDMARKS.map((lm) => {
-              const desktopStyle = isDesktopStage
+              const desktopStyle = isSpatialStage
                 ? {
                     left: `${lm.desktopX}%`,
                     top: `${lm.desktopY}%`,
@@ -585,15 +591,23 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     boxShadow:
                       '0 8px 18px -6px rgba(56, 40, 24, 0.22), 0 2px 0 rgba(138, 108, 78, 0.20), inset 0 1.5px 0 rgba(255, 255, 255, 0.88)',
                   }}
-                  className="pointer-events-auto lg:absolute lg:max-w-[264px] xl:max-w-[292px] group flex items-center justify-between gap-1 px-2 py-1.5 lg:px-2.5 lg:py-1.5 rounded-2xl lg:rounded-full backdrop-blur-md border-1.5 transition-colors duration-300 min-w-0"
+                  className="pointer-events-auto md:absolute md:max-w-[192px] lg:max-w-[230px] xl:max-w-[268px] group flex items-center justify-between gap-0.5 sm:gap-1 px-1 py-1 sm:px-2 sm:py-1.5 md:px-1.5 md:py-1 lg:px-2 lg:py-1 rounded-2xl md:rounded-full backdrop-blur-md border-1.5 transition-colors duration-300 min-w-0"
                 >
                   <button
                     type="button"
                     data-testid={`v2-map-landmark-btn-${lm.id}`}
                     onClick={() => handleEnterPlace(lm)}
                     aria-label={`${lm.title}：${lm.subtitle}，点击进入`}
-                    className="qy-3d-clay-pill min-h-[56px] min-w-0 flex-1 flex items-center gap-1.5 lg:gap-2 px-1.5 py-0.5 rounded-xl lg:rounded-full text-left cursor-pointer hover:ring-2 hover:ring-[#CFA66B]/65 focus-visible:ring-2 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                    className="qy-3d-clay-pill min-h-[56px] min-w-0 flex-1 flex items-center gap-1 sm:gap-1.5 lg:gap-2 px-1 sm:px-1.5 py-0.5 rounded-xl md:rounded-full text-left cursor-pointer hover:ring-2 hover:ring-[#CFA66B]/65 focus-visible:ring-2 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                   >
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: '#FAF7F0', borderColor: lm.themeColor }}
+                      className="sm:hidden w-6 h-6 rounded-full text-xs flex items-center justify-center border shadow-2xs shrink-0"
+                    >
+                      {lm.propIcon}
+                    </span>
+
                     <span
                       style={{
                         backgroundImage: `url('${lm.sceneImage}')`,
@@ -601,7 +615,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                         backgroundPosition: 'center',
                         borderColor: lm.themeColor,
                       }}
-                      className="relative w-8 h-8 lg:w-9 lg:h-9 rounded-full shrink-0 border-2 shadow-xs"
+                      className="hidden sm:block relative w-7 h-7 lg:w-9 lg:h-9 rounded-full shrink-0 border-2 shadow-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -615,16 +629,16 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                     <div className="min-w-0 leading-tight">
                       <div
                         data-testid={`v2-map-landmark-pinyin-${lm.id}`}
-                        className="text-xs font-bold tracking-wide text-[#6C6359] truncate leading-none mb-0.5"
+                        className="hidden sm:block md:hidden lg:block text-xs font-bold tracking-wide text-[#6C6359] truncate leading-none mb-0.5"
                       >
                         {lm.pinyin}
                       </div>
-                      <div className="text-xs lg:text-sm font-black text-[#2A2622] truncate">
+                      <div className="text-xs lg:text-sm font-black text-[#2A2622] leading-tight line-clamp-2 sm:truncate">
                         {lm.title}
                       </div>
                       <div
                         style={{ color: lm.themeColor }}
-                        className="hidden sm:block text-xs font-extrabold truncate whitespace-nowrap"
+                        className="hidden lg:block text-xs font-extrabold truncate whitespace-nowrap"
                       >
                         {lm.zoneLabel}
                       </div>
@@ -682,13 +696,13 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
               boxShadow:
                 '0 10px 24px -6px rgba(56, 40, 24, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
             }}
-            className="qy-3d-foreground relative lg:absolute lg:bottom-3 lg:inset-x-6 z-40 mt-2.5 lg:mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]"
+            className="qy-3d-foreground relative md:absolute md:bottom-3 md:inset-x-6 z-40 mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A66E2E] shrink-0" />
               <span className="truncate">{activeClueText}</span>
             </div>
-            <span className="hidden md:inline-block text-xs text-[#6C6359] font-extrabold shrink-0">
+            <span className="hidden lg:inline-block text-xs text-[#6C6359] font-extrabold shrink-0">
               切换「清晰地点卡片」可近距离互动 8 大独立动态绘本场景
             </span>
           </div>

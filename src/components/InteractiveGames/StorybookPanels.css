@@ -30,9 +30,28 @@
 .qy-book-surface [data-testid^="v2-game-stage-"] { flex-shrink: 0; }
 .qy-book-surface [data-testid^="v2-game-stage-"] > :last-child { pointer-events: none; }
 
-.qy-atlas-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.qy-atlas-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.qy-atlas-tabs::-webkit-scrollbar {
+  display: none;
+}
 .qy-atlas-tabs > button {
-  justify-content: flex-start;
+  flex: 0 0 auto;
+  justify-content: center;
   flex-wrap: nowrap;
   min-height: 56px;
   transition:
@@ -87,10 +106,10 @@
 
 .qy-companion-note {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 12px;
   border: 1.5px solid var(--qy-wood-rim);
   border-radius: 8px 22px 22px 22px;
   box-shadow: var(--qy-shadow-lift-1);
@@ -98,7 +117,7 @@
   min-width: 0;
 }
 .qy-companion-note > div {
-  flex: 1 1 200px;
+  flex: 1 1 0%;
   min-width: 0;
 }
 .qy-storybook-nameplate {
@@ -230,9 +249,113 @@
 .qy-medal-toast > div:first-of-type { grid-column: 1; grid-row: 1; }
 .qy-medal-toast > div:last-of-type { grid-column: 2; grid-row: 1; padding-right: 0; }
 
+/* Wave 25 · 3D Diorama Depth, Brass Lens, Creek Shimmer, Clue Plaques & Smart Coach Pulse */
+.qy-diorama-floor-grid {
+  background-image:
+    linear-gradient(180deg, rgba(250, 247, 240, 0.25) 0%, rgba(198, 169, 130, 0.10) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(154, 123, 92, 0.08) 0px,
+      rgba(154, 123, 92, 0.08) 1px,
+      transparent 1px,
+      transparent 36px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(154, 123, 92, 0.06) 0px,
+      rgba(154, 123, 92, 0.06) 1px,
+      transparent 1px,
+      transparent 28px
+    );
+}
+
+.qy-3d-brass-lens {
+  background: radial-gradient(
+    circle at 32% 30%,
+    rgba(255, 252, 242, 0.65) 0%,
+    rgba(248, 240, 223, 0.22) 52%,
+    rgba(207, 166, 107, 0.18) 100%
+  );
+  border: 4px solid var(--qy-ochre-border);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 250, 240, 0.9),
+    inset 0 -3px 8px rgba(138, 108, 78, 0.24),
+    0 8px 18px -6px rgba(72, 54, 34, 0.28);
+}
+
+@keyframes qy-water-shimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.qy-3d-water-wave {
+  background-image:
+    radial-gradient(ellipse 65% 40% at 30% 35%, rgba(255, 252, 246, 0.45) 0%, transparent 70%),
+    repeating-linear-gradient(
+      -8deg,
+      rgba(138, 174, 195, 0.14) 0px,
+      rgba(138, 174, 195, 0.14) 8px,
+      rgba(234, 241, 245, 0.24) 8px,
+      rgba(234, 241, 245, 0.24) 18px
+    );
+  background-size: 180% 100%;
+  animation: qy-water-shimmer 7s ease-in-out infinite;
+}
+
+@keyframes qy-coach-pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(207, 166, 107, 0.55), var(--qy-shadow-lift-1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(207, 166, 107, 0.16), var(--qy-shadow-lift-2);
+  }
+}
+
+.qy-3d-coach-pulse {
+  animation: qy-coach-pulse-glow 2s ease-in-out infinite;
+}
+
+.qy-clue-wood-plaque {
+  background: linear-gradient(180deg, #FAF7F0 0%, #EFE5D3 100%);
+  border: 1.5px solid var(--qy-moss-border);
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 252, 245, 0.92),
+    0 4px 0 rgba(122, 152, 128, 0.26),
+    var(--qy-shadow-lift-1);
+}
+
+.qy-clue-cloud-pill {
+  background: linear-gradient(180deg, #FAF7F0 0%, #ECEFF6 100%);
+  border: 1.5px dashed var(--qy-moonlit-border);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 4px 10px -4px rgba(44, 54, 92, 0.16);
+}
+
 @media (min-width: 640px) {
-  .qy-atlas-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .qy-atlas-tabs > button { justify-content: center; flex-wrap: wrap; min-height: 64px; }
+  .qy-companion-note {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .qy-atlas-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    overflow-x: visible;
+  }
+  .qy-atlas-tabs > button {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    min-height: 56px;
+  }
   .qy-game-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
@@ -281,7 +404,11 @@
 [data-reduced-motion="true"].qy-evidence-basket:hover:not(:disabled),
 [data-reduced-motion="true"] .qy-evidence-basket:hover:not(:disabled),
 [data-reduced-motion="true"].qy-evidence-basket:active:not(:disabled),
-[data-reduced-motion="true"] .qy-evidence-basket:active:not(:disabled) {
+[data-reduced-motion="true"] .qy-evidence-basket:active:not(:disabled),
+[data-reduced-motion="true"].qy-3d-water-wave,
+[data-reduced-motion="true"] .qy-3d-water-wave,
+[data-reduced-motion="true"].qy-3d-coach-pulse,
+[data-reduced-motion="true"] .qy-3d-coach-pulse {
   animation: none !important;
   transition: none !important;
   transform: none !important;
@@ -312,7 +439,9 @@
   .qy-evidence-basket:hover,
   .qy-evidence-basket:active,
   .qy-evidence-basket:hover:not(:disabled),
-  .qy-evidence-basket:active:not(:disabled) {
+  .qy-evidence-basket:active:not(:disabled),
+  .qy-3d-water-wave,
+  .qy-3d-coach-pulse {
     animation: none !important;
     transition: none !important;
     transform: none !important;

@@ -1,5 +1,6 @@
 import '../StorybookPanels.css';
 import { StorybookCastPortrait } from '../StorybookPresentation';
+import { AdventureSmartCoach, deriveAdventureSmartCoachAdvice } from '../AdventureSmartCoach';
 import { renderStorybookPageFooter, useModalReliability } from '../../common/StorybookPageDeck';
 import { useReducedMotionFlag } from '../../common/StorybookStageShell';
 import React, { useState, useRef, useEffect } from 'react';
@@ -41,7 +42,7 @@ import {
   resetCaseSessionDeduplication,
   subscribeProductExperienceMetrics,
 } from '../../../domain/cognitive/productExperienceMetrics';
-import { CompanionAvatarSvg, InterestBadgeSvg } from '../../ChildIsland/CompanionIcons';
+import { InterestBadgeSvg } from '../../ChildIsland/CompanionIcons';
 import { TransferScenariosModal } from '../TransferLab/TransferScenariosModal';
 import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
 import { MINI_GAME_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
@@ -68,6 +69,7 @@ interface Props {
   isAdultPreview?: boolean;
   previewSessionToken?: string | null;
   onOpenTransferLab?: () => void;
+  embeddedInHub?: boolean;
 }
 
 /**
@@ -611,6 +613,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
   initialTheme,
   previewSessionToken = null,
   onOpenTransferLab,
+  embeddedInHub = false,
 }) => {
   const app = useOptionalApp();
   const personalization = app?.personalization ?? loadPersonalizationProfile();
@@ -729,7 +732,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
   });
 
   useModalReliability({
-    isOpen: Boolean(onExit),
+    isOpen: Boolean(onExit) && !embeddedInHub,
     onClose: stableExitGameRef.current,
     scrollRef: sceneContainerRef,
     suppressEscapeWhenNestedOpen: isSynthesisOpen || isEmbeddedTransferOpen,
@@ -1370,116 +1373,185 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     scenario.initialHypotheses?.find((h) => h.id === (revisedHypothesisId ?? initialHypothesisId))?.label ||
     '尚未选择判断（保留思考空间）';
 
+  const coachAdvice = deriveAdventureSmartCoachAdvice({
+    gameId: 'detective',
+    companionId: currentCompanion.id,
+    hasInitialHypothesis: Boolean(initialHypothesisId),
+    inspectedClueCount: currentReadiness.validDiscoveredClueIds.length,
+    hasKeyEvidence: currentReadiness.hasKeyEvidence,
+    sortedCount: correctlySortedCount,
+    hasRevisedHypothesis: Boolean(revisedHypothesisId),
+    hasChosenAction: Boolean(chosenNextActionId),
+    isSpotlightOn,
+    isCaseComplete:
+      caseStatus === 'COMPLETED' ||
+      caseStatus === 'COMPLETED_AFTER_REFERENCE' ||
+      currentReadiness.isReadyToComplete,
+  });
+
   return (
     <div
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="qy-book-surface qy-storybook-parchment qy-paper-cream w-full min-w-0 max-w-4xl mx-auto bg-[var(--qy-pebble-bg)] rounded-3xl border-2 border-[var(--qy-pebble-border)] shadow-[var(--qy-shadow-lift-2)] overflow-hidden flex flex-col"
     >
-      {/* Stage 11.3: 彩色蜡笔侦探专属 2.5D 树洞松鼠与画桌放大镜动态绘本横幅 */}
-      <div
-        data-testid="v2-game-stage-crayon-detective"
-        data-3d-stage="true"
-        data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-3d-diorama-stage relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-ochre-border)]/80"
-      >
-        <div className="qy-3d-diorama-plane relative w-full h-full">
+      {/* 仅独立打开时展示 2.5D 外层剧场横幅与完整顶栏；嵌入游戏集时改用紧凑状态条，确保立体互动区一屏直达 */}
+      {!embeddedInHub ? (
+        <>
+          {/* Stage 11.3: 彩色蜡笔侦探专属 2.5D 树洞松鼠与画桌放大镜动态绘本横幅 */}
           <div
-            aria-hidden="true"
-            style={{
-              backgroundImage: "url('/visual-v2/scene-stage/game_crayon_detective.webp')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center 52%',
-            }}
-            className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
-          />
-          <LivingStorybookStageOverlay theme="game_crayon_detective" compact={true} mode="ambient-only" />
-          <div className="qy-3d-foreground absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-ochre-ink)] pointer-events-none">
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 shadow-2xs">
-              🖍️ 彩色蜡笔侦探 · 树屋美术角实景剧场
-            </span>
-            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
-              掀开窗帘找真正线索 · 分清事实与猜测
-            </span>
+            data-testid="v2-game-stage-crayon-detective"
+            data-3d-stage="true"
+            data-reduced-motion={reducedMotion ? 'true' : 'false'}
+            className="qy-3d-diorama-stage relative w-full h-32 sm:h-40 overflow-hidden border-b-2 border-[var(--qy-ochre-border)]/80"
+          >
+            <div className="qy-3d-diorama-plane relative w-full h-full">
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage: "url('/visual-v2/scene-stage/game_crayon_detective.webp')",
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center 52%',
+                }}
+                className="qy-3d-backdrop absolute inset-0 qy-scene-breathe"
+              />
+              <LivingStorybookStageOverlay theme="game_crayon_detective" compact={true} mode="ambient-only" />
+              <div className="qy-3d-foreground absolute bottom-2 inset-x-3.5 z-25 flex items-center justify-between text-xs font-black text-[var(--qy-ochre-ink)] pointer-events-none">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 shadow-2xs">
+                  🖍️ 彩色蜡笔侦探 · 树屋美术角实景剧场
+                </span>
+                <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-[var(--qy-ochre-bg)]/92 border border-[var(--qy-ochre-border)]/80 text-[var(--qy-ochre-ink)] shadow-2xs">
+                  掀开窗帘找真正线索 · 分清事实与猜测
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* 顶部紧凑状态与安全退出栏 */}
-      <div className="bg-[#FAF7F0] px-3 py-1.5 sm:px-3.5 sm:py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0 border-b border-[var(--qy-ochre-border)]">
-        <div className="flex items-center gap-2 min-w-0 flex-1 basis-full sm:basis-auto">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[var(--qy-ochre-bg)]/90 flex items-center justify-center shrink-0 shadow-xs">
-            <MagnifierLensSvg className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--qy-ochre-ink)]" />
-          </div>
-          <div className="min-w-0">
-            <span
-              data-testid="v2-game-crayon-pinyin"
-              className="text-xs font-bold text-[var(--qy-ochre-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
-            >
-              {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.pinyin}
-            </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-sm sm:text-lg font-black text-[var(--qy-ochre-ink)] break-words">
-                {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.title}
-              </h2>
-              <span className="text-xs font-bold text-[var(--qy-pebble-ink)] break-words">{scenario.sceneTitle}</span>
-              <span
-                data-testid="detective-case-status-badge"
-                data-status={caseStatus}
-                className={`text-xs font-black px-2 py-0.5 rounded-full ${
-                  caseStatus === 'COMPLETED'
-                    ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)]'
-                    : caseStatus === 'COMPLETED_AFTER_REFERENCE'
-                      ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)]'
-                      : caseStatus === 'ENDED_EARLY'
-                        ? 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
-                        : 'bg-[var(--qy-ochre-bg)]/90 text-[var(--qy-ochre-ink)]'
-                }`}
+          {/* 顶部紧凑状态与安全退出栏 */}
+          <div className="bg-[#FAF7F0] px-3 py-1.5 sm:px-3.5 sm:py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0 border-b border-[var(--qy-ochre-border)]">
+            <div className="flex items-center gap-2 min-w-0 flex-1 basis-full sm:basis-auto">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[var(--qy-ochre-bg)]/90 flex items-center justify-center shrink-0 shadow-xs">
+                <MagnifierLensSvg className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--qy-ochre-ink)]" />
+              </div>
+              <div className="min-w-0">
+                <span
+                  data-testid="v2-game-crayon-pinyin"
+                  className="text-xs font-bold text-[var(--qy-ochre-ink)]/90 tracking-wide block leading-snug mb-0.5 break-words"
+                >
+                  {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.pinyin}
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="text-sm sm:text-lg font-black text-[var(--qy-ochre-ink)] break-words">
+                    {MINI_GAME_PINYIN_LEXICON.game_crayon_detective.title}
+                  </h2>
+                  <span className="text-xs font-bold text-[var(--qy-pebble-ink)] break-words">{scenario.sceneTitle}</span>
+                  <span
+                    data-testid="detective-case-status-badge"
+                    data-status={caseStatus}
+                    className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                      caseStatus === 'COMPLETED'
+                        ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)]'
+                        : caseStatus === 'COMPLETED_AFTER_REFERENCE'
+                          ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)]'
+                          : caseStatus === 'ENDED_EARLY'
+                            ? 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
+                            : 'bg-[var(--qy-ochre-bg)]/90 text-[var(--qy-ochre-ink)]'
+                    }`}
+                  >
+                    {CASE_STATUS_LABELS[caseStatus]}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--qy-ochre-ink)]">
+                  <span>找：{scenario.missingItemLabel}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-bold">线索 {discoveredClueIds.length}/{currentHotspots.length}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-bold text-[var(--qy-moss-ink)]">
+                    已破案 {experienceMetrics.completedDetectiveCaseIds.length} 起
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => speechNarrator.speak(feedbackPrompt, undefined, undefined, { speakerId, sceneId: 'crayon_detective' })}
+                className="qy-3d-clay-pill min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] sm:min-h-[56px] px-2.5 py-1 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                aria-label="重听语音引导"
               >
-                {CASE_STATUS_LABELS[caseStatus]}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1 text-xs text-[var(--qy-ochre-ink)]">
-              <span>找：{scenario.missingItemLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-bold">线索 {discoveredClueIds.length}/{currentHotspots.length}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-bold text-[var(--qy-moss-ink)]">
-                已破案 {experienceMetrics.completedDetectiveCaseIds.length} 起
-              </span>
+                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                <span className="hidden sm:inline">重听提示</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExitGame}
+                className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] sm:min-h-[56px] px-2.5 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs font-bold cursor-pointer flex items-center justify-center"
+                aria-label="离开侦探社"
+              >
+                离开
+              </button>
             </div>
           </div>
+        </>
+      ) : (
+        <div className="bg-[#FAF7F0] px-2.5 py-0.5 flex items-center justify-between gap-2 min-w-0 border-b border-[var(--qy-ochre-border)]">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            <span
+              data-testid="detective-case-status-badge"
+              data-status={caseStatus}
+              className={`text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                caseStatus === 'COMPLETED'
+                  ? 'bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)]'
+                  : caseStatus === 'COMPLETED_AFTER_REFERENCE'
+                    ? 'bg-[var(--qy-twilight-ink)] text-[var(--qy-paper-cream-0)]'
+                    : caseStatus === 'ENDED_EARLY'
+                      ? 'bg-[var(--qy-pebble-bg)] text-[var(--qy-pebble-ink)]'
+                      : 'bg-[var(--qy-ochre-bg)]/90 text-[var(--qy-ochre-ink)]'
+              }`}
+            >
+              {CASE_STATUS_LABELS[caseStatus]}
+            </span>
+            <span className="text-xs font-bold text-[var(--qy-ochre-ink)] whitespace-nowrap shrink-0">
+              线索 {discoveredClueIds.length}/{currentHotspots.length}
+            </span>
+            <span className="hidden sm:inline text-xs font-bold text-[var(--qy-moss-ink)] whitespace-nowrap shrink-0">
+              · 已破案 {experienceMetrics.completedDetectiveCaseIds.length} 起
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => speechNarrator.speak(feedbackPrompt, undefined, undefined, { speakerId, sceneId: 'crayon_detective' })}
+              className="qy-3d-clay-pill min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer shrink-0"
+              aria-label="重听语音引导"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+              <span className="hidden sm:inline">重听</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetGame}
+              className="qy-3d-clay-pill min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs font-bold cursor-pointer flex items-center justify-center shrink-0"
+              aria-label="重新整理本案场景"
+            >
+              重来
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => speechNarrator.speak(feedbackPrompt, undefined, undefined, { speakerId, sceneId: 'crayon_detective' })}
-            className="qy-3d-clay-pill min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] sm:min-h-[56px] px-2.5 py-1 rounded-xl bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs font-bold flex items-center gap-1 cursor-pointer"
-            aria-label="重听语音引导"
-          >
-            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            </svg>
-            <span className="hidden sm:inline">重听提示</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleExitGame}
-            className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] sm:min-h-[56px] px-2.5 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] text-xs font-bold cursor-pointer flex items-center justify-center"
-            aria-label="离开侦探社"
-          >
-            离开
-          </button>
-        </div>
-      </div>
-
-      {/* 兴趣皮肤快速切换栏 + 同主题双案件切换器 */}
-      <div className="bg-[var(--qy-ochre-bg)]/70 px-2.5 py-1 border-b border-[var(--qy-ochre-border)] flex items-center justify-between gap-1.5 overflow-x-auto">
+      {/* 紧凑侦探任务控制台：移动端两行单排横滑（<= 124px），桌面端合并单行（<= 64px），确保立体调查区首屏可见 */}
+      <div className="bg-[var(--qy-ochre-bg)]/70 px-2 py-1 border-b border-[var(--qy-ochre-border)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 min-w-0">
         <div
           role="tablist"
           aria-label="选择侦探场景兴趣主题"
-          className="flex items-center gap-1 shrink-0"
+          className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[56px] shrink-0"
         >
           {(Object.keys(INTEREST_ACTIVITIES) as InterestActivityId[]).map((themeKey) => {
             const act = INTEREST_ACTIVITIES[themeKey];
@@ -1491,7 +1563,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 role="tab"
                 aria-selected={isCurrent}
                 onClick={() => handleSwitchTheme(themeKey)}
-                className={`qy-3d-clay-pill min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] sm:min-h-[56px] px-2.5 py-0.5 rounded-xl text-xs font-black cursor-pointer flex items-center gap-1 shrink-0 ${
+                className={`qy-3d-clay-pill min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1 rounded-xl text-xs font-black cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
                   isCurrent
                     ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-pebble-ink)] shadow-xs ring-2 ring-[var(--qy-ochre-border)]'
                     : 'bg-[var(--qy-paper-cream-0)]/85 hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border border-[var(--qy-pebble-border)]'
@@ -1505,41 +1577,12 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           })}
         </div>
 
-        {themeCases.length > 1 && (
-          <div className="flex items-center gap-1 shrink-0">
-            {themeCases.map((c, idx) => {
-              const isCurrentCase = idx === activeCaseIndex;
-              const isSolved = experienceMetrics.completedDetectiveCaseIds.includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  data-testid={`switch-case-${idx + 1}`}
-                  onClick={() => handleSwitchCase(idx)}
-                  className={`qy-3d-wood-tile min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] sm:min-h-[56px] px-2.5 py-0.5 rounded-xl text-xs font-black cursor-pointer flex items-center gap-1 ${
-                    isCurrentCase
-                      ? 'bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] text-[var(--qy-paper-cream-0)] shadow-xs'
-                      : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-moss-bg)] border border-[var(--qy-pebble-border)]'
-                  }`}
-                  aria-label={`切换到案件${idx + 1}：${c.sceneTitle}`}
-                >
-                  <span>案件 {idx + 1}</span>
-                  {isSolved && <span aria-hidden="true">✓</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* P1-01 & Sprint 1.2 任务五：手机端首屏突出一个当前探索目标 + 场景优先 */}
-      <div className="p-2 sm:p-3.5 space-y-2.5">
-        {/* Wave 14：三大侦探绘本案件切换器 + 放大镜聚光灯机关 */}
+        {/* 案件切换 + 放大镜聚光灯机关（单行横滑 + 右侧常驻聚光灯按钮） */}
         <div
           data-testid="crayon-case-selector"
-          className="bg-[var(--qy-paper-cream-0)] rounded-2xl border-2 border-[var(--qy-ochre-border)] p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs"
+          className="flex items-center justify-between gap-1.5 min-w-0 flex-1"
         >
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[56px] min-w-0 flex-1">
             {CRAYON_DETECTIVE_CASES.map((caseDef) => {
               const isCurrentStoryCase =
                 (caseDef.id === 'case_green_crayon_studio' &&
@@ -1547,54 +1590,81 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   activeCaseIndex === 0 &&
                   !activeExtraCaseDef) ||
                 activeExtraCaseDef?.id === caseDef.id;
+              const shortCaseTitle =
+                caseDef.caseNumber === 1
+                  ? '案件一 · 蜡笔'
+                  : caseDef.caseNumber === 2
+                    ? '案件二 · 水迹'
+                    : '案件三 · 积木';
               return (
                 <button
                   key={caseDef.id}
                   type="button"
                   data-testid={`crayon-case-tab-${caseDef.id}`}
+                  aria-label={caseDef.caseBadge}
                   aria-pressed={isCurrentStoryCase}
                   onClick={() => handleSelectStorybookCase(caseDef.id)}
-                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl border-2 text-xs font-black cursor-pointer flex items-center gap-1.5 ${
+                  className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1 rounded-xl border-2 text-xs font-black cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
                     isCurrentStoryCase
                       ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
                       : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-ochre-border)]'
                   }`}
                 >
-                  <span>{caseDef.caseBadge}</span>
+                  <span>{shortCaseTitle}</span>
                 </button>
               );
             })}
+
+            {themeCases.length > 1 && activeTheme !== 'drawing' && (
+              themeCases.map((c, idx) => {
+                const isCurrentCase = idx === activeCaseIndex;
+                const isSolved = experienceMetrics.completedDetectiveCaseIds.includes(c.id);
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-testid={`switch-case-${idx + 1}`}
+                    onClick={() => handleSwitchCase(idx)}
+                    className={`qy-3d-wood-tile min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-2.5 py-1 rounded-xl text-xs font-black cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                      isCurrentCase
+                        ? 'bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] text-[var(--qy-paper-cream-0)] shadow-xs'
+                        : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-moss-bg)] border border-[var(--qy-pebble-border)]'
+                    }`}
+                    aria-label={`切换到案件${idx + 1}：${c.sceneTitle}`}
+                  >
+                    <span>案件 {idx + 1}</span>
+                    {isSolved && <span aria-hidden="true">✓</span>}
+                  </button>
+                );
+              })
+            )}
           </div>
 
           <button
             type="button"
             data-testid="crayon-spotlight-toggle"
             aria-pressed={isSpotlightOn}
+            aria-label={isSpotlightOn ? '关闭放大镜聚光灯' : '开启放大镜聚光灯'}
             onClick={handleToggleSpotlight}
-            className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2 rounded-xl border-2 text-xs font-black cursor-pointer flex items-center gap-1.5 shrink-0 ${
+            className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1 rounded-xl border-2 text-xs font-black cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${
               isSpotlightOn
                 ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)] shadow-xs'
                 : 'bg-[var(--qy-paper-cream-0)] text-[var(--qy-pebble-ink)] border-[var(--qy-ochre-border)] hover:bg-[var(--qy-ochre-bg)]'
             }`}
           >
-            <MagnifierLensSvg className="w-5 h-5 shrink-0" />
-            <span>{isSpotlightOn ? '开启放大镜聚光灯 · 已点亮' : '开启放大镜聚光灯'}</span>
+            <MagnifierLensSvg className="w-4 h-4 shrink-0" />
+            <span className="sm:hidden">{isSpotlightOn ? '聚光灯·亮' : '聚光灯'}</span>
+            <span className="hidden sm:inline">{isSpotlightOn ? '聚光灯 · 已点亮' : '放大镜聚光灯'}</span>
           </button>
         </div>
+      </div>
 
-        <div
-          data-testid="detective-current-goal-pill"
-          className="bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] rounded-xl px-3 py-1.5 text-xs font-black text-[var(--qy-moss-ink)] flex flex-wrap items-center justify-between gap-2 min-w-0"
-        >
-          <span className="min-w-0 break-words">{currentGoalText}</span>
-          <span className="text-xs font-bold text-[var(--qy-moss-ink)] shrink-0">
-            关键物证 {currentReadiness.hasKeyEvidence ? '已找齐 ✓' : '待查验'}
-          </span>
-        </div>
-
-        {/* 1. 核心探索场景画布 (Scene-First Interactive Canvas - 手机首屏直接可见；外层 overflow-hidden + perspective，内层 preserve-3d 不裁剪) */}
+      {/* P1-01 & Sprint 1.2 任务五：立体探索舞台首屏直达，目标条与同伴提示置入舞台紧邻下方 */}
+      <div className="p-2 sm:p-3 space-y-2">
+        {/* 1. 核心探索场景画布 (Scene-First 3D Diorama Interactive Canvas) */}
         <div
           ref={sceneContainerRef}
+          data-testid="crayon-3d-stage"
           data-3d-stage="true"
           data-reduced-motion={reducedMotion ? 'true' : 'false'}
           onPointerDown={(e) => {
@@ -1607,7 +1677,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           onPointerUp={resetStageTilt}
           onPointerCancel={resetStageTilt}
           onPointerLeave={resetStageTilt}
-          className="qy-3d-diorama-stage relative w-full h-56 sm:h-72 rounded-2xl border-2 border-[var(--qy-ochre-border)] overflow-hidden cursor-crosshair touch-none select-none shadow-inner bg-[var(--qy-ochre-bg)]"
+          className="qy-3d-diorama-stage relative w-full h-[260px] min-h-[248px] sm:h-[288px] sm:min-h-[260px] rounded-2xl border-2 border-[var(--qy-ochre-border)] overflow-hidden cursor-crosshair touch-none select-none shadow-inner bg-[var(--qy-ochre-bg)]"
           aria-label="侦探探索小房间全景"
         >
           <div
@@ -1618,7 +1688,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 : { transform: `rotateX(${stageTilt.x}deg) rotateY(${stageTilt.y}deg)` }
             }
           >
-            {/* Clipped backdrop layer: painted room, oak desk, SVG environment & warm brass specular */}
+            {/* Clipped backdrop layer: painted room, oak desk, perspective floor grid, SVG environment & warm brass specular */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
@@ -1640,6 +1710,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   />
                 </>
               )}
+              <div className="qy-diorama-floor-grid pointer-events-none absolute inset-x-0 bottom-0 h-[55%] opacity-85" />
               <div className="qy-3d-backdrop absolute inset-0">
                 <DetectiveEnvironmentSceneSvg
                   themeId={activeTheme}
@@ -1652,7 +1723,10 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 <div
                   data-testid="crayon-spotlight-ring"
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-[var(--qy-pebble-ink)]/15 border-4 border-[var(--qy-ochre-border)] rounded-2xl"
+                  className="pointer-events-none absolute inset-0 border-4 border-[var(--qy-ochre-border)] rounded-2xl"
+                  style={{
+                    background: `radial-gradient(circle 125px at ${lensPos.x}% ${lensPos.y}%, rgba(255, 246, 214, 0.14) 0%, rgba(72, 54, 34, 0.24) 72%, rgba(44, 33, 20, 0.34) 100%)`,
+                  }}
                 />
               ) : null}
               <div
@@ -1668,13 +1742,19 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               />
             </div>
 
-            {/* 场景热点物体（物体按钮独立处理检查，阻断父容器 pointer/touch 冒泡，防止单次触控双触发） */}
+            {/* 场景热点物体（3D 凸起木牌/圆徽标 + 接地阴影 + 已取证勾标 + 智能引导柔光脉动） */}
             {currentHotspots.map((spot) => {
               const isDiscovered = discoveredClueIds.includes(spot.id);
               const isHighlighted = highlightedHotspotIds.includes(spot.id) && !isDiscovered;
               const isRevealed = revealedObjectIds.includes(spot.id);
               const isThoughtBubble = spot.category === 'INFERENCE';
               const isUnknownSpot = spot.category === 'UNKNOWN';
+              const isKeySpot = (scenario.requiredKeyClueIds ?? []).includes(spot.id);
+              const shouldCoachPulse =
+                !reducedMotion &&
+                !isDiscovered &&
+                ((coachAdvice.pulseTarget === 'scene-hotspot' && spot.category === 'FACT') ||
+                  (coachAdvice.pulseTarget === 'key-hotspot' && isKeySpot));
 
               return (
                 <button
@@ -1701,15 +1781,15 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     left: `${spot.xPercent}%`,
                     top: `${spot.yPercent}%`,
                   }}
-                  className={`qy-3d-standee qy-3d-clay-pill focus-visible:ring-4 absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1.5 rounded-2xl transition-all motion-reduce:transition-none duration-300 min-w-[56px] min-h-[56px] flex flex-col items-center justify-center cursor-pointer ${
+                  className={`qy-3d-standee qy-3d-clay-pill focus-visible:ring-4 absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-1 sm:px-2.5 sm:py-1.5 max-w-[132px] sm:max-w-none rounded-2xl transition-all motion-reduce:transition-none duration-300 min-w-[56px] min-h-[56px] flex flex-col items-center justify-center cursor-pointer border-b-4 ${
                     isSpotlightOn ? 'ring-4 ring-[var(--qy-ochre-border)] shadow-lg ' : ''
-                  }${
+                  }${shouldCoachPulse ? 'qy-3d-coach-pulse ' : ''}${
                     isDiscovered
-                      ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] scale-105 shadow-md ring-4 ring-[var(--qy-ochre-border)]/90'
+                      ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] scale-105 shadow-md ring-4 ring-[var(--qy-ochre-border)]/90 border-2 border-[var(--qy-ochre-border)]'
                       : isRevealed && spot.requiresObjectReveal
                         ? 'bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] scale-110 shadow-lg ring-4 ring-[var(--qy-moss-border)] border-2 border-[var(--qy-moss-border)]'
                         : isHighlighted
-                          ? 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] scale-110 shadow-lg ring-4 ring-[var(--qy-twilight-border)] animate-pulse border-2 border-[var(--qy-twilight-border)]'
+                          ? 'bg-[var(--qy-twilight-bg)] text-[var(--qy-twilight-ink)] scale-110 shadow-lg ring-4 ring-[var(--qy-twilight-border)] border-2 border-[var(--qy-twilight-border)]'
                           : isThoughtBubble
                             ? 'bg-[var(--qy-ochre-bg)]/95 text-[var(--qy-ochre-ink)] border-2 border-dashed border-[var(--qy-ochre-border)] shadow-xs'
                             : isUnknownSpot
@@ -1718,8 +1798,16 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   }`}
                   aria-label={`查看${spot.name}`}
                 >
-                  <ClueVisualIcon icon={spot.icon} clueId={spot.id} category={spot.category} className="w-6 h-6 sm:w-7 sm:h-7" />
-                  <span className="text-xs font-black leading-tight mt-0.5 max-w-[84px] truncate">
+                  {isDiscovered && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-[var(--qy-moss-ink)] text-[var(--qy-paper-cream-0)] text-xs font-black leading-tight shadow-xs"
+                    >
+                      ✓
+                    </span>
+                  )}
+                  <ClueVisualIcon icon={spot.icon} clueId={spot.id} category={spot.category} className="w-5 h-5 sm:w-7 sm:h-7" />
+                  <span className="text-xs font-black leading-tight mt-0.5 max-w-[78px] sm:max-w-[104px] truncate">
                     {spot.requiresObjectReveal && !isRevealed
                       ? spot.interactionVerb || spot.name
                       : spot.requiresObjectReveal && isRevealed && !isDiscovered
@@ -1730,7 +1818,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               );
             })}
 
-            {/* 物理仿真 3D 黄铜放大镜浮层 */}
+            {/* 物理仿真 3D 黄铜光学放大镜浮层 */}
             <div
               style={{
                 left: `${lensPos.x}%`,
@@ -1738,37 +1826,71 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               }}
               className="qy-3d-foreground absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-75"
             >
-              <div className="relative overflow-hidden w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-[var(--qy-ochre-border)] bg-[var(--qy-ochre-bg)]/25 backdrop-blur-[1px] shadow-[var(--qy-shadow-lift-2)] ring-2 ring-[var(--qy-ochre-border)]/60 flex items-end justify-center pb-1">
+              <div className="qy-3d-brass-lens relative overflow-hidden w-20 h-20 sm:w-24 sm:h-24 rounded-full backdrop-blur-[1px] ring-2 ring-[var(--qy-ochre-border)]/60 flex items-end justify-center pb-1">
                 <span
                   aria-hidden="true"
                   className="qy-3d-specular"
                   style={
                     {
-                      '--qy-specular-x': '35%',
-                      '--qy-specular-y': '30%',
-                      opacity: reducedMotion ? 0 : 0.9,
+                      '--qy-specular-x': '32%',
+                      '--qy-specular-y': '28%',
+                      opacity: reducedMotion ? 0 : 0.95,
                     } as React.CSSProperties
                   }
                 />
-                <span className="relative z-10 text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-paper-cream-0)]/95 px-2 py-0.5 rounded-full shadow-2xs border border-[var(--qy-ochre-border)] truncate max-w-[96px]">
-                  {activeHotspot ? activeHotspot.name : '点物体调查'}
+                <span className="relative z-10 text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-paper-cream-0)]/95 px-2 py-0.5 rounded-full shadow-2xs border border-[var(--qy-ochre-border)] whitespace-nowrap truncate max-w-[96px]">
+                  {activeHotspot ? (
+                    activeHotspot.name
+                  ) : (
+                    <>
+                      <span className="sm:hidden">点一点</span>
+                      <span className="hidden sm:inline">点物体调查</span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 动物伙伴实时简短提示条（紧随场景画布下方 + 提莫兔/波波熊神态反应 cameo） */}
-        <div className="qy-companion-note qy-glass-wood min-w-0" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <div className="qy-3d-standee w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0 p-1" style={{ flex: '0 0 auto' }}>
-            <CompanionAvatarSvg companionId={currentCompanion.id} className="w-full h-full" />
-          </div>
-          <div data-testid="crayon-cast-reactions" className="flex items-center gap-1.5 shrink-0" style={{ flex: '0 0 auto' }}>
+        {/* 本地智能小伙伴步步引导条（紧随立体调查舞台下方） */}
+        <AdventureSmartCoach
+          gameId="detective"
+          companionId={currentCompanion.id}
+          hasInitialHypothesis={Boolean(initialHypothesisId)}
+          inspectedClueCount={currentReadiness.validDiscoveredClueIds.length}
+          hasKeyEvidence={currentReadiness.hasKeyEvidence}
+          sortedCount={correctlySortedCount}
+          hasRevisedHypothesis={Boolean(revisedHypothesisId)}
+          hasChosenAction={Boolean(chosenNextActionId)}
+          isSpotlightOn={isSpotlightOn}
+          isCaseComplete={
+            caseStatus === 'COMPLETED' ||
+            caseStatus === 'COMPLETED_AFTER_REFERENCE' ||
+            currentReadiness.isReadyToComplete
+          }
+          onCoachChime={() => speechNarrator.speak(feedbackPrompt, undefined, undefined, { speakerId, sceneId: 'crayon_detective' })}
+        />
+
+        {/* 当前探索目标 + 伙伴实时发现反馈条 */}
+        <div
+          data-testid="detective-current-goal-pill"
+          className="bg-[var(--qy-moss-bg)] border border-[var(--qy-moss-border)] rounded-xl px-3 py-1.5 text-xs font-black text-[var(--qy-moss-ink)] flex flex-wrap items-center justify-between gap-2 min-w-0"
+        >
+          <span className="min-w-0 break-words">{currentGoalText}</span>
+          <span className="text-xs font-bold text-[var(--qy-moss-ink)] shrink-0">
+            关键物证 {currentReadiness.hasKeyEvidence ? '已找齐 ✓' : '待查验'}
+          </span>
+        </div>
+
+        {/* 动物伙伴实时简短提示条（保留提莫兔/波波熊神态反应 cameo 与 detective-companion-prompt） */}
+        <div className="qy-companion-note qy-glass-wood min-w-0 flex flex-nowrap items-center gap-2">
+          <div data-testid="crayon-cast-reactions" className="flex items-center gap-1.5 shrink-0">
             <StorybookCastPortrait
               cast="timo_rabbit"
               mood={discoveredClueIds.length >= 2 ? 'calm' : activeHotspot?.isPermanentUnknown ? 'concerned' : 'waiting'}
               active={Boolean(isSpotlightOn || activeHotspot || discoveredClueIds.length > 0)}
-              className="w-11 h-11 sm:w-16 sm:h-16 shrink-0"
+              className="w-10 h-10 sm:w-12 sm:h-12 shrink-0"
             />
             <StorybookCastPortrait
               cast="bobo_bear"
@@ -1780,22 +1902,24 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     : 'waiting'
               }
               active={Boolean(isSpotlightOn || chosenNextActionId)}
-              className="w-11 h-11 sm:w-16 sm:h-16 shrink-0"
+              className="w-10 h-10 sm:w-12 sm:h-12 shrink-0"
             />
           </div>
           <p
             data-testid="detective-companion-prompt"
-            className="order-last sm:order-none basis-full sm:basis-[12rem] sm:flex-1 min-w-0 break-words text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-snug"
+            className="flex-1 min-w-0 break-words text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)] leading-snug"
           >
             {feedbackPrompt}
           </p>
-          <button
-            type="button"
-            onClick={handleResetGame}
-            className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] text-xs px-3 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold shrink-0 cursor-pointer"
-          >
-            重来
-          </button>
+          {!embeddedInHub && (
+            <button
+              type="button"
+              onClick={handleResetGame}
+              className="qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] text-xs px-3 py-1 rounded-xl bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] font-bold shrink-0 cursor-pointer"
+            >
+              重来
+            </button>
+          )}
         </div>
 
         {/* P1-01 & Sprint 1.2 任务一：场景内选中的线索即时查看与一键三盒归类浮层 (仅当真正获取证据后才允许归类) */}
@@ -2009,21 +2133,37 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                 if (!clue) return null;
                 const isPlaced = placements[id] !== undefined;
                 const isSelected = selectedClueId === id;
+                const plaqueClass =
+                  clue.category === 'INFERENCE'
+                    ? 'qy-clue-cloud-pill'
+                    : clue.category === 'FACT'
+                      ? 'qy-clue-wood-plaque'
+                      : 'qy-paper-card qy-3d-clay-pill';
                 return (
                   <button
                     key={id}
                     type="button"
                     onClick={() => handleSelectCard(id)}
-                    className={`qy-paper-card qy-3d-clay-pill min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3 py-1.5 rounded-xl border text-xs font-bold max-w-full flex items-center gap-1.5 cursor-pointer ${
+                    className={`${plaqueClass} min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3 py-1.5 text-xs font-bold max-w-full flex items-center gap-1.5 cursor-pointer ${
                       isSelected
-                        ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)]'
+                        ? 'ring-2 ring-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)]'
                         : isPlaced
-                          ? 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)]'
-                          : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:border-[var(--qy-ochre-border)]'
+                          ? 'text-[var(--qy-pebble-ink)] opacity-85'
+                          : 'text-[var(--qy-pebble-ink)]'
                     }`}
                   >
                     <ClueVisualIcon icon={clue.icon} clueId={clue.id} category={clue.category} className="w-4 h-4 shrink-0" />
                     <span className="min-w-0 break-words">{clue.name}</span>
+                    {clue.category === 'FACT' && (
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] font-black shrink-0">
+                        实木线索
+                      </span>
+                    )}
+                    {clue.category === 'INFERENCE' && (
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-[var(--qy-moonlit-bg)] text-[var(--qy-moonlit-ink)] font-black shrink-0">
+                        云朵猜想
+                      </span>
+                    )}
                     {isPlaced && <span className="text-xs text-[var(--qy-moss-ink)]">✓</span>}
                   </button>
                 );

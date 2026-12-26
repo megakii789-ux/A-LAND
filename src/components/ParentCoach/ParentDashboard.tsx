@@ -312,11 +312,11 @@ export const ParentDashboard: React.FC = () => {
           </div>
 
           {/* 顶栏控制：成人在场模式 */}
-          <div className="bg-[#F6F3EC] p-2 sm:p-2.5 rounded-2xl border border-[#DFD6C5] shrink-0 w-full sm:w-auto">
-            <span className="text-xs font-bold text-[#6C6359] block mb-1">
+          <div className="bg-[#F6F3EC] p-2.5 rounded-2xl border border-[#DFD6C5] shrink-0 w-full md:w-auto">
+            <span className="text-xs font-bold text-[#6C6359] block mb-1.5">
               成人在场模式设置：
             </span>
-            <div className="flex gap-1">
+            <div className="grid grid-cols-3 sm:flex gap-1.5">
               {[
                 { tier: 'A' as const, label: 'A 独立探索', desc: '天气与轻故事' },
                 { tier: 'B' as const, label: 'B 先看后放行', desc: '进阶工具' },
@@ -327,7 +327,7 @@ export const ParentDashboard: React.FC = () => {
                   onClick={() => {
                     setPresenceTier(t.tier);
                   }}
-                  className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
                     presenceTier === t.tier
                       ? 'bg-[#C2813B] text-[#FFFCF7] shadow-xs'
                       : 'bg-[#FFFCF7] text-[#5B5248] border border-[#DFD6C5] hover:bg-[#EFE8D9]'
