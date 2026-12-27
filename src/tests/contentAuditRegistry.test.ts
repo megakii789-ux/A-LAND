@@ -75,8 +75,8 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
     });
   });
 
-  describe('ContentAuditRegistry 默认全部 16 项开放与家长开关控制', () => {
-    it('默认预置 16 项全部为 PASSED，支持儿童直接渲染，并支持按需隐藏', () => {
+  describe('ContentAuditRegistry 默认全部 19 项开放与家长开关控制', () => {
+    it('默认预置 19 项全部为 PASSED，支持儿童直接渲染，并支持按需隐藏', () => {
       expect(ContentAuditRegistry.canRenderContent('SCENE_A_PEER_ASKING_RESIDENCE_V1')).toBe(true);
       expect(ContentAuditRegistry.canRenderContent('SCENE_B_PEER_BULLYING_FAMILY_V1')).toBe(true);
       expect(ContentAuditRegistry.canRenderContent('SCENE_C_RAINY_OUTDOOR_CANCEL_V1')).toBe(true);
@@ -221,10 +221,10 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
       storage.setItem(CONTENT_AUDIT_STORAGE_KEY, JSON.stringify(entries));
     }
 
-    it('seeds exactly 16 PASSED records and leaves unrelated local data untouched', () => {
+    it('seeds exactly 19 PASSED records and leaves unrelated local data untouched', () => {
       storage.setItem('unrelated', 'keep');
       const registry = new ContentAuditRegistryClass();
-      expect(registry.getAllRecords()).toHaveLength(16);
+      expect(registry.getAllRecords()).toHaveLength(19);
       expect(registry.getAllRecords().every(record => record.auditStatus === 'PASSED' && !record.isRevoked)).toBe(true);
       expect(registry.getAllRecords().every(record => registry.canRenderContent(record.contentId))).toBe(true);
       expect(storage.getItem('unrelated')).toBe('keep');
@@ -234,15 +234,15 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
       const registry = new ContentAuditRegistryClass();
       expect(registry.hideContent('game_toy_boat')).toBe(true);
       const reloaded = new ContentAuditRegistryClass();
-      expect(reloaded.getAllRecords()).toHaveLength(16);
+      expect(reloaded.getAllRecords()).toHaveLength(19);
       expect(reloaded.canRenderContent('game_toy_boat')).toBe(false);
       expect(reloaded.canRenderContent('game_friend_asks_home')).toBe(true);
     });
 
-    it('ID-only, explicit canonical object and explicit hash agree for all 16 mapped default entries', () => {
+    it('ID-only, explicit canonical object and explicit hash agree for all 19 mapped default entries', () => {
       const registry = new ContentAuditRegistryClass();
       const mapped = registry.getAllRecords().filter(record => getCanonicalContentPayload(record.contentId) !== undefined);
-      expect(mapped).toHaveLength(16);
+      expect(mapped).toHaveLength(19);
       for (const seed of mapped) {
         const payload = getCanonicalContentPayload(seed.contentId);
         expect(registry.canRenderContent(seed.contentId)).toBe(true);
@@ -339,7 +339,7 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
       expect(new ContentAuditRegistryClass().canRenderContent(record.contentId)).toBe(false);
     });
 
-    it('reset removes overrides, restores 16/16 open seeds and preserves other storage keys', () => {
+    it('reset removes overrides, restores 19/19 open seeds and preserves other storage keys', () => {
       const registry = new ContentAuditRegistryClass();
       registry.hideContent('game_toy_boat');
       expect(registry.canRenderContent('game_toy_boat')).toBe(false);
@@ -347,7 +347,7 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
       registry.resetToDefault();
       expect(storage.getItem(CONTENT_AUDIT_STORAGE_KEY)).toBeNull();
       expect(storage.getItem('other')).toBe('keep');
-      expect(registry.getAllRecords()).toHaveLength(16);
+      expect(registry.getAllRecords()).toHaveLength(19);
       expect(new ContentAuditRegistryClass().canRenderContent('game_toy_boat')).toBe(true);
     });
 
@@ -407,9 +407,9 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
       expect(registry.canRenderContent(record.contentId)).toBe(true);
     });
 
-    it('unavailable storage and SSR construct safely with 16 open defaults', () => {
+    it('unavailable storage and SSR construct safely with 19 open defaults', () => {
       vi.stubGlobal('localStorage', undefined);
-      expect(new ContentAuditRegistryClass().getAllRecords()).toHaveLength(16);
+      expect(new ContentAuditRegistryClass().getAllRecords()).toHaveLength(19);
       vi.stubGlobal('localStorage', storage);
       vi.spyOn(storage, 'getItem').mockImplementation(() => { throw new Error('SecurityError'); });
       const registry = new ContentAuditRegistryClass();
@@ -454,7 +454,7 @@ describe('ContentAuditRegistry AG-R5/AG-R6 Strict Gate Unit Tests', () => {
       expect(registry.getPersistenceError()).toBe('WRITE_FAILED');
     });
 
-    it('failed reset removal is observable while current runtime returns to 16/16 PASSED', () => {
+    it('failed reset removal is observable while current runtime returns to 19/19 PASSED', () => {
       const registry = new ContentAuditRegistryClass();
       registry.hideContent('game_toy_boat');
       vi.spyOn(storage, 'removeItem').mockImplementation(() => { throw new Error('remove denied'); });

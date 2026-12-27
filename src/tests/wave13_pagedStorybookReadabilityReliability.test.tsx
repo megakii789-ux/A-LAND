@@ -397,12 +397,12 @@ describe('Wave 13 Paged Storybook, Readability & Modal Reliability Contracts', (
     expect(voiceAudit.missingEntries).toHaveLength(0);
   });
 
-  it('H1. ContentAuditRegistry 默认保持 16/16 PASSED 全量开放并支持家长按需隐藏', () => {
+  it('H1. ContentAuditRegistry 默认保持 19/19 PASSED 全量开放并支持家长按需隐藏', () => {
     ContentAuditRegistry.resetToDefault();
     const records = ContentAuditRegistry.getAllRecords();
-    expect(records).toHaveLength(16);
+    expect(records).toHaveLength(19);
     expect(records.every((r) => r.auditStatus === 'PASSED')).toBe(true);
-    expect(records.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(16);
+    expect(records.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(19);
   });
 
   it('I1. qy-top-modal-portal-host 单例查找与复用契约（多组件并发开启始终 <= 1 个宿主）', () => {

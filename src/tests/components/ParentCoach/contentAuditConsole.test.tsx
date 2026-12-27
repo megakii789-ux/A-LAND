@@ -26,11 +26,11 @@ describe('ContentAuditConsole (家长端内容开放管理)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('静态渲染：默认展示 16 项成长内容全部对孩子开放', () => {
+  it('静态渲染：默认展示 19 项成长内容全部对孩子开放', () => {
     const html = renderToStaticMarkup(createElement(ContentAuditConsole));
 
     expect(html).toContain('内容开放管理');
-    expect(html).toContain('16 项');
+    expect(html).toContain('19 项');
     expect(html).toContain('已对孩子开放');
     expect(html).toContain('0 项');
     expect(html).toContain('data-testid="audit-card-cup-size"');
@@ -50,7 +50,7 @@ describe('ContentAuditConsole (家长端内容开放管理)', () => {
 
     let html = renderToStaticMarkup(createElement(ContentAuditConsole));
     expect(html).toContain('已暂时隐藏');
-    expect(html).toContain('15 项');
+    expect(html).toContain('18 项');
     expect(html).toContain('1 项');
     expect(html).toContain('data-testid="audit-toggle-btn-game_toy_boat"');
     expect(html).toContain('立即开放');
@@ -59,7 +59,7 @@ describe('ContentAuditConsole (家长端内容开放管理)', () => {
     expect(ContentAuditRegistry.canRenderContent('game_toy_boat')).toBe(true);
 
     html = renderToStaticMarkup(createElement(ContentAuditConsole));
-    expect(html).toContain('16 项');
+    expect(html).toContain('19 项');
     expect(html).not.toContain('立即开放');
   });
 });

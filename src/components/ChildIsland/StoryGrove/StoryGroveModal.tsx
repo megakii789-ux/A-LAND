@@ -1164,7 +1164,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
           )}
         </div>
 
-        <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6">
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6">
 
         {/* ================= STAGE 0: 叶子选择目录 (CATALOG) ================= */}
         {stage === 'catalog' && (
@@ -1174,7 +1174,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
             <div
               data-3d-stage="true"
               data-reduced-motion={reducedMotion ? 'true' : 'false'}
-              className="qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
+              className="qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
             >
               <div
                 data-testid="v2-modal-scene-stage-story"
@@ -1712,7 +1712,9 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                             ? comparedCupPositions.length
                             : undefined
                         }
-                        className="relative rounded-2xl overflow-hidden border-2 border-[#CFA66B] bg-[#F5EFE4] aspect-[420/220] min-h-[188px] w-full select-none touch-none"
+                        className={`relative rounded-2xl overflow-hidden border-2 border-[#CFA66B] bg-[#F5EFE4] aspect-[420/220] min-h-[188px] w-full select-none ${
+                          interactiveLeafDef.id === 'cup-size' ? 'touch-none' : 'touch-pan-y'
+                        }`}
                       >
                         {interactiveLeafDef.id === 'cup-size' ? (
                           <>
@@ -3199,7 +3201,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                           {showParentCoReadDrawer && (
                             <div
                               data-testid="parent-co-read-drawer-content"
-                              className="mt-1.5 p-2.5 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] text-xs text-[#463E35] font-medium"
+                              className="mt-1.5 max-h-[45dvh] overflow-y-auto overscroll-contain p-2.5 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] text-xs text-[#463E35] font-medium"
                             >
                               思考小发现：{selectedAction.cognitiveTakeaway}
                             </div>
@@ -3889,7 +3891,7 @@ export const StoryGroveModal: React.FC<Props> = ({ isOpen, onClose, initialLeafI
                           {showCampParentDrawer ? '收起家长共读说明 ▲' : '展开家长共读说明 ▼'}
                         </button>
                         {showCampParentDrawer && (
-                          <div className="mt-1.5 p-2.5 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] text-xs text-[#463E35] font-medium">
+                          <div className="mt-1.5 max-h-[45dvh] overflow-y-auto overscroll-contain p-2.5 rounded-xl bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] text-xs text-[#463E35] font-medium">
                             本露营夜包含三项独立可观察目标：核实黑影、表达个人边界、安排共享照明。孩子可以自由决定先后顺序，也可以只完成一部分后休息。
                           </div>
                         )}

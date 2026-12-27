@@ -111,15 +111,15 @@ export const PrivacyDeclarationModal: React.FC<Props> = ({ isOpen, onClose }) =>
 
   return (
     <>
-      <div role="dialog" aria-modal="true" aria-labelledby="privacy-declaration-modal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/45 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-        <div ref={scrollRef} className="qy-paper-cream rounded-[30px] border-2 border-[#CBBBA0] p-6 sm:p-7 max-w-lg w-full shadow-2xl relative text-[#2A2622] max-h-[90vh] overflow-y-auto">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#CBBBA0]/60">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] text-[#254A33] flex items-center justify-center shadow-xs">
+      <div role="dialog" aria-modal="true" aria-labelledby="privacy-declaration-modal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/45 backdrop-blur-xs p-2.5 sm:p-4 animate-in fade-in duration-200">
+        <div className="qy-paper-cream rounded-[30px] border-2 border-[#CBBBA0] max-w-lg w-full shadow-2xl relative text-[#2A2622] max-h-[90dvh] flex flex-col overflow-hidden">
+          {/* Header (Anchored) */}
+          <div className="shrink-0 flex items-center justify-between gap-2 px-5 pt-5 pb-4 sm:px-7 sm:pt-6 border-b border-[#CBBBA0]/60">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#EBF2EA] border border-[#8EB296] text-[#254A33] flex items-center justify-center shadow-xs shrink-0">
                 <ShieldCheck className="w-5 h-5 text-[#3B6E4C]" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 id="privacy-declaration-modal-title" className="text-lg font-black text-[#2A2622]">儿童与家庭隐私保护声明</h3>
                 <p className="text-xs text-[#6C6359] font-medium">零云端上传 · 本地安全运行 · 隐私透明</p>
               </div>
@@ -136,7 +136,7 @@ export const PrivacyDeclarationModal: React.FC<Props> = ({ isOpen, onClose }) =>
             </button>
           </div>
 
-          <div className="space-y-4 pt-4">
+          <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 space-y-4 pt-4 pb-4">
             {/* Core Privacy Promise */}
             <div className="qy-glass-wood p-4 rounded-2xl bg-[#EBF2EA]/80 border border-[#8EB296] text-[#254A33] space-y-2">
               <div className="flex items-center gap-2 font-black text-sm text-[#254A33]">
@@ -244,8 +244,8 @@ export const PrivacyDeclarationModal: React.FC<Props> = ({ isOpen, onClose }) =>
             </div>
           </div>
 
-          {/* Footer */}
-          <div className="mt-5 pt-3 border-t border-[#CBBBA0]/60 flex justify-end">
+          {/* Footer (Anchored) */}
+          <div className="shrink-0 px-5 pb-5 pt-3 sm:px-7 sm:pb-6 border-t border-[#CBBBA0]/60 flex justify-end">
             <button
               type="button"
               onClick={() => {

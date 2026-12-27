@@ -131,9 +131,9 @@ export const ParentDashboard: React.FC = () => {
     if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
     const activeEl = tabListRef.current?.querySelector('button[aria-selected="true"]');
     if (activeEl && typeof (activeEl as HTMLElement).scrollIntoView === 'function') {
-      (activeEl as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      (activeEl as HTMLElement).scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
     }
-  }, [activeTab]);
+  }, [activeTab, reducedMotion]);
 
   // Weekly Report State
   const [weeklyReport, setWeeklyReport] = useState<WeeklyReportData>(() =>
@@ -372,7 +372,7 @@ export const ParentDashboard: React.FC = () => {
               ref={tabListRef}
               role="tablist"
               aria-label="家长教练功能模块导航"
-              className="flex lg:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto lg:overflow-x-visible scrollbar-none py-1.5 px-1.5 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
+              className="flex lg:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto overscroll-x-contain lg:overflow-x-visible scrollbar-none py-1.5 px-1.5 bg-[#EAE3D5]/80 border border-[#DFD6C5] rounded-2xl touch-pan-x"
             >
             <span className="hidden lg:inline-flex items-center px-2 py-1 text-xs font-black text-[#254A33] bg-[#EBF2EA] border border-[#8EB296]/70 rounded-lg shrink-0">
               每日必看

@@ -302,9 +302,9 @@ describe('Wave 12 Deep Sub-Scene Playability & Picture-Book Craft', () => {
 
     ContentAuditRegistry.resetToDefault();
     const records = ContentAuditRegistry.getAllRecords();
-    expect(records).toHaveLength(16);
+    expect(records).toHaveLength(19);
     expect(records.every((r) => r.auditStatus === 'PASSED')).toBe(true);
-    expect(records.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(16);
+    expect(records.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(19);
 
     const voiceAudit = auditGlobalFourCompanionCoverage();
     expect(voiceAudit.totalRegisteredLines).toBeGreaterThanOrEqual(745);

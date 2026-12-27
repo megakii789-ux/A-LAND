@@ -85,37 +85,39 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
       className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-3d-book-stack bg-[var(--qy-ochre-bg)]/95 border-2 border-[var(--qy-ochre-border)] rounded-[32px] p-5 sm:p-7 max-w-2xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 motion-reduce:animate-none text-[var(--qy-pebble-ink)] max-h-[92vh] overflow-y-auto"
+        className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-3d-book-stack qy-landscape-scroll-modal bg-[var(--qy-ochre-bg)]/95 border-2 border-[var(--qy-ochre-border)] rounded-[32px] max-w-2xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 motion-reduce:animate-none text-[var(--qy-pebble-ink)] max-h-[92dvh] flex flex-col overflow-hidden"
       >
-        <button
-          onClick={close}
-          className="qy-3d-clay-pill motion-reduce:transition-none min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none absolute top-4 right-4 text-[var(--qy-pebble-ink)] qy-glass-wood p-2 rounded-full hover:bg-[var(--qy-ochre-bg)] z-20 cursor-pointer flex items-center justify-center"
-          aria-label="关闭徽章馆"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-5 pr-14">
-          <div className="qy-3d-standee w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] text-[var(--qy-ochre-ink)] flex items-center justify-center shadow-inner shrink-0">
-            <Award className="w-6 h-6 text-[#A66E2E]" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-xl font-black text-[var(--qy-pebble-ink)]">
-                晴雨印记徽章馆
-              </h3>
-              <span className="text-xs bg-[var(--qy-ochre-bg)]/80 text-[var(--qy-ochre-ink)] px-2.5 py-0.5 rounded-full font-bold">
-                阳光与雨滴的脚印
-              </span>
+        {/* Header (Anchored) */}
+        <div className="shrink-0 px-4 pt-4 pb-3 sm:px-7 sm:pt-6 border-b border-[var(--qy-ochre-border)]/45 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="qy-3d-standee w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] text-[var(--qy-ochre-ink)] flex items-center justify-center shadow-inner shrink-0">
+              <Award className="w-6 h-6 text-[#A66E2E]" />
             </div>
-            <p className="text-xs text-[var(--qy-pebble-ink)] mt-0.5">
-              没有竞争与排名。阳光记录你的思考行动，雨滴赞美你接纳情绪的真实勇气！
-            </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xl font-black text-[var(--qy-pebble-ink)]">
+                  晴雨印记徽章馆
+                </h3>
+                <span className="text-xs bg-[var(--qy-ochre-bg)]/80 text-[var(--qy-ochre-ink)] px-2.5 py-0.5 rounded-full font-bold">
+                  阳光与雨滴的脚印
+                </span>
+              </div>
+              <p className="text-xs text-[var(--qy-pebble-ink)] mt-0.5">
+                没有竞争与排名。阳光记录你的思考行动，雨滴赞美你接纳情绪的真实勇气！
+              </p>
+            </div>
           </div>
+          <button
+            onClick={close}
+            className="qy-3d-clay-pill motion-reduce:transition-none min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none text-[var(--qy-pebble-ink)] qy-glass-wood p-2 rounded-full hover:bg-[var(--qy-ochre-bg)] shrink-0 cursor-pointer flex items-center justify-center"
+            aria-label="关闭徽章馆"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
+
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto px-4 sm:px-7 pt-4 pb-6">
 
         <div className="flex gap-2 mb-4">
           <button
@@ -324,7 +326,7 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
               data-testid="medal-3d-token-showcase"
               data-3d-stage="true"
               data-reduced-motion={reducedMotion ? 'true' : 'false'}
-              className="qy-3d-diorama-stage relative overflow-hidden rounded-2xl border-2 border-[var(--qy-ochre-border)]/80 bg-[var(--qy-paper-cream-0)]/95 p-4"
+              className="qy-3d-diorama-stage touch-pan-y relative overflow-hidden rounded-2xl border-2 border-[var(--qy-ochre-border)]/80 bg-[var(--qy-paper-cream-0)]/95 p-4"
             >
               <div className="qy-3d-diorama-plane relative flex flex-col items-center justify-center space-y-2">
                 <div
@@ -413,6 +415,7 @@ export const MedalsModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {renderStorybookPageFooter({ pageIndex: deckPage, pageCount: 2, onPrev: () => changePage(0), onNext: () => changePage(1), prevAriaLabel: '上一页 · 晴雨徽章墙', nextAriaLabel: '下一页 · 现实小约定', pageDotLabels: ['第 1 页：晴雨徽章墙', '第 2 页：现实小约定'] })}
         <div className="mt-5 pt-3 border-t border-[var(--qy-ochre-border)] text-center text-xs text-[var(--qy-pebble-ink)] font-medium">
           🌱 每一天你的感受都被温柔接纳，每一个小行动都是你在认真长大。
+        </div>
         </div>
       </div>
     </div>

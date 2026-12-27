@@ -39,6 +39,12 @@ import {
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
 import { useReducedMotionFlag } from '../../common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 
 const BRIDGE_CHAPTER_IDS: readonly TransitionSliceId[] = [
   'SLICE_A_BIDIRECTIONAL_ATTACHMENT',
@@ -349,11 +355,26 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
     };
   }, []);
 
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
   useEffect(() => {
     if (reducedMotion || !isOpen) {
-      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+      resetStagePointer();
     }
   }, [reducedMotion, isOpen]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStagePointer();
+    });
+  }, []);
 
   if (!isOpen) return null;
 
@@ -362,7 +383,12 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
     maxTilt: number,
     e: React.PointerEvent<HTMLElement>
   ) => {
-    if (reducedMotion) return;
+    if (reducedMotion || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetStagePointer();
+      }
+      return;
+    }
     const targetEl = e?.target as HTMLElement | null;
     if (
       targetEl &&
@@ -382,14 +408,6 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
       sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
       sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
     });
-  };
-
-  const resetStagePointer = () => {
-    setDioramaPointer((prev) =>
-      prev.stageId === null && prev.x === 0 && prev.y === 0
-        ? prev
-        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
-    );
   };
 
   const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
@@ -699,7 +717,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* 主体可滚动内容区 */}
         <div
           ref={scrollRef}
-          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6 space-y-3"
+          className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6 space-y-3"
         >
 
         {/* 双向小桥专属 3D 溪流双岸花桥与安心小背包动态绘本舞台 + 防挤压外置图注条 */}
@@ -713,7 +731,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           onPointerUp={resetStagePointer}
           onPointerCancel={resetStagePointer}
           onPointerLeave={resetStagePointer}
-          className="qy-3d-diorama-stage rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 shadow-md bg-[#FAF7F0]"
+          className="qy-3d-diorama-stage touch-pan-y rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 shadow-md bg-[#FAF7F0]"
         >
           <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1082,7 +1100,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           onPointerUp={resetStagePointer}
           onPointerCancel={resetStagePointer}
           onPointerLeave={resetStagePointer}
-          className="qy-glass-wood qy-3d-diorama-stage rounded-3xl border-2 border-[#8EB296] shadow-sm overflow-hidden p-3 sm:p-4"
+          className="qy-glass-wood qy-3d-diorama-stage touch-pan-y rounded-3xl border-2 border-[#8EB296] shadow-sm overflow-hidden p-3 sm:p-4"
         >
           <div className="qy-3d-diorama-plane relative space-y-3" style={getPlaneStyle('bridge-stage')}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -2588,7 +2606,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </button>
 
             {showOptionalTools && (
-              <div className="p-3.5 border-t border-[#CFA66B]/40 space-y-3">
+              <div className="max-h-[50dvh] overflow-y-auto overscroll-contain p-3.5 border-t border-[#CFA66B]/40 space-y-3">
                 <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#EFECE5] border border-[#CBBBA0]/60 rounded-xl">
                   <button
                     type="button"
@@ -2771,7 +2789,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             )}
           </button>
           {showParentCoRead && (
-            <div className="p-3.5 border-t border-[var(--qy-pebble-border)] text-xs text-[var(--qy-pebble-ink)] space-y-1.5 leading-relaxed">
+            <div className="max-h-[45dvh] overflow-y-auto overscroll-contain p-3.5 border-t border-[#CFA66B]/40 text-xs text-[var(--qy-pebble-ink)] space-y-1.5 leading-relaxed">
               <p>
                 <strong>• 为什么不再默认“出门小住一定快乐或必然焦虑”：</strong>
                 6岁儿童在去长辈家或另一边小住时的真实体验可能是双向不舍、忠诚冲突、对某一边环境不习惯、具体日程不明，或者平平常常开心地出发。强行要求孩子相信“两边必须一模一样”或要求必须拥抱，反而会压抑真实感受。

@@ -55,8 +55,18 @@ export interface MiniGamePinyinSpec {
     | 'game_crayon_detective'
     | 'game_toy_boat'
     | 'game_friend_asks_home'
-    | 'game_transfer_lab';
-  readonly hubKey: 'detective' | 'boat' | 'friend_asks' | 'transfer';
+    | 'game_transfer_lab'
+    | 'game_forest_bridge'
+    | 'game_block_builder'
+    | 'game_shape_mosaic';
+  readonly hubKey:
+    | 'detective'
+    | 'boat'
+    | 'friend_asks'
+    | 'transfer'
+    | 'forest_bridge'
+    | 'block_builder'
+    | 'shape_mosaic';
   readonly title: string;
   readonly pinyin: string;
   readonly subtitle: string;
@@ -324,13 +334,19 @@ export const COMPANION_PINYIN_LEXICON: Record<AnimalCompanionId, CompanionPinyin
 };
 
 /**
- * 3. 四款互动小游戏官方统一名称与汉语拼音规范表
+ * 3. 七款互动小游戏官方统一名称与汉语拼音规范表
  * 关键正音：
  * - 朋友 (Péngyou)：“友”在“朋友”中读轻声 you
  * - 挑战 (Tiǎozhàn)：“挑”在“挑战”中读三声 tiǎo（非一声 tiāo）
  */
 export const MINI_GAME_PINYIN_LEXICON: Record<
-  'game_crayon_detective' | 'game_toy_boat' | 'game_friend_asks_home' | 'game_transfer_lab',
+  | 'game_crayon_detective'
+  | 'game_toy_boat'
+  | 'game_friend_asks_home'
+  | 'game_transfer_lab'
+  | 'game_forest_bridge'
+  | 'game_block_builder'
+  | 'game_shape_mosaic',
   MiniGamePinyinSpec
 > = {
   game_crayon_detective: {
@@ -391,6 +407,45 @@ export const MINI_GAME_PINYIN_LEXICON: Record<
       { char: '移', py: 'yí' },
       { char: '挑', py: 'tiǎo' },
       { char: '战', py: 'zhàn' },
+    ],
+  },
+  game_forest_bridge: {
+    id: 'game_forest_bridge',
+    hubKey: 'forest_bridge',
+    title: '小溪搭桥大冒险',
+    pinyin: 'Xiǎoxī Dāqiáo Dà Màoxiǎn',
+    subtitle: '铺木板绕石头走到绿草对岸',
+    rubyTokens: [
+      { char: '小', py: 'xiǎo' },
+      { char: '溪', py: 'xī' },
+      { char: '搭', py: 'dā' },
+      { char: '桥', py: 'qiáo' },
+    ],
+  },
+  game_block_builder: {
+    id: 'game_block_builder',
+    hubKey: 'block_builder',
+    title: '积木对称小屋',
+    pinyin: 'Jīmù Duìchèn Xiǎowū',
+    subtitle: '照镜子从底座往上对称摆积木',
+    rubyTokens: [
+      { char: '积', py: 'jī' },
+      { char: '木', py: 'mù' },
+      { char: '对', py: 'duì' },
+      { char: '称', py: 'chèn' },
+    ],
+  },
+  game_shape_mosaic: {
+    id: 'game_shape_mosaic',
+    hubKey: 'shape_mosaic',
+    title: '七巧星光拼拼乐',
+    pinyin: 'Qīqiǎo Xīngguāng Pīnpinlè',
+    subtitle: '转一转彩色积木嵌进图案里',
+    rubyTokens: [
+      { char: '七', py: 'qī' },
+      { char: '巧', py: 'qiǎo' },
+      { char: '星', py: 'xīng' },
+      { char: '光', py: 'guāng' },
     ],
   },
 };

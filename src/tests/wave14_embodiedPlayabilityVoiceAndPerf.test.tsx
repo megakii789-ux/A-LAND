@@ -1675,11 +1675,11 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
     }
   });
 
-  it('H1. ContentAuditRegistry 默认保持 16/16 PASSED 全部开放零退化', () => {
+  it('H1. ContentAuditRegistry 默认保持 19/19 PASSED 全部开放零退化', () => {
     ContentAuditRegistry.resetToDefault();
     const all = ContentAuditRegistry.getAllRecords();
-    expect(all).toHaveLength(16);
+    expect(all).toHaveLength(19);
     expect(all.every((r) => r.auditStatus === 'PASSED')).toBe(true);
-    expect(all.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(16);
+    expect(all.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(19);
   });
 });

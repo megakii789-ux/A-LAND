@@ -443,7 +443,7 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
 
         <div
           ref={modalScrollRef}
-          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-3 sm:space-y-4"
+          className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-3 sm:space-y-4"
         >
 
         <CompanionStagePresence

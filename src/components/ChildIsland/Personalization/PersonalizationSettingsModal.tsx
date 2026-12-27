@@ -16,6 +16,7 @@ import { speechNarrator } from '../../../utils/speech';
 import { CompanionAvatarSvg, InterestBadgeSvg } from '../CompanionIcons';
 import { VoiceSystemAuditionModal } from '../../Audio/VoiceSystemAuditionModal';
 import { useModalReliability } from '../../common/StorybookPageDeck';
+import { useReducedMotionFlag } from '../../common/StorybookStageShell';
 
 interface Props {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
   const [isAuditionOpen, setIsAuditionOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotionFlag();
 
   useModalReliability({
     isOpen: isOpen && Boolean(app),
@@ -164,11 +166,12 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
       role="dialog"
       aria-modal="true"
       aria-label="儿童受控个性化偏好设置"
-      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2A2622]/55 backdrop-blur-sm animate-fade-in"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#2A2622]/55 backdrop-blur-sm animate-fade-in"
     >
-      <div className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-landscape-scroll-modal bg-[var(--qy-paper-cream-0)] rounded-3xl shadow-[var(--qy-shadow-lift-3)] border-2 border-[var(--qy-pebble-border)] max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="qy-book-cover qy-storybook-parchment qy-paper-cream qy-landscape-scroll-modal bg-[var(--qy-paper-cream-0)] rounded-3xl shadow-[var(--qy-shadow-lift-3)] border-2 border-[var(--qy-pebble-border)] max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden">
         {/* 顶部标题栏 */}
-        <div className="bg-[var(--qy-ochre-bg)]/90 px-4 sm:px-6 py-4 flex items-center justify-between border-b border-[var(--qy-ochre-border)]">
+        <div className="shrink-0 bg-[var(--qy-ochre-bg)]/90 px-4 sm:px-6 py-4 flex items-center justify-between border-b border-[var(--qy-ochre-border)]">
           <div className="flex items-center gap-3">
             <CompanionAvatarSvg companionId={currentCompanion.id} className="w-10 h-10 shrink-0" />
             <div>
@@ -199,7 +202,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
         <div
           role="tablist"
           aria-label="设置类别"
-          className="flex border-b border-[var(--qy-pebble-border)] bg-[var(--qy-pebble-bg)] px-2.5 sm:px-6 gap-1.5 sm:gap-2 pt-2"
+          className="shrink-0 flex overflow-x-auto overscroll-x-contain border-b border-[var(--qy-pebble-border)] bg-[var(--qy-pebble-bg)] px-2.5 sm:px-6 gap-1.5 sm:gap-2 pt-2"
         >
           <button
             type="button"
@@ -261,7 +264,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
         )}
 
         {/* 内容滚动区 */}
-        <div ref={scrollRef} className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 text-[var(--qy-pebble-ink)]">
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain min-h-0 p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 text-[var(--qy-pebble-ink)]">
           {/* TAB 1: 伙伴与兴趣 */}
           {activeTab === 'preferences' && (
             <div className="space-y-6">
@@ -661,7 +664,7 @@ export const PersonalizationSettingsModal: React.FC<Props> = ({ isOpen, onClose 
         </div>
 
         {/* 底部关闭按钮（>= 64px 核心高度） */}
-        <div className="p-4 bg-[var(--qy-pebble-bg)] border-t border-[var(--qy-pebble-border)] flex justify-end">
+        <div className="shrink-0 p-4 bg-[var(--qy-pebble-bg)] border-t border-[var(--qy-pebble-border)] flex justify-end">
           <button
             type="button"
             onClick={() => {

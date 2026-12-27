@@ -345,7 +345,7 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
               </button>
             </div>
 
-            <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 pb-6 space-y-4">
+            <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 pb-6 space-y-4">
 
             {/* 照顾者选择器 */}
             <div className="mb-4">

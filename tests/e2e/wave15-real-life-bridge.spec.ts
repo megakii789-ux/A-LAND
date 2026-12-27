@@ -78,9 +78,9 @@ test.describe('Wave 15 Real-Life Bridge, Gentle Wind-Down & Caregiver Pilot Gate
     await assertZeroHorizontalOverflow(page);
     await assertMobileSvgTextAtLeast12CssPx(page, 'Wave15-Home');
 
-    // Game count fix: all 4 game groups open by default and never "3 个互动小游戏"
+    // Game count fix: all 7 game groups open by default and never "3 个互动小游戏"
     const bodyText = await page.locator('body').innerText();
-    expect(bodyText).toContain('现在有 4 个小剧场可以玩');
+    expect(bodyText).toContain('现在有 7 个小剧场可以玩');
     expect(bodyText).toContain('《彩色蜡笔侦探》');
     expect(bodyText).toContain('《朋友来做客》');
     expect(bodyText).toContain('《玩具小船协商记》');

@@ -29,6 +29,12 @@ import {
 import { HotspotEvidence, SortingBasketType } from '../../../domain/games/types';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
 import {
@@ -1164,10 +1170,34 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     setStageSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
+  useEffect(() => {
+    if (reducedMotion) {
+      resetStageTilt();
+    }
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStageTilt();
+    });
+  }, []);
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isScrollActivityLocked()) {
+      resetStageTilt();
+      return;
+    }
+    if (isTouchPointerEvent(e) && !isSpotlightOn) {
+      resetStageTilt();
+      return;
+    }
     if (isDraggingLens) {
       setStageTilt({ x: 0, y: 0 });
       updateLensOnBlankArea(e);
+      return;
+    }
+    if (isTouchPointerEvent(e)) {
       return;
     }
     updateStageTiltFromPointer(e, false);
@@ -1669,6 +1699,8 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           data-reduced-motion={reducedMotion ? 'true' : 'false'}
           onPointerDown={(e) => {
             if ((e.target as HTMLElement | null)?.closest('svg, button, input, a, [data-no-stage-tilt="true"]')) return;
+            if (isScrollActivityLocked()) return;
+            if (isTouchPointerEvent(e) && !isSpotlightOn) return;
             setIsDraggingLens(true);
             setStageTilt({ x: 0, y: 0 });
             handleSceneClick(e);
@@ -1677,7 +1709,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           onPointerUp={resetStageTilt}
           onPointerCancel={resetStageTilt}
           onPointerLeave={resetStageTilt}
-          className="qy-3d-diorama-stage relative w-full h-[260px] min-h-[248px] sm:h-[288px] sm:min-h-[260px] rounded-2xl border-2 border-[var(--qy-ochre-border)] overflow-hidden cursor-crosshair touch-none select-none shadow-inner bg-[var(--qy-ochre-bg)]"
+          className={`qy-3d-diorama-stage relative w-full h-[260px] min-h-[248px] sm:h-[288px] sm:min-h-[260px] rounded-2xl border-2 border-[var(--qy-ochre-border)] overflow-hidden cursor-crosshair ${isSpotlightOn ? 'touch-none' : 'touch-pan-y'} select-none shadow-inner bg-[var(--qy-ochre-bg)]`}
           aria-label="侦探探索小房间全景"
         >
           <div
@@ -2452,7 +2484,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
             aria-modal="true"
             aria-label="侦探破案手册"
             data-3d-book-stack="true"
-            className="qy-3d-book-stack bg-[var(--qy-paper-cream-0)] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 border-2 border-[var(--qy-ochre-border)] shadow-[var(--qy-shadow-lift-3)] max-h-[90vh] flex flex-col"
+            className="qy-3d-book-stack bg-[var(--qy-paper-cream-0)] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 border-2 border-[var(--qy-ochre-border)] shadow-[var(--qy-shadow-lift-3)] max-h-[92dvh] flex flex-col overflow-hidden"
           >
             <div className="flex items-center justify-between border-b border-[var(--qy-pebble-border)] pb-3 shrink-0">
               <div className="flex items-center gap-2.5">
@@ -2482,7 +2514,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               </button>
             </div>
 
-            <div ref={synthesisScrollRef} className="space-y-3 text-[var(--qy-pebble-ink)] text-sm leading-relaxed overflow-y-auto pr-1 flex-1">
+            <div ref={synthesisScrollRef} className="qy-modal-scroll-body overscroll-contain space-y-3 text-[var(--qy-pebble-ink)] text-sm leading-relaxed overflow-y-auto pr-1 min-h-0 flex-1">
               {(() => {
                 const isCompletedLoop =
                   caseStatus === 'COMPLETED' || caseStatus === 'COMPLETED_AFTER_REFERENCE';

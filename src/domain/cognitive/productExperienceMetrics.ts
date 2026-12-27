@@ -233,6 +233,10 @@ export interface ProductExperienceMetrics {
   transitionSliceStatesById: Record<string, TransitionExperienceState>;
   /** 换家场景 V1.0: 是否记录到涉及具体人或伤害行为的安全保护求助触发 */
   transitionSafetyAlertRecorded: boolean;
+  /** Wave 26: 3 款空间探索动手小游戏非评分完成关卡映射 */
+  completedSpatialGameLevels: Record<'forest_bridge' | 'block_builder' | 'shape_mosaic', string[]>;
+  /** Wave 26: 空间探索动手操作次数 */
+  spatialExplorationActions: number;
   /** Sprint 2: 动物伙伴对孩子当前会话具体选择的温暖记忆 */
   latestCompanionMemory: CompanionSessionMemory | null;
   lastUpdatedAt: string | null;
@@ -284,6 +288,12 @@ function createDefaultMetrics(scope: MetricsSessionScope = 'CHILD_SESSION'): Pro
     activeTransitionSliceId: null,
     transitionSliceStatesById: {},
     transitionSafetyAlertRecorded: false,
+    completedSpatialGameLevels: {
+      forest_bridge: [],
+      block_builder: [],
+      shape_mosaic: [],
+    },
+    spatialExplorationActions: 0,
     latestCompanionMemory: null,
     lastUpdatedAt: null,
   };
@@ -332,7 +342,11 @@ export function hasRecordedExperienceMetrics(metrics: ProductExperienceMetrics):
       metrics.totalPromptCalls > 0 ||
       metrics.voluntaryExitNodes.length > 0 ||
       metrics.exploredTransitionSliceIds.length > 0 ||
-      metrics.pausedTransitionSliceIds.length > 0
+      metrics.pausedTransitionSliceIds.length > 0 ||
+      metrics.spatialExplorationActions > 0 ||
+      metrics.completedSpatialGameLevels.forest_bridge.length > 0 ||
+      metrics.completedSpatialGameLevels.block_builder.length > 0 ||
+      metrics.completedSpatialGameLevels.shape_mosaic.length > 0
   );
 }
 
@@ -467,6 +481,19 @@ export function getProductExperienceMetrics(explicitScope?: MetricsSessionScope)
           ? parsed.transitionSliceStatesById
           : {},
       transitionSafetyAlertRecorded: Boolean(parsed.transitionSafetyAlertRecorded),
+      completedSpatialGameLevels: {
+        forest_bridge: Array.isArray(parsed.completedSpatialGameLevels?.forest_bridge)
+          ? parsed.completedSpatialGameLevels.forest_bridge
+          : [],
+        block_builder: Array.isArray(parsed.completedSpatialGameLevels?.block_builder)
+          ? parsed.completedSpatialGameLevels.block_builder
+          : [],
+        shape_mosaic: Array.isArray(parsed.completedSpatialGameLevels?.shape_mosaic)
+          ? parsed.completedSpatialGameLevels.shape_mosaic
+          : [],
+      },
+      spatialExplorationActions:
+        typeof parsed.spatialExplorationActions === 'number' ? parsed.spatialExplorationActions : 0,
       latestCompanionMemory:
         parsed.latestCompanionMemory && typeof parsed.latestCompanionMemory === 'object'
           ? parsed.latestCompanionMemory
@@ -1487,3 +1514,62 @@ export function resetProductExperienceMetrics(explicitScope?: MetricsSessionScop
 
 export const loadProductExperienceMetrics = getProductExperienceMetrics;
 export const resetProductExperienceMetricsForTesting = resetProductExperienceMetrics;
+
+export type SpatialMiniGameId = 'forest_bridge' | 'block_builder' | 'shape_mosaic';
+
+export function recordSpatialExplorationAction(
+  gameId: SpatialMiniGameId
+): ProductExperienceMetrics {
+  const scope = getActiveMetricsScope();
+  const current = getProductExperienceMetrics(scope);
+  const sessionKey = `${scope}:spatial:${gameId}`;
+  const nextParticipation = { ...current.taskParticipationCounts };
+  if (!activeSessionParticipationKeys.has(sessionKey)) {
+    activeSessionParticipationKeys.add(sessionKey);
+    nextParticipation[gameId] = (nextParticipation[gameId] || 0) + 1;
+  }
+  return saveProductExperienceMetrics(
+    {
+      ...current,
+      spatialExplorationActions: current.spatialExplorationActions + 1,
+      activeExplorationCount: current.activeExplorationCount + 1,
+      taskParticipationCounts: nextParticipation,
+    },
+    scope
+  );
+}
+
+export function recordSpatialGameCompletion(
+  gameId: SpatialMiniGameId,
+  levelId: string,
+  companionMemory?: CompanionSessionMemory
+): ProductExperienceMetrics {
+  const scope = getActiveMetricsScope();
+  const current = getProductExperienceMetrics(scope);
+  const existingLevels = current.completedSpatialGameLevels[gameId] || [];
+  const nextLevels = existingLevels.includes(levelId)
+    ? existingLevels
+    : [...existingLevels, levelId];
+
+  const sessionKey = `${scope}:spatial:${gameId}`;
+  const nextParticipation = { ...current.taskParticipationCounts };
+  if (!activeSessionParticipationKeys.has(sessionKey)) {
+    activeSessionParticipationKeys.add(sessionKey);
+    nextParticipation[gameId] = (nextParticipation[gameId] || 0) + 1;
+  }
+
+  return saveProductExperienceMetrics(
+    {
+      ...current,
+      completedSpatialGameLevels: {
+        ...current.completedSpatialGameLevels,
+        [gameId]: nextLevels,
+      },
+      spatialExplorationActions: current.spatialExplorationActions + 1,
+      activeExplorationCount: current.activeExplorationCount + 1,
+      taskParticipationCounts: nextParticipation,
+      latestCompanionMemory: companionMemory ?? current.latestCompanionMemory,
+    },
+    scope
+  );
+}

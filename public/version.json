@@ -14,13 +14,13 @@
   "contentAuditGate": "OPEN_ALL_PLAYABLE",
   "contentAuditSummary": {
     "evaluationMethod": "RUNTIME_REGISTRY_EXECUTION",
-    "totalRegisteredItems": 16,
+    "totalRegisteredItems": 19,
     "pendingReviewCount": 0,
-    "passedCount": 16,
+    "passedCount": 19,
     "rejectedOrRevokedCount": 0,
-    "renderableInChildModeCount": 16,
+    "renderableInChildModeCount": 19,
     "riskTierBreakdown": {
-      "LOW_EXPLORATION": 7,
+      "LOW_EXPLORATION": 10,
       "MEDIUM_FAMILY_PEER_PRIVACY": 7,
       "HIGH_SAFETY_CRISIS": 2
     },

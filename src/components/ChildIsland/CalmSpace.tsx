@@ -24,6 +24,12 @@ import {
   useModalReliability,
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../common/StorybookPageDeck';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../utils/scrollInteractionGuard';
 
 interface CalmSpaceProps {
   isOpen: boolean;
@@ -128,6 +134,18 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
   }, [reducedMotion]);
 
   // Breathing Rhythm Timer Loop (Non-incentivized 4-2-4-2 rhythm, speech-coexisting attenuation)
+  const resetPondPointer = () => {
+    setPondTilt({ x: 0, y: 0 });
+    setPondSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetPondPointer();
+    });
+  }, []);
+
   useEffect(() => {
     if (!isOpen || isPaused) return;
 
@@ -206,7 +224,12 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
   const calmSceneKey = isPaused ? 'paused' : phase === 'hold' ? 'inhale' : phase;
 
   const updatePondPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !pondStageRef.current) return;
+    if (reducedMotion || !pondStageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetPondPointer();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (
       targetEl &&
@@ -228,11 +251,6 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetPondPointer = () => {
-    setPondTilt({ x: 0, y: 0 });
-    setPondSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   return (
@@ -297,7 +315,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
 
         <div
           ref={scrollRef}
-          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-5"
+          className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-5"
         >
 
         {/* 屏幕阅读器呼吸引导专属实时播报区 (Screen Reader Live Region) */}
@@ -317,7 +335,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           data-calm-phase={calmSceneKey}
           data-3d-stage="true"
           data-reduced-motion={reducedMotion ? 'true' : 'false'}
-          className="qy-3d-diorama-stage relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md bg-[#EBF2EA]"
+          className="qy-3d-diorama-stage touch-pan-y relative w-full aspect-[16/9] max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md bg-[#EBF2EA]"
         >
           <div className="qy-3d-diorama-plane relative w-full h-full">
             <div
@@ -408,7 +426,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           onPointerUp={resetPondPointer}
           onPointerCancel={resetPondPointer}
           onPointerLeave={resetPondPointer}
-          className="qy-3d-diorama-stage qy-glass-wood border-1.5 border-[#8EB296]/75 rounded-[28px] p-5 sm:p-7 text-center relative overflow-hidden"
+          className="qy-3d-diorama-stage touch-pan-y qy-glass-wood border-1.5 border-[#8EB296]/75 rounded-[28px] p-5 sm:p-7 text-center relative overflow-hidden"
         >
           <div
             className="qy-3d-diorama-plane relative space-y-5"
@@ -750,7 +768,7 @@ export const CalmSpace: React.FC<CalmSpaceProps> = ({
           </div>
 
           {showAdultTips && (
-            <div className="space-y-2 pt-2 text-xs text-[#463E35] leading-relaxed border-t border-[#8EB296]/40">
+            <div className="max-h-[40dvh] overflow-y-auto overscroll-contain space-y-2 pt-2 text-xs text-[#463E35] leading-relaxed border-t border-[#8EB296]/40">
               <div className="flex items-start gap-2">
                 <span className="font-bold text-[#3B6E4C] shrink-0">• 触觉锚定：</span>
                 <span>把温暖的手轻轻放在孩子的后背或肩膀上，感受规律的呼吸起伏，不催促。</span>

@@ -27,11 +27,11 @@ test.describe('Wave 17 内容开放与家长一键隐藏/恢复管理 E2E 验收
     });
   });
 
-  test('全流程验证：默认 16 项直接畅玩 -> 家长端一键隐藏蜡笔侦探 -> 儿童端即时受控隐藏 -> 恢复全部默认开放', async ({ page }) => {
+  test('全流程验证：默认 19 项直接畅玩 -> 家长端一键隐藏蜡笔侦探 -> 儿童端即时受控隐藏 -> 恢复全部默认开放', async ({ page }) => {
     // Step 1: 儿童端默认即可直接进入所有游戏，无“准备中”阻断
     await page.goto('/');
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('现在有 4 个小剧场可以玩')).toBeVisible();
+    await expect(page.getByText('现在有 7 个小剧场可以玩')).toBeVisible();
 
     const openGamesBtn = page.getByRole('button', { name: /打开真实动动手探险游戏集/ });
     await expect(openGamesBtn).toBeVisible();
@@ -53,7 +53,7 @@ test.describe('Wave 17 内容开放与家长一键隐藏/恢复管理 E2E 验收
     await auditTabBtn.click();
 
     await expect(page.getByText('内容开放管理')).toBeVisible();
-    await expect(page.getByText('16 项').first()).toBeVisible();
+    await expect(page.getByText('19 项').first()).toBeVisible();
 
     // Step 3: 家长一键隐藏「蜡笔小侦探」
     const hideDetectiveBtn = page.getByTestId('audit-toggle-btn-game_crayon_detective');
@@ -68,7 +68,7 @@ test.describe('Wave 17 内容开放与家长一键隐藏/恢复管理 E2E 验收
     const returnChildBtn = page.getByRole('button', { name: /当前处于家长端，点击返回孩子端小岛/ });
     await returnChildBtn.click();
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('现在有 3 个小剧场可以玩')).toBeVisible();
+    await expect(page.getByText('现在有 6 个小剧场可以玩')).toBeVisible();
 
     await openGamesBtn.click();
     await page.getByRole('button', { name: /小船协商/ }).click();
@@ -91,7 +91,7 @@ test.describe('Wave 17 内容开放与家长一键隐藏/恢复管理 E2E 验收
     await unlockParentGateIfVisible(page);
     await page.getByTestId('tab-content-audit').click();
     await page.getByTestId('reset-audit-defaults-btn').click();
-    await expect(page.getByText('已恢复默认设置，全部 16 项成长内容均已对孩子开放。')).toBeVisible();
+    await expect(page.getByText('已恢复默认设置，全部 19 项成长内容均已对孩子开放。')).toBeVisible();
   });
 
   test('响应式视口无横向溢出验证：ContentAuditConsole 在 6 视口下 scrollWidth <= innerWidth', async ({ page }) => {

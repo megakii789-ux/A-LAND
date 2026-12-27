@@ -7,7 +7,14 @@ import { CompanionAvatarSvg } from '../ChildIsland/CompanionIcons';
 import { useReducedMotionFlag } from '../common/StorybookStageShell';
 import { sounds } from '../../utils/sound';
 
-export type AdventureGameId = 'detective' | 'toy_boat' | 'friend_asks' | 'transfer';
+export type AdventureGameId =
+  | 'detective'
+  | 'toy_boat'
+  | 'friend_asks'
+  | 'transfer'
+  | 'forest_bridge'
+  | 'block_builder'
+  | 'shape_mosaic';
 
 export interface SmartCoachInput {
   gameId: AdventureGameId;
@@ -35,6 +42,19 @@ export interface SmartCoachInput {
   transferChosenCount?: number;
   transferOutcomeShown?: boolean;
   transferTaskStatus?: string;
+  // Forest Bridge fields
+  bridgePlankCount?: number;
+  bridgeConnected?: boolean;
+  bridgeWalkPhase?: 'BUILDING' | 'WALKING' | 'ARRIVED';
+  // Block Builder fields
+  blockPlacedCount?: number;
+  blockMismatchCount?: number;
+  blockBlueprintComplete?: boolean;
+  // Shape Mosaic fields
+  mosaicSelectedPieceId?: string | null;
+  mosaicPlacedCount?: number;
+  mosaicTotalSlots?: number;
+  mosaicComplete?: boolean;
 }
 
 export interface SmartCoachAdvice {
@@ -238,6 +258,105 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
     };
   }
 
+  if (input.gameId === 'forest_bridge') {
+    if (input.bridgeWalkPhase === 'ARRIVED') {
+      return {
+        stepTag: '顺利过桥啦',
+        message: `${style.cheer}！${name}顺着你搭的小木板一步步走到了草地对岸！`,
+        pulseTarget: 'bridge-arrived',
+        mood: 'cheering',
+      };
+    }
+    if (input.bridgeWalkPhase === 'WALKING') {
+      return {
+        stepTag: '正在过小桥',
+        message: `${name}正踩着你铺好的小木板往前走呢，马上就到对岸啦！`,
+        pulseTarget: 'bridge-grid',
+        mood: 'gentle',
+      };
+    }
+    if ((input.bridgePlankCount ?? 0) === 0) {
+      return {
+        stepTag: '第一步 · 铺木板',
+        message: `${name}陪你${style.lead}：点一点蓝色小溪水波放上小木板，绕开石头和打盹小青蛙哦。`,
+        pulseTarget: 'bridge-grid',
+        mood: 'curious',
+      };
+    }
+    if (input.bridgeConnected) {
+      return {
+        stepTag: '桥连起来啦',
+        message: `${style.cheer}！木板好像已经连到对岸了，点「试着走过去」走一遍看看吧！`,
+        pulseTarget: 'bridge-walk',
+        mood: 'cheering',
+      };
+    }
+    return {
+      stepTag: '继续接木板',
+      message: `${style.calm}，已经摆好 ${input.bridgePlankCount} 块木板啦，再接几块连到草地对岸吧。`,
+      pulseTarget: 'bridge-grid',
+      mood: 'gentle',
+    };
+  }
+
+  if (input.gameId === 'block_builder') {
+    if (input.blockBlueprintComplete) {
+      return {
+        stepTag: '对称小屋完成',
+        message: `${style.cheer}！左边和右边像照镜子一样稳稳对称，${name}好喜欢这座小木屋！`,
+        pulseTarget: 'block-complete',
+        mood: 'cheering',
+      };
+    }
+    if ((input.blockMismatchCount ?? 0) > 0) {
+      return {
+        stepTag: '照镜子微调',
+        message: `${style.calm}，对照左边样板看看有一块积木不太对称哦，点一下它就能取下来换块重摆。`,
+        pulseTarget: 'block-grid',
+        mood: 'gentle',
+      };
+    }
+    if ((input.blockPlacedCount ?? 0) === 0) {
+      return {
+        stepTag: '第一步 · 垫底座',
+        message: `${name}陪你${style.lead}：先选一块木积木，从最底下一排往上摆稳，照着左边搭出另一半吧！`,
+        pulseTarget: 'block-tray',
+        mood: 'curious',
+      };
+    }
+    return {
+      stepTag: '一层层搭稳',
+      message: `已经稳稳摆好 ${input.blockPlacedCount} 块啦！继续照着镜子左边往上搭吧。`,
+      pulseTarget: 'block-grid',
+      mood: 'gentle',
+    };
+  }
+
+  if (input.gameId === 'shape_mosaic') {
+    if (input.mosaicComplete) {
+      return {
+        stepTag: '星光拼图圆满',
+        message: `${style.cheer}！每块七巧板都转到了刚好的角度，${name}为你拍拍手！`,
+        pulseTarget: 'mosaic-complete',
+        mood: 'cheering',
+      };
+    }
+    if (!input.mosaicSelectedPieceId) {
+      return {
+        stepTag: '第一步 · 选积木',
+        message: `${name}陪你${style.lead}：先从下面小木盒挑一块彩色七巧板，再看看上面哪个影子合适。`,
+        pulseTarget: 'mosaic-tray',
+        mood: 'curious',
+      };
+    }
+    return {
+      stepTag: '转一转 · 拼进去',
+      message: `${style.calm}，可以先点「转一转 90°」调好方向，再点画板上的虚线影子拼进去！`,
+      pulseTarget: 'mosaic-board',
+      mood: 'gentle',
+    };
+  }
+
   // 'transfer'
   const chosenCount = input.transferChosenCount ?? 0;
   if (input.transferOutcomeShown) {
@@ -297,6 +416,16 @@ export interface AdventureSmartCoachProps {
   transferChosenCount?: number;
   transferOutcomeShown?: boolean;
   transferTaskStatus?: string;
+  bridgePlankCount?: number;
+  bridgeConnected?: boolean;
+  bridgeWalkPhase?: 'BUILDING' | 'WALKING' | 'ARRIVED';
+  blockPlacedCount?: number;
+  blockMismatchCount?: number;
+  blockBlueprintComplete?: boolean;
+  mosaicSelectedPieceId?: string | null;
+  mosaicPlacedCount?: number;
+  mosaicTotalSlots?: number;
+  mosaicComplete?: boolean;
   onCoachChime?: () => void;
   className?: string;
 }
@@ -330,6 +459,16 @@ export const AdventureSmartCoach: React.FC<AdventureSmartCoachProps> = ({
   transferChosenCount,
   transferOutcomeShown,
   transferTaskStatus,
+  bridgePlankCount,
+  bridgeConnected,
+  bridgeWalkPhase,
+  blockPlacedCount,
+  blockMismatchCount,
+  blockBlueprintComplete,
+  mosaicSelectedPieceId,
+  mosaicPlacedCount,
+  mosaicTotalSlots,
+  mosaicComplete,
   onCoachChime,
   className = '',
 }) => {
@@ -372,6 +511,16 @@ export const AdventureSmartCoach: React.FC<AdventureSmartCoachProps> = ({
     transferChosenCount,
     transferOutcomeShown,
     transferTaskStatus,
+    bridgePlankCount,
+    bridgeConnected,
+    bridgeWalkPhase,
+    blockPlacedCount,
+    blockMismatchCount,
+    blockBlueprintComplete,
+    mosaicSelectedPieceId,
+    mosaicPlacedCount,
+    mosaicTotalSlots,
+    mosaicComplete,
   });
 
   const handleTriggerCue = () => {

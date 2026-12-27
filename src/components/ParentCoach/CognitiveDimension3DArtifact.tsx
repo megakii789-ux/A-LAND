@@ -2,6 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, MoveHorizontal } from 'lucide-react';
 import { useReducedMotionFlag } from '../common/StorybookStageShell';
 import { sounds } from '../../utils/sound';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../utils/scrollInteractionGuard';
 
 export interface CognitiveDimension3DArtifactProps {
   dimension: 'fen' | 'tong' | 'ze';
@@ -36,15 +42,31 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
   const [selectedChoice, setSelectedChoice] = useState<'a' | 'b' | null>('a');
   const [compassAngle, setCompassAngle] = useState<number>(-35);
 
+  const resetStageTilt = () => {
+    setTilt({ x: 0, y: 0 });
+    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setTilt({ x: 0, y: 0 });
-      setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetStageTilt();
     }
   }, [reducedMotion]);
 
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStageTilt();
+    });
+  }, []);
+
   const updateStageTiltFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !stageRef.current) return;
+    if (reducedMotion || !stageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetStageTilt();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (targetEl && typeof targetEl.closest === 'function' && targetEl.closest(INTERACTIVE_TILT_EXCLUSION_SELECTOR)) {
       return;
@@ -62,11 +84,6 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetStageTilt = () => {
-    setTilt({ x: 0, y: 0 });
-    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   const handleSeparateToggle = () => {
@@ -120,7 +137,7 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             onPointerUp={resetStageTilt}
             onPointerCancel={resetStageTilt}
             onPointerLeave={resetStageTilt}
-            className="qy-3d-diorama-stage relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-twilight-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden"
+            className="qy-3d-diorama-stage touch-pan-y relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-twilight-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden"
           >
             {/* Ground grid plane */}
             <div
@@ -232,7 +249,7 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             onPointerUp={resetStageTilt}
             onPointerCancel={resetStageTilt}
             onPointerLeave={resetStageTilt}
-            className="qy-3d-diorama-stage relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-moss-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden"
+            className="qy-3d-diorama-stage touch-pan-y relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-moss-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden"
           >
             {/* Water waves background */}
             <div className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(#426C54_1px,transparent_1px)] [background-size:20px_20px]" />
@@ -325,7 +342,7 @@ export const CognitiveDimension3DArtifact: React.FC<CognitiveDimension3DArtifact
             onPointerUp={resetStageTilt}
             onPointerCancel={resetStageTilt}
             onPointerLeave={resetStageTilt}
-            className="qy-3d-diorama-stage relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-ochre-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden"
+            className="qy-3d-diorama-stage touch-pan-y relative w-full h-48 sm:h-56 bg-linear-to-b from-[var(--qy-ochre-bg)]/70 to-[#F6F3EC] rounded-xl border border-[#DFD6C5] flex items-center justify-center overflow-hidden"
           >
             <div
               aria-hidden="true"

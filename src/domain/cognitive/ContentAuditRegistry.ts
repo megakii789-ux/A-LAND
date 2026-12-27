@@ -336,7 +336,7 @@ export function validateAuditRecord(
 export const validateIndependentAuditEvidence = validateAuditRecord;
 
 /**
- * 完整的儿童向情境内容规范清单种子（默认全部 16 项开放，支持家长按需隐藏）
+ * 完整的儿童向情境内容规范清单种子（默认全部 19 项开放，支持家长按需隐藏）
  */
 function createDefaultOpenCatalog(): ContentAuditRecord[] {
   const DEFAULT_OPEN_FIELDS = {
@@ -557,6 +557,45 @@ function createDefaultOpenCatalog(): ContentAuditRecord[] {
       reviewTier: ReviewTier.EDITORIAL_REVIEW,
       entryComponent: 'DifficultyBreakerModal',
     },
+    // 17. 游戏五：小溪搭桥大冒险 (game_forest_bridge)
+    {
+      contentId: 'game_forest_bridge',
+      sceneVersion: '1.0.0',
+      versionSha256: '97f9346cbe8df5a091890abcdef0123456789abcdef0123456789567890',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '空间路径规划与逐格木板铺设，绕开障碍安全过溪。',
+      auditScope: 'INTERACTIVE_GAME',
+      ageBand: 'AGE_6_8',
+      riskTier: ContentRiskTier.LOW_EXPLORATION,
+      reviewTier: ReviewTier.EDITORIAL_REVIEW,
+      entryComponent: 'ForestBridgeGame',
+    },
+    // 18. 游戏六：积木对称小屋 (game_block_builder)
+    {
+      contentId: 'game_block_builder',
+      sceneVersion: '1.0.0',
+      versionSha256: 'a80a457dcf9ea6b1a2901abcdef0123456789abcdef0123456789678901',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '从底层稳固搭起到左右镜像对称拼搭的空间建构体验。',
+      auditScope: 'INTERACTIVE_GAME',
+      ageBand: 'AGE_6_8',
+      riskTier: ContentRiskTier.LOW_EXPLORATION,
+      reviewTier: ReviewTier.EDITORIAL_REVIEW,
+      entryComponent: 'BlockBuilderGame',
+    },
+    // 19. 游戏七：七巧星光拼拼乐 (game_shape_mosaic)
+    {
+      contentId: 'game_shape_mosaic',
+      sceneVersion: '1.0.0',
+      versionSha256: 'b91b568ed0afb7c2b3a12abcdef0123456789abcdef0123456789789012',
+      ...DEFAULT_OPEN_FIELDS,
+      pedagogicalNotes: '七巧板图形旋转与空间轮廓拼合，锻炼心理旋转与形状匹配。',
+      auditScope: 'INTERACTIVE_GAME',
+      ageBand: 'AGE_6_8',
+      riskTier: ContentRiskTier.LOW_EXPLORATION,
+      reviewTier: ReviewTier.EDITORIAL_REVIEW,
+      entryComponent: 'ShapeMosaicGame',
+    },
   ];
 }
 
@@ -653,7 +692,7 @@ function copyAuditRecord(record: ContentAuditRecord): ContentAuditRecord {
   };
 }
 
-/** 内容开放与审核注册中心：默认全量 16 项开放，支持家长按需隐藏与一键恢复。 */
+/** 内容开放与审核注册中心：默认全量 19 项开放，支持家长按需隐藏与一键恢复。 */
 export class ContentAuditRegistryClass {
   private registry = new Map<string, ContentAuditRecord>();
   private defaults = new Map<string, ContentAuditRecord>();

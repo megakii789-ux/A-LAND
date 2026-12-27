@@ -16,6 +16,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { CognitiveDimension3DArtifact } from './CognitiveDimension3DArtifact';
+import { useReducedMotionFlag } from '../common/StorybookStageShell';
 
 export type CognitiveDimensionKey = 'fen' | 'tong' | 'ze';
 
@@ -181,6 +182,7 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState<boolean>(initialExpanded);
   const [activeTab, setActiveTab] = useState<CognitiveDimensionKey>('fen');
+  const reducedMotion = useReducedMotionFlag();
 
   const currentData = COGNITIVE_DEVELOPMENT_DATA[activeTab];
 
@@ -193,11 +195,14 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-[#FFFCF7] border border-[#DFD6C5] rounded-3xl shadow-2xs overflow-hidden transition-all">
-      {/* 折叠栏头部 */}
+    <div
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className="bg-[#FFFCF7] border border-[#DFD6C5] rounded-3xl shadow-2xs overflow-hidden transition-all motion-reduce:transition-none"
+    >
+      {/* 折叠栏头部（锚定吸顶，展开后不会随长内容滚出视口） */}
       <div
         onClick={handleToggle}
-        className="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F6F3EC] transition-colors select-none"
+        className="sticky top-0 z-10 bg-[#FFFCF7] p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F6F3EC] transition-colors motion-reduce:transition-none select-none min-h-[56px]"
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
@@ -238,9 +243,9 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* 折叠展开内容主体 */}
+      {/* 折叠展开内容主体（限高锚定内部滚动，防止撑爆外层容器或跳变） */}
       {isExpanded && (
-        <div className="border-t border-[#DFD6C5] bg-[#F6F3EC] p-4 sm:p-6 space-y-5 animate-in slide-in-from-top-2 duration-200">
+        <div className="qy-anchored-scroll max-h-[min(65dvh,560px)] overflow-y-auto overscroll-contain border-t border-[#DFD6C5] bg-[#F6F3EC] p-4 sm:p-6 space-y-5 animate-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
 
           {/* 顶栏认知导读卡 */}
           <div className="bg-linear-to-r from-[var(--qy-moonlit-bg)] via-[#FFFCF7] to-[var(--qy-hibiscus-bg)]/60 border border-[#DFD6C5] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
@@ -264,9 +269,9 @@ export const CognitiveDevelopmentEncyclopedia: React.FC<Props> = ({
                 <button
                   key={k}
                   onClick={() => handleSelectTab(k)}
-                  className={`py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition-all motion-reduce:transition-none flex items-center justify-center gap-1.5 cursor-pointer ${
                     isSelected
-                      ? 'bg-[#FFFCF7] text-[#2A2622] shadow-sm border border-[#DFD6C5] scale-[1.01]'
+                      ? 'bg-[#FFFCF7] text-[#2A2622] shadow-sm border border-[#DFD6C5]'
                       : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#FFFCF7]/60'
                   }`}
                   aria-selected={isSelected}

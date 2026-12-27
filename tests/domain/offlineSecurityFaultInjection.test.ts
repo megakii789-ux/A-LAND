@@ -314,10 +314,10 @@ describe('T-012: Local-First domains with unavailable network transports', () =>
     expect(elapsed / results.length).toBeLessThan(10);
   });
 
-  it('默认全部 16 项在离线时直接开放，未知资产仍然拒绝放行', () => {
+  it('默认全部 19 项在离线时直接开放，未知资产仍然拒绝放行', () => {
     seedLocalApproval();
     const registry = new ContentAuditRegistryClass();
-    expect(registry.getAllRecords()).toHaveLength(16);
+    expect(registry.getAllRecords()).toHaveLength(19);
     for (const entry of registry.getAllRecords()) {
       expect(entry.auditStatus).toBe('PASSED');
       expect(registry.canRenderContent(entry.contentId)).toBe(true);
@@ -355,7 +355,7 @@ describe('T-012: Local-First domains with unavailable network transports', () =>
     expect(storage.getItem(CONTENT_AUDIT_STORAGE_KEY)).toBeNull();
   });
 
-  it('离线localStorage读取抛错保持默认 16 项可用并报告 READ_FAILED', () => {
+  it('离线localStorage读取抛错保持默认 19 项可用并报告 READ_FAILED', () => {
     const { record } = seedLocalApproval();
     vi.spyOn(storage, 'getItem').mockImplementation(() => { throw new Error('Storage denied'); });
     const registry = new ContentAuditRegistryClass();

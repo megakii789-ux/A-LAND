@@ -22,6 +22,9 @@ export type VoiceSceneId =
   | 'hug_help_entry'
   | 'personalization_audition'
   | 'starlight_medals'
+  | 'forest_bridge'
+  | 'block_builder'
+  | 'shape_mosaic'
   | 'general_narration';
 
 export interface VoiceLineRegistryEntry {
@@ -7512,6 +7515,38 @@ export const VOICE_LINE_REGISTRY: VoiceLineRegistryEntry[] = [
   { lineId: 'wave23.voice_polish.049', sceneId: 'crayon_detective', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这条线索还没有完成现场取证，先在场景里再次点击获取证据吧！' },
   { lineId: 'wave23.voice_polish.050', sceneId: 'crayon_detective', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '先掀开遮挡物并再次点击获取证据，才能放进归类盒哦！' },
   { lineId: 'wave23.voice_polish.051', sceneId: 'crayon_detective', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '已将线索卡放回待分堆，随时可以重新摆放。' },
+  // Wave 26 (M2): 3 New Spatial Mini-Games (forest_bridge, block_builder, shape_mosaic)
+  { lineId: 'wave26.forest_bridge.001', sceneId: 'forest_bridge', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '小溪中间有圆滚滚的大石头，点一点蓝色水面放上小木板，帮伙伴从木码头走到对岸绿草地吧！' },
+  { lineId: 'wave26.forest_bridge.002', sceneId: 'forest_bridge', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '荷叶上的小青蛙正在打呼噜呢！不要打扰它，从上面或者下面绕过去搭一条安安静静的小桥吧。' },
+  { lineId: 'wave26.forest_bridge.003', sceneId: 'forest_bridge', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '小溪前面有两条岔路，小路石墩上还有香香的小橡果。选一条你喜欢的路线铺好木板吧！' },
+  { lineId: 'wave26.forest_bridge.004', sceneId: 'forest_bridge', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '木板一块连着一块，稳稳搭通了小溪木桥！伙伴顺着你搭的路开心地走到对岸啦！' },
+  { lineId: 'wave26.forest_bridge.005', sceneId: 'forest_bridge', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '你轻轻绕开了午睡的小青蛙，又顺路找到了小橡果，真是个细心的造桥小工程师！' },
+  { lineId: 'wave26.forest_bridge.006', sceneId: 'forest_bridge', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '太棒了！不管是哪条路，你都是一步步接通小木板的，没有小桥难得倒你！' },
+  { lineId: 'wave26.forest_bridge.007', sceneId: 'forest_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '小溪还没连到草地对岸呢，点一点发光提示的水面放上一块木板试试看！' },
+  { lineId: 'wave26.forest_bridge.008', sceneId: 'forest_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '已收起一块小木板，试试看别的路线吧。' },
+  { lineId: 'wave26.forest_bridge.009', sceneId: 'forest_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '小溪已经恢复空水面啦，重新开始搭小木桥吧！' },
+  { lineId: 'wave26.forest_bridge.010', sceneId: 'forest_bridge', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '身边的大人在家庭设置里暂时收起了「小溪搭桥大冒险」，你可以先回小岛玩其他开放的活动哦！' },
+  { lineId: 'wave26.block_builder.001', sceneId: 'block_builder', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '你看左边有一半像镜子一样的小木屋，先从最底下一层摆起，把右边也摆成一模一样的对称小屋吧！' },
+  { lineId: 'wave26.block_builder.002', sceneId: 'block_builder', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '这座河畔瞭望塔高高的，先在草地底座放稳方砖，再一块一块往上叠窗块和星星小旗！' },
+  { lineId: 'wave26.block_builder.003', sceneId: 'block_builder', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '花桥亭有大拱门、斜屋顶和小花窗，记住要垫稳下面一层再放上面，照着左边的样子试试看！' },
+  { lineId: 'wave26.block_builder.004', sceneId: 'block_builder', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '哇！左边和右边像照镜子一样稳稳对称，一座暖洋洋的橡果小木屋搭好啦！' },
+  { lineId: 'wave26.block_builder.005', sceneId: 'block_builder', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '真稳当！你一层接着一层把对称瞭望塔搭到了最顶上，风吹过来也不会晃啦！' },
+  { lineId: 'wave26.block_builder.006', sceneId: 'block_builder', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '两扇对称的小拱门真好看！你既记住了先垫稳底座，又学会了左右对称！' },
+  { lineId: 'wave26.block_builder.007', sceneId: 'block_builder', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '积木不能悬在半空中哦！先把底下那一格的底座积木摆好吧。' },
+  { lineId: 'wave26.block_builder.008', sceneId: 'block_builder', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '已撤销上一步积木摆放，可以换一块重新搭。' },
+  { lineId: 'wave26.block_builder.009', sceneId: 'block_builder', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '积木盘已经清空啦，从底座开始搭起吧！' },
+  { lineId: 'wave26.block_builder.010', sceneId: 'block_builder', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '身边的大人在家庭设置里暂时收起了「积木对称小屋」，你可以先回小岛玩其他开放的活动哦！' },
+  { lineId: 'wave26.shape_mosaic.001', sceneId: 'shape_mosaic', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '小木桌上有 4 块彩色七巧板！先点一块积木，再点「转一转」把它转到和虚线影子一样的方向，放进小帆船里吧！' },
+  { lineId: 'wave26.shape_mosaic.002', sceneId: 'shape_mosaic', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '花园里飞来一只透明翅膀的小蝴蝶！挑一块七巧板转一转方向，拼进翅膀和身体的虚线框里吧。' },
+  { lineId: 'wave26.shape_mosaic.003', sceneId: 'shape_mosaic', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '森林里的暖暖小木屋需要屋顶、小烟囱和木墙！选中积木转一转，看看哪一块刚好嵌进影子里。' },
+  { lineId: 'wave26.shape_mosaic.004', sceneId: 'shape_mosaic', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '帆船的风帆鼓起来啦！每块积木都转到了刚好的角度，星光小帆船准备启航啰！' },
+  { lineId: 'wave26.shape_mosaic.005', sceneId: 'shape_mosaic', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '花瓣小蝴蝶拍拍翅膀飞起来啦！你把左翅膀和右翅膀都转得一样齐整！' },
+  { lineId: 'wave26.shape_mosaic.006', sceneId: 'shape_mosaic', category: 'FINITE_PARAM_COMBO', isCompanionSelfIntro: false, sharedText: '点亮森林小木屋啦！每一个角都严丝合缝，真像一个小手工匠！' },
+  { lineId: 'wave26.shape_mosaic.007', sceneId: 'shape_mosaic', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '快拼好啦，点转一转换个方向试试' },
+  { lineId: 'wave26.shape_mosaic.008', sceneId: 'shape_mosaic', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '这块积木的形状和这个影子轮廓不太一样，试试别的虚线轮廓或换一块积木吧！' },
+  { lineId: 'wave26.shape_mosaic.009', sceneId: 'shape_mosaic', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '已撤回上一步拼图，再试试别的方向吧。' },
+  { lineId: 'wave26.shape_mosaic.010', sceneId: 'shape_mosaic', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '拼图板已经清空啦，从喜欢的积木开始转一转吧！' },
+  { lineId: 'wave26.shape_mosaic.011', sceneId: 'shape_mosaic', category: 'FIXED_LINE', isCompanionSelfIntro: false, sharedText: '身边的大人在家庭设置里暂时收起了「七巧星光拼拼乐」，你可以先回小岛玩其他开放的活动哦！' },
 ];
 
 /**
@@ -7991,6 +8026,18 @@ export const VOICE_CALL_SITE_CATALOG: VoiceCallSiteDescriptor[] = [
     category: 'FIXED_LINE',
     description: 'M6-TTS 全面补齐 M1-M4 新增/校准朗读台词（星光拼图、勇气小屋、家长暂停门禁、迁移挑战、侦探反馈与平静角）',
     lineIds: Array.from({ length: 51 }, (_, idx) => `wave23.voice_polish.${String(idx + 1).padStart(3, '0')}`),
+  },
+  {
+    sourceId: 'Wave26.spatialMiniGames',
+    file: 'src/domain/voice/voiceLineRegistry.ts',
+    sceneId: 'forest_bridge',
+    category: 'FINITE_PARAM_COMBO',
+    description: 'Wave 26 三款空间动手小游戏（小溪搭桥大冒险、积木对称小屋、七巧星光拼拼乐）全量四伙伴神经语音',
+    lineIds: [
+      ...Array.from({ length: 10 }, (_, idx) => `wave26.forest_bridge.${String(idx + 1).padStart(3, '0')}`),
+      ...Array.from({ length: 10 }, (_, idx) => `wave26.block_builder.${String(idx + 1).padStart(3, '0')}`),
+      ...Array.from({ length: 11 }, (_, idx) => `wave26.shape_mosaic.${String(idx + 1).padStart(3, '0')}`),
+    ],
   },
 ];
 

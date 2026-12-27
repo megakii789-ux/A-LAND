@@ -109,7 +109,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
           </div>
         </div>
 
-        <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-5">
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6 space-y-5">
 
         {/* Tabs */}
         <div className="grid grid-cols-3 gap-2 p-1.5 bg-[var(--qy-moss-bg)]/80 border border-[var(--qy-moss-border)]/70 rounded-2xl">
@@ -166,7 +166,7 @@ export const CalmCornerModal: React.FC<Props> = ({ isOpen, onClose, onRequestHug
             <div
               data-3d-stage="true"
               data-reduced-motion={reducedMotion ? 'true' : 'false'}
-              className="qy-3d-diorama-stage rounded-[28px] overflow-hidden bg-[var(--qy-moss-bg)]/45 border border-[var(--qy-moss-border)]/60 py-5 px-4"
+              className="qy-3d-diorama-stage touch-pan-y rounded-[28px] overflow-hidden bg-[var(--qy-moss-bg)]/45 border border-[var(--qy-moss-border)]/60 py-5 px-4"
             >
               <div className="qy-3d-diorama-plane relative w-52 h-52 mx-auto flex items-center justify-center">
                 <div

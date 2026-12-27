@@ -430,7 +430,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         </div>
 
         {/* 内容滚动区 */}
-        <div ref={scrollRef} className="px-3 sm:px-5 pt-2 pb-6 overflow-y-auto min-h-0 flex-1 space-y-2.5 sm:space-y-3.5">
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain px-3 sm:px-5 pt-2 pb-6 overflow-y-auto min-h-0 flex-1 space-y-2.5 sm:space-y-3.5">
           {/* Stage 11.3: 独立迁移挑战专属 2.5D 彩虹树屋露台与生活画轴立体绘本舞台横幅 */}
           <div
             data-testid="v2-game-stage-transfer-lab"

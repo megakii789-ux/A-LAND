@@ -12,6 +12,12 @@ import {
 } from './LivingStorybookStageOverlay';
 import { Interactive3DCard } from '../components/common/Interactive3DCard';
 import { useReducedMotionFlag } from '../components/common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../utils/scrollInteractionGuard';
 
 export type ChildPlace =
   | 'weather'
@@ -301,13 +307,24 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const resetStageFromPointer = () => {
+    setStageTilt({ x: 0, y: 0 });
+    setParallaxOffset({ x: 0, y: 0 });
+    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setStageTilt({ x: 0, y: 0 });
-      setParallaxOffset({ x: 0, y: 0 });
-      setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetStageFromPointer();
     }
   }, [reducedMotion]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStageFromPointer();
+    });
+  }, []);
 
   const handleEnterPlace = (lm: IslandLandmarkSpecV2) => {
     sounds.playWoodLatch?.();
@@ -330,7 +347,12 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
   };
 
   const updateStageFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !stageRef.current) return;
+    if (reducedMotion || !stageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetStageFromPointer();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (
       targetEl &&
@@ -355,12 +377,6 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetStageFromPointer = () => {
-    setStageTilt({ x: 0, y: 0 });
-    setParallaxOffset({ x: 0, y: 0 });
-    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   return (
@@ -471,7 +487,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             boxShadow:
               '0 20px 44px -14px rgba(56, 40, 24, 0.22), 0 0 0 2px rgba(154, 123, 92, 0.45), inset 0 0 36px rgba(250, 247, 240, 0.5)',
           }}
-          className="qy-3d-diorama-stage relative w-full min-h-[420px] md:aspect-[4/3] md:min-h-[580px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[24px] md:rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2 sm:p-3 md:p-0"
+          className="qy-3d-diorama-stage touch-pan-y relative w-full min-h-[420px] md:aspect-[4/3] md:min-h-[580px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[24px] md:rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2 sm:p-3 md:p-0"
         >
           <div
             className="qy-3d-diorama-plane relative w-full flex-1 flex flex-col gap-2.5 md:gap-0 md:justify-between md:h-full"
@@ -713,7 +729,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
         {showNextSuggestion && (
           <div
             data-testid="v2-next-step-suggestion"
-            className="qy-glass-wood rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border border-[#CBBBA0]/85 flex flex-wrap items-center justify-between gap-2.5"
+            className="qy-glass-wood overflow-hidden rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border border-[#CBBBA0]/85 flex flex-wrap items-center justify-between gap-2.5"
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <img

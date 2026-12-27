@@ -90,11 +90,11 @@ describe('Wave 15 Four-Companion Neural TTS Coverage & Pilot Readiness Gate', ()
     }
   });
 
-  it('keeps ContentAuditRegistry 16/16 PASSED by default and T-049..051 clean', () => {
+  it('keeps ContentAuditRegistry 19/19 PASSED by default and T-049..051 clean', () => {
     const items = ContentAuditRegistry.getAllRecords();
-    expect(items).toHaveLength(16);
-    expect(items.filter((i) => i.auditStatus === 'PASSED' && !i.isRevoked)).toHaveLength(16);
-    expect(items.filter((i) => ContentAuditRegistry.canRenderContent(i.contentId))).toHaveLength(16);
+    expect(items).toHaveLength(19);
+    expect(items.filter((i) => i.auditStatus === 'PASSED' && !i.isRevoked)).toHaveLength(19);
+    expect(items.filter((i) => ContentAuditRegistry.canRenderContent(i.contentId))).toHaveLength(19);
 
     const medalsSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/ChildIsland/Medals/MedalsModal.tsx'),

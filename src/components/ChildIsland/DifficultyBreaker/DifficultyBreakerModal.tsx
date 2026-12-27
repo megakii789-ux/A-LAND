@@ -37,6 +37,12 @@ import {
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
 import { useReducedMotionFlag } from '../../common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 
 const BREAKER_STEPS = ['pick', 'fen', 'tong', 'ze', 'complete'] as const;
 
@@ -545,11 +551,26 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     });
   }, [isOpen]);
 
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+      resetStagePointer();
     }
   }, [reducedMotion]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStagePointer();
+    });
+  }, []);
 
   if (!isOpen) return null;
 
@@ -558,7 +579,12 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
     maxTilt: number,
     e: React.PointerEvent<HTMLElement>
   ) => {
-    if (reducedMotion) return;
+    if (reducedMotion || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetStagePointer();
+      }
+      return;
+    }
     const targetEl = e?.target as HTMLElement | null;
     if (
       targetEl &&
@@ -578,14 +604,6 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
       sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
       sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
     });
-  };
-
-  const resetStagePointer = () => {
-    setDioramaPointer((prev) =>
-      prev.stageId === null && prev.x === 0 && prev.y === 0
-        ? prev
-        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
-    );
   };
 
   const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
@@ -718,7 +736,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         onPointerUp={resetStagePointer}
         onPointerCancel={resetStagePointer}
         onPointerLeave={resetStagePointer}
-        className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-3.5 rounded-2xl border-2 border-[#8EB296] text-left shadow-2xs"
+        className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden p-3.5 rounded-2xl border-2 border-[#8EB296] text-left shadow-2xs"
       >
         <div className="qy-3d-diorama-plane relative space-y-3" style={getPlaneStyle('river-hop')}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1022,7 +1040,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
         {/* 主体可滚动内容区 */}
         <div
           ref={scrollRef}
-          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5 pt-3 pb-6 space-y-3"
+          className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5 pt-3 pb-6 space-y-3"
         >
 
         {/* 大困难拆解台专属 3D 溪畔水车工坊与三块发光踏脚石动态绘本舞台 */}
@@ -1036,7 +1054,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
           onPointerUp={resetStagePointer}
           onPointerCancel={resetStagePointer}
           onPointerLeave={resetStagePointer}
-          className="qy-3d-diorama-stage relative w-full aspect-[16/9] max-h-36 sm:max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
+          className="qy-3d-diorama-stage touch-pan-y relative w-full aspect-[16/9] max-h-36 sm:max-h-48 rounded-[26px] overflow-hidden border-1.5 border-[#8EB296]/85 shadow-md"
         >
           <div className="qy-3d-diorama-plane relative w-full h-full" style={getPlaneStyle('hero')}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1356,7 +1374,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden rounded-2xl border-2 border-[#8AAEC3] p-3 shadow-2xs"
+              className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden rounded-2xl border-2 border-[#8AAEC3] p-3 shadow-2xs"
             >
               <div className="qy-3d-diorama-plane relative space-y-2" style={getPlaneStyle('fen')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1643,7 +1661,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-3.5 rounded-2xl border-2 border-[#8EB296]"
+              className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden p-3.5 rounded-2xl border-2 border-[#8EB296]"
             >
               <div className="qy-3d-diorama-plane relative space-y-2.5" style={getPlaneStyle('tong')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1877,7 +1895,7 @@ export const DifficultyBreakerModal: React.FC<Props> = ({ isOpen, onClose }) => 
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-3d-diorama-stage overflow-hidden p-3 rounded-2xl bg-[#EAF1F5]/75 border border-[#8AAEC3]/70"
+              className="qy-3d-diorama-stage touch-pan-y overflow-hidden p-3 rounded-2xl bg-[#EAF1F5]/75 border border-[#8AAEC3]/70"
             >
               <div className="qy-3d-diorama-plane relative grid grid-cols-3 gap-2" style={getPlaneStyle('ze-slots')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">

@@ -30,6 +30,9 @@ const CONTENT_METADATA: Record<string, { title: string; category: string; icon: 
   'peer-question': { title: '同伴好奇提问故事', category: '舒适表达', icon: '❓' },
   'game_crayon_detective': { title: '蜡笔小侦探', category: '辨析与安全游戏', icon: '🖍️' },
   'SCENE_B_PEER_BULLYING_FAMILY_V1': { title: '面对家庭起哄欺凌', category: '安全红线情境', icon: '🛡️' },
+  'game_forest_bridge': { title: '小溪搭桥大冒险', category: '空间路径规划', icon: '🌉' },
+  'game_block_builder': { title: '积木对称小屋', category: '空间镜像建构', icon: '🧱' },
+  'game_shape_mosaic': { title: '七巧星光拼拼乐', category: '图形旋转拼合', icon: '✨' },
 };
 
 export const ContentAuditConsole: React.FC = () => {
@@ -99,7 +102,7 @@ export const ContentAuditConsole: React.FC = () => {
     refreshRecords();
     setNoticeMessage(
       saved
-        ? { text: '已恢复默认设置，全部 16 项成长内容均已对孩子开放。', type: 'success' }
+        ? { text: `已恢复默认设置，全部 ${ContentAuditRegistry.getAllRecords().length} 项成长内容均已对孩子开放。`, type: 'success' }
         : { text: '恢复默认设置失败，请检查本机存储权限。', type: 'error' }
     );
   };
@@ -144,7 +147,7 @@ export const ContentAuditConsole: React.FC = () => {
               </h2>
             </div>
             <p className="text-sm text-[#6E6458] font-medium leading-relaxed max-w-2xl">
-              全部 16 项适龄思考与故事内容默认对孩子开放；您可以根据家庭节奏，一键暂时隐藏或重新开放任意一项。
+              全部 {records.length} 项适龄思考与故事内容默认对孩子开放；您可以根据家庭节奏，一键暂时隐藏或重新开放任意一项。
             </p>
           </div>
 
@@ -257,7 +260,7 @@ export const ContentAuditConsole: React.FC = () => {
         </button>
       </div>
 
-      {/* 16 项卡片网格 */}
+      {/* 内容卡片网格 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filteredRecords.map((rec) => {
           const meta = CONTENT_METADATA[rec.contentId] || {

@@ -28,6 +28,7 @@ import {
   savePersonalizationProfile
 } from '../../domain/personalization';
 import { useModalReliability } from '../common/StorybookPageDeck';
+import { useReducedMotionFlag } from '../common/StorybookStageShell';
 
 interface Props {
   isOpen: boolean;
@@ -54,6 +55,7 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
   const [isMuted, setIsMuted] = useState<boolean>(sounds.getSfxMuted());
   const [playingSound, setPlayingSound] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotionFlag();
 
   useModalReliability({
     isOpen,
@@ -210,15 +212,15 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
       role="dialog"
       aria-modal="true"
       aria-label="四位森林小伙伴声音试听屋"
-      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className="qy-book-surface fixed inset-0 z-50 flex items-center justify-center bg-[#2A2622]/55 backdrop-blur-xs p-2.5 sm:p-5 overflow-y-auto"
     >
       <div
-        ref={scrollRef}
-        className="qy-book-cover qy-storybook-parchment qy-paper-cream bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] rounded-3xl p-5 sm:p-7 max-w-4xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 text-[var(--qy-pebble-ink)] space-y-6 max-h-[92vh] overflow-y-auto"
+        className="qy-book-cover qy-storybook-parchment qy-paper-cream bg-[var(--qy-paper-cream-0)] border border-[var(--qy-pebble-border)] rounded-3xl max-w-4xl w-full shadow-[var(--qy-shadow-lift-3)] relative my-auto animate-in zoom-in-95 duration-200 motion-reduce:animate-none text-[var(--qy-pebble-ink)] max-h-[92dvh] flex flex-col overflow-hidden"
       >
 
-        {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--qy-pebble-border)] pb-4">
+        {/* Modal Header (Anchored) */}
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-[var(--qy-pebble-border)] px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] flex items-center justify-center shrink-0 shadow-2xs">
               <Volume2 className="w-6 h-6 text-[var(--qy-ochre-ink)]" />
@@ -257,6 +259,8 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           </button>
         </div>
 
+        {/* Scrollable Content Body */}
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 py-4 space-y-6">
         {/* Current Active Voice Source Banner */}
         <div className="bg-linear-to-r from-[var(--qy-ochre-bg)] via-[var(--qy-ochre-bg)] to-[var(--qy-pebble-bg)] border border-[var(--qy-ochre-border)]/90 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
           <div className="space-y-1">
@@ -542,8 +546,10 @@ export const VoiceSystemAuditionModal: React.FC<Props> = ({
           </div>
         </div>
 
+        </div>
+
         {/* Footer: 明确区分“临时试听退出（恢复原本伙伴）”与“确认切换全岛伙伴声线” */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--qy-pebble-border)]">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 pb-5 pt-3 sm:px-7 sm:pb-6 border-t border-[var(--qy-pebble-border)]">
           <div className="text-xs text-[var(--qy-pebble-ink)] font-medium">
             {hasUncommittedPreview ? (
               <span>

@@ -76,7 +76,7 @@ describe('Wave 11 Holistic Visual, Spatial Coherence & Scene Fusion Gate', () =>
     expect(html).toContain('data-testid="transition-companion-bar"');
   });
 
-  it('4. 互动游戏剧组插画挂载 storybook-v3（提莫兔 / 波波熊 / 同伴）且声库 745/745 与 16/16 默认开放完好', () => {
+  it('4. 互动游戏剧组插画挂载 storybook-v3（提莫兔 / 波波熊 / 同伴）且声库 745/745 与 19/19 默认开放完好', () => {
     const castIds = ['timo_rabbit', 'bobo_bear', 'peer_friend_warm', 'peer_friend_curious'] as const;
     for (const cast of castIds) {
       const castHtml = renderToStaticMarkup(<StorybookCastPortrait cast={cast} mood="calm" />);
@@ -89,8 +89,8 @@ describe('Wave 11 Holistic Visual, Spatial Coherence & Scene Fusion Gate', () =>
     expect(voiceAudit.missingEntries).toHaveLength(0);
 
     const records = ContentAuditRegistry.getAllRecords();
-    expect(records).toHaveLength(16);
+    expect(records).toHaveLength(19);
     expect(records.every((r) => r.auditStatus === 'PASSED')).toBe(true);
-    expect(records.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(16);
+    expect(records.filter((r) => ContentAuditRegistry.canRenderContent(r.contentId))).toHaveLength(19);
   });
 });

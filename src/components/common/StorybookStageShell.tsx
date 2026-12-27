@@ -5,6 +5,13 @@ import { ANIMAL_COMPANIONS, AnimalCompanionId } from '../../domain/personalizati
 import { COMPANION_AURA_CLASS_MAP } from '../../domain/companions/CompanionIdentity';
 import { COMPANION_TO_VOICE_PROFILE, VOICE_PROFILES } from '../../utils/speech';
 import { CompanionAvatarSvg, CompanionCharacterSvg } from '../ChildIsland/CompanionIcons';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  isWheelActivityLocked,
+  subscribeScrollReset,
+} from '../../utils/scrollInteractionGuard';
 
 /** Reads reduced motion preference from AppContext and OS media query without forbidden hooks. */
 export function useReducedMotionFlag(): boolean {
@@ -178,6 +185,7 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
 }) => {
   const reducedMotion = useReducedMotionFlag();
   const stageRef = useRef<HTMLElement | null>(null);
+  const tiltRectRef = useRef<{ top: number; left: number } | null>(null);
   const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [specular, setSpecular] = useState<{ x: number; y: number; active: boolean }>({
     x: 50,
@@ -185,15 +193,42 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
     active: false,
   });
 
+  const resetStageTilt = () => {
+    tiltRectRef.current = null;
+    setTilt({ x: 0, y: 0 });
+    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion || !enable3dParallax) {
-      setTilt({ x: 0, y: 0 });
-      setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetStageTilt();
     }
   }, [reducedMotion, enable3dParallax]);
 
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset((fromExplicitOrWheel) => {
+      if (!fromExplicitOrWheel && tiltRectRef.current && stageRef.current) {
+        const curRect = stageRef.current.getBoundingClientRect();
+        if (
+          curRect &&
+          Math.abs(curRect.top - tiltRectRef.current.top) < 1 &&
+          Math.abs(curRect.left - tiltRectRef.current.left) < 1
+        ) {
+          return;
+        }
+      }
+      resetStageTilt();
+    });
+  }, []);
+
   const updateStageTiltFromPointer = (e: React.PointerEvent<HTMLElement>) => {
-    if (reducedMotion || !enable3dParallax || !stageRef.current) {
+    const blockByScrollLock =
+      (e.type === 'pointerdown' && isScrollActivityLocked()) || isWheelActivityLocked();
+    if (reducedMotion || !enable3dParallax || !stageRef.current || blockByScrollLock || isTouchPointerEvent(e)) {
+      if (blockByScrollLock || isTouchPointerEvent(e)) {
+        resetStageTilt();
+      }
       return;
     }
     const targetEl = e.target as HTMLElement | null;
@@ -204,6 +239,7 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
     if (!rect || rect.width <= 0 || rect.height <= 0) {
       return;
     }
+    tiltRectRef.current = { top: rect.top, left: rect.left };
     const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
     const clampedMaxTilt = Math.max(0, Math.min(7, Number.isFinite(maxTilt) ? maxTilt : 4.5));
@@ -217,11 +253,6 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetStageTilt = () => {
-    setTilt({ x: 0, y: 0 });
-    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   const planeTransformStyle: React.CSSProperties | undefined =
@@ -243,7 +274,7 @@ export const StorybookStageShell: React.FC<StorybookStageShellProps> = ({
       onPointerUp={resetStageTilt}
       onPointerCancel={resetStageTilt}
       onPointerLeave={resetStageTilt}
-      className={`qy-book-surface qy-paper-fiber qy-3d-diorama-stage relative overflow-hidden rounded-[26px] border-2 border-[#C6A982]/75 bg-[#FAF7F0] text-[#3D2C1E] shadow-[0_12px_28px_-12px_rgba(61,44,30,0.22)] ${className}`}
+      className={`qy-book-surface qy-paper-fiber qy-3d-diorama-stage touch-pan-y relative overflow-hidden rounded-[26px] border-2 border-[#C6A982]/75 bg-[#FAF7F0] text-[#3D2C1E] shadow-[0_12px_28px_-12px_rgba(61,44,30,0.22)] ${className}`}
     >
       <div className="qy-3d-diorama-plane relative w-full" style={planeTransformStyle}>
         <div

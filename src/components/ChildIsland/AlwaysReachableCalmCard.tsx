@@ -6,6 +6,7 @@ import { IslandUiIconSvg } from './CompanionIcons';
 import { tokens } from '../../design-system/tokens';
 import { LANDMARK_PINYIN_LEXICON } from '../../domain/language/pinyinLexicon';
 import { useOptionalApp } from '../../context/AppContext';
+import { useReducedMotionFlag } from '../common/StorybookStageShell';
 
 interface Props {
   onOpenCalm: () => void;
@@ -21,6 +22,7 @@ interface Props {
 export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBreaker }) => {
   const app = useOptionalApp();
   const companionId = app?.personalization?.companionId || 'guoguo_squirrel';
+  const reducedMotion = useReducedMotionFlag();
 
   const handleSpeak = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -32,7 +34,8 @@ export const AlwaysReachableCalmCard: React.FC<Props> = ({ onOpenCalm, onOpenBre
 
   return (
     <div
-      className="qy-glass-wood qy-landmark-calm px-2.5 py-1.5 sm:p-3.5 rounded-2xl sm:rounded-[26px] border-2 border-[#8EB296]/80 transition-all duration-200 motion-reduce:transition-none flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 sm:gap-3 h-full"
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className="qy-glass-wood qy-landmark-calm overflow-hidden px-2.5 py-1.5 sm:p-3.5 rounded-2xl sm:rounded-[26px] border-2 border-[#8EB296]/80 transition-all duration-200 motion-reduce:transition-none flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 sm:gap-3 h-full"
       role="region"
       aria-label="绿草平静角与大困难拆解常驻入口"
     >

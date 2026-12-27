@@ -762,6 +762,62 @@ svg g[role="button"]:focus-visible {
   opacity: 0 !important;
 }
 
+/* ============================================================================
+ * Wave 26 — Anti-Drift Scroll Containment, Touch Sticky-Hover Guard & Reduced-Motion Parity
+ * ============================================================================ */
+
+[data-3d-card="true"],
+[data-3d-stage="true"] {
+  touch-action: pan-y;
+}
+
+.qy-modal-scroll-body,
+.qy-anchored-scroll {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .qy-tactile-press:hover:not(:disabled),
+  .qy-pressable:hover:not(:disabled),
+  .qy-page-turn-btn:hover:not(:disabled),
+  .qy-3d-wood-tile:hover:not(:disabled),
+  .qy-3d-clay-pill:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qy-scene-breathe,
+  .qy-anim-breathe-slow,
+  .qy-anim-sunbeam,
+  .qy-anim-sunbeam-delayed,
+  .qy-anim-cloud-drift,
+  .qy-anim-cloud-drift-reverse,
+  .qy-anim-fireflies,
+  .qy-anim-ripple-pulse,
+  .qy-anim-halo-pulse,
+  .qy-anim-companion-float {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+[data-reduced-motion="true"].qy-scene-breathe,
+[data-reduced-motion="true"] .qy-scene-breathe,
+[data-reduced-motion="true"].qy-scene-breathe-v2,
+[data-reduced-motion="true"] .qy-scene-breathe-v2,
+[data-reduced-motion="true"].qy-page-turn-enter,
+[data-reduced-motion="true"] .qy-page-turn-enter,
+[data-reduced-motion="true"].qy-water-ripple-ring,
+[data-reduced-motion="true"] .qy-water-ripple-ring,
+[data-reduced-motion="true"].qy-companion-speaking-halo,
+[data-reduced-motion="true"] .qy-companion-speaking-halo {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
 /* 跨设备安全视口与刘海/动态地址栏自适应 */
 .qy-viewport-min-h {
   min-height: 100vh;

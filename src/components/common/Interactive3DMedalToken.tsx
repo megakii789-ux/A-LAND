@@ -1,6 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { sounds } from '../../utils/sound';
 import { useReducedMotionFlag } from './StorybookStageShell';
+import {
+  TOUCH_SCROLL_DRIFT_THRESHOLD_PX,
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../utils/scrollInteractionGuard';
 
 export interface Interactive3DMedalTokenProps {
   frontIcon: string;
@@ -111,13 +118,21 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
     }
   }, [reducedMotion, interactiveInspect]);
 
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      setIsDragging(false);
+      setTilt({ x: 0, y: 0 });
+    });
+  }, []);
+
   const handleFlip = () => {
     sounds.playWoodClack();
     setIsFlipped(prev => !prev);
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (!interactiveInspect || reducedMotion) return;
+    if (!interactiveInspect || reducedMotion || isScrollActivityLocked()) return;
     setIsDragging(true);
     dragStart.current = {
       x: e.clientX,
@@ -125,13 +140,30 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
       startRotY: tilt.y,
       startRotX: tilt.x
     };
-    (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
+    if (!isTouchPointerEvent(e)) {
+      (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || !interactiveInspect || reducedMotion) return;
+    if (!isDragging || !interactiveInspect || reducedMotion || isScrollActivityLocked()) {
+      if (isScrollActivityLocked()) {
+        setIsDragging(false);
+        setTilt({ x: 0, y: 0 });
+      }
+      return;
+    }
     const deltaX = e.clientX - dragStart.current.x;
     const deltaY = e.clientY - dragStart.current.y;
+    if (
+      isTouchPointerEvent(e) &&
+      Math.abs(deltaY) > Math.abs(deltaX) &&
+      Math.abs(deltaY) > TOUCH_SCROLL_DRIFT_THRESHOLD_PX
+    ) {
+      setIsDragging(false);
+      setTilt({ x: 0, y: 0 });
+      return;
+    }
     // Map drag distance to rotation angles
     setTilt({
       x: Math.max(-45, Math.min(45, dragStart.current.startRotX - deltaY * 0.7)),
@@ -169,7 +201,7 @@ export const Interactive3DMedalToken: React.FC<Interactive3DMedalTokenProps> = (
     >
       {/* 3D Perspective Stage */}
       <div
-        className={`perspective-[1200px] cursor-grab active:cursor-grabbing min-w-[56px] min-h-[56px] ${dimensions.box}`}
+        className={`perspective-[1200px] touch-pan-y cursor-grab active:cursor-grabbing min-w-[56px] min-h-[56px] ${dimensions.box}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={resetPointerDrag}

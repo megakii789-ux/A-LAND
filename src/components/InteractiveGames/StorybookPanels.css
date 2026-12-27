@@ -42,6 +42,9 @@
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  touch-action: pan-x;
   gap: 6px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -51,8 +54,10 @@
 }
 .qy-atlas-tabs > button {
   flex: 0 0 auto;
+  scroll-snap-align: start;
   justify-content: center;
   flex-wrap: nowrap;
+  min-width: 116px;
   min-height: 56px;
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -349,9 +354,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     overflow-x: visible;
+    scroll-snap-type: none;
+    touch-action: pan-y;
   }
   .qy-atlas-tabs > button {
     width: 100%;
+    min-width: 56px;
     justify-content: flex-start;
     flex-wrap: nowrap;
     min-height: 56px;
@@ -359,7 +367,21 @@
   .qy-game-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .qy-atlas-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .qy-atlas-tabs {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .qy-atlas-tabs > button {
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .qy-atlas-tabs > button:not(.qy-3d-wood-tile):not(.qy-3d-clay-pill):hover,
+  .qy-paper-card:not(.qy-3d-wood-tile):not(.qy-3d-clay-pill):hover,
+  .qy-evidence-basket:hover {
+    transform: none;
+  }
 }
 [data-reduced-motion="true"].qy-book-surface,
 [data-reduced-motion="true"] .qy-book-surface,

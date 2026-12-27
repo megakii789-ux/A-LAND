@@ -14,6 +14,12 @@ import { sounds } from '../../utils/sound';
 import { speechNarrator } from '../../utils/speech';
 import { CompanionAvatarSvg } from './CompanionIcons';
 import { useReducedMotionFlag } from '../common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../utils/scrollInteractionGuard';
 
 interface Props {
   onOpenCalm: () => void;
@@ -160,15 +166,31 @@ export const GentleWindDownLantern: React.FC<Props> = ({ onOpenCalm }) => {
     };
   }, []);
 
+  const resetLanternTilt = () => {
+    setTilt({ x: 0, y: 0 });
+    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setTilt({ x: 0, y: 0 });
-      setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetLanternTilt();
     }
   }, [reducedMotion]);
 
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetLanternTilt();
+    });
+  }, []);
+
   const updateLanternTilt = (e: React.PointerEvent<HTMLElement>) => {
-    if (reducedMotion || !stageRef.current) return;
+    if (reducedMotion || !stageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetLanternTilt();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (targetEl && typeof targetEl.closest === 'function' && targetEl.closest(INTERACTIVE_TILT_EXCLUSION_SELECTOR)) {
       return;
@@ -186,11 +208,6 @@ export const GentleWindDownLantern: React.FC<Props> = ({ onOpenCalm }) => {
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetLanternTilt = () => {
-    setTilt({ x: 0, y: 0 });
-    setSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   if (!isLanternLit) return null;
@@ -212,7 +229,7 @@ export const GentleWindDownLantern: React.FC<Props> = ({ onOpenCalm }) => {
       onPointerUp={resetLanternTilt}
       onPointerCancel={resetLanternTilt}
       onPointerLeave={resetLanternTilt}
-      className="qy-storybook-parchment qy-3d-diorama-stage qy-3d-book-stack relative overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[var(--qy-paper-cream-1)] rounded-3xl p-3 sm:p-4"
+      className="qy-storybook-parchment qy-3d-diorama-stage touch-pan-y qy-3d-book-stack relative overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[var(--qy-paper-cream-1)] rounded-3xl p-3 sm:p-4"
     >
       <div className="qy-3d-diorama-plane relative space-y-3" style={planeStyle}>
         {/* 暖色纸艺小夜灯环境光晕层 */}

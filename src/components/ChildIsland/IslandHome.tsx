@@ -23,7 +23,7 @@ import { StarlightCabinModal } from './StarlightCabin/StarlightCabinModal';
 import { DifficultyBreakerModal } from './DifficultyBreaker/DifficultyBreakerModal';
 import { MedalsModal } from './Medals/MedalsModal';
 import { MedalUnlockedToast } from './Medals/MedalUnlockedToast';
-import { InteractiveGamesHubModal } from '../InteractiveGames/InteractiveGamesHubModal';
+import { InteractiveGamesHubModal, AdventureHubGameId } from '../InteractiveGames/InteractiveGamesHubModal';
 import { PersonalizationSettingsModal } from './Personalization/PersonalizationSettingsModal';
 import { Interactive3DCard } from '../common/Interactive3DCard';
 import { IslandUiIconSvg } from './CompanionIcons';
@@ -72,7 +72,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
   const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [isBreakerOpen, setIsBreakerOpen] = useState(false);
   const [isGamesHubOpen, setIsGamesHubOpen] = useState(false);
-  const [selectedHubGame, setSelectedHubGame] = useState<'detective' | 'friend_asks' | 'boat' | 'transfer'>('detective');
+  const [selectedHubGame, setSelectedHubGame] = useState<AdventureHubGameId>('detective');
   const [expMetrics, setExpMetrics] = useState(() => loadProductExperienceMetrics());
 
   // ADR-009 决策 C：在开发环境对儿童纯净 DOM 执行黑名单扫描断言
@@ -89,6 +89,10 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
   }, []);
 
   // 游戏 CTA 真实可用计数
+  const isForestBridgeApproved = ContentAuditRegistry.canRenderContent('game_forest_bridge');
+  const isBlockBuilderApproved = ContentAuditRegistry.canRenderContent('game_block_builder');
+  const isShapeMosaicApproved = ContentAuditRegistry.canRenderContent('game_shape_mosaic');
+
   const availableApprovedGameCount = [
     ContentAuditRegistry.canRenderContent('game_crayon_detective'),
     ContentAuditRegistry.canRenderContent('game_friend_asks_home'),
@@ -98,6 +102,9 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
         ? ContentAuditRegistry.canRenderContent(s.id)
         : true
     ),
+    isForestBridgeApproved,
+    isBlockBuilderApproved,
+    isShapeMosaicApproved,
   ].filter(Boolean).length;
 
   // Modal open states based on childPlace
@@ -241,44 +248,129 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
             </div>
           </div>
 
-          {/* 真实可玩互动体验手账入口 (AG-03: 蜡笔侦探 · 问起我的家 · 小船协商 · 独立迁移) */}
+          {/* 真实可玩互动体验手账入口 (AG-03 + Wave 26 空间动手三新作，共 7 款) */}
           <Interactive3DCard
             maxTilt={4}
             perspective={1200}
-            className="qy-glass-wood qy-landmark-story border-2 border-[#CFA66B]/85 rounded-[26px] p-3.5 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+            className="qy-glass-wood qy-landmark-story border-2 border-[#CFA66B]/85 rounded-[26px] p-3.5 sm:p-5 flex flex-col gap-3"
           >
-            <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center shrink-0 shadow-xs">
-                <IslandUiIconSvg name="interactive_games" className="w-7 h-7" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-lg sm:text-xl font-black text-[#2A2622] whitespace-nowrap">
-                    真实动动手探险游戏
-                  </h2>
-                  <span className="text-xs bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-                    {availableApprovedGameCount > 0 ? `现在有 ${availableApprovedGameCount} 个小剧场可以玩` : '小剧场暂未开放'}
-                  </span>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full">
+              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#F8F0DF] border border-[#CFA66B] text-[#5A3F1B] flex items-center justify-center shrink-0 shadow-xs">
+                  <IslandUiIconSvg name="interactive_games" className="w-7 h-7" />
                 </div>
-                <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5 leading-relaxed">
-                  《彩色蜡笔侦探》(放大镜找线索) · 《朋友来做客》(边界防护) · 《玩具小船协商记》(商量轮流玩) · 《独立迁移挑战》(生活小情境)
-                </p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-lg sm:text-xl font-black text-[#2A2622] whitespace-nowrap">
+                      真实动动手探险游戏
+                    </h2>
+                    <span className="text-xs bg-[#FAF7F0] text-[#5A3F1B] border border-[#CFA66B] px-2.5 py-0.5 rounded-full font-bold shrink-0">
+                      {availableApprovedGameCount > 0 ? `现在有 ${availableApprovedGameCount} 个小剧场可以玩` : '小剧场暂未开放'}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#5B5248] font-medium mt-0.5 leading-relaxed">
+                    《彩色蜡笔侦探》· 《朋友来做客》· 《玩具小船协商记》· 《独立迁移挑战》(生活小情境) · 《小溪搭桥大冒险》· 《积木对称小屋》· 《七巧星光拼拼乐》
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                <button
+                  type="button"
+                  data-testid="open-interactive-games-hub"
+                  onClick={() => {
+                    sounds.playClick();
+                    setSelectedHubGame('detective');
+                    setIsGamesHubOpen(true);
+                  }}
+                  className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-5 py-3 rounded-2xl bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black text-sm sm:text-base shadow-sm border border-[#8E5B24]/50 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                  aria-label="打开真实动动手探险游戏集"
+                >
+                  <span>打开真实动动手探险游戏集</span>
+                </button>
               </div>
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.playClick();
-                  setSelectedHubGame('detective');
-                  setIsGamesHubOpen(true);
-                }}
-                className="w-full sm:w-auto min-h-[56px] min-w-[56px] px-5 py-3 rounded-2xl bg-[#C2813B] hover:bg-[#AA6F2F] text-[#FAF7F0] font-black text-sm sm:text-base shadow-sm border border-[#8E5B24]/50 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
-                aria-label="打开真实动动手探险游戏集"
+
+            {(isForestBridgeApproved || isBlockBuilderApproved || isShapeMosaicApproved) && (
+              <div
+                data-testid="island-spatial-games-entry"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#CFA66B]/45 w-full"
               >
-                <span>打开真实动动手探险游戏集</span>
-              </button>
-            </div>
+                {isForestBridgeApproved && (
+                  <button
+                    type="button"
+                    data-testid="island-quick-enter-forest_bridge"
+                    onClick={() => {
+                      sounds.playClick();
+                      setSelectedHubGame('forest_bridge');
+                      setIsGamesHubOpen(true);
+                    }}
+                    className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border-2 border-[#8AAEC3]/80 text-left flex items-center justify-between gap-2 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-sm font-black text-[#2A2622] truncate">
+                        🌉 小溪搭桥大冒险
+                      </span>
+                      <span className="block text-xs font-medium text-[#5B5248] truncate">
+                        铺木板绕开青蛙过溪
+                      </span>
+                    </div>
+                    <span className="text-xs font-black text-[#234358] bg-[#EAF1F5] border border-[#8AAEC3] px-2 py-1 rounded-full shrink-0">
+                      直达玩
+                    </span>
+                  </button>
+                )}
+
+                {isBlockBuilderApproved && (
+                  <button
+                    type="button"
+                    data-testid="island-quick-enter-block_builder"
+                    onClick={() => {
+                      sounds.playClick();
+                      setSelectedHubGame('block_builder');
+                      setIsGamesHubOpen(true);
+                    }}
+                    className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border-2 border-[#CFA66B]/85 text-left flex items-center justify-between gap-2 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-sm font-black text-[#2A2622] truncate">
+                        🧱 积木对称小屋
+                      </span>
+                      <span className="block text-xs font-medium text-[#5B5248] truncate">
+                        照镜子底座搭稳对称屋
+                      </span>
+                    </div>
+                    <span className="text-xs font-black text-[#5A3F1B] bg-[#F8F0DF] border border-[#CFA66B] px-2 py-1 rounded-full shrink-0">
+                      直达玩
+                    </span>
+                  </button>
+                )}
+
+                {isShapeMosaicApproved && (
+                  <button
+                    type="button"
+                    data-testid="island-quick-enter-shape_mosaic"
+                    onClick={() => {
+                      sounds.playClick();
+                      setSelectedHubGame('shape_mosaic');
+                      setIsGamesHubOpen(true);
+                    }}
+                    className="qy-3d-wood-tile min-h-[56px] min-w-[56px] px-3.5 py-2.5 rounded-2xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border-2 border-[#C98E80]/80 text-left flex items-center justify-between gap-2 cursor-pointer focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-sm font-black text-[#2A2622] truncate">
+                        ✨ 七巧星光拼拼乐
+                      </span>
+                      <span className="block text-xs font-medium text-[#5B5248] truncate">
+                        转一转七巧板拼图案
+                      </span>
+                    </div>
+                    <span className="text-xs font-black text-[#6D342B] bg-[#F6ECE8] border border-[#C98E80] px-2 py-1 rounded-full shrink-0">
+                      直达玩
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </Interactive3DCard>
         </div>
       </div>

@@ -19,7 +19,7 @@ export const IslandPanoramaIllustration: React.FC<{
       data-testid="v2-panorama-scene-plate"
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[24px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[24px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[170px] ${className}`}>
         <div
@@ -90,7 +90,7 @@ export const CupScaleInteractiveIllustration: React.FC<{
       data-perspective={perspective}
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-ochre-border)] bg-[#FAF7F0] shadow-lg"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[168px] ${className}`}>
         <div
@@ -162,7 +162,7 @@ export const RainWeatherIllustration: React.FC<{
       data-focus-side={focusSide}
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-moss-border)] bg-[#FAF7F0] shadow-lg"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-2 border-[var(--qy-moss-border)] bg-[#FAF7F0] shadow-lg"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[164px] ${className}`}>
         <div
@@ -274,7 +274,7 @@ export const CourageShieldIllustration: React.FC<{
       data-testid="v2-courage-house-scene-plate"
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#C98E80]/85 bg-[#FAF7F0] shadow-md"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#C98E80]/85 bg-[#FAF7F0] shadow-md"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[168px] ${className}`}>
         <div
@@ -329,7 +329,7 @@ export const StarlightPuzzleIllustration: React.FC<{
       data-testid="v2-starlight-cabin-scene-plate"
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#96A1C7]/85 bg-[#FAF7F0] shadow-md"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#96A1C7]/85 bg-[#FAF7F0] shadow-md"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[168px] ${className}`}>
         <div
@@ -384,7 +384,7 @@ export const TwoHomesBridgeCardIllustration: React.FC<{
       data-testid="v2-two-homes-bridge-scene-plate"
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[164px] ${className}`}>
         <div
@@ -439,7 +439,7 @@ export const WeatherSunCloudIllustration: React.FC<{
       data-testid="v2-weather-sun-cloud-plate"
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#8AAEC3]/85 bg-[#FAF7F0] shadow-md"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[156px] ${className}`}>
         <div
@@ -488,7 +488,7 @@ export const DetectiveMagnifierIllustration: React.FC<{
       data-testid="v2-detective-magnifier-plate"
       data-3d-stage="true"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
+      className="qy-paper-fiber qy-3d-book-stack qy-3d-diorama-stage touch-pan-y flex flex-col w-full min-w-0 rounded-[26px] overflow-hidden border-1.5 border-[#CFA66B]/85 bg-[#FAF7F0] shadow-md"
     >
       <div className={`qy-3d-diorama-plane relative aspect-[16/9] min-h-[164px] ${className}`}>
         <div

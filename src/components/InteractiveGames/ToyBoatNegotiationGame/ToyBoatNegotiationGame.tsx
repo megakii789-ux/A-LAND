@@ -27,6 +27,12 @@ import {
 } from '../../../domain/cognitive/productExperienceMetrics';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 import { LivingStorybookStageOverlay } from '../../../visual-v2/LivingStorybookStageOverlay';
 import { MINI_GAME_PINYIN_LEXICON } from '../../../domain/language/pinyinLexicon';
 
@@ -230,15 +236,31 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     active: false,
   });
 
+  const resetRiverTilt = () => {
+    setRiverTilt({ x: 0, y: 0 });
+    setRiverSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setRiverTilt({ x: 0, y: 0 });
-      setRiverSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetRiverTilt();
     }
   }, [reducedMotion]);
 
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetRiverTilt();
+    });
+  }, []);
+
   const updateRiverTiltFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !riverStageRef.current) return;
+    if (reducedMotion || !riverStageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetRiverTilt();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (
       targetEl &&
@@ -260,11 +282,6 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetRiverTilt = () => {
-    setRiverTilt({ x: 0, y: 0 });
-    setRiverSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   const task = getToyBoatTaskById(activeTaskId);
@@ -1009,7 +1026,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           onPointerUp={resetRiverTilt}
           onPointerCancel={resetRiverTilt}
           onPointerLeave={resetRiverTilt}
-          className="qy-river-stage qy-3d-diorama-stage relative overflow-hidden rounded-2xl border-2 border-[var(--qy-moss-border)] p-2.5 sm:p-3 shadow-inner min-w-0 bg-[#FAF7F0]"
+          className="qy-river-stage qy-3d-diorama-stage touch-pan-y relative overflow-hidden rounded-2xl border-2 border-[var(--qy-moss-border)] p-2.5 sm:p-3 shadow-inner min-w-0 bg-[#FAF7F0]"
         >
           <div
             className="qy-3d-diorama-plane relative space-y-2.5"

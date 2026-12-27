@@ -74,6 +74,27 @@ export const GAME_TOY_BOAT_PAYLOAD = {
   description: '轮候分享与视角权衡，日常普通冲突协商。',
 };
 
+export const GAME_FOREST_BRIDGE_PAYLOAD = {
+  id: 'game_forest_bridge',
+  version: '1.0.0',
+  title: '小溪搭桥大冒险',
+  description: '小溪路径规划与逐格木板搭桥，避开石头与午睡小青蛙。',
+};
+
+export const GAME_BLOCK_BUILDER_PAYLOAD = {
+  id: 'game_block_builder',
+  version: '1.0.0',
+  title: '积木对称小屋',
+  description: '遵循重力底座支撑与左右镜像对称，动手拼搭积木小屋。',
+};
+
+export const GAME_SHAPE_MOSAIC_PAYLOAD = {
+  id: 'game_shape_mosaic',
+  version: '1.0.0',
+  title: '七巧星光拼拼乐',
+  description: '转动七巧积木角度与空间轮廓对齐，拼出星光图案。',
+};
+
 /**
  * ID-only callers use this trusted, code-owned catalog, never a payload from storage.
  * Missing catalog entries stay blocked; do not alias sensitive stories to another ID.
@@ -89,6 +110,9 @@ export function getCanonicalContentPayload(contentId: string): unknown | undefin
     case 'game_friend_asks_home': return GAME_FRIEND_ASKS_PAYLOAD;
     case 'game_crayon_detective': return GAME_CRAYON_PAYLOAD;
     case 'game_toy_boat': return GAME_TOY_BOAT_PAYLOAD;
+    case 'game_forest_bridge': return GAME_FOREST_BRIDGE_PAYLOAD;
+    case 'game_block_builder': return GAME_BLOCK_BUILDER_PAYLOAD;
+    case 'game_shape_mosaic': return GAME_SHAPE_MOSAIC_PAYLOAD;
     case 'SCENE_A_PEER_ASKING_RESIDENCE_V1': return SCENARIO_A_PEER_ASKING_RESIDENCE;
     case 'SCENE_B_PEER_BULLYING_FAMILY_V1': return SCENARIO_B_PEER_BULLYING_FAMILY;
     case 'SCENE_C_RAINY_OUTDOOR_CANCEL_V1': return SCENARIO_C_RAINY_OUTDOOR_CANCEL;

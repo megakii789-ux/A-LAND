@@ -44,6 +44,12 @@ import {
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
 import { CompanionStagePresence, useReducedMotionFlag } from '../../common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 
 const DETECTIVE_TABS = ['tools', 'threeBoxes', 'circles', 'fourSteps'] as const;
 
@@ -177,11 +183,26 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
     pageKey: `${activeTab}-${activeTool}`
   });
 
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
   useEffect(() => {
     if (reducedMotion || !isOpen) {
-      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+      resetStagePointer();
     }
   }, [reducedMotion, isOpen]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStagePointer();
+    });
+  }, []);
 
   if (!isOpen) return null;
 
@@ -190,7 +211,12 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
     maxTilt: number,
     e: React.PointerEvent<HTMLElement>
   ) => {
-    if (reducedMotion) return;
+    if (reducedMotion || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetStagePointer();
+      }
+      return;
+    }
     const targetEl = e?.target as HTMLElement | null;
     if (
       targetEl &&
@@ -210,14 +236,6 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
       sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
       sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
     });
-  };
-
-  const resetStagePointer = () => {
-    setDioramaPointer((prev) =>
-      prev.stageId === null && prev.x === 0 && prev.y === 0
-        ? prev
-        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
-    );
   };
 
   const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
@@ -363,7 +381,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
         {/* Scrollable Body (ref={scrollRef} inside flex-1 min-h-0 overflow-y-auto pb-6) */}
         <div
           ref={scrollRef}
-          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6"
+          className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6"
         >
 
         {/* Storybook Hero Diorama */}
@@ -376,7 +394,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
           onPointerUp={resetStagePointer}
           onPointerCancel={resetStagePointer}
           onPointerLeave={resetStagePointer}
-          className="qy-3d-diorama-stage mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F8F0DF] border border-[#CFA66B]/70"
+          className="qy-3d-diorama-stage touch-pan-y mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F8F0DF] border border-[#CFA66B]/70"
         >
           <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
             <div className="overflow-hidden rounded-[inherit]">
@@ -551,7 +569,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-4 sm:p-5 rounded-2xl border-2 border-[#CFA66B] shadow-2xs"
+              className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden p-4 sm:p-5 rounded-2xl border-2 border-[#CFA66B] shadow-2xs"
             >
               <div className="qy-3d-diorama-plane relative space-y-3.5" style={getPlaneStyle('lens')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1103,7 +1121,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
                   onPointerUp={resetStagePointer}
                   onPointerCancel={resetStagePointer}
                   onPointerLeave={resetStagePointer}
-                  className="qy-3d-diorama-stage overflow-hidden p-3 bg-[#FAF7F0] rounded-2xl border border-[#CFA66B]/70"
+                  className="qy-3d-diorama-stage touch-pan-y overflow-hidden p-3 bg-[#FAF7F0] rounded-2xl border border-[#CFA66B]/70"
                 >
                   <div className="qy-3d-diorama-plane relative flex flex-col items-center gap-2" style={getPlaneStyle('scale')}>
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1416,7 +1434,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-3.5 rounded-2xl border border-[#CBBBA0]/80"
+              className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden p-3.5 rounded-2xl border border-[#CBBBA0]/80"
             >
               <div className="qy-3d-diorama-plane relative flex flex-col sm:flex-row items-center gap-4" style={getPlaneStyle('circles')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1588,7 +1606,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-3.5 rounded-2xl border border-[#8EB296]"
+              className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden p-3.5 rounded-2xl border border-[#8EB296]"
             >
               <div className="qy-3d-diorama-plane relative space-y-2.5" style={getPlaneStyle('steps')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">

@@ -1,5 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useReducedMotionFlag } from './StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  hasTouchExceededTapThreshold,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../utils/scrollInteractionGuard';
 
 export interface Interactive3DCardProps {
   children: React.ReactNode;
@@ -41,20 +48,49 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
   style,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const downOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const downRectRef = useRef<{ top: number; left: number } | null>(null);
+  const isPressedRef = useRef<boolean>(false);
+  const touchDragCanceledRef = useRef<boolean>(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
   const [isHovered, setIsHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const reducedMotion = useReducedMotionFlag();
 
+  const resetPointerState = () => {
+    downOriginRef.current = null;
+    downRectRef.current = null;
+    isPressedRef.current = false;
+    touchDragCanceledRef.current = false;
+    setIsHovered(false);
+    setIsPressed(false);
+    setTilt({ x: 0, y: 0 });
+    setGlare((prev) => (prev.opacity !== 0 ? { ...prev, opacity: 0 } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion || disabled) {
-      setIsHovered(false);
-      setIsPressed(false);
-      setTilt({ x: 0, y: 0 });
-      setGlare((prev) => (prev.opacity !== 0 ? { ...prev, opacity: 0 } : prev));
+      resetPointerState();
     }
   }, [reducedMotion, disabled]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset((fromExplicitOrWheel) => {
+      if (!fromExplicitOrWheel && isPressedRef.current && downRectRef.current && cardRef.current) {
+        const curRect = cardRef.current.getBoundingClientRect();
+        if (
+          curRect &&
+          Math.abs(curRect.top - downRectRef.current.top) < 1 &&
+          Math.abs(curRect.left - downRectRef.current.left) < 1
+        ) {
+          return;
+        }
+      }
+      resetPointerState();
+    });
+  }, []);
 
   const updatePointerTilt = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled || reducedMotion || !cardRef.current) return;
@@ -79,25 +115,53 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || reducedMotion || isScrollActivityLocked()) {
+      resetPointerState();
+      return;
+    }
+    if (isTouchPointerEvent(e)) {
+      if (touchDragCanceledRef.current) {
+        return;
+      }
+      if (hasTouchExceededTapThreshold(downOriginRef.current, e.clientX, e.clientY)) {
+        touchDragCanceledRef.current = true;
+        isPressedRef.current = false;
+        downRectRef.current = null;
+        setIsHovered(false);
+        setIsPressed(false);
+        setTilt({ x: 0, y: 0 });
+        setGlare((prev) => (prev.opacity !== 0 ? { ...prev, opacity: 0 } : prev));
+      }
+      return;
+    }
+    touchDragCanceledRef.current = false;
+    if (!isPressed) {
+      setIsHovered(true);
+    }
     updatePointerTilt(e);
   };
 
-  const handlePointerEnter = () => {
-    if (disabled || reducedMotion) return;
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || reducedMotion || isScrollActivityLocked() || isTouchPointerEvent(e)) return;
     setIsHovered(true);
-  };
-
-  const resetPointerState = () => {
-    setIsHovered(false);
-    setIsPressed(false);
-    setTilt({ x: 0, y: 0 });
-    setGlare((prev) => (prev.opacity !== 0 ? { ...prev, opacity: 0 } : prev));
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (disabled || reducedMotion) return;
+    downOriginRef.current = { x: e.clientX, y: e.clientY };
+    touchDragCanceledRef.current = false;
+    if (disabled || reducedMotion) {
+      resetPointerState();
+      return;
+    }
+    const rect = cardRef.current ? cardRef.current.getBoundingClientRect() : null;
+    downRectRef.current = rect ? { top: rect.top, left: rect.left } : null;
+    isPressedRef.current = true;
     setIsPressed(true);
-    setIsHovered(true);
+    if (!isTouchPointerEvent(e)) {
+      setIsHovered(true);
+    } else {
+      setIsHovered(false);
+    }
     updatePointerTilt(e);
   };
 
@@ -139,7 +203,7 @@ export const Interactive3DCard: React.FC<Interactive3DCardProps> = ({
       tabIndex={tabIndex}
       aria-label={ariaLabel}
       style={rootStyle}
-      className={`relative overflow-hidden ${reducedMotion || disabled ? '' : 'will-change-transform '}focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${className}`}
+      className={`relative overflow-hidden touch-pan-y ${reducedMotion || disabled ? '' : 'will-change-transform '}focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none ${className}`}
     >
       {/* 3D Content Container with preserve-3d */}
       <div

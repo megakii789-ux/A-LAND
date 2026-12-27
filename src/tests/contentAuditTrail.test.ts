@@ -43,10 +43,10 @@ afterEach(() => {
 });
 
 describe('T-015 audit trail lifecycle, storage and integrity', () => {
-  it('starts empty with 16 open seeds and creates no storage until a parent toggles content', () => {
+  it('starts empty with 19 open seeds and creates no storage until a parent toggles content', () => {
     expect(registry.getAuditTrail()).toEqual([]);
     expect(registry.verifyAuditTrailIntegrity()).toEqual({ isValid: true, totalEntries: 0, corruptedCount: 0 });
-    expect(registry.getAllRecords()).toHaveLength(16);
+    expect(registry.getAllRecords()).toHaveLength(19);
     expect(registry.getAllRecords().every(r => registry.canRenderContent(r.contentId))).toBe(true);
     expect(values.size).toBe(0);
   });
@@ -188,7 +188,7 @@ describe('T-015 audit trail lifecycle, storage and integrity', () => {
       reviewerCredentialId: 'REG-FAMILY-001' });
   });
 
-  it('reset clears trail/overrides, keeps unrelated storage, and restores 16/16 open defaults', () => {
+  it('reset clears trail/overrides, keeps unrelated storage, and restores 19/19 open defaults', () => {
     values.set('other', 'preserved'); registry.hideContent('game_toy_boat');
     expect(registry.canRenderContent('game_toy_boat')).toBe(false);
     expect(registry.resetToDefault()).toBe(true);
@@ -262,9 +262,9 @@ describe('ContentAuditConsole simplified 1-click controls', () => {
     }
   });
 
-  it('renders 16 open cards and toggles visibility with 1 click and reset', () => {
+  it('renders 19 open cards and toggles visibility with 1 click and reset', () => {
     const scene = renderScene(ContentAuditConsole, {});
-    expect(scene.text()).toContain('16 项');
+    expect(scene.text()).toContain('19 项');
     scene.click(scene.testId('audit-toggle-btn-game_toy_boat'));
     expect(registry.canRenderContent('game_toy_boat')).toBe(false);
     expect(scene.text()).toContain('已暂时隐藏');

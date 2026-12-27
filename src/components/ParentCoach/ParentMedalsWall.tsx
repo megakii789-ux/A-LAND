@@ -188,7 +188,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
             onClick={() => {
               setFilter('all');
             }}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
               filter === 'all'
                 ? 'bg-[#2A2622] text-[#FFFCF7] shadow-xs'
                 : 'text-[#5B5248] hover:text-[#2A2622] hover:bg-[#F6F3EC]'
@@ -201,7 +201,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
             onClick={() => {
               setFilter('fen');
             }}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'fen'
                 ? 'bg-[#3A6D8C] text-[#FFFCF7] shadow-xs'
                 : 'text-[#234358] hover:bg-[#EAF1F5]'
@@ -215,7 +215,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
             onClick={() => {
               setFilter('tong');
             }}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'tong'
                 ? 'bg-[#3B6E4C] text-[#FFFCF7] shadow-xs'
                 : 'text-[#254A33] hover:bg-[#EBF2EA]'
@@ -229,7 +229,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
             onClick={() => {
               setFilter('ze');
             }}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'ze'
                 ? 'bg-[var(--qy-ochre-ink)] text-[#FFFCF7] shadow-xs'
                 : 'text-[var(--qy-ochre-ink)] hover:bg-[var(--qy-ochre-bg)]'
@@ -243,7 +243,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
             onClick={() => {
               setFilter('presence');
             }}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[56px] min-w-[56px] px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer ${
               filter === 'presence'
                 ? 'bg-[var(--qy-hibiscus-ink)] text-[#FFFCF7] shadow-xs'
                 : 'text-[var(--qy-hibiscus-ink)] hover:bg-[var(--qy-hibiscus-bg)]'
@@ -343,7 +343,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={(e) => handleCelebrateManual(medal.id, e)}
-                  className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-[0.97] flex items-center gap-1 cursor-pointer ${
+                  className={`min-h-[56px] min-w-[56px] px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-[0.97] motion-reduce:transition-none flex items-center gap-1 cursor-pointer ${
                     isJustCelebrated
                       ? 'bg-[var(--qy-moss-ink)] text-[#FFFCF7]'
                       : medal.unlocked
@@ -372,7 +372,7 @@ export const ParentMedalsWall: React.FC<Props> = ({
 
       {/* 选中勋章的深度心理学与实操解读弹窗/看板 */}
       {selectedMedal && (
-        <div className="bg-[#FFFCF7] rounded-3xl border-2 border-[var(--qy-ochre-border)] p-5 sm:p-7 shadow-sm space-y-4 animate-in fade-in duration-200">
+        <div className="overflow-hidden bg-[#FFFCF7] rounded-3xl border-2 border-[var(--qy-ochre-border)] p-5 sm:p-7 shadow-sm space-y-4 animate-in fade-in duration-200 motion-reduce:animate-none">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#DFD6C5]/70 pb-3">
             <div className="flex items-center gap-3">
               <span className="text-3xl p-2 bg-[var(--qy-ochre-bg)] rounded-2xl border border-[var(--qy-ochre-border)]">

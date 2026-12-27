@@ -26,6 +26,12 @@ import {
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
 import { CompanionStagePresence, useReducedMotionFlag } from '../../common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 
 const COURAGE_TABS = ['toolbox', 'rooms', 'blocks', 'secretBox'] as const;
 
@@ -192,11 +198,26 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
   }, [isOpen]);
 
+  const resetStagePointer = () => {
+    setDioramaPointer((prev) =>
+      prev.stageId === null && prev.x === 0 && prev.y === 0
+        ? prev
+        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
+    );
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setDioramaPointer({ stageId: null, x: 0, y: 0, sx: 50, sy: 35 });
+      resetStagePointer();
     }
   }, [reducedMotion]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetStagePointer();
+    });
+  }, []);
 
   if (!isOpen) return null;
 
@@ -205,7 +226,12 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
     maxTilt: number,
     e: React.PointerEvent<HTMLElement>
   ) => {
-    if (reducedMotion) return;
+    if (reducedMotion || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetStagePointer();
+      }
+      return;
+    }
     const targetEl = e?.target as HTMLElement | null;
     if (
       targetEl &&
@@ -225,14 +251,6 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
       sx: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
       sy: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
     });
-  };
-
-  const resetStagePointer = () => {
-    setDioramaPointer((prev) =>
-      prev.stageId === null && prev.x === 0 && prev.y === 0
-        ? prev
-        : { stageId: null, x: 0, y: 0, sx: 50, sy: 35 }
-    );
   };
 
   const getPlaneStyle = (stageId: string): React.CSSProperties | undefined => {
@@ -332,7 +350,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Scrollable Body (ref={scrollRef} inside flex-1 min-h-0 overflow-y-auto pb-6) */}
         <div
           ref={scrollRef}
-          className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6"
+          className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pt-3 sm:pt-4 pb-6"
         >
 
         {/* Storybook Hero Diorama */}
@@ -345,7 +363,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
           onPointerUp={resetStagePointer}
           onPointerCancel={resetStagePointer}
           onPointerLeave={resetStagePointer}
-          className="qy-3d-diorama-stage mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F6ECE8] border border-[#C98E80]/70"
+          className="qy-3d-diorama-stage touch-pan-y mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#F6ECE8] border border-[#C98E80]/70"
         >
           <div className="qy-3d-diorama-plane relative" style={getPlaneStyle('hero')}>
             <div className="overflow-hidden rounded-[inherit]">
@@ -704,7 +722,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-glass-wood qy-3d-diorama-stage overflow-hidden p-4 rounded-2xl border border-[#C98E80]/75"
+              className="qy-glass-wood qy-3d-diorama-stage touch-pan-y overflow-hidden p-4 rounded-2xl border border-[#C98E80]/75"
             >
               <div className="qy-3d-diorama-plane relative flex flex-col sm:flex-row items-center gap-4" style={getPlaneStyle('house')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1124,7 +1142,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className="qy-3d-diorama-stage qy-3d-book-stack overflow-hidden p-5 qy-glass-wood rounded-[26px] border-2 border-[#CFA66B] text-center"
+              className="qy-3d-diorama-stage touch-pan-y qy-3d-book-stack overflow-hidden p-5 qy-glass-wood rounded-[26px] border-2 border-[#CFA66B] text-center"
             >
               <div className="qy-3d-diorama-plane relative space-y-3" style={getPlaneStyle('blocks')}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -1228,7 +1246,7 @@ export const CourageHouseModal: React.FC<Props> = ({ isOpen, onClose }) => {
               onPointerUp={resetStagePointer}
               onPointerCancel={resetStagePointer}
               onPointerLeave={resetStagePointer}
-              className={`qy-glass-wood qy-3d-diorama-stage qy-3d-book-stack overflow-hidden p-3.5 rounded-2xl border-2 transition-all motion-reduce:transition-none ${
+              className={`qy-glass-wood qy-3d-diorama-stage touch-pan-y qy-3d-book-stack overflow-hidden p-3.5 rounded-2xl border-2 transition-all motion-reduce:transition-none ${
                 isEnvelopeFolded
                   ? 'border-[#3B6E4C] bg-[#EBF2EA]/40 shadow-xs'
                   : 'border-[#CFA66B]/85'

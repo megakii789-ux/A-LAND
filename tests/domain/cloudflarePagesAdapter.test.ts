@@ -132,8 +132,8 @@ describe('Gate D3, D4 & D6: Cloudflare Pages Static & Functions Security Adapter
     expect(templateData.contentAuditSummary.evaluationMethod).toBe('RUNTIME_REGISTRY_EXECUTION');
     expect(templateData.contentAuditSummary.totalRegisteredItems).toBe(ContentAuditRegistry.getAllRecords().length);
     expect(templateData.contentAuditSummary.pendingReviewCount).toBe(0);
-    expect(templateData.contentAuditSummary.passedCount).toBe(16);
-    expect(templateData.contentAuditSummary.renderableInChildModeCount).toBe(16);
+    expect(templateData.contentAuditSummary.passedCount).toBe(19);
+    expect(templateData.contentAuditSummary.renderableInChildModeCount).toBe(19);
     expect(templateData.contentAuditSummary.defaultChildModePolicy).toBe('OPEN_DEFAULT_PLAYABLE');
     expect(templateData.rollbackPolicy).toBe('WHITELIST_ONLY_F8C74019_REVOKED');
     expect(templateData.rollbackTargetSha).not.toBe('f8c7401907b3fe5831c343b995b777254fdfe45d');
@@ -163,7 +163,7 @@ describe('Gate D3, D4 & D6: Cloudflare Pages Static & Functions Security Adapter
     expect(runtimeData.buildStatus).toBe('VERIFIED_QUALITY_GATE_PASSED');
     expect(runtimeData.deploymentTimestamp).toBeTruthy();
     expect(runtimeData.contentAuditSummary.evaluationMethod).toBe('RUNTIME_REGISTRY_EXECUTION');
-    expect(runtimeData.contentAuditSummary.totalRegisteredItems).toBe(16);
+    expect(runtimeData.contentAuditSummary.totalRegisteredItems).toBe(19);
   });
 
   it('D7-04: DebouncedGatedSyncController coalesces rapid file saves and blocks preview push on gate failure', async () => {

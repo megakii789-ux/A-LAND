@@ -186,3 +186,113 @@ export interface TransferSessionAuditLog {
   readonly sessionTimestamp: string;
   readonly researchNote: string;
 }
+
+// ===================== 游戏五：《小溪搭桥大冒险》类型 =====================
+
+export type ForestBridgeLevelId =
+  | 'bridge_shallow_stream'
+  | 'bridge_frog_detour'
+  | 'bridge_acorn_fork';
+
+export type ForestBridgeCellKind =
+  | 'START_DOCK'
+  | 'GOAL_MEADOW'
+  | 'WATER'
+  | 'ROCK'
+  | 'LILYPAD_FROG'
+  | 'ACORN_STOP';
+
+export interface ForestBridgeCoord {
+  readonly r: number;
+  readonly c: number;
+}
+
+export interface ForestBridgeLevel {
+  readonly id: ForestBridgeLevelId;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly rows: number;
+  readonly cols: number;
+  readonly grid: ReadonlyArray<ReadonlyArray<ForestBridgeCellKind>>;
+  readonly start: ForestBridgeCoord;
+  readonly goal: ForestBridgeCoord;
+  readonly spokenIntro: string;
+  readonly completionSpoken: string;
+}
+
+// ===================== 游戏六：《积木对称小屋》类型 =====================
+
+export type BlockBuilderBlueprintId =
+  | 'block_acorn_hut'
+  | 'block_river_tower'
+  | 'block_twin_arch';
+
+export type BlockBuilderPieceKind =
+  | 'SQUARE_BASE'
+  | 'WINDOW_BLOCK'
+  | 'ARCH_DOOR'
+  | 'ROOF_TRIANGLE'
+  | 'FLAG_TOP';
+
+export interface BlockBuilderSlot {
+  readonly row: number;
+  readonly col: number;
+  readonly kind: BlockBuilderPieceKind;
+}
+
+export interface BlockBuilderBlueprint {
+  readonly id: BlockBuilderBlueprintId;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly rows: number;
+  readonly cols: number;
+  readonly leftTemplate: ReadonlyArray<BlockBuilderSlot>;
+  readonly spokenIntro: string;
+  readonly completionSpoken: string;
+}
+
+// ===================== 游戏七：《七巧星光拼拼乐》类型 =====================
+
+export type ShapeMosaicPuzzleId =
+  | 'mosaic_sailboat'
+  | 'mosaic_butterfly'
+  | 'mosaic_cottage';
+
+export type ShapeMosaicKind =
+  | 'TRIANGLE_BIG'
+  | 'TRIANGLE_SMALL'
+  | 'SQUARE'
+  | 'PARALLELOGRAM';
+
+export type ShapeMosaicRotation = 0 | 90 | 180 | 270;
+
+export interface ShapeMosaicTrayPiece {
+  readonly id: string;
+  readonly kind: ShapeMosaicKind;
+  readonly label: string;
+  readonly initialRotation: ShapeMosaicRotation;
+  readonly fillToken: string;
+  readonly borderToken: string;
+}
+
+export interface ShapeMosaicTargetSlot {
+  readonly slotId: string;
+  readonly kind: ShapeMosaicKind;
+  readonly targetRotation: ShapeMosaicRotation;
+  readonly rotationInvariant?: boolean;
+  readonly xPercent: number;
+  readonly yPercent: number;
+  readonly widthPx: number;
+  readonly heightPx: number;
+  readonly label: string;
+}
+
+export interface ShapeMosaicPuzzle {
+  readonly id: ShapeMosaicPuzzleId;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly slots: ReadonlyArray<ShapeMosaicTargetSlot>;
+  readonly trayPieces: ReadonlyArray<ShapeMosaicTrayPiece>;
+  readonly spokenIntro: string;
+  readonly completionSpoken: string;
+}

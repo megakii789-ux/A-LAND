@@ -23,6 +23,12 @@ import {
 } from '../../../domain/games/friendAsksHomeLogic';
 import { sounds } from '../../../utils/sound';
 import { speechNarrator } from '../../../utils/speech';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 import { ContentAuditRegistry } from '../../../domain/cognitive/ContentAuditRegistry';
 import {
   getProductExperienceMetrics,
@@ -213,15 +219,31 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     active: false,
   });
 
+  const resetLivingRoomTilt = () => {
+    setLivingRoomTilt({ x: 0, y: 0 });
+    setLivingRoomSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setLivingRoomTilt({ x: 0, y: 0 });
-      setLivingRoomSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetLivingRoomTilt();
     }
   }, [reducedMotion]);
 
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetLivingRoomTilt();
+    });
+  }, []);
+
   const updateLivingRoomTilt = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !livingRoomStageRef.current) return;
+    if (reducedMotion || !livingRoomStageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetLivingRoomTilt();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (
       targetEl &&
@@ -243,11 +265,6 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetLivingRoomTilt = () => {
-    setLivingRoomTilt({ x: 0, y: 0 });
-    setLivingRoomSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   const scenario = getFriendHomeScenarioById(activeScenarioId);
@@ -848,7 +865,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             onPointerUp={resetLivingRoomTilt}
             onPointerCancel={resetLivingRoomTilt}
             onPointerLeave={resetLivingRoomTilt}
-            className="qy-3d-diorama-stage relative overflow-hidden p-3 sm:p-3.5 min-w-0 rounded-2xl border-2 border-[#C6A982]/80 shadow-sm bg-[#FAF7F0]"
+            className="qy-3d-diorama-stage touch-pan-y relative overflow-hidden p-3 sm:p-3.5 min-w-0 rounded-2xl border-2 border-[#C6A982]/80 shadow-sm bg-[#FAF7F0]"
           >
             <div
               className="qy-3d-diorama-plane relative space-y-2.5 min-w-0"
@@ -994,7 +1011,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                         🔊 听锦囊
                       </button>
                     </summary>
-                    <p className="text-xs text-[var(--qy-ochre-ink)] font-bold mt-1.5 pt-1.5 border-t border-[var(--qy-ochre-border)]/80 leading-relaxed">
+                    <p className="max-h-48 overflow-y-auto overscroll-contain text-xs text-[var(--qy-ochre-ink)] font-bold mt-1.5 pt-1.5 border-t border-[var(--qy-ochre-border)]/80 leading-relaxed">
                       {framedNode.cognitiveReflectionNote}
                     </p>
                   </details>

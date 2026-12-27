@@ -425,9 +425,9 @@ describe('Wave 21 Full-Site Audit & Two-Homes Calibration Regressions', () => {
     view.unmount();
   });
 
-  it('preserves ContentAuditRegistry 16 default items and qiqi_deer companion identity invariants', () => {
+  it('preserves ContentAuditRegistry 19 default items and qiqi_deer companion identity invariants', () => {
     ContentAuditRegistry.resetToDefault();
-    expect(ContentAuditRegistry.getAllRecords().length).toBe(16);
+    expect(ContentAuditRegistry.getAllRecords().length).toBe(19);
     expect(COMPANION_SPECIES_MAP.qiqi_deer).toBe('小梅花鹿');
     expect(COMPANION_DISPLAY_NAMES.qiqi_deer).toBe('小鹿奇奇');
   });

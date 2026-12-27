@@ -26,6 +26,12 @@ import {
   DEFAULT_STORYBOOK_FALLBACK_PORTRAIT
 } from '../../common/StorybookPageDeck';
 import { CompanionStagePresence, useReducedMotionFlag } from '../../common/StorybookStageShell';
+import {
+  ensureGlobalScrollListeners,
+  isScrollActivityLocked,
+  isTouchPointerEvent,
+  subscribeScrollReset,
+} from '../../../utils/scrollInteractionGuard';
 
 const STARLIGHT_TABS = ['puzzle', 'strength', 'funnyFailure'] as const;
 
@@ -104,18 +110,39 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
+  const resetWheelPointer = () => {
+    setWheelTilt({ x: 0, y: 0 });
+    setWheelSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
+  const resetJarSpecular = () => {
+    setJarSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   useEffect(() => {
     if (reducedMotion) {
-      setWheelTilt({ x: 0, y: 0 });
-      setWheelSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
-      setJarSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
+      resetWheelPointer();
+      resetJarSpecular();
     }
   }, [reducedMotion]);
+
+  useEffect(() => {
+    ensureGlobalScrollListeners();
+    return subscribeScrollReset(() => {
+      resetWheelPointer();
+      resetJarSpecular();
+    });
+  }, []);
 
   if (!isOpen) return null;
 
   const updateWheelFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !wheelStageRef.current) return;
+    if (reducedMotion || !wheelStageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetWheelPointer();
+      }
+      return;
+    }
     const targetEl = e.target as HTMLElement | null;
     if (
       targetEl &&
@@ -139,13 +166,13 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
     });
   };
 
-  const resetWheelPointer = () => {
-    setWheelTilt({ x: 0, y: 0 });
-    setWheelSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
-  };
-
   const updateJarSpecular = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !jarStageRef.current) return;
+    if (reducedMotion || !jarStageRef.current || isScrollActivityLocked() || isTouchPointerEvent(e)) {
+      if (isScrollActivityLocked() || isTouchPointerEvent(e)) {
+        resetJarSpecular();
+      }
+      return;
+    }
     const rect = jarStageRef.current.getBoundingClientRect();
     if (!rect || rect.width <= 0 || rect.height <= 0) return;
     setJarSpecular({
@@ -153,10 +180,6 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
       y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
       active: true,
     });
-  };
-
-  const resetJarSpecular = () => {
-    setJarSpecular((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
   const handleSpeak = (text: string) => {
@@ -258,7 +281,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </p>
         </div>
 
-        <div ref={scrollRef} className="qy-modal-scroll-body flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6">
+        <div ref={scrollRef} className="qy-modal-scroll-body overscroll-contain flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 pb-6">
 
         {/* Storybook Hero Illustration */}
         <div className="mb-4 rounded-[26px] overflow-hidden shadow-sm bg-[#2C365C]">
@@ -346,7 +369,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
               onPointerUp={resetWheelPointer}
               onPointerCancel={resetWheelPointer}
               onPointerLeave={resetWheelPointer}
-              className="qy-3d-diorama-stage qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#96A1C7]/80 overflow-hidden"
+              className="qy-3d-diorama-stage touch-pan-y qy-glass-wood qy-3d-book-stack p-4 rounded-2xl border border-[#96A1C7]/80 overflow-hidden"
             >
               <div
                 className="qy-3d-diorama-plane relative flex flex-col sm:flex-row items-center gap-4"
@@ -508,7 +531,7 @@ export const StarlightCabinModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     onPointerUp={resetJarSpecular}
                     onPointerCancel={resetJarSpecular}
                     onPointerLeave={resetJarSpecular}
-                    className="qy-3d-diorama-stage relative w-40 h-36 rounded-2xl bg-[#FAF7F0] border border-[#8EB296]/70 p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
+                    className="qy-3d-diorama-stage touch-pan-y relative w-40 h-36 rounded-2xl bg-[#FAF7F0] border border-[#8EB296]/70 p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
                   >
                     <div className="qy-3d-diorama-plane relative w-full h-full flex items-center justify-center">
                       <img

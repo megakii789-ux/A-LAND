@@ -688,15 +688,15 @@ export const ParentingPocketTips: React.FC<ParentingPocketTipsProps> = ({ todayW
               <div className="pt-1">
                 <button
                   onClick={() => setExpandedTipId(isExpanded ? null : tip.id)}
-                  className="text-xs sm:text-sm font-bold text-[var(--qy-ochre-ink)] hover:opacity-80 flex items-center gap-1 cursor-pointer"
+                  className="min-h-[56px] min-w-[56px] text-xs sm:text-sm font-bold text-[var(--qy-ochre-ink)] hover:opacity-80 flex items-center gap-1 cursor-pointer"
                   aria-expanded={isExpanded}
                 >
                   <span>{isExpanded ? '收起认知规律与三步微流程' : '查看背后的儿童认知规律与三步细化引导'}</span>
-                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                  <ArrowRight className={`w-3.5 h-3.5 transition-transform motion-reduce:transition-none ${isExpanded ? 'rotate-90' : ''}`} />
                 </button>
 
                 {isExpanded && (
-                  <div className="mt-4 pt-4 border-t border-[#DFD6C5] space-y-4 animate-in fade-in duration-200">
+                  <div className="qy-anchored-scroll max-h-[min(55dvh,460px)] overflow-y-auto overscroll-contain mt-4 pt-4 border-t border-[#DFD6C5] space-y-4 animate-in fade-in duration-200 motion-reduce:animate-none">
                     {/* 发展心理学依据 */}
                     <div className="p-3.5 bg-[var(--qy-twilight-bg)]/75 rounded-2xl border border-[var(--qy-twilight-border)] text-xs sm:text-sm text-[var(--qy-twilight-ink)] space-y-1">
                       <span className="font-black text-[var(--qy-twilight-ink)] flex items-center gap-1.5">
