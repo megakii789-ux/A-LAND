@@ -280,8 +280,9 @@ describe('Wave 18 · 语音角色一致性、UI布局深度校准与绘本体验
       'scenario_bullying_crowd_corridor',
       'scenario_listening_friend_bench',
     ]) {
-      const start = friendLogicSrc.indexOf(id);
+      const start = friendLogicSrc.indexOf(`id: '${id}'`);
       const slice = friendLogicSrc.slice(start, start + 650);
+      expect(start, `${id} definition missing`).toBeGreaterThanOrEqual(0);
       expect(slice, `${id} openingSpokenText`).toContain('openingSpokenText:');
     }
     const scenario6Matches = friendLogicSrc.match(/nodeSpokenText:\s*SCENARIO_6_WARM_REPLY_SPOKEN/g) ?? [];

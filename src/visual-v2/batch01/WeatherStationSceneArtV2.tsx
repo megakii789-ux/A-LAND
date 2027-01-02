@@ -131,7 +131,7 @@ export function renderWeatherHotspotGrid(
   compactCardHeightClass = 'h-16'
 ): React.ReactElement {
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
+    <div className="grid grid-cols-3 md:grid-cols-6 gap-2 sm:gap-2.5">
       {V2_HOTSPOTS.map((w) => {
         const isSelected = selectedPrimary === w.type;
         return (
@@ -163,8 +163,8 @@ export function renderWeatherHotspotGrid(
                 className="w-11 h-11 object-contain drop-shadow-[0_3px_6px_rgba(42,38,34,0.22)] transition-transform duration-300 group-hover:scale-110"
               />
             </div>
-            <div className="px-1.5 py-1.5 text-center w-full">
-              <span className="text-xs sm:text-sm font-black block leading-tight text-[#2A2622] whitespace-nowrap">
+            <div className="px-1 py-1.5 text-center w-full min-w-0">
+              <span className="text-xs md:text-sm font-black block leading-tight text-[#2A2622]">
                 {w.emoji} {w.label}
               </span>
               <span className="text-xs font-bold text-[#6C6359] block mt-0.5">

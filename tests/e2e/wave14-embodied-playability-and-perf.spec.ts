@@ -526,9 +526,9 @@ test.describe('Wave 14 Embodied Playability, Storybook-v4 Props, 4-Companion Voi
       await settleAndShoot(page, '12-friend-scenario6-comfort-shield.png');
     }
 
-    // 9c. Toy Boat Negotiation: Task 3 `task_rain_canal_sluice_coop` + dual sluice levers reversible toggle + full denominator `全扩展 0/3 关`
+    // 9c. Toy Boat Negotiation: Task 3 `task_rain_canal_sluice_coop` + dual sluice levers reversible toggle + full denominator `全扩展 0/6 关`
     await hubDialog.getByRole('button', { name: /小船协商/ }).click();
-    await expect(hubDialog.getByText(/全扩展\s*\d+\/3\s*关/)).toBeVisible();
+    await expect(hubDialog.getByText(/全扩展\s*\d+\/6\s*关/)).toBeVisible();
     await page.getByTestId('boat-task-tab-task_rain_canal_sluice_coop').click();
     await expect(page.getByTestId('boat-dual-sluice-stage')).toBeVisible();
     await page.getByTestId('boat-sluice-lever-upstream').click();

@@ -53,13 +53,18 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
   );
   const [firstGapKey, setFirstGapKey] = useState<string | null>(null);
   const [collectedAcornsCount, setCollectedAcornsCount] = useState<number>(0);
+  const [switchActivated, setSwitchActivated] = useState<boolean>(false);
+  const [bellRung, setBellRung] = useState<boolean>(false);
   const [completedLevelIds, setCompletedLevelIds] = useState<string[]>(
     () => getProductExperienceMetrics().completedSpatialGameLevels.forest_bridge
   );
 
   const walkTimerRef = useRef<number | null>(null);
   const level = getForestBridgeLevel(levelId);
-  const pathEval = evaluateBridgePath(level, placedPlanks);
+  const pathEval = evaluateBridgePath(level, placedPlanks, { switchActivated });
+  const hasSwitchMechanics = level.grid.some((row) =>
+    row.some((cell) => cell === 'LILYPAD_SWITCH' || cell === 'REED_GATE')
+  );
 
   useEffect(() => {
     return () => {
@@ -88,12 +93,61 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
     setWalkerStepIndex(-1);
     setFirstGapKey(null);
     setCollectedAcornsCount(0);
+    setSwitchActivated(false);
+    setBellRung(false);
     setFeedbackText(nextLevel.spokenIntro);
+  };
+
+  const handleToggleSwitch = () => {
+    if (walkPhase === 'WALKING') return;
+    clearWalkTimer();
+    const next = !switchActivated;
+    setSwitchActivated(next);
+    setWalkPhase('BUILDING');
+    setWalkerStepIndex(-1);
+    setFirstGapKey(null);
+    sounds.playWoodLatch?.();
+    recordSpatialExplorationAction('forest_bridge');
+    const msg = next
+      ? '咔哒！浮叶开关按下去，芦苇小闸门轻轻打开啦！'
+      : '芦苇小闸门轻轻合上啦，还可以顺着水路或再按开关通行。';
+    setFeedbackText(msg);
+    speechNarrator.speak(msg, undefined, undefined, {
+      speakerId,
+      sceneId: 'forest_bridge',
+    });
   };
 
   const handleTapCell = (r: number, c: number) => {
     if (walkPhase === 'WALKING') return;
     clearWalkTimer();
+    const tappedCell = level.grid[r]?.[c];
+    if (tappedCell === 'LILYPAD_SWITCH') {
+      handleToggleSwitch();
+      return;
+    }
+    if (tappedCell === 'BELL_POST') {
+      setBellRung(true);
+      sounds.playBell?.();
+      recordSpatialExplorationAction('forest_bridge');
+      const msg = '叮铃铃！溪心铜铃响起来啦，小脚踩上去稳稳的！';
+      setFeedbackText(msg);
+      speechNarrator.speak(msg, undefined, undefined, {
+        speakerId,
+        sceneId: 'forest_bridge',
+      });
+      return;
+    }
+    if (tappedCell === 'REED_GATE') {
+      sounds.playMarimba?.();
+      setFeedbackText(
+        switchActivated
+          ? '芦苇小闸门已经打开啦，木板连过来就能顺顺走过去！'
+          : '芦苇小闸门还关着呢，点一下绿色浮叶开关就能打开它哦！'
+      );
+      return;
+    }
+
     const res = togglePlankAt(level, placedPlanks, history, r, c);
     setPlacedPlanks(res.placedPlanks);
     setHistory(res.history);
@@ -136,6 +190,8 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
     setWalkerStepIndex(-1);
     setFirstGapKey(null);
     setCollectedAcornsCount(0);
+    setSwitchActivated(false);
+    setBellRung(false);
     setFeedbackText(level.spokenIntro);
     speechNarrator.speak('小溪已经恢复空水面啦，重新开始搭小木桥吧！', undefined, undefined, {
       speakerId,
@@ -145,7 +201,7 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
 
   const handleWalkAcross = () => {
     clearWalkTimer();
-    const check = evaluateBridgePath(level, placedPlanks);
+    const check = evaluateBridgePath(level, placedPlanks, { switchActivated });
     if (!check.connected) {
       sounds.playClick();
       setWalkPhase('BUILDING');
@@ -163,14 +219,27 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
 
     setFirstGapKey(null);
     setCollectedAcornsCount(check.collectedAcorns.length);
+    const hasBellOnPath = check.path.some((pt) => level.grid[pt.r][pt.c] === 'BELL_POST');
 
     const finalizeArrival = () => {
       setWalkPhase('ARRIVED');
       setWalkerStepIndex(check.path.length - 1);
       setFeedbackText(level.completionSpoken);
+      if (hasBellOnPath) {
+        setBellRung(true);
+        sounds.playBell?.();
+      }
       sounds.playWarmBloom?.();
-      const updated = recordSpatialGameCompletion('forest_bridge', level.id);
+      const updated = recordSpatialGameCompletion('forest_bridge', level.id, {
+        gameId: 'forest_bridge',
+        scenarioTitle: level.title,
+        eventStage: 'COMPLETED_OBSERVED',
+        childChoiceSummary: `搭通「${level.title}」（共 ${check.path.length} 步）`,
+        companionReactionText: `我们刚才一起在《小溪搭桥大冒险》搭通了「${level.title}」，每块木板都接得稳稳的！`,
+        updatedAt: new Date().toISOString(),
+      });
       setCompletedLevelIds(updated.completedSpatialGameLevels.forest_bridge);
+      app?.unlockMedal?.('spatial-builder');
       speechNarrator.speak(level.completionSpoken, undefined, undefined, {
         speakerId,
         sceneId: 'forest_bridge',
@@ -193,8 +262,14 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
         return;
       }
       walkTimerRef.current = window.setTimeout(() => {
+        const nextPt = check.path[idx + 1];
         setWalkerStepIndex(idx + 1);
-        sounds.playTap?.();
+        if (nextPt && level.grid[nextPt.r][nextPt.c] === 'BELL_POST') {
+          setBellRung(true);
+          sounds.playBell?.();
+        } else {
+          sounds.playTap?.();
+        }
         stepForward(idx + 1);
       }, 220);
     };
@@ -257,7 +332,7 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
       )}
 
       {/* 关卡切换条 */}
-      <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5 max-w-full">
+      <div className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5 max-w-full">
         {FOREST_BRIDGE_LEVELS.map((lv, index) => {
           const isSelected = lv.id === level.id;
           const isDone = completedLevelIds.includes(lv.id);
@@ -329,6 +404,7 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
             bridgePlankCount={placedPlanks.length}
             bridgeConnected={pathEval.connected}
             bridgeWalkPhase={walkPhase}
+            bridgeSwitchActivated={switchActivated}
           />
         }
       >
@@ -376,6 +452,24 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
                     'bg-[#F8F0DF] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]';
                   cellLabel = '小橡果';
                   cellIcon = '🌰';
+                } else if (cell === 'LILYPAD_SWITCH') {
+                  cellStyle = switchActivated
+                    ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-ink)] text-[var(--qy-moss-ink)] ring-2 ring-[var(--qy-moss-border)]'
+                    : 'bg-[#E9F2E4] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]';
+                  cellLabel = switchActivated ? '开关已开' : '浮叶开关';
+                  cellIcon = '🪷';
+                } else if (cell === 'REED_GATE') {
+                  cellStyle = switchActivated
+                    ? 'bg-[#EFE5D3] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)]'
+                    : 'bg-[var(--qy-pebble-bg)] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]';
+                  cellLabel = switchActivated ? '闸门已开' : '芦苇闸门';
+                  cellIcon = switchActivated ? '🌿' : '🚧';
+                } else if (cell === 'BELL_POST') {
+                  cellStyle = bellRung
+                    ? 'bg-[#F7E5B8] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)]'
+                    : 'bg-[#F8F0DF] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]';
+                  cellLabel = bellRung ? '铜铃响啦' : '铜铃驿站';
+                  cellIcon = '🔔';
                 } else if (hasPlank) {
                   cellStyle =
                     'bg-[#EFE5D3] border-[var(--qy-wood-rim-strong)] text-[var(--qy-ink)] shadow-sm';
@@ -390,6 +484,8 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
                     data-testid={`forest-bridge-cell-${r}-${c}`}
                     data-cell-kind={cell}
                     data-has-plank={hasPlank ? 'true' : 'false'}
+                    data-gate-open={cell === 'REED_GATE' ? (switchActivated ? 'true' : 'false') : undefined}
+                    data-bell-rung={cell === 'BELL_POST' ? (bellRung ? 'true' : 'false') : undefined}
                     onClick={() => handleTapCell(r, c)}
                     aria-label={`第${r + 1}行第${c + 1}列 ${cellLabel}`}
                     className={`qy-3d-wood-tile relative min-w-[56px] min-h-[60px] sm:min-h-[68px] rounded-2xl border-2 p-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${cellStyle} ${
@@ -445,6 +541,24 @@ export const ForestBridgeGame: React.FC<EmbeddedSpatialGameProps> = ({
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>重新摆</span>
               </button>
+
+              {hasSwitchMechanics && (
+                <button
+                  type="button"
+                  data-testid="forest-bridge-switch-btn"
+                  aria-pressed={switchActivated}
+                  onClick={handleToggleSwitch}
+                  disabled={walkPhase === 'WALKING'}
+                  className={`qy-3d-clay-pill min-w-[56px] min-h-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center gap-1.5 cursor-pointer ${
+                    switchActivated
+                      ? 'bg-[var(--qy-moss-bg)] border-[var(--qy-moss-ink)] text-[var(--qy-moss-ink)]'
+                      : 'bg-[#F8F0DF] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] hover:bg-[#F3ECE0]'
+                  }`}
+                >
+                  <span aria-hidden="true">🪷</span>
+                  <span>{switchActivated ? '浮叶开关已开' : '按下浮叶开关'}</span>
+                </button>
+              )}
             </div>
 
             <button

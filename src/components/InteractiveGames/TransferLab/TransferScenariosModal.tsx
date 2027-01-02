@@ -154,6 +154,39 @@ const TransferCueIcon: React.FC<{
     );
   }
 
+  if (categoryOrPath === 'STATE_BOUNDARY' || categoryOrPath === 'PAUSE_OR_ADULT') {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <path
+          d="M16 4L25 8V15C25 21 21 25.5 16 28C11 25.5 7 21 7 15V8L16 4Z"
+          fill="var(--qy-moss-bg)"
+          stroke="var(--qy-moss-ink)"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <polyline points="12,16 15,19 20,13" stroke="var(--qy-moss-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  if (categoryOrPath === 'LIMITATION_RECOGNIZED' || categoryOrPath === 'PARTIAL_SHARE') {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <circle cx="16" cy="16" r="10" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="1.8" />
+        <path d="M16 6A10 10 0 0 1 16 26Z" fill="var(--qy-ochre-border)" opacity="0.65" />
+      </svg>
+    );
+  }
+
+  if (categoryOrPath === 'UNFAIR_MONOPOLY' || categoryOrPath === 'FORCED_PRYING' || categoryOrPath === 'SHAME_REACTION') {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <circle cx="16" cy="16" r="10" fill="var(--qy-hibiscus-bg)" stroke="var(--qy-hibiscus-ink)" strokeWidth="1.8" />
+        <line x1="11" y1="11" x2="21" y2="21" stroke="var(--qy-hibiscus-ink)" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
       <circle cx="16" cy="16" r="11" fill="var(--qy-moss-bg)" stroke="var(--qy-moss-ink)" strokeWidth="1.8" />
@@ -168,6 +201,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
   const speakerId = personalization.companionId || 'guoguo_squirrel';
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState<number>(0);
   const [activeFoldStep, setActiveFoldStep] = useState<0 | 1 | 2>(0);
+  const [flippedCueIds, setFlippedCueIds] = useState<string[]>([]);
   const [adultPromptCount, setAdultPromptCount] = useState<number>(0);
   const [chosenOptionIds, setChosenOptionIds] = useState<string[]>([]);
   const [taskStatus, setTaskStatus] = useState<TransferTaskStatus>('NOT_STARTED');
@@ -224,13 +258,22 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
     ? ContentAuditRegistry.canRenderContent(currentScenario.id)
     : true;
   const hadPriorReferenceOrError = Boolean(hasPriorReferenceOrErrorByScenario[currentScenario.id]);
+  const unflippedCueCount = Math.max(0, 2 - flippedCueIds.length);
   const coachAdvice = deriveAdventureSmartCoachAdvice({
     gameId: 'transfer',
     companionId: speakerId,
     transferChosenCount: chosenOptionIds.length,
     transferOutcomeShown: showOutcome,
     transferTaskStatus: taskStatus,
+    unflippedCueCount,
   });
+
+  const handleToggleClueFlap = (flapId: 'flap_1' | 'flap_2') => {
+    sounds.playPaperFold?.();
+    setFlippedCueIds((prev) =>
+      prev.includes(flapId) ? prev.filter((id) => id !== flapId) : [...prev, flapId]
+    );
+  };
 
   const handleToggleOption = (optionId: string) => {
     sounds.playClick();
@@ -311,12 +354,25 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
         : 'COMPLETED_WITH_PROMPT';
     setTaskStatus(finalStatus);
     setEvaluationNote(null);
-    recordTransferScenarioCompletion(currentScenario.id, adultPromptCount, {
-      status: finalStatus,
-      selectedOptionCount: chosenOptionIds.length,
-      isGoalMet: true,
-      hadPriorReferenceOrErrorExplanation: hadPriorReferenceOrError,
-    });
+    recordTransferScenarioCompletion(
+      currentScenario.id,
+      adultPromptCount,
+      {
+        status: finalStatus,
+        selectedOptionCount: chosenOptionIds.length,
+        isGoalMet: true,
+        hadPriorReferenceOrErrorExplanation: hadPriorReferenceOrError,
+      },
+      {
+        gameId: 'transfer_lab',
+        scenarioTitle: currentScenario.title,
+        eventStage: 'COMPLETED_OBSERVED',
+        childChoiceSummary: `在「${currentScenario.title}」完成了生活小挑战`,
+        companionReactionText: `我们刚刚在「${currentScenario.title}」用自己的眼睛和思考完成了小挑战！`,
+        updatedAt: new Date().toISOString(),
+      }
+    );
+    app?.unlockMedal?.('detective-listener');
     speechNarrator.speak(currentScenario.objectiveOutcome, undefined, undefined, { speakerId, sceneId: 'camp_transfer' });
   };
 
@@ -331,6 +387,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
   const handleResetScenario = () => {
     sounds.playClick();
     setChosenOptionIds([]);
+    setFlippedCueIds([]);
     setShowOutcome(false);
     setEvaluationNote(null);
     setAdultPromptCount(0);
@@ -460,8 +517,8 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
             </div>
           </div>
 
-          {/* 情境切换 Tab（手机单行横滑，桌面 4 列） */}
-          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:grid sm:grid-cols-4 items-center gap-1.5 sm:gap-2 pb-0.5">
+          {/* 情境切换 Tab（全视口单行横滑不折行，确保手机端舞台顶边 y <= 360px） */}
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1.5 sm:gap-2 pb-0.5">
             {TRANSFER_SCENARIOS.map((sc, idx) => (
               <button
                 key={sc.id}
@@ -469,13 +526,13 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 data-testid={`transfer-scenario-tab-${idx + 1}`}
                 aria-pressed={selectedScenarioIndex === idx}
                 onClick={() => switchScenarioTo(idx)}
-                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] shrink-0 sm:shrink focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3 py-1.5 rounded-2xl text-xs font-black cursor-pointer flex items-center justify-center sm:justify-start ${
+                className={`qy-paper-card qy-3d-wood-tile min-w-[56px] shrink-0 focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] min-h-[56px] px-3 py-1.5 rounded-2xl text-xs font-black cursor-pointer flex items-center justify-center ${
                   selectedScenarioIndex === idx
                     ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] shadow-xs'
                     : 'bg-[var(--qy-paper-cream-0)] border-2 border-[var(--qy-pebble-border)] text-[var(--qy-pebble-ink)] hover:bg-[var(--qy-paper-cream-2)]'
                 }`}
               >
-                <span className="whitespace-nowrap sm:truncate">
+                <span className="whitespace-nowrap">
                   情境 {idx + 1} · {sc.title}
                 </span>
               </button>
@@ -586,6 +643,55 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                     </div>
                   </div>
 
+                  {/* 立体现场线索小翻盖（点击折纸翻开，不泄露答案） */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[
+                      {
+                        id: 'flap_1' as const,
+                        testId: 'transfer-clue-flap-1',
+                        closedLabel: '📄 翻开第一张立体线索盖',
+                        openLabel: `👀 现场细节：${currentScenario.surfaceSituation}`,
+                      },
+                      {
+                        id: 'flap_2' as const,
+                        testId: 'transfer-clue-flap-2',
+                        closedLabel: '📄 翻开第二张立体线索盖',
+                        openLabel: `🌿 思考小提醒：${
+                          currentScenario.underlyingStructure === 'FACT_VS_INFERENCE'
+                            ? '先看眼睛拍到的痕迹，再看证据够不够下结论'
+                            : currentScenario.underlyingStructure === 'PRIVACY_BOUNDARY_CHOICE'
+                              ? '合上的东西自己做主，不用勉强满足别人的好奇'
+                              : '想想两边的心愿，再看清每种办法的小小代价'
+                        }`,
+                      },
+                    ].map((flap) => {
+                      const isFlipped = flippedCueIds.includes(flap.id);
+                      return (
+                        <button
+                          key={flap.id}
+                          type="button"
+                          data-testid={flap.testId}
+                          data-flipped={isFlipped ? 'true' : 'false'}
+                          aria-expanded={isFlipped}
+                          aria-pressed={isFlipped}
+                          onClick={() => handleToggleClueFlap(flap.id)}
+                          className={`qy-paper-card qy-3d-clay-pill min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-2 rounded-2xl border-2 text-left text-xs font-black cursor-pointer flex items-center justify-between gap-2 ${
+                            isFlipped
+                              ? 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)] shadow-xs'
+                              : 'bg-[#FAF7F0]/95 hover:bg-[#F3EEE3] border-[var(--qy-ochre-border)] text-[var(--qy-pebble-ink)]'
+                          }`}
+                        >
+                          <span className="min-w-0 break-words leading-snug">
+                            {isFlipped ? flap.openLabel : flap.closedLabel}
+                          </span>
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)] border border-[var(--qy-ochre-border)] shrink-0">
+                            {isFlipped ? '已翻开' : '点翻'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   {/* 选项与分类交互 3D 木牌 */}
                   <div className="space-y-2.5">
                     <h4 className="text-xs sm:text-sm font-black text-[var(--qy-pebble-ink)]">
@@ -643,6 +749,7 @@ export const TransferScenariosModal: React.FC<Props> = ({ isOpen, onClose }) => 
                 transferChosenCount={chosenOptionIds.length}
                 transferOutcomeShown={showOutcome}
                 transferTaskStatus={taskStatus}
+                unflippedCueCount={unflippedCueCount}
               />
 
               {/* 三步翻折小手账条（置入舞台下方，保持可滚动可见） */}

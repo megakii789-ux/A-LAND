@@ -354,7 +354,7 @@ describe('Wave 26 Challenger Empirical, Solvability & Boundary Regressions', () 
     vi.restoreAllMocks();
   });
 
-  it('empirically solves ALL 3 levels of FOREST_BRIDGE_LEVELS via orthogonal BFS over WATER cells', () => {
+  it('empirically solves ALL 6 levels of FOREST_BRIDGE_LEVELS via orthogonal BFS over WATER cells', () => {
     for (const level of FOREST_BRIDGE_LEVELS) {
       const allWaterCoords: Array<{ r: number; c: number }> = [];
       for (let r = 0; r < level.rows; r++) {
@@ -387,7 +387,7 @@ describe('Wave 26 Challenger Empirical, Solvability & Boundary Regressions', () 
     }
   });
 
-  it('empirically solves ALL 3 blueprints of BLOCK_BUILDER_BLUEPRINTS layer-by-layer bottom-up', () => {
+  it('empirically solves ALL 6 blueprints of BLOCK_BUILDER_BLUEPRINTS layer-by-layer bottom-up', () => {
     for (const bp of BLOCK_BUILDER_BLUEPRINTS) {
       let grid = createInitialBlockGrid(bp);
       let history: ReturnType<typeof placeBlockInGrid>['history'] = [];
@@ -404,7 +404,7 @@ describe('Wave 26 Challenger Empirical, Solvability & Boundary Regressions', () 
     }
   });
 
-  it('empirically solves ALL 3 puzzles of SHAPE_MOSAIC_PUZZLES using 90deg rotations + placement', () => {
+  it('empirically solves ALL 6 puzzles of SHAPE_MOSAIC_PUZZLES using 90deg rotations + placement', () => {
     for (const puzzle of SHAPE_MOSAIC_PUZZLES) {
       let placements = {};
       let history: ReturnType<typeof placePieceInSlot>['history'] = [];

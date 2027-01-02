@@ -125,7 +125,7 @@ export interface MedalRecord {
   title: string;
   type: MedalType; // 'sun' (阳光徽章) or 'rain' (雨滴徽章)
   emoji: string;
-  category: 'weather' | 'breaker' | 'leaves' | 'hug';
+  category: 'weather' | 'breaker' | 'leaves' | 'hug' | 'adventure';
   description: string;
   meaning: string; // 发展心理学意义
   offscreenAction: string; // 离屏亲子小动作

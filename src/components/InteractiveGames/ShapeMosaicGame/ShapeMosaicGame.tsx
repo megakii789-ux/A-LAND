@@ -12,11 +12,13 @@ import {
   MosaicHistoryEntry,
   MosaicPlacementRecord,
   SHAPE_MOSAIC_PUZZLES,
+  doesPieceRotationMatchSlot,
   getShapeMosaicPuzzle,
   isMosaicPuzzleComplete,
   placePieceInSlot,
   removeMosaicPlacement,
   rotatePiece,
+  rotatePieceCounterClockwise,
   undoMosaicPlacement,
 } from '../../../domain/games/shapeMosaicLogic';
 import type {
@@ -97,6 +99,26 @@ const TangramPieceSvg: React.FC<{
           strokeLinejoin="round"
         />
       )}
+      {kind === 'DIAMOND_STAR' && (
+        <polygon
+          points="24,4 38,24 24,44 10,24"
+          fill={fill}
+          stroke={borderToken}
+          strokeWidth="2.8"
+          strokeDasharray={strokeDash}
+          strokeLinejoin="round"
+        />
+      )}
+      {kind === 'HALF_MOON_ARCH' && (
+        <path
+          d="M6,34 A18,18 0 0,1 42,34 Z"
+          fill={fill}
+          stroke={borderToken}
+          strokeWidth="2.8"
+          strokeDasharray={strokeDash}
+          strokeLinejoin="round"
+        />
+      )}
     </svg>
   );
 };
@@ -139,6 +161,25 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
 
   const puzzle = getShapeMosaicPuzzle(puzzleId);
   const placedPieceIds = new Set(Object.values(placements).map((r) => r.pieceId));
+  const selectedPieceObj =
+    selectedPieceId && !placedPieceIds.has(selectedPieceId)
+      ? puzzle.trayPieces.find((p) => p.id === selectedPieceId)
+      : undefined;
+  const selectedRotation = selectedPieceObj
+    ? pieceRotations[selectedPieceObj.id] ?? selectedPieceObj.initialRotation
+    : 0;
+  const alignedSlotIds = new Set(
+    puzzle.slots
+      .filter(
+        (slot) =>
+          !placements[slot.slotId] &&
+          Boolean(selectedPieceObj) &&
+          selectedPieceObj!.kind === slot.kind &&
+          doesPieceRotationMatchSlot(slot, selectedRotation)
+      )
+      .map((slot) => slot.slotId)
+  );
+  const mosaicAlignedCount = alignedSlotIds.size;
 
   const handleSelectPuzzle = (nextId: ShapeMosaicPuzzleId) => {
     sounds.playCardSelect?.();
@@ -176,6 +217,24 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
       [targetId]: nextRot,
     }));
     setFeedbackText(`把积木轻轻转到 ${nextRot}° 啦！再点画板上的虚线影子试一试。`);
+  };
+
+  const handleRotateCounterClockwise = () => {
+    const targetId =
+      selectedPieceId && !placedPieceIds.has(selectedPieceId)
+        ? selectedPieceId
+        : puzzle.trayPieces.find((p) => !placedPieceIds.has(p.id))?.id ?? null;
+    if (!targetId) return;
+
+    sounds.playClick();
+    recordSpatialExplorationAction('shape_mosaic');
+    const nextRot = rotatePieceCounterClockwise(pieceRotations[targetId] ?? 0);
+    setSelectedPieceId(targetId);
+    setPieceRotations((prev) => ({
+      ...prev,
+      [targetId]: nextRot,
+    }));
+    setFeedbackText(`把积木向左转到 ${nextRot}° 啦！看到金边微光就点上去拼好吧。`);
   };
 
   const handleTapSlot = (slotId: string) => {
@@ -247,8 +306,16 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
       if (res.isComplete) {
         setIsComplete(true);
         sounds.playWarmBloom?.();
-        const updated = recordSpatialGameCompletion('shape_mosaic', puzzle.id);
+        const updated = recordSpatialGameCompletion('shape_mosaic', puzzle.id, {
+          gameId: 'shape_mosaic',
+          scenarioTitle: puzzle.title,
+          eventStage: 'COMPLETED_OBSERVED',
+          childChoiceSummary: `拼出「${puzzle.title}」`,
+          companionReactionText: `我们刚才一起在《七巧星光拼拼乐》拼好了「${puzzle.title}」，每块七巧板都转到了刚好的位置！`,
+          updatedAt: new Date().toISOString(),
+        });
         setCompletedPuzzles(updated.completedSpatialGameLevels.shape_mosaic);
+        app?.unlockMedal?.('spatial-builder');
         speechNarrator.speak(puzzle.completionSpoken, undefined, undefined, {
           speakerId,
           sceneId: 'shape_mosaic',
@@ -346,7 +413,7 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
       )}
 
       {/* 图案选择条 */}
-      <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5 max-w-full">
+      <div className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5 max-w-full">
         {SHAPE_MOSAIC_PUZZLES.map((pz, index) => {
           const isSelected = pz.id === puzzle.id;
           const isDone = completedPuzzles.includes(pz.id);
@@ -419,6 +486,7 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
             mosaicPlacedCount={Object.keys(placements).length}
             mosaicTotalSlots={puzzle.slots.length}
             mosaicComplete={isComplete}
+            mosaicAlignedCount={mosaicAlignedCount}
           />
         }
       >
@@ -431,6 +499,7 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
                 ? puzzle.trayPieces.find((p) => p.id === placed.pieceId)
                 : undefined;
               const isHint = hintSlotId === slot.slotId;
+              const isAlignedGlow = alignedSlotIds.has(slot.slotId);
 
               return (
                 <button
@@ -438,6 +507,7 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
                   type="button"
                   data-testid={`mosaic-slot-${slot.slotId}`}
                   data-placed={placed ? 'true' : 'false'}
+                  data-aligned-glow={isAlignedGlow ? 'true' : 'false'}
                   onClick={() => handleTapSlot(slot.slotId)}
                   aria-label={`${slot.label} 拼图轮廓位${placed ? '（已拼好，点按可取回）' : ''}`}
                   style={{
@@ -450,6 +520,8 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
                       ? 'bg-[#FAF7F0] border-[var(--qy-moss-border)] shadow-sm'
                       : isHint
                       ? 'bg-[var(--qy-hibiscus-bg)]/90 border-[var(--qy-hibiscus-border)] ring-4 ring-[var(--qy-hibiscus-border)]'
+                      : isAlignedGlow
+                      ? 'bg-[#F8F0DF] border-[var(--qy-ochre-ink)] ring-4 ring-[var(--qy-ochre-border)]/75'
                       : 'bg-[#FAF7F0]/70 hover:bg-[#F3ECE0] border-dashed border-[var(--qy-ochre-border)]'
                   }`}
                 >
@@ -475,18 +547,30 @@ export const ShapeMosaicGame: React.FC<EmbeddedSpatialGameProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-[var(--qy-ochre-ink)]">
-                先选下面积木，点「转一转 90°」调好方向，再点上方虚线位置：
+                先选下面积木，点旋转按钮调好方向，看到金边微光再点上方轮廓：
               </span>
-              <button
-                type="button"
-                data-testid="mosaic-rotate-btn"
-                onClick={handleRotateSelected}
-                disabled={isComplete}
-                className="qy-3d-wood-tile min-w-[56px] min-h-[56px] px-4 py-2 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[#463013] disabled:opacity-50 text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <RotateCw className="w-4 h-4" aria-hidden="true" />
-                <span>转一转 90°</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="mosaic-rotate-ccw-btn"
+                  onClick={handleRotateCounterClockwise}
+                  disabled={isComplete}
+                  className="qy-3d-clay-pill min-w-[56px] min-h-[56px] px-3.5 py-2 rounded-2xl bg-[#FAF7F0] hover:bg-[#F3ECE0] disabled:opacity-50 border border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] text-xs sm:text-sm font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>向左转 90°</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="mosaic-rotate-btn"
+                  onClick={handleRotateSelected}
+                  disabled={isComplete}
+                  className="qy-3d-wood-tile min-w-[56px] min-h-[56px] px-4 py-2 rounded-2xl bg-[var(--qy-ochre-ink)] hover:bg-[#463013] disabled:opacity-50 text-[var(--qy-paper-cream-0)] text-xs sm:text-sm font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <RotateCw className="w-4 h-4" aria-hidden="true" />
+                  <span>向右转 90°</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2">

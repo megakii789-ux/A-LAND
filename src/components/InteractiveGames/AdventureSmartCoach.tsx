@@ -28,33 +28,41 @@ export interface SmartCoachInput {
   hasChosenAction?: boolean;
   isSpotlightOn?: boolean;
   isCaseComplete?: boolean;
+  detectiveLensMode?: 'regular' | 'trace_glow';
   // Toy Boat fields
   boatExecutionPhase?: 'PLANNING' | 'RUNNING' | 'OBSERVED_RESULT';
   hasPredictedOutcome?: boolean;
   upstreamSluiceOpen?: boolean;
   downstreamSluiceOpen?: boolean;
+  waterwheelOpen?: boolean;
+  lighthouseLit?: boolean;
   // Friend Asks fields
   friendRoundNumber?: number;
   friendIsTerminal?: boolean;
   friendPausedVoluntarily?: boolean;
   friendIsSafetyActive?: boolean;
+  friendShieldRaised?: boolean;
   // Transfer fields
   transferChosenCount?: number;
   transferOutcomeShown?: boolean;
   transferTaskStatus?: string;
+  unflippedCueCount?: number;
   // Forest Bridge fields
   bridgePlankCount?: number;
   bridgeConnected?: boolean;
   bridgeWalkPhase?: 'BUILDING' | 'WALKING' | 'ARRIVED';
+  bridgeSwitchActivated?: boolean;
   // Block Builder fields
   blockPlacedCount?: number;
   blockMismatchCount?: number;
   blockBlueprintComplete?: boolean;
+  isWindowLit?: boolean;
   // Shape Mosaic fields
   mosaicSelectedPieceId?: string | null;
   mosaicPlacedCount?: number;
   mosaicTotalSlots?: number;
   mosaicComplete?: boolean;
+  mosaicAlignedCount?: number;
 }
 
 export interface SmartCoachAdvice {
@@ -117,10 +125,13 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
       };
     }
     const inspected = input.inspectedClueCount ?? 0;
+    const isTraceGlow = input.detectiveLensMode === 'trace_glow';
     if (inspected === 0) {
       return {
         stepTag: '第二步 · 探现场',
-        message: `点一点立体画框里的物件吧，${input.isSpotlightOn ? '聚光灯正照着现场呢' : '打开放大镜聚光灯会更清楚'}！`,
+        message: isTraceGlow
+          ? '足迹微光镜照亮痕迹光环啦，点一点立体画框里的物件吧！'
+          : `点一点立体画框里的物件吧，${input.isSpotlightOn ? '聚光灯正照着现场呢' : '打开放大镜聚光灯会更清楚'}！`,
         pulseTarget: 'scene-hotspot',
         mood: 'curious',
       };
@@ -128,7 +139,9 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
     if (!input.hasKeyEvidence) {
       return {
         stepTag: '第二步 · 找关键',
-        message: `已经看到 ${inspected} 处啦，试试再拨开角落或草丛多点一次，看看有没有藏起来的关键痕迹！`,
+        message: isTraceGlow
+          ? `已经看到 ${inspected} 处啦，顺着足迹微光镜的光圈再拨开角落多点一次吧！`
+          : `已经看到 ${inspected} 处啦，试试再拨开角落或草丛多点一次，看看有没有藏起来的关键痕迹！`,
         pulseTarget: 'key-hotspot',
         mood: 'curious',
       };
@@ -200,6 +213,22 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
         mood: 'curious',
       };
     }
+    if (input.waterwheelOpen === false) {
+      return {
+        stepTag: '拨动水车轮',
+        message: `${style.calm}，试试拨动岸边的水车木拨轮，让水流帮小船一起配合！`,
+        pulseTarget: 'boat-waterwheel',
+        mood: 'curious',
+      };
+    }
+    if (input.lighthouseLit === false) {
+      return {
+        stepTag: '点亮小灯塔',
+        message: `${style.calm}，岸边小灯塔还没点亮呢，点一下灯塔开关照亮安全航道吧！`,
+        pulseTarget: 'boat-lighthouse',
+        mood: 'curious',
+      };
+    }
     if (!input.hasPredictedOutcome) {
       return {
         stepTag: '先想一想',
@@ -242,17 +271,18 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
       };
     }
     const round = input.friendRoundNumber ?? 1;
+    const shieldNote = input.friendShieldRaised ? '安心边界小盾牌举起来啦，' : '';
     if (round <= 1) {
       return {
         stepTag: '第一句回应',
-        message: `${style.calm}，看看对方现在的表情和动作，挑一张你心里最舒服的话语牌吧。`,
+        message: `${shieldNote}${style.calm}，看看对方现在的表情和动作，挑一张你心里最舒服的话语牌吧。`,
         pulseTarget: 'friend-choice',
         mood: 'gentle',
       };
     }
     return {
       stepTag: '继续守住边界',
-      message: `${name}看到你刚才回应得很稳！如果不想多说，也可以换话题或请大人来帮忙。`,
+      message: `${shieldNote}${name}看到你刚才回应得很稳！如果不想多说，也可以换话题或请大人来帮忙。`,
       pulseTarget: 'friend-choice',
       mood: 'protective',
     };
@@ -293,7 +323,9 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
     }
     return {
       stepTag: '继续接木板',
-      message: `${style.calm}，已经摆好 ${input.bridgePlankCount} 块木板啦，再接几块连到草地对岸吧。`,
+      message: input.bridgeSwitchActivated
+        ? `${style.calm}，浮叶踏板开关已经踩亮，已经摆好 ${input.bridgePlankCount} 块木板啦，再接几块连到草地对岸吧。`
+        : `${style.calm}，已经摆好 ${input.bridgePlankCount} 块木板啦，再接几块连到草地对岸吧。`,
       pulseTarget: 'bridge-grid',
       mood: 'gentle',
     };
@@ -303,7 +335,9 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
     if (input.blockBlueprintComplete) {
       return {
         stepTag: '对称小屋完成',
-        message: `${style.cheer}！左边和右边像照镜子一样稳稳对称，${name}好喜欢这座小木屋！`,
+        message: input.isWindowLit
+          ? `${style.cheer}！暖灯也点亮啦，左边和右边像照镜子一样稳稳对称，${name}好喜欢这座小木屋！`
+          : `${style.cheer}！左边和右边像照镜子一样稳稳对称，${name}好喜欢这座小木屋！`,
         pulseTarget: 'block-complete',
         mood: 'cheering',
       };
@@ -351,7 +385,10 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
     }
     return {
       stepTag: '转一转 · 拼进去',
-      message: `${style.calm}，可以先点「转一转 90°」调好方向，再点画板上的虚线影子拼进去！`,
+      message:
+        (input.mosaicAlignedCount ?? 0) > 0
+          ? `${style.calm}，已经有影子亮起金边对准方向啦，点画板上的虚线影子拼进去吧！`
+          : `${style.calm}，可以先点「转一转 90°」调好方向，再点画板上的虚线影子拼进去！`,
       pulseTarget: 'mosaic-board',
       mood: 'gentle',
     };
@@ -359,6 +396,7 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
 
   // 'transfer'
   const chosenCount = input.transferChosenCount ?? 0;
+  const hasUnflippedCue = (input.unflippedCueCount ?? 0) > 0;
   if (input.transferOutcomeShown) {
     if (
       input.transferTaskStatus === 'COMPLETED_INDEPENDENT' ||
@@ -381,7 +419,9 @@ export function deriveAdventureSmartCoachAdvice(input: SmartCoachInput): SmartCo
   if (chosenCount === 0) {
     return {
       stepTag: '第一步 · 标卡片',
-      message: `${name}陪你一起读故事：先点一点你亲眼看到的痕迹，或者你想试的温和办法。`,
+      message: hasUnflippedCue
+        ? `${name}陪你一起读故事：可以先翻开小翻盖看线索，再点一点你看到的痕迹或想试的温和办法。`
+        : `${name}陪你一起读故事：先点一点你亲眼看到的痕迹，或者你想试的温和办法。`,
       pulseTarget: 'transfer-option',
       mood: 'curious',
     };
@@ -405,27 +445,35 @@ export interface AdventureSmartCoachProps {
   hasChosenAction?: boolean;
   isSpotlightOn?: boolean;
   isCaseComplete?: boolean;
+  detectiveLensMode?: 'regular' | 'trace_glow';
   boatExecutionPhase?: 'PLANNING' | 'RUNNING' | 'OBSERVED_RESULT';
   hasPredictedOutcome?: boolean;
   upstreamSluiceOpen?: boolean;
   downstreamSluiceOpen?: boolean;
+  waterwheelOpen?: boolean;
+  lighthouseLit?: boolean;
   friendRoundNumber?: number;
   friendIsTerminal?: boolean;
   friendPausedVoluntarily?: boolean;
   friendIsSafetyActive?: boolean;
+  friendShieldRaised?: boolean;
   transferChosenCount?: number;
   transferOutcomeShown?: boolean;
   transferTaskStatus?: string;
+  unflippedCueCount?: number;
   bridgePlankCount?: number;
   bridgeConnected?: boolean;
   bridgeWalkPhase?: 'BUILDING' | 'WALKING' | 'ARRIVED';
+  bridgeSwitchActivated?: boolean;
   blockPlacedCount?: number;
   blockMismatchCount?: number;
   blockBlueprintComplete?: boolean;
+  isWindowLit?: boolean;
   mosaicSelectedPieceId?: string | null;
   mosaicPlacedCount?: number;
   mosaicTotalSlots?: number;
   mosaicComplete?: boolean;
+  mosaicAlignedCount?: number;
   onCoachChime?: () => void;
   className?: string;
 }
@@ -448,27 +496,35 @@ export const AdventureSmartCoach: React.FC<AdventureSmartCoachProps> = ({
   hasChosenAction,
   isSpotlightOn,
   isCaseComplete,
+  detectiveLensMode,
   boatExecutionPhase,
   hasPredictedOutcome,
   upstreamSluiceOpen,
   downstreamSluiceOpen,
+  waterwheelOpen,
+  lighthouseLit,
   friendRoundNumber,
   friendIsTerminal,
   friendPausedVoluntarily,
   friendIsSafetyActive,
+  friendShieldRaised,
   transferChosenCount,
   transferOutcomeShown,
   transferTaskStatus,
+  unflippedCueCount,
   bridgePlankCount,
   bridgeConnected,
   bridgeWalkPhase,
+  bridgeSwitchActivated,
   blockPlacedCount,
   blockMismatchCount,
   blockBlueprintComplete,
+  isWindowLit,
   mosaicSelectedPieceId,
   mosaicPlacedCount,
   mosaicTotalSlots,
   mosaicComplete,
+  mosaicAlignedCount,
   onCoachChime,
   className = '',
 }) => {
@@ -500,27 +556,35 @@ export const AdventureSmartCoach: React.FC<AdventureSmartCoachProps> = ({
     hasChosenAction,
     isSpotlightOn,
     isCaseComplete,
+    detectiveLensMode,
     boatExecutionPhase,
     hasPredictedOutcome,
     upstreamSluiceOpen,
     downstreamSluiceOpen,
+    waterwheelOpen,
+    lighthouseLit,
     friendRoundNumber,
     friendIsTerminal,
     friendPausedVoluntarily,
     friendIsSafetyActive,
+    friendShieldRaised,
     transferChosenCount,
     transferOutcomeShown,
     transferTaskStatus,
+    unflippedCueCount,
     bridgePlankCount,
     bridgeConnected,
     bridgeWalkPhase,
+    bridgeSwitchActivated,
     blockPlacedCount,
     blockMismatchCount,
     blockBlueprintComplete,
+    isWindowLit,
     mosaicSelectedPieceId,
     mosaicPlacedCount,
     mosaicTotalSlots,
     mosaicComplete,
+    mosaicAlignedCount,
   });
 
   const handleTriggerCue = () => {

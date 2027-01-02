@@ -34,6 +34,7 @@ export type EvidenceFindingState =
 export interface HypothesisEvaluationResult {
   readonly relation: HypothesisEvidenceRelation;
   readonly findingState: EvidenceFindingState;
+  readonly isSupported?: boolean;
   readonly badgeLabel: string;
   readonly spokenFeedback: string;
   readonly relevantClueIds: ReadonlyArray<string>;
@@ -1705,8 +1706,18 @@ export function evaluateHypothesisAgainstEvidence(
         : [];
   const matchedSupporting = supportingIds.filter((id) => discoveredSet.has(id));
 
-  // 2. 针对《森林落叶坚果》等冲突线索/仍存在多种合理解释的案件 (isInconclusiveCase)
+  // 2. 针对《森林落叶坚果》及《沙池小铲子双脚印存疑案》等冲突线索/仍存在多种合理解释的案件 (isInconclusiveCase)
   if (scenario.isInconclusiveCase) {
+    const isNatureCase = scenario.id === 'scenario_detective_nature_v1';
+    const keyHotspotNames = scenario.hotspots
+      .filter((h) => requiredKeyIds.includes(h.id))
+      .map((h) => h.name);
+    const keyLocationSummary = isNatureCase
+      ? '红枫叶堆和深树洞'
+      : keyHotspotNames.length > 0
+        ? keyHotspotNames.join('和')
+        : '关键位置';
+
     if (!hasAllRequiredKeyClues) {
       const discoveredNames = scenario.hotspots
         .filter((h) => discoveredSet.has(h.id))
@@ -1719,28 +1730,39 @@ export function evaluateHypothesisAgainstEvidence(
         findingState: 'INSUFFICIENT_EVIDENCE',
         badgeLabel: '尚未发现足够证据',
         spokenFeedback: hyp.isUnknownOption
-          ? `${discoveredSummary}，还没有把红枫叶堆和深树洞等关键位置都查验完，先去现场把关键物证找齐再下结论吧！`
+          ? `${discoveredSummary}，还没有把${keyLocationSummary}等关键位置都查验完，先去现场把关键物证找齐再下结论吧！`
           : `${discoveredSummary}，还没有查验完关键位置的物证，缺乏足够证据支持「${hyp.label}」哦！`,
         relevantClueIds: matchedSupporting,
       };
     }
 
-    // 已查验全部关键证据（红枫叶堆 + 深树洞），确认案件仍存在多种合理解释
-    const hasAllNatureFour = [
-      'hs_nature_tree_moss',
-      'hs_nature_wind_trail',
-      'hs_nature_leaf_pile',
-      'hs_nature_deep_burrow',
-    ].every((id) => discoveredSet.has(id));
+    // 已查验全部关键证据，确认案件仍存在多种合理解释
+    const inconclusiveRequiredIds = isNatureCase
+      ? [
+          'hs_nature_tree_moss',
+          'hs_nature_wind_trail',
+          'hs_nature_leaf_pile',
+          'hs_nature_deep_burrow',
+        ]
+      : scenario.hotspots
+          .filter((h) => h.category === 'FACT' || h.isPermanentUnknown)
+          .map((h) => h.id);
+    const hasAllInconclusiveClues =
+      inconclusiveRequiredIds.length > 0 &&
+      inconclusiveRequiredIds.every((id) => discoveredSet.has(id));
+
     if (hyp.isUnknownOption) {
       return {
         relation: 'SUPPORTED_BY_EVIDENCE',
         findingState: 'INCONCLUSIVE_AFTER_KEY_EVIDENCE',
+        isSupported: true,
         badgeLabel: '仍存在多种合理解释 · 已查关键证据（有证据支持）',
-        spokenFeedback: hasAllNatureFour
+        spokenFeedback: hasAllInconclusiveClues
           ? hyp.supportedFeedbackText ||
-            '太有科学精神了！我们已经查验了关键物证，喜鹊叼走和滚进深洞两种可能都存在，承认“现在证据还不够、还不知道”才是最准确的结论！'
-          : '我们已经查验了红枫叶堆与深树洞这两处关键位置，深洞内部看不见且其余线索还在汇总，保留“现在证据还不够、还不知道”才是最科学的结论！',
+            '太有科学精神了！我们已经查验了关键物证，多种可能都存在，承认“现在证据还不够、还不知道”才是最准确的结论！'
+          : isNatureCase
+            ? '我们已经查验了红枫叶堆与深树洞这两处关键位置，深洞内部看不见且其余线索还在汇总，保留“现在证据还不够、还不知道”才是最科学的结论！'
+            : `我们已经查验了${keyLocationSummary}这几处关键位置，盲区内部看不见且其余线索还在汇总，保留“现在证据还不够、还不知道”才是最科学的结论！`,
         relevantClueIds: matchedSupporting,
       };
     }
@@ -1749,9 +1771,13 @@ export function evaluateHypothesisAgainstEvidence(
       relation: 'INSUFFICIENT_EVIDENCE',
       findingState: 'INCONCLUSIVE_AFTER_KEY_EVIDENCE',
       badgeLabel: '仍存在多种合理解释 · 已查关键证据仍无唯一结论',
-      spokenFeedback: hasAllNatureFour
-        ? '我们已经检查了红枫叶堆和深树洞，虽然树洞口有羽毛，但滚痕也通向看不清内部的深树洞，仍存在多种合理解释，不能单凭猜测断定唯一结论哦。'
-        : '我们已经检查了红枫叶堆和深树洞，目前缺乏支持唯一结论的证据；再去把树洞口和草地其余线索看全，不能单凭猜测下定论哦。',
+      spokenFeedback: hasAllInconclusiveClues
+        ? isNatureCase
+          ? '我们已经检查了红枫叶堆和深树洞，虽然树洞口有羽毛，但滚痕也通向看不清内部的深树洞，仍存在多种合理解释，不能单凭猜测断定唯一结论哦。'
+          : `我们已经检查了${keyLocationSummary}，现场虽然留有痕迹，但多种可能依然并存且盲区内部看不清，缺乏支持「${hyp.label}」的唯一决定性证据，不能单凭猜测下定论哦。`
+        : isNatureCase
+          ? '我们已经检查了红枫叶堆和深树洞，目前缺乏支持唯一结论的证据；再去把树洞口和草地其余线索看全，不能单凭猜测下定论哦。'
+          : `我们已经检查了${keyLocationSummary}，目前缺乏支持「${hyp.label}」唯一结论的证据；再去把现场其余线索看全，不能单凭猜测下定论哦。`,
       relevantClueIds: requiredKeyIds,
     };
   }
@@ -1806,6 +1832,7 @@ export function evaluateHypothesisAgainstEvidence(
       return {
         relation: 'SUPPORTED_BY_EVIDENCE',
         findingState: 'SUPPORTED_BY_EVIDENCE',
+        isSupported: true,
         badgeLabel: '存在支持某解释的证据（有证据支持）',
         spokenFeedback: hasFullTextSupport
           ? hyp.supportedFeedbackText ||

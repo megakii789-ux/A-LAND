@@ -417,12 +417,17 @@ test.describe('Child-First Design System Viewport & Overflow Tests (AG-04A & Pha
     await page.goto('/');
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible();
 
-    // Capture screenshot baseline per viewport project
-    const screenshotPath = `tests/screenshots/child-home-${testInfo.project.name.toLowerCase()}.png`;
+    // Capture screenshot baseline per viewport project (landscape screenshots stay under gitignored test-results/)
+    const fs = await import('fs');
+    const projectName = testInfo.project.name.toLowerCase();
+    const screenshotDir = projectName.startsWith('mobile-landscape-')
+      ? 'test-results/landscape-screenshots'
+      : 'tests/screenshots';
+    fs.mkdirSync(screenshotDir, { recursive: true });
+    const screenshotPath = `${screenshotDir}/child-home-${projectName}.png`;
     await page.screenshot({ path: screenshotPath, fullPage: false });
 
     // Verify screenshot file was generated and has non-zero size
-    const fs = await import('fs');
     expect(fs.existsSync(screenshotPath)).toBe(true);
     const stats = fs.statSync(screenshotPath);
     expect(stats.size).toBeGreaterThan(1000);

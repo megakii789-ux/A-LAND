@@ -74,6 +74,8 @@ export interface ToyBoatTaskProgressSnapshot {
   executionPhase: 'PLANNING' | 'RUNNING' | 'OBSERVED_RESULT';
   completedRoundCount: number;
   completionMode?: ToyBoatCompletionMode | null;
+  waterwheelOpen?: boolean;
+  lighthouseLit?: boolean;
 }
 
 export interface ToyBoatSessionSnapshot {
@@ -89,6 +91,9 @@ export interface ToyBoatSessionSnapshot {
   completionMode?: ToyBoatCompletionMode | null;
   /** P0-B: 明确标识本次完成归属的任务 ID，严禁切换任务时把旧任务完成数带入新任务 */
   completedForTaskId?: string | null;
+  /** Wave 27: 物理玩具拨轮与灯塔状态 */
+  waterwheelOpen?: boolean;
+  lighthouseLit?: boolean;
   /** P0-B: 按任务 ID 独立保存的执行状态映射 */
   taskStatesById?: Record<string, ToyBoatTaskProgressSnapshot>;
 }
@@ -104,7 +109,11 @@ export interface CompanionSessionMemory {
     | 'toy_boat'
     | 'crayon_detective'
     | 'story_grove'
-    | 'two_homes_bridge';
+    | 'two_homes_bridge'
+    | 'forest_bridge'
+    | 'block_builder'
+    | 'shape_mosaic'
+    | 'transfer_lab';
   scenarioTitle: string;
   /** P1-B: 区分“已安排/正在进行但尚未观察结果”与“已完成并观察结果” */
   eventStage?: 'ARRANGED_OR_STARTED' | 'COMPLETED_OBSERVED';
@@ -929,7 +938,8 @@ export interface TransferCompletionVerification {
 export function recordTransferScenarioCompletion(
   scenarioId: string,
   adultPromptCount: number,
-  verification?: TransferCompletionVerification
+  verification?: TransferCompletionVerification,
+  companionMemory?: CompanionSessionMemory
 ): ProductExperienceMetrics {
   const scope = getActiveMetricsScope();
   const current = getProductExperienceMetrics(scope);
@@ -943,6 +953,7 @@ export function recordTransferScenarioCompletion(
           [scenarioId]: 'ENDED_EARLY',
         },
         voluntaryExitNodes: [...current.voluntaryExitNodes.slice(-9), `transfer:${scenarioId}:ended_early`],
+        latestCompanionMemory: companionMemory ?? current.latestCompanionMemory,
       },
       scope
     );
@@ -961,6 +972,7 @@ export function recordTransferScenarioCompletion(
           ...current.transferScenarioStates,
           [scenarioId]: 'REFERENCE_VIEWED',
         },
+        latestCompanionMemory: companionMemory ?? current.latestCompanionMemory,
       },
       scope
     );
@@ -974,6 +986,7 @@ export function recordTransferScenarioCompletion(
           ...current.transferScenarioStates,
           [scenarioId]: 'ATTEMPTED',
         },
+        latestCompanionMemory: companionMemory ?? current.latestCompanionMemory,
       },
       scope
     );
@@ -1017,6 +1030,7 @@ export function recordTransferScenarioCompletion(
         current.promptedTransferCount + (isFirstCompletionForScenario && !isTrulyIndependent ? 1 : 0),
       totalPromptCalls: current.totalPromptCalls + Math.max(0, adultPromptCount),
       taskParticipationCounts: nextParticipation,
+      latestCompanionMemory: companionMemory ?? current.latestCompanionMemory,
     },
     scope
   );

@@ -10,6 +10,7 @@
 
 import {
   sounds,
+  CHILD_SFX_MAX_LINEAR_PEAK,
   TEMPLATE_ACOUSTIC_PROFILES,
   TemplateAcousticProfile
 } from './sound';
@@ -2214,6 +2215,7 @@ class SpeechNarrator {
     try {
       const audio = new window.Audio(entry.audioUrl);
       audio.preload = 'auto';
+      audio.volume = CHILD_SFX_MAX_LINEAR_PEAK;
 
       const emotionTone =
         cadencePlan.tone !== 'neutral-default' ? cadencePlan.tone : undefined;
@@ -2491,7 +2493,7 @@ class SpeechNarrator {
         utterance.lang = 'zh-CN';
         utterance.rate = effectiveRate;
         utterance.pitch = effectivePitch;
-        utterance.volume = baseProsody.volume;
+        utterance.volume = Math.min(baseProsody.volume, CHILD_SFX_MAX_LINEAR_PEAK);
 
         if (callVoice) {
           utterance.voice = callVoice;

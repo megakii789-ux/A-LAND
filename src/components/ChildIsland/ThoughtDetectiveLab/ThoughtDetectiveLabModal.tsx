@@ -491,13 +491,13 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               }
             />
             {/* Tab Navigation - min-h-[56px] */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-[#EAF1F5]/90 border border-[#8AAEC3]/70 rounded-2xl mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-1.5 bg-[#EAF1F5]/90 border border-[#8AAEC3]/70 rounded-2xl mb-6">
           <button
             onClick={() => {
               sounds.playWoodClack?.();
               setActiveTab('tools');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs md:text-sm lg:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'tools'
                 ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -512,7 +512,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               sounds.playWoodClack?.();
               setActiveTab('threeBoxes');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs md:text-sm lg:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'threeBoxes'
                 ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -527,7 +527,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               sounds.playWoodClack?.();
               setActiveTab('circles');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs md:text-sm lg:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'circles'
                 ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'
@@ -542,7 +542,7 @@ export const ThoughtDetectiveLabModal: React.FC<Props> = ({ isOpen, onClose }) =
               sounds.playWoodClack?.();
               setActiveTab('fourSteps');
             }}
-            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs sm:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-w-[56px] motion-reduce:transition-none qy-3d-wood-tile min-h-[56px] py-2.5 px-2 rounded-xl text-xs md:text-sm lg:text-base font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'fourSteps'
                 ? 'bg-[#FAF7F0] text-[#234358] shadow-sm border border-[#3A6D8C]'
                 : 'text-[#5B5248] hover:text-[#2A2622]'

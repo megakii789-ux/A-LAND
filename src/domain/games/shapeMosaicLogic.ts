@@ -3,6 +3,7 @@ import type {
   ShapeMosaicPuzzle,
   ShapeMosaicPuzzleId,
   ShapeMosaicRotation,
+  ShapeMosaicTargetSlot,
 } from './types';
 
 export const SHAPE_MOSAIC_PUZZLES: ReadonlyArray<ShapeMosaicPuzzle> = [
@@ -282,6 +283,280 @@ export const SHAPE_MOSAIC_PUZZLES: ReadonlyArray<ShapeMosaicPuzzle> = [
     completionSpoken:
       '点亮森林小木屋啦！每一个角都严丝合缝，真像一个小手工匠！',
   },
+  {
+    id: 'mosaic_forest_fox',
+    title: '森林小狐狸',
+    subtitle: '把菱形星片和小耳朵转正，拼出机灵的森林小狐狸',
+    slots: [
+      {
+        slotId: 'fox_ear_left',
+        kind: 'TRIANGLE_SMALL',
+        targetRotation: 0,
+        xPercent: 28,
+        yPercent: 22,
+        widthPx: 50,
+        heightPx: 50,
+        label: '左小狐狸耳',
+      },
+      {
+        slotId: 'fox_ear_right',
+        kind: 'TRIANGLE_SMALL',
+        targetRotation: 0,
+        xPercent: 72,
+        yPercent: 22,
+        widthPx: 50,
+        heightPx: 50,
+        label: '右小狐狸耳',
+      },
+      {
+        slotId: 'fox_face',
+        kind: 'DIAMOND_STAR',
+        targetRotation: 0,
+        xPercent: 50,
+        yPercent: 52,
+        widthPx: 64,
+        heightPx: 64,
+        label: '菱形小狐脸',
+      },
+      {
+        slotId: 'fox_tail',
+        kind: 'TRIANGLE_BIG',
+        targetRotation: 90,
+        xPercent: 78,
+        yPercent: 78,
+        widthPx: 66,
+        heightPx: 66,
+        label: '蓬蓬大尾巴',
+      },
+    ],
+    trayPieces: [
+      {
+        id: 'fx_ear_l',
+        kind: 'TRIANGLE_SMALL',
+        label: '小三角①',
+        initialRotation: 90,
+        fillToken: 'var(--qy-ochre-bg)',
+        borderToken: 'var(--qy-ochre-border)',
+      },
+      {
+        id: 'fx_ear_r',
+        kind: 'TRIANGLE_SMALL',
+        label: '小三角②',
+        initialRotation: 270,
+        fillToken: 'var(--qy-hibiscus-bg)',
+        borderToken: 'var(--qy-hibiscus-border)',
+      },
+      {
+        id: 'fx_face',
+        kind: 'DIAMOND_STAR',
+        label: '菱形星片',
+        initialRotation: 90,
+        fillToken: 'var(--qy-ochre-bg)',
+        borderToken: 'var(--qy-ochre-border)',
+      },
+      {
+        id: 'fx_tail',
+        kind: 'TRIANGLE_BIG',
+        label: '大三角',
+        initialRotation: 180,
+        fillToken: 'var(--qy-moss-bg)',
+        borderToken: 'var(--qy-moss-border)',
+      },
+    ],
+    spokenIntro:
+      '森林里跑来一只红棕色的小狐狸！用两只小三角做尖耳朵，把菱形星片转成竖立的小脸，拼好还有一条大尾巴呢！',
+    completionSpoken:
+      '小狐狸竖起尖尖的耳朵向你点头啦！菱形小脸和蓬蓬大尾巴拼得真传神！',
+  },
+  {
+    id: 'mosaic_harbor_lighthouse',
+    title: '海岸小灯塔',
+    subtitle: '把半圆拱窗转成圆灯罩，搭起守望海面的小灯塔',
+    slots: [
+      {
+        slotId: 'lh_dome',
+        kind: 'HALF_MOON_ARCH',
+        targetRotation: 0,
+        xPercent: 50,
+        yPercent: 20,
+        widthPx: 64,
+        heightPx: 50,
+        label: '灯塔半圆顶',
+      },
+      {
+        slotId: 'lh_beacon',
+        kind: 'DIAMOND_STAR',
+        targetRotation: 90,
+        xPercent: 50,
+        yPercent: 48,
+        widthPx: 62,
+        heightPx: 54,
+        label: '星光信号灯',
+      },
+      {
+        slotId: 'lh_tower',
+        kind: 'SQUARE',
+        targetRotation: 0,
+        rotationInvariant: true,
+        xPercent: 50,
+        yPercent: 78,
+        widthPx: 54,
+        heightPx: 54,
+        label: '石头塔身',
+      },
+      {
+        slotId: 'lh_wave',
+        kind: 'TRIANGLE_SMALL',
+        targetRotation: 270,
+        xPercent: 22,
+        yPercent: 78,
+        widthPx: 50,
+        heightPx: 50,
+        label: '浪花小帆',
+      },
+    ],
+    trayPieces: [
+      {
+        id: 'lh_p_dome',
+        kind: 'HALF_MOON_ARCH',
+        label: '半圆拱窗',
+        initialRotation: 180,
+        fillToken: 'var(--qy-hibiscus-bg)',
+        borderToken: 'var(--qy-hibiscus-border)',
+      },
+      {
+        id: 'lh_p_beacon',
+        kind: 'DIAMOND_STAR',
+        label: '菱形星片',
+        initialRotation: 0,
+        fillToken: 'var(--qy-ochre-bg)',
+        borderToken: 'var(--qy-ochre-border)',
+      },
+      {
+        id: 'lh_p_tower',
+        kind: 'SQUARE',
+        label: '正方形',
+        initialRotation: 0,
+        fillToken: 'var(--qy-moss-bg)',
+        borderToken: 'var(--qy-moss-border)',
+      },
+      {
+        id: 'lh_p_wave',
+        kind: 'TRIANGLE_SMALL',
+        label: '小三角',
+        initialRotation: 90,
+        fillToken: 'var(--qy-twilight-bg)',
+        borderToken: 'var(--qy-twilight-border)',
+      },
+    ],
+    spokenIntro:
+      '海边小山坡上要建一座守护小船的海岸灯塔！把半圆拱窗转成圆灯顶，再把菱形星片横过来当发光灯室吧！',
+    completionSpoken:
+      '海岸小灯塔亮起来啦！暖暖的光束照亮海面，小帆船一眼就能找到回家的方向！',
+  },
+  {
+    id: 'mosaic_starlight_rocket',
+    title: '星光小飞船',
+    subtitle: '把半圆观察窗、菱形推进芯和左右尾翅都转对方向',
+    slots: [
+      {
+        slotId: 'rk_nose',
+        kind: 'TRIANGLE_BIG',
+        targetRotation: 0,
+        xPercent: 50,
+        yPercent: 20,
+        widthPx: 66,
+        heightPx: 64,
+        label: '尖尖飞船头',
+      },
+      {
+        slotId: 'rk_window',
+        kind: 'HALF_MOON_ARCH',
+        targetRotation: 180,
+        xPercent: 50,
+        yPercent: 48,
+        widthPx: 62,
+        heightPx: 48,
+        label: '拱形观察窗',
+      },
+      {
+        slotId: 'rk_core',
+        kind: 'DIAMOND_STAR',
+        targetRotation: 0,
+        xPercent: 50,
+        yPercent: 76,
+        widthPx: 60,
+        heightPx: 60,
+        label: '星光推进芯',
+      },
+      {
+        slotId: 'rk_fin_left',
+        kind: 'TRIANGLE_SMALL',
+        targetRotation: 270,
+        xPercent: 22,
+        yPercent: 76,
+        widthPx: 48,
+        heightPx: 48,
+        label: '左翼小尾翅',
+      },
+      {
+        slotId: 'rk_fin_right',
+        kind: 'TRIANGLE_SMALL',
+        targetRotation: 90,
+        xPercent: 78,
+        yPercent: 76,
+        widthPx: 48,
+        heightPx: 48,
+        label: '右翼小尾翅',
+      },
+    ],
+    trayPieces: [
+      {
+        id: 'rk_p_nose',
+        kind: 'TRIANGLE_BIG',
+        label: '大三角',
+        initialRotation: 90,
+        fillToken: 'var(--qy-hibiscus-bg)',
+        borderToken: 'var(--qy-hibiscus-border)',
+      },
+      {
+        id: 'rk_p_window',
+        kind: 'HALF_MOON_ARCH',
+        label: '半圆拱窗',
+        initialRotation: 0,
+        fillToken: 'var(--qy-twilight-bg)',
+        borderToken: 'var(--qy-twilight-border)',
+      },
+      {
+        id: 'rk_p_core',
+        kind: 'DIAMOND_STAR',
+        label: '菱形星片',
+        initialRotation: 90,
+        fillToken: 'var(--qy-ochre-bg)',
+        borderToken: 'var(--qy-ochre-border)',
+      },
+      {
+        id: 'rk_p_fin_l',
+        kind: 'TRIANGLE_SMALL',
+        label: '小三角①',
+        initialRotation: 0,
+        fillToken: 'var(--qy-moss-bg)',
+        borderToken: 'var(--qy-moss-border)',
+      },
+      {
+        id: 'rk_p_fin_r',
+        kind: 'TRIANGLE_SMALL',
+        label: '小三角②',
+        initialRotation: 180,
+        fillToken: 'var(--qy-ochre-bg)',
+        borderToken: 'var(--qy-ochre-border)',
+      },
+    ],
+    spokenIntro:
+      '星光小飞船准备去云朵里探险啰！试着用顺时针或逆时针按钮把半圆拱窗和两片小尾翅转正，看到金边微光就点上去吧！',
+    completionSpoken:
+      '嗖——星光小飞船装好所有零件啦！向左向右转一转都难不倒你，真是细心的拼图小达人！',
+  },
 ];
 
 export function getShapeMosaicPuzzle(id: ShapeMosaicPuzzleId | string): ShapeMosaicPuzzle {
@@ -290,6 +565,23 @@ export function getShapeMosaicPuzzle(id: ShapeMosaicPuzzleId | string): ShapeMos
 
 export function rotatePiece(current: ShapeMosaicRotation): ShapeMosaicRotation {
   return (((current + 90) % 360) as ShapeMosaicRotation);
+}
+
+export function rotatePieceCounterClockwise(
+  current: ShapeMosaicRotation
+): ShapeMosaicRotation {
+  return (((current + 270) % 360) as ShapeMosaicRotation);
+}
+
+export function doesPieceRotationMatchSlot(
+  slot: ShapeMosaicTargetSlot,
+  pieceRotation: ShapeMosaicRotation
+): boolean {
+  if (slot.rotationInvariant) return true;
+  if (slot.kind === 'DIAMOND_STAR') {
+    return pieceRotation % 180 === slot.targetRotation % 180;
+  }
+  return pieceRotation === slot.targetRotation;
 }
 
 export interface MosaicPlacementRecord {
@@ -361,7 +653,7 @@ export function placePieceInSlot(
     };
   }
 
-  const rotationMatches = Boolean(slot.rotationInvariant) || pieceRotation === slot.targetRotation;
+  const rotationMatches = doesPieceRotationMatchSlot(slot, pieceRotation);
   if (!rotationMatches) {
     return {
       placed: false,

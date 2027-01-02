@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { speechNarrator, type NarrationSession } from '../../utils/speech';
 import {
   type V2_3CompanionId,
@@ -86,15 +86,9 @@ export function useV2_3MediaLoadTracker(
   sceneId: string,
   expectedAssets: readonly V2_3SceneAssetRecord[]
 ) {
-  const assetIdsKey = useMemo(
-    () => expectedAssets.map((a) => a.assetId).join('|'),
-    [expectedAssets]
-  );
+  const assetIdsKey = expectedAssets.map((a) => a.assetId).join('|');
   const assetSetSignature = `${sceneId}::${assetIdsKey}`;
-  const expectedAssetIdSet = useMemo(
-    () => new Set(expectedAssets.map((a) => a.assetId)),
-    [expectedAssets]
-  );
+  const expectedAssetIdSet = new Set(expectedAssets.map((a) => a.assetId));
 
   const sessionRef = useRef<{
     signature: string;
@@ -109,6 +103,21 @@ export function useV2_3MediaLoadTracker(
   });
 
   const [, setRenderTick] = useState<number>(0);
+
+  const latestContextRef = useRef({
+    sceneId,
+    assetSetSignature,
+    expectedAssetIdSet,
+    expectedLength: expectedAssets.length,
+    setRenderTick,
+  });
+  latestContextRef.current = {
+    sceneId,
+    assetSetSignature,
+    expectedAssetIdSet,
+    expectedLength: expectedAssets.length,
+    setRenderTick,
+  };
 
   // Synchronously reset session state if signature changed so even the first render frame has zero stale data
   if (sessionRef.current.signature !== assetSetSignature) {
@@ -133,71 +142,71 @@ export function useV2_3MediaLoadTracker(
     setRenderTick((t) => t + 1);
   }, [assetSetSignature, sceneId]);
 
-  const recordAssetEvent = useCallback(
-    (record: V2_3SceneAssetRecord, status: 'loaded' | 'fallback') => {
-      // Strictly reject stale asset callbacks that do not belong to the active expectedAssets set
-      if (!expectedAssetIdSet.has(record.assetId)) {
-        return;
+  const recordAssetEventRef = useRef<
+    (record: V2_3SceneAssetRecord, status: 'loaded' | 'fallback') => void
+  >((record: V2_3SceneAssetRecord, status: 'loaded' | 'fallback') => {
+    const ctx = latestContextRef.current;
+    // Strictly reject stale asset callbacks that do not belong to the active expectedAssets set
+    if (!ctx.expectedAssetIdSet.has(record.assetId)) {
+      return;
+    }
+    if (sessionRef.current.signature !== ctx.assetSetSignature) {
+      return;
+    }
+
+    const now = getNowMs();
+    const durationMs = Math.max(1, Math.round((now - sessionRef.current.mountTimeMs) * 100) / 100);
+    const prev = sessionRef.current.summary;
+
+    const nextAssets: Record<string, V2_3AssetTimingEntry> = {};
+    for (const [k, v] of Object.entries(prev.assets)) {
+      if (ctx.expectedAssetIdSet.has(k)) {
+        nextAssets[k] = v;
       }
-      if (sessionRef.current.signature !== assetSetSignature) {
-        return;
-      }
+    }
 
-      const now = getNowMs();
-      const durationMs = Math.max(1, Math.round((now - sessionRef.current.mountTimeMs) * 100) / 100);
-      const prev = sessionRef.current.summary;
+    nextAssets[record.assetId] = {
+      assetId: record.assetId,
+      publicUrl: record.publicUrl,
+      sha256: record.sha256,
+      bytes: record.bytes,
+      status,
+      durationMs,
+      isSharedGeometryFixture: record.isSharedGeometryFixture,
+    };
 
-      const nextAssets: Record<string, V2_3AssetTimingEntry> = {};
-      for (const [k, v] of Object.entries(prev.assets)) {
-        if (expectedAssetIdSet.has(k)) {
-          nextAssets[k] = v;
-        }
-      }
+    const entries = Object.values(nextAssets);
+    const loadedCount = entries.filter((e) => e.status === 'loaded').length;
+    const fallbackCount = entries.filter((e) => e.status === 'fallback').length;
+    const firstAssetLoadedMs =
+      entries.length > 0 ? Math.min(...entries.map((e) => e.durationMs)) : null;
+    const allAssetsLoadedMs =
+      ctx.expectedLength > 0 && entries.length >= ctx.expectedLength
+        ? Math.max(...entries.map((e) => e.durationMs))
+        : null;
 
-      nextAssets[record.assetId] = {
-        assetId: record.assetId,
-        publicUrl: record.publicUrl,
-        sha256: record.sha256,
-        bytes: record.bytes,
-        status,
-        durationMs,
-        isSharedGeometryFixture: record.isSharedGeometryFixture,
-      };
+    const nextSummary: V2_3SceneMediaLoadSummary = {
+      sceneId: ctx.sceneId,
+      assetSetSignature: ctx.assetSetSignature,
+      totalExpected: ctx.expectedLength,
+      loadedCount,
+      fallbackCount,
+      firstAssetLoadedMs,
+      allAssetsLoadedMs,
+      assets: nextAssets,
+    };
 
-      const entries = Object.values(nextAssets);
-      const loadedCount = entries.filter((e) => e.status === 'loaded').length;
-      const fallbackCount = entries.filter((e) => e.status === 'fallback').length;
-      const firstAssetLoadedMs =
-        entries.length > 0 ? Math.min(...entries.map((e) => e.durationMs)) : null;
-      const allAssetsLoadedMs =
-        expectedAssets.length > 0 && entries.length >= expectedAssets.length
-          ? Math.max(...entries.map((e) => e.durationMs))
-          : null;
-
-      const nextSummary: V2_3SceneMediaLoadSummary = {
-        sceneId,
-        assetSetSignature,
-        totalExpected: expectedAssets.length,
-        loadedCount,
-        fallbackCount,
-        firstAssetLoadedMs,
-        allAssetsLoadedMs,
-        assets: nextAssets,
-      };
-
-      sessionRef.current.summary = nextSummary;
-      if (typeof window !== 'undefined') {
-        window.__ALAND_V2_3_MEDIA_METRICS__ = window.__ALAND_V2_3_MEDIA_METRICS__ || {};
-        window.__ALAND_V2_3_MEDIA_METRICS__[sceneId] = nextSummary;
-      }
-      setRenderTick((t) => t + 1);
-    },
-    [assetSetSignature, expectedAssetIdSet, expectedAssets.length, sceneId]
-  );
+    sessionRef.current.summary = nextSummary;
+    if (typeof window !== 'undefined') {
+      window.__ALAND_V2_3_MEDIA_METRICS__ = window.__ALAND_V2_3_MEDIA_METRICS__ || {};
+      window.__ALAND_V2_3_MEDIA_METRICS__[ctx.sceneId] = nextSummary;
+    }
+    ctx.setRenderTick((t) => t + 1);
+  });
 
   return {
     summary: sessionRef.current.summary,
-    recordAssetEvent,
+    recordAssetEvent: recordAssetEventRef.current,
   };
 }
 
@@ -569,7 +578,7 @@ export const V2_3ReviewerDebugDrawer: React.FC<V2_3ReviewerDebugDrawerProps> = (
           data-testid={`${testIdPrefix}-inspector-panel`}
           className="mt-2 rounded-2xl bg-slate-900/95 text-slate-100 px-3.5 py-3 border border-sky-400/40 space-y-2.5 text-left"
         >
-          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
                 data-testid={`${testIdPrefix}-art-hold-badge`}
@@ -603,7 +612,7 @@ export const V2_3ReviewerDebugDrawer: React.FC<V2_3ReviewerDebugDrawerProps> = (
 
           <div
             data-testid={`${testIdPrefix}-geometry-disclosure`}
-            className="text-[11px] text-slate-300 bg-slate-800/80 rounded-xl px-2.5 py-1.5 border border-slate-700 leading-relaxed"
+            className="text-xs text-slate-300 bg-slate-800/80 rounded-xl px-2.5 py-1.5 border border-slate-700 leading-relaxed"
           >
             <strong className="text-amber-300">美术门禁披露：</strong>
             {geometryDisclosure}
@@ -615,7 +624,7 @@ export const V2_3ReviewerDebugDrawer: React.FC<V2_3ReviewerDebugDrawerProps> = (
             data-expected-count={mediaSummary.totalExpected}
             data-fallback-count={mediaSummary.fallbackCount}
             data-all-loaded-ms={mediaSummary.allAssetsLoadedMs ?? 0}
-            className="text-[11px] text-emerald-300 font-mono flex flex-wrap gap-3"
+            className="text-xs text-emerald-300 font-mono flex flex-wrap gap-3"
           >
             <span>
               已加载图层: {mediaSummary.loadedCount}/{mediaSummary.totalExpected}
@@ -644,14 +653,14 @@ export const V2_3ReviewerDebugDrawer: React.FC<V2_3ReviewerDebugDrawerProps> = (
                   data-testid={`${testIdPrefix}-layer-toggle-${layer.id}`}
                   aria-pressed={active}
                   onClick={() => onToggleLayer(layer.id)}
-                  className={`min-h-[56px] min-w-[56px] px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all cursor-pointer flex flex-col items-center justify-center ${
+                  className={`min-h-[56px] min-w-[56px] px-2.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer flex flex-col items-center justify-center ${
                     active
                       ? 'bg-emerald-600 text-white border-emerald-300 shadow-sm'
                       : 'bg-slate-800 text-slate-300 border-slate-600'
                   }`}
                 >
                   <span>{layer.label}</span>
-                  <span className="text-[10px] opacity-85">
+                  <span className="text-xs opacity-85">
                     {active ? '显示中' : '已隐藏'} · {layer.record.sha256.slice(0, 8)}
                   </span>
                 </button>
@@ -661,10 +670,10 @@ export const V2_3ReviewerDebugDrawer: React.FC<V2_3ReviewerDebugDrawerProps> = (
               type="button"
               data-testid={`${testIdPrefix}-layer-toggle-reset`}
               onClick={onResetLayers}
-              className="min-h-[56px] min-w-[56px] px-2.5 py-1.5 rounded-xl text-[11px] font-black border bg-amber-600 hover:bg-amber-500 text-white border-amber-300 transition-all cursor-pointer flex flex-col items-center justify-center"
+              className="min-h-[56px] min-w-[56px] px-2.5 py-1.5 rounded-xl text-xs font-black border bg-amber-600 hover:bg-amber-500 text-white border-amber-300 transition-all cursor-pointer flex flex-col items-center justify-center"
             >
               <span>重置全部图层</span>
-              <span className="text-[10px] opacity-90">恢复默认显示</span>
+              <span className="text-xs opacity-90">恢复默认显示</span>
             </button>
           </div>
         </div>

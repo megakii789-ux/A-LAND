@@ -1,5 +1,5 @@
 import '../../InteractiveGames/StorybookPanels.css';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Sparkles, X, ArrowRight } from 'lucide-react';
 import { useOptionalApp } from '../../../context/AppContext';
 import { sounds } from '../../../utils/sound';
@@ -10,15 +10,23 @@ interface Props {
 
 export const MedalUnlockedToast: React.FC<Props> = ({ onOpenMedals }) => {
   const app = useOptionalApp();
-  if (!app) return null;
-  const { recentUnlockedMedal, dismissUnlockedMedal } = app;
+  const recentUnlockedMedal = app?.recentUnlockedMedal ?? null;
+  const dismissUnlockedMedal = app?.dismissUnlockedMedal;
 
-  if (!recentUnlockedMedal) return null;
+  useEffect(() => {
+    if (!recentUnlockedMedal || !dismissUnlockedMedal) return;
+    const timerId = setTimeout(() => {
+      dismissUnlockedMedal();
+    }, 6000);
+    return () => clearTimeout(timerId);
+  }, [recentUnlockedMedal, dismissUnlockedMedal]);
+
+  if (!app || !recentUnlockedMedal) return null;
 
   const isSun = recentUnlockedMedal.type === 'sun';
 
   return (
-    <div className="qy-book-surface fixed bottom-24 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-40 sm:max-w-sm sm:w-full transition-all duration-300 motion-reduce:transition-none">
+    <div className="qy-medal-toast-wrap qy-book-surface fixed bottom-24 left-3 right-3 sm:bottom-6 sm:top-auto sm:left-auto sm:right-6 z-40 sm:max-w-sm sm:w-full transition-all duration-300 motion-reduce:transition-none">
       <div className={`qy-medal-toast qy-book-cover qy-storybook-parchment p-4 rounded-3xl shadow-[var(--qy-shadow-lift-3)] border-2 flex items-start gap-3 relative ${
         isSun
           ? 'bg-[var(--qy-ochre-bg)]/95 border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] shadow-[var(--qy-shadow-lift-1)]'
@@ -26,7 +34,7 @@ export const MedalUnlockedToast: React.FC<Props> = ({ onOpenMedals }) => {
       }`}>
         <button
           type="button"
-          onClick={dismissUnlockedMedal}
+          onClick={app.dismissUnlockedMedal}
           className="min-h-[56px] min-w-[56px] focus-visible:ring-4 absolute top-3 right-3 text-[var(--qy-pebble-ink)] hover:text-[var(--qy-pebble-ink)] p-2 rounded-full transition-colors motion-reduce:transition-none cursor-pointer flex items-center justify-center"
           aria-label="关闭提示"
         >
@@ -57,7 +65,7 @@ export const MedalUnlockedToast: React.FC<Props> = ({ onOpenMedals }) => {
             type="button"
             onClick={() => {
               sounds.playClick();
-              dismissUnlockedMedal();
+              app.dismissUnlockedMedal();
               onOpenMedals();
             }}
             className="min-w-[56px] min-h-[56px] focus-visible:ring-4 mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[var(--qy-ochre-ink)] hover:text-[var(--qy-ochre-ink)] underline underline-offset-2 cursor-pointer"

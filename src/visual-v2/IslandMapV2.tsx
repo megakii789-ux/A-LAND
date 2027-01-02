@@ -254,11 +254,14 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
   const [narratorCompanionId, setNarratorCompanionId] = useState<CompanionVoiceId>(() =>
     speechNarrator.getCommittedCompanionId()
   );
+  const [isLandscapeCompact, setIsLandscapeCompact] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerHeight <= 520 : false
+  );
   const [isSpatialStage, setIsSpatialStage] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 768 && window.innerHeight > 520 : true
   );
   const [isDesktopStage, setIsDesktopStage] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerHeight > 520 : true
   );
 
   const activeCompanionId = app?.personalization.companionId || narratorCompanionId;
@@ -300,8 +303,10 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleResize = () => {
-      setIsSpatialStage(window.innerWidth >= 768);
-      setIsDesktopStage(window.innerWidth >= 1024);
+      const compactLandscape = window.innerHeight <= 520;
+      setIsLandscapeCompact(compactLandscape);
+      setIsSpatialStage(window.innerWidth >= 768 && !compactLandscape);
+      setIsDesktopStage(window.innerWidth >= 1024 && !compactLandscape);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -476,6 +481,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
           ref={stageRef}
           data-testid="v2-island-map-stage"
           data-3d-stage="true"
+          data-landscape-compact={isLandscapeCompact ? 'true' : 'false'}
           data-reduced-motion={reducedMotion ? 'true' : 'false'}
           onPointerDown={updateStageFromPointer}
           onPointerMove={updateStageFromPointer}
@@ -487,10 +493,16 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             boxShadow:
               '0 20px 44px -14px rgba(56, 40, 24, 0.22), 0 0 0 2px rgba(154, 123, 92, 0.45), inset 0 0 36px rgba(250, 247, 240, 0.5)',
           }}
-          className="qy-3d-diorama-stage touch-pan-y relative w-full min-h-[420px] md:aspect-[4/3] md:min-h-[580px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[24px] md:rounded-[28px] lg:rounded-[34px] overflow-hidden select-none flex flex-col justify-between p-2 sm:p-3 md:p-0"
+          className={`qy-3d-diorama-stage touch-pan-y relative w-full overflow-hidden select-none flex flex-col justify-between ${
+            isLandscapeCompact
+              ? 'rounded-[22px] p-1.5'
+              : 'min-h-[420px] md:aspect-[4/3] md:min-h-[580px] lg:aspect-[16/9] lg:min-h-[560px] rounded-[24px] md:rounded-[28px] lg:rounded-[34px] p-2 sm:p-3 md:p-0'
+          }`}
         >
           <div
-            className="qy-3d-diorama-plane relative w-full flex-1 flex flex-col gap-2.5 md:gap-0 md:justify-between md:h-full"
+            className={`qy-3d-diorama-plane relative w-full flex-1 flex flex-col ${
+              isLandscapeCompact ? 'gap-1.5' : 'gap-2.5 md:gap-0 md:justify-between md:h-full'
+            }`}
             style={
               reducedMotion
                 ? undefined
@@ -499,8 +511,14 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                   }
             }
           >
-          {/* Layer 0 + Layer 1: <768px 独立绘本全景画窗（不遮挡插画） / 768px+ 全舞台背景与彩蛋 */}
-          <div className="relative w-full aspect-[4/3] max-h-[240px] rounded-2xl overflow-hidden border border-[#CBBBA0]/80 shadow-xs shrink-0 md:static md:w-auto md:aspect-auto md:max-h-none md:rounded-none md:overflow-visible md:border-0 md:shadow-none">
+          {/* Layer 0 + Layer 1: <768px / 横屏短高 独立绘本全景画窗（不遮挡插画） / 768px+ 全舞台背景与彩蛋 */}
+          <div
+            className={`relative w-full rounded-2xl overflow-hidden border border-[#CBBBA0]/80 shadow-xs shrink-0 ${
+              isLandscapeCompact
+                ? 'aspect-[16/9] max-h-[96px]'
+                : 'aspect-[4/3] max-h-[240px] md:static md:w-auto md:aspect-auto md:max-h-none md:rounded-none md:overflow-visible md:border-0 md:shadow-none'
+            }`}
+          >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
@@ -509,7 +527,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
                 data-testid="v2-scene-layer-base"
                 aria-hidden="true"
                 style={{
-                  backgroundImage: !isSpatialStage
+                  backgroundImage: !isSpatialStage && !isLandscapeCompact
                     ? "url('/visual-v2/scene-stage/island_map_mobile_3_4.webp')"
                     : "url('/visual-v2/scene-stage/island_map_desktop_16_9.webp')",
                   backgroundSize: 'cover',
@@ -564,6 +582,7 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
           </div>
 
           {/* Layer 1.8: 平板与桌面端发光鹅卵石探险步道连线 */}
+          {!isLandscapeCompact ? (
           <svg
             aria-hidden="true"
             viewBox="0 0 100 100"
@@ -580,11 +599,16 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
               strokeLinecap="round"
             />
           </svg>
+          ) : null}
 
-          {/* Layer 2.5 (z-25): <768px 2 列防重叠网格 / 768px+ 16:9 原位悬浮通透宝石木牌 */}
+          {/* Layer 2.5 (z-25): <768px 2 列 / 横屏短高 2或4列防重叠网格 / 768px+ 16:9 原位悬浮通透宝石木牌 */}
           <div
             data-testid="v2-map-landmarks-grid"
-            className="qy-3d-foreground relative md:absolute md:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-2.5 md:block md:pointer-events-none"
+            className={
+              isLandscapeCompact
+                ? 'qy-3d-foreground relative z-25 grid grid-cols-2 md:grid-cols-4 gap-1.5'
+                : 'qy-3d-foreground relative md:absolute md:inset-0 z-25 grid grid-cols-2 gap-2 sm:gap-2.5 md:block md:pointer-events-none'
+            }
           >
             {V2_ISLAND_LANDMARKS.map((lm) => {
               const desktopStyle = isSpatialStage
@@ -693,7 +717,11 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
             data-testid="v2-stage-companion-display-only"
             data-companion-id={activeCompanionId}
             aria-hidden="true"
-            className="qy-3d-standee hidden lg:flex pointer-events-none select-none absolute z-20 bottom-16 left-4 items-end gap-2"
+            className={
+              isLandscapeCompact
+                ? 'hidden'
+                : 'qy-3d-standee hidden lg:flex pointer-events-none select-none absolute z-20 bottom-16 left-4 items-end gap-2'
+            }
           >
             <CompanionActorV2
               companionId={activeCompanionId}
@@ -712,7 +740,11 @@ export const IslandMapV2: React.FC<IslandMapV2Props> = ({
               boxShadow:
                 '0 10px 24px -6px rgba(56, 40, 24, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
             }}
-            className="qy-3d-foreground relative md:absolute md:bottom-3 md:inset-x-6 z-40 mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]"
+            className={
+              isLandscapeCompact
+                ? 'qy-3d-foreground relative z-40 mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]'
+                : 'qy-3d-foreground relative md:absolute md:bottom-3 md:inset-x-6 z-40 mt-0 rounded-full backdrop-blur-md border-1.5 border-[#CFA66B]/75 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#2A2622]'
+            }
           >
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A66E2E] shrink-0" />

@@ -65,7 +65,8 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
     selectedLeafId,
     requestHug,
     completedLeaves,
-    medals
+    medals,
+    dismissUnlockedMedal
   } = useApp();
 
   const [isMedalsOpen, setIsMedalsOpen] = useState(false);
@@ -159,12 +160,12 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
       </div>
 
       {/* 1. Top Section: Sleek Companion Greeting + Guardian Duo (max-w-6xl aligns with Navbar & ParentDashboard) */}
-      <div className="relative max-w-6xl mx-auto w-full pt-0 sm:pt-1 space-y-1.5 sm:space-y-2.5">
+      <div className="qy-landscape-home-top relative max-w-6xl mx-auto w-full pt-0 sm:pt-1 space-y-1.5 sm:space-y-2.5">
         <CompanionBanner onOpenSettings={() => setIsPersonalizationOpen(true)} />
 
-        {/* 2. Guardian Duo: 平静角 + 大困难拆解台 (7/8col) 并排 现实抱抱求助信笺 (5/4col) from md (768px) */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-3 items-stretch">
-          <div className="md:col-span-7 lg:col-span-8">
+        {/* 2. Guardian Duo: 平静角 + 大困难拆解台 (7/8col) 并排 现实抱抱求助信笺 (5/4col) from 560px+ (landscape mobile & tablet/desktop) */}
+        <div className="grid grid-cols-1 min-[560px]:grid-cols-12 gap-1.5 sm:gap-3 items-stretch">
+          <div className="min-[560px]:col-span-7 lg:col-span-8">
             <AlwaysReachableCalmCard
               onOpenCalm={() => handleOpenPlace('calm')}
               onOpenBreaker={() => setIsBreakerOpen(true)}
@@ -172,7 +173,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
           </div>
 
           <div
-            className="md:col-span-5 lg:col-span-4 qy-glass-wood qy-landmark-courage rounded-2xl sm:rounded-[26px] p-1.5 sm:p-3 border-2 border-[#C98E80]/70 flex flex-col justify-center"
+            className="min-[560px]:col-span-5 lg:col-span-4 qy-glass-wood qy-landmark-courage rounded-2xl sm:rounded-[26px] p-1.5 sm:p-3 border-2 border-[#C98E80]/70 flex flex-col justify-center"
             role="region"
             aria-label="首屏现实求助常驻入口"
           >
@@ -279,6 +280,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                   data-testid="open-interactive-games-hub"
                   onClick={() => {
                     sounds.playClick();
+                    dismissUnlockedMedal?.();
                     setSelectedHubGame('detective');
                     setIsGamesHubOpen(true);
                   }}
@@ -301,6 +303,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                     data-testid="island-quick-enter-forest_bridge"
                     onClick={() => {
                       sounds.playClick();
+                      dismissUnlockedMedal?.();
                       setSelectedHubGame('forest_bridge');
                       setIsGamesHubOpen(true);
                     }}
@@ -326,6 +329,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                     data-testid="island-quick-enter-block_builder"
                     onClick={() => {
                       sounds.playClick();
+                      dismissUnlockedMedal?.();
                       setSelectedHubGame('block_builder');
                       setIsGamesHubOpen(true);
                     }}
@@ -351,6 +355,7 @@ export const IslandHome: React.FC<IslandHomeProps> = ({ isQaOverlay = false }) =
                     data-testid="island-quick-enter-shape_mosaic"
                     onClick={() => {
                       sounds.playClick();
+                      dismissUnlockedMedal?.();
                       setSelectedHubGame('shape_mosaic');
                       setIsGamesHubOpen(true);
                     }}

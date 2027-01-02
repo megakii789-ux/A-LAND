@@ -814,5 +814,27 @@ export const INITIAL_MEDALS: MedalRecord[] = [
     meaning: '客观活动记录：完成了一次呼吸与感官着陆流程。',
     offscreenAction: '再吹灭一朵想象里的小蒲公英，把清风吹向身旁的大人！',
     unlocked: false
+  },
+  {
+    id: 'spatial-builder',
+    title: '巧手搭搭乐徽章',
+    type: 'sun',
+    emoji: '🧱',
+    category: 'adventure',
+    description: '动手动脑，在小岛完成了一次搭桥、积木或拼图探索！',
+    meaning: '客观活动记录：体验了空间拼搭与动手摆放的小探险。',
+    offscreenAction: '在家找几块积木或小卡片，和身边的家人一起摆出左右对称的小图案！',
+    unlocked: false
+  },
+  {
+    id: 'detective-listener',
+    title: '细心观察家徽章',
+    type: 'sun',
+    emoji: '🔎',
+    category: 'adventure',
+    description: '拿起放大镜仔细看清楚线索，没有急着乱猜！',
+    meaning: '客观活动记录：体验了区分眼睛看到的线索与脑海想法。',
+    offscreenAction: '在家找 3 样眼睛真的能看到的小物件，指给身边的家人说说它们的样子！',
+    unlocked: false
   }
 ];

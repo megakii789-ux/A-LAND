@@ -37,8 +37,13 @@ import type { EmbeddedSpatialGameProps } from '../ForestBridgeGame/ForestBridgeG
 const BLOCK_BLOCKED_SPOKEN =
   '身边的大人在家庭设置里暂时收起了「积木对称小屋」，你可以先回小岛玩其他开放的活动哦！';
 
-const BlockShapeIllustration: React.FC<{ kind: BlockBuilderPieceKind; className?: string }> = ({
+const BlockShapeIllustration: React.FC<{
+  kind: BlockBuilderPieceKind;
+  isLit?: boolean;
+  className?: string;
+}> = ({
   kind,
+  isLit = false,
   className = 'w-8 h-8',
 }) => {
   if (kind === 'SQUARE_BASE') {
@@ -90,8 +95,8 @@ const BlockShapeIllustration: React.FC<{ kind: BlockBuilderPieceKind; className?
           width="26"
           height="26"
           rx="4"
-          fill="#FAF7F0"
-          stroke="var(--qy-twilight-ink)"
+          fill={isLit ? '#F7E5B8' : '#FAF7F0'}
+          stroke={isLit ? 'var(--qy-ochre-ink)' : 'var(--qy-twilight-ink)'}
           strokeWidth="2.2"
         />
         <rect
@@ -100,12 +105,26 @@ const BlockShapeIllustration: React.FC<{ kind: BlockBuilderPieceKind; className?
           width="16"
           height="16"
           rx="2"
-          fill="var(--qy-twilight-bg)"
-          stroke="var(--qy-twilight-border)"
+          fill={isLit ? '#F5DDA6' : 'var(--qy-twilight-bg)'}
+          stroke={isLit ? 'var(--qy-ochre-ink)' : 'var(--qy-twilight-border)'}
           strokeWidth="1.8"
         />
-        <line x1="18" y1="10" x2="18" y2="26" stroke="var(--qy-twilight-ink)" strokeWidth="1.6" />
-        <line x1="10" y1="18" x2="26" y2="18" stroke="var(--qy-twilight-ink)" strokeWidth="1.6" />
+        <line
+          x1="18"
+          y1="10"
+          x2="18"
+          y2="26"
+          stroke={isLit ? 'var(--qy-ochre-ink)' : 'var(--qy-twilight-ink)'}
+          strokeWidth="1.6"
+        />
+        <line
+          x1="10"
+          y1="18"
+          x2="26"
+          y2="18"
+          stroke={isLit ? 'var(--qy-ochre-ink)' : 'var(--qy-twilight-ink)'}
+          strokeWidth="1.6"
+        />
       </svg>
     );
   }
@@ -118,6 +137,63 @@ const BlockShapeIllustration: React.FC<{ kind: BlockBuilderPieceKind; className?
           stroke="var(--qy-hibiscus-ink)"
           strokeWidth="2.4"
           strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (kind === 'CHIMNEY_WARM') {
+    return (
+      <svg viewBox="0 0 36 36" className={className} aria-hidden="true" fill="none">
+        <rect
+          x="10"
+          y="12"
+          width="16"
+          height="19"
+          rx="3"
+          fill={isLit ? '#F5DDA6' : 'var(--qy-ochre-bg)'}
+          stroke="var(--qy-ochre-ink)"
+          strokeWidth="2.2"
+        />
+        <rect
+          x="8"
+          y="9"
+          width="20"
+          height="5"
+          rx="2"
+          fill="var(--qy-hibiscus-bg)"
+          stroke="var(--qy-hibiscus-ink)"
+          strokeWidth="1.8"
+        />
+        <circle
+          cx="18"
+          cy="22"
+          r="3.2"
+          fill={isLit ? '#E2B96F' : '#EFE5D3'}
+          stroke="var(--qy-ochre-ink)"
+          strokeWidth="1.4"
+        />
+      </svg>
+    );
+  }
+  if (kind === 'EAVE_BEAM') {
+    return (
+      <svg viewBox="0 0 36 36" className={className} aria-hidden="true" fill="none">
+        <path
+          d="M4 14H32L28 24H8L4 14Z"
+          fill="var(--qy-ochre-bg)"
+          stroke="var(--qy-ochre-ink)"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <rect
+          x="10"
+          y="24"
+          width="16"
+          height="7"
+          rx="2"
+          fill="#EFE5D3"
+          stroke="var(--qy-ochre-border)"
+          strokeWidth="1.8"
         />
       </svg>
     );
@@ -153,6 +229,7 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
   const [selectedPiece, setSelectedPiece] = useState<BlockBuilderPieceKind>('SQUARE_BASE');
   const [feedbackText, setFeedbackText] = useState<string>(initialBp.spokenIntro);
   const [isComplete, setIsComplete] = useState<boolean>(false);
+  const [isWindowLit, setIsWindowLit] = useState<boolean>(false);
   const [completedBlueprints, setCompletedBlueprints] = useState<string[]>(
     () => getProductExperienceMetrics().completedSpatialGameLevels.block_builder
   );
@@ -176,7 +253,23 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
     setGrid(createInitialBlockGrid(nextBp));
     setHistory([]);
     setIsComplete(false);
+    setIsWindowLit(false);
     setFeedbackText(nextBp.spokenIntro);
+  };
+
+  const handleToggleLantern = () => {
+    const next = !isWindowLit;
+    setIsWindowLit(next);
+    sounds.playLanternGlow();
+    recordSpatialExplorationAction('block_builder');
+    const msg = next
+      ? '暖灯点亮啦！小窗和烟囱透出暖洋洋的琥珀微光！'
+      : '轻轻吹熄小窗灯火，继续专心摆积木吧！';
+    setFeedbackText(msg);
+    speechNarrator.speak(msg, undefined, undefined, {
+      speakerId,
+      sceneId: 'block_builder',
+    });
   };
 
   const handleSelectPiece = (kind: BlockBuilderPieceKind) => {
@@ -225,8 +318,16 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
       if (res.isComplete) {
         setIsComplete(true);
         sounds.playWarmBloom?.();
-        const updated = recordSpatialGameCompletion('block_builder', blueprint.id);
+        const updated = recordSpatialGameCompletion('block_builder', blueprint.id, {
+          gameId: 'block_builder',
+          scenarioTitle: blueprint.title,
+          eventStage: 'COMPLETED_OBSERVED',
+          childChoiceSummary: `对称搭好「${blueprint.title}」`,
+          companionReactionText: `我们刚才一起在《积木对称小屋》稳稳搭好了「${blueprint.title}」，左右两边像照镜子一样齐整！`,
+          updatedAt: new Date().toISOString(),
+        });
         setCompletedBlueprints(updated.completedSpatialGameLevels.block_builder);
+        app?.unlockMedal?.('spatial-builder');
         speechNarrator.speak(blueprint.completionSpoken, undefined, undefined, {
           speakerId,
           sceneId: 'block_builder',
@@ -261,6 +362,7 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
     setGrid(createInitialBlockGrid(blueprint));
     setHistory([]);
     setIsComplete(false);
+    setIsWindowLit(false);
     setFeedbackText(blueprint.spokenIntro);
     speechNarrator.speak('积木盘已经清空啦，从底座开始搭起吧！', undefined, undefined, {
       speakerId,
@@ -320,7 +422,7 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
       )}
 
       {/* 蓝图选择条 */}
-      <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5 max-w-full">
+      <div className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5 max-w-full">
         {BLOCK_BUILDER_BLUEPRINTS.map((bp, index) => {
           const isSelected = bp.id === blueprint.id;
           const isDone = completedBlueprints.includes(bp.id);
@@ -392,6 +494,7 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
             blockPlacedCount={placedRightCount}
             blockMismatchCount={mismatchCoords.length}
             blockBlueprintComplete={isComplete}
+            isWindowLit={isWindowLit}
           />
         }
       >
@@ -414,6 +517,9 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
                   const targetSlot = mirroredTargets.find((t) => t.row === r && t.col === c);
                   const isMismatch = mismatchCoords.some((m) => m.row === r && m.col === c);
                   const pieceMeta = BLOCK_PIECE_PALETTE.find((p) => p.kind === cellKind);
+                  const isLanternLitSlot =
+                    isWindowLit &&
+                    (cellKind === 'WINDOW_BLOCK' || cellKind === 'CHIMNEY_WARM');
 
                   return (
                     <button
@@ -422,12 +528,15 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
                       data-testid={`block-slot-${r}-${c}`}
                       data-zone={isRightBuildZone ? 'build' : 'template'}
                       data-piece={cellKind ?? 'EMPTY'}
+                      data-lantern-lit={isLanternLitSlot ? 'true' : 'false'}
                       onClick={() => handleTapSlot(r, c)}
                       aria-label={`${isRightBuildZone ? '搭建区' : '镜子样板'}第${r + 1}层第${c + 1}格 ${
                         pieceMeta ? pieceMeta.label : '空位'
                       }`}
                       className={`qy-3d-wood-tile min-w-[56px] min-h-[58px] sm:min-h-[64px] rounded-xl border-2 px-0.5 py-1 sm:p-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
-                        !isRightBuildZone
+                        isLanternLitSlot
+                          ? 'bg-[#F7E5B8] border-[var(--qy-ochre-ink)] ring-2 ring-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)]'
+                          : !isRightBuildZone
                           ? cellKind
                             ? 'bg-[#EFE7D8] border-[#C6A982] text-[var(--qy-pebble-ink)]'
                             : 'bg-[#F6F3EC]/50 border-dashed border-[#C6A982]/40'
@@ -442,7 +551,11 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
                     >
                       {cellKind ? (
                         <>
-                          <BlockShapeIllustration kind={cellKind} className="w-7 h-7 sm:w-8 sm:h-8" />
+                          <BlockShapeIllustration
+                            kind={cellKind}
+                            isLit={isLanternLitSlot}
+                            className="w-7 h-7 sm:w-8 sm:h-8"
+                          />
                           <span className="text-xs font-bold leading-none whitespace-nowrap tracking-tight">
                             {pieceMeta?.label}
                           </span>
@@ -514,6 +627,21 @@ export const BlockBuilderGame: React.FC<EmbeddedSpatialGameProps> = ({
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>清空重搭</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="block-builder-lantern-toggle"
+                aria-pressed={isWindowLit}
+                onClick={handleToggleLantern}
+                className={`qy-3d-clay-pill min-w-[56px] min-h-[56px] px-4 py-2 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center gap-1.5 cursor-pointer ${
+                  isWindowLit
+                    ? 'bg-[#F7E5B8] border-[var(--qy-ochre-ink)] text-[var(--qy-ochre-ink)]'
+                    : 'bg-[#F8F0DF] border-[var(--qy-ochre-border)] text-[var(--qy-ochre-ink)] hover:bg-[#F3ECE0]'
+                }`}
+              >
+                <span aria-hidden="true">🏮</span>
+                <span>{isWindowLit ? '小灯正暖亮' : '点亮小窗灯火'}</span>
               </button>
             </div>
 

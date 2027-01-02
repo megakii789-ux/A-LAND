@@ -66,6 +66,63 @@ export const FOREST_BRIDGE_LEVELS: ReadonlyArray<ForestBridgeLevel> = [
     completionSpoken:
       '太棒了！不管是哪条路，你都是一步步接通小木板的，没有小桥难得倒你！',
   },
+  {
+    id: 'bridge_lilypad_switch',
+    title: '浮叶开关小水湾',
+    subtitle: '踩上发光浮叶可以打开芦苇闸门，或者走下面水路绕过去',
+    rows: 4,
+    cols: 5,
+    start: { r: 2, c: 0 },
+    goal: { r: 1, c: 4 },
+    grid: [
+      ['WATER', 'WATER', 'REED_GATE', 'WATER', 'WATER'],
+      ['ROCK', 'LILYPAD_SWITCH', 'ROCK', 'ACORN_STOP', 'GOAL_MEADOW'],
+      ['START_DOCK', 'WATER', 'WATER', 'WATER', 'ROCK'],
+      ['ROCK', 'LILYPAD_FROG', 'WATER', 'WATER', 'WATER'],
+    ],
+    spokenIntro:
+      '水湾上面有一扇芦苇小闸门！点一点绿色的浮叶开关就能打开闸门抄近路，也可以顺着下面的小水路铺木板绕过去哦！',
+    completionSpoken:
+      '太聪明啦！你把小水湾的小木桥稳稳接通，伙伴顺顺利利走到对岸草地啦！',
+  },
+  {
+    id: 'bridge_bell_island',
+    title: '溪心铜铃小驿站',
+    subtitle: '经过溪心小铜铃再捡两颗小橡果，把路搭到对岸',
+    rows: 4,
+    cols: 5,
+    start: { r: 0, c: 0 },
+    goal: { r: 3, c: 4 },
+    grid: [
+      ['START_DOCK', 'WATER', 'ACORN_STOP', 'ROCK', 'WATER'],
+      ['ROCK', 'WATER', 'WATER', 'LILYPAD_FROG', 'WATER'],
+      ['WATER', 'WATER', 'BELL_POST', 'WATER', 'ACORN_STOP'],
+      ['ROCK', 'WATER', 'ROCK', 'WATER', 'GOAL_MEADOW'],
+    ],
+    spokenIntro:
+      '小溪正中间有一座叮咚响的铜铃小驿站！点一点铜铃听清脆的铃声，再接好木板捡起两颗香香的小橡果吧！',
+    completionSpoken:
+      '叮铃铃！铜铃小驿站传来好听的铃声，两颗小橡果和整条小桥都让你接得稳稳当当！',
+  },
+  {
+    id: 'bridge_twin_creek',
+    title: '双溪汇流彩虹桥',
+    subtitle: '两条小溪汇在一起，挑一条最喜欢的路搭过去吧',
+    rows: 4,
+    cols: 5,
+    start: { r: 1, c: 0 },
+    goal: { r: 2, c: 4 },
+    grid: [
+      ['WATER', 'LILYPAD_SWITCH', 'WATER', 'REED_GATE', 'WATER'],
+      ['START_DOCK', 'WATER', 'LILYPAD_FROG', 'ACORN_STOP', 'WATER'],
+      ['WATER', 'WATER', 'BELL_POST', 'LILYPAD_FROG', 'GOAL_MEADOW'],
+      ['ROCK', 'WATER', 'WATER', 'WATER', 'WATER'],
+    ],
+    spokenIntro:
+      '两条小溪在这里汇流啦！上面有浮叶开关和芦苇闸门，下面有铜铃驿站，绕开打盹的小青蛙，挑一条喜欢的小桥搭过去吧！',
+    completionSpoken:
+      '好厉害！双溪汇流的大水湾也难不倒你，小伙伴顺着彩虹木桥平安到达对岸啰！',
+  },
 ];
 
 export function getForestBridgeLevel(id: ForestBridgeLevelId | string): ForestBridgeLevel {
@@ -89,10 +146,23 @@ export function isCellWalkable(
   cellKind: ForestBridgeCellKind,
   placedPlankKeys: ReadonlySet<string>,
   r: number,
-  c: number
+  c: number,
+  switchOrOptions?: boolean | { switchActivated?: boolean }
 ): boolean {
-  if (cellKind === 'START_DOCK' || cellKind === 'GOAL_MEADOW' || cellKind === 'ACORN_STOP') {
+  if (
+    cellKind === 'START_DOCK' ||
+    cellKind === 'GOAL_MEADOW' ||
+    cellKind === 'ACORN_STOP' ||
+    cellKind === 'LILYPAD_SWITCH' ||
+    cellKind === 'BELL_POST'
+  ) {
     return true;
+  }
+  if (cellKind === 'REED_GATE') {
+    if (typeof switchOrOptions === 'boolean') {
+      return switchOrOptions;
+    }
+    return Boolean(switchOrOptions?.switchActivated);
   }
   if (cellKind === 'WATER') {
     return placedPlankKeys.has(coordKey(r, c));
@@ -153,16 +223,30 @@ export function togglePlankAt(
       message: '小青蛙正在荷叶上打盹呢，我们轻轻绕开它！',
     };
   }
-  if (kind === 'START_DOCK' || kind === 'GOAL_MEADOW' || kind === 'ACORN_STOP') {
+  if (
+    kind === 'START_DOCK' ||
+    kind === 'GOAL_MEADOW' ||
+    kind === 'ACORN_STOP' ||
+    kind === 'LILYPAD_SWITCH' ||
+    kind === 'REED_GATE' ||
+    kind === 'BELL_POST'
+  ) {
+    const blockedMessage =
+      kind === 'ACORN_STOP'
+        ? '这是带橡果的小石墩，直接走上去就能踩稳啦！'
+        : kind === 'LILYPAD_SWITCH'
+        ? '这是浮叶开关踏板，点它就能打开芦苇小闸门哦！'
+        : kind === 'REED_GATE'
+        ? '这是芦苇小闸门，按下浮叶开关就能打开通道啦！'
+        : kind === 'BELL_POST'
+        ? '这是溪心铜铃驿站，踩上去还能听见清脆的小铜铃！'
+        : '这里已经稳稳的，点蓝色水面铺木板哦。';
     return {
       placedPlanks: [...placedPlanks],
       history: history.map((h) => [...h]),
       changed: false,
       action: 'BLOCKED',
-      message:
-        kind === 'ACORN_STOP'
-          ? '这是带橡果的小石墩，直接走上去就能踩稳啦！'
-          : '这里已经稳稳的，点蓝色水面铺木板哦。',
+      message: blockedMessage,
     };
   }
 
@@ -223,7 +307,8 @@ const ORTHO_DIRS: ReadonlyArray<readonly [number, number]> = [
 
 export function evaluateBridgePath(
   level: ForestBridgeLevel,
-  placedPlanks: ReadonlyArray<string>
+  placedPlanks: ReadonlyArray<string>,
+  options?: { switchActivated?: boolean }
 ): ForestBridgeEvalResult {
   const plankSet = new Set(placedPlanks);
   const { start, goal, rows, cols, grid } = level;
@@ -250,7 +335,7 @@ export function evaluateBridgePath(
       if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
       const nKey = coordKey(nr, nc);
       if (visited.has(nKey)) continue;
-      if (!isCellWalkable(grid[nr][nc], plankSet, nr, nc)) continue;
+      if (!isCellWalkable(grid[nr][nc], plankSet, nr, nc, options)) continue;
       visited.add(nKey);
       parent.set(nKey, currKey);
       queue.push({ r: nr, c: nc });

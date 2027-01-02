@@ -157,92 +157,390 @@ export type ComposerAmount = 'DIRECT' | 'PARTIAL' | 'HOLD';
 export type ComposerTone = 'GENTLE' | 'ASK_BACK' | 'FIRM';
 export type ComposerTopic = 'PICKUP' | 'PLAY_TOPIC' | 'ADULT' | 'PAUSE';
 
-const COMPOSER_AMOUNT_STORY: Record<ComposerAmount, string> = {
-  DIRECT: '因为爸爸妈妈住在两个不同的家里，轮流来接我放学',
-  PARTIAL: '今天家里已经安排好由妈妈来接我放学啦',
-  HOLD: '这是我们家自己的接送安排，我今天不想多聊这个',
+const SCENARIO_AMOUNT_STORY: Record<string, Record<ComposerAmount, string>> = {
+  scenario_curious_friend_pickup: {
+    DIRECT: '因为爸爸妈妈住在两个不同的家里，轮流来接我放学',
+    PARTIAL: '今天家里已经安排好由妈妈来接我放学啦',
+    HOLD: '这是我们家自己的接送安排，我今天不想多聊这个',
+  },
+  scenario_probing_classmate_drawing: {
+    DIRECT: '因为我两边的小屋都有好看的院子和太阳，我想画出来',
+    PARTIAL: '我只是把画纸里喜欢的小屋和小树画在一起啦',
+    HOLD: '这是我自己的画和家里的事，我不想回答这么多问题',
+  },
+  scenario_misunderstanding_peer_playground: {
+    DIRECT: '才不是那样呢，大人的安排跟小孩没关系，爸爸妈妈都超爱我',
+    PARTIAL: '大人们有自己的事要忙，但我心里知道家里人都很爱我',
+    HOLD: '你猜得不对，我不喜欢别人乱猜我家的事',
+  },
+  scenario_bullying_crowd_corridor: {
+    DIRECT: '请你立刻停下，笑话别人非常没有礼貌',
+    PARTIAL: '我不愿意留在这里听起哄，我要保护自己的心情',
+    HOLD: '请你立刻停下，笑话别人非常没有礼貌',
+  },
+  scenario_listening_friend_bench: {
+    DIRECT: '两边都有我喜欢的小天地，还有温暖照顾我的家人',
+    PARTIAL: '挺好的呀，就是有时候收拾小书包会先想好要带哪只玩偶',
+    HOLD: '谢谢你的关心，不过今天我想先把家里的事留在心里',
+  },
+  scenario_weekend_invite_two_homes: {
+    DIRECT: '这个周六我要回家问问爸爸妈妈的安排，再认真告诉你',
+    PARTIAL: '谢谢你送的生日邀请卡，我今晚问好家里人再回复你',
+    HOLD: '我们周末住哪边由大人一起安排，我现在先不答应你哦',
+  },
 };
 
-const COMPOSER_AMOUNT_OWN: Record<ComposerAmount, string> = {
-  DIRECT: '因为我们家每天接送的安排不一样，今天家里已经约好谁来接我啦',
-  PARTIAL: '家里大人们今天各自有安排，已经定好谁来接我啦',
-  HOLD: '这是我自己的小秘密，我今天不想多说家里的私事',
+const SCENARIO_AMOUNT_OWN: Record<string, Record<ComposerAmount, string>> = {
+  scenario_curious_friend_pickup: {
+    DIRECT: '因为我们家每天接送的安排不一样，今天家里已经约好谁来接我啦',
+    PARTIAL: '家里大人们今天各自有安排，已经定好谁来接我啦',
+    HOLD: '这是我自己的小秘密，我今天不想多说家里的私事',
+  },
+  scenario_probing_classmate_drawing: {
+    DIRECT: '因为我喜欢在画纸上画温暖的小屋、树苗和小太阳',
+    PARTIAL: '我只是画了心里觉得好看的小院子，不想聊家里的细节',
+    HOLD: '这是我自己的画和私人小秘密，我不想回答这么多问题',
+  },
+  scenario_misunderstanding_peer_playground: {
+    DIRECT: '才不是呢，大人的工作和日程跟小孩没关系，家里人都很疼我',
+    PARTIAL: '大人们今天各有要忙的事，不过家里人一直都很照顾我',
+    HOLD: '你猜得不对，我不喜欢别人随便猜测我们家的事情',
+  },
+  scenario_bullying_crowd_corridor: {
+    DIRECT: '请你立刻停下，笑话别人非常没有礼貌',
+    PARTIAL: '我不愿意留在这里听起哄，我要保护自己的心情',
+    HOLD: '请你立刻停下，笑话别人非常没有礼貌',
+  },
+  scenario_listening_friend_bench: {
+    DIRECT: '我们家阳台和书角都有温暖的小摆件，每天都很安心',
+    PARTIAL: '挺愉快的呀，出门玩的时候会顺手带好自己喜欢的玩偶',
+    HOLD: '谢谢你的关心，不过今天我想先把家里的事留在心里',
+  },
+  scenario_weekend_invite_two_homes: {
+    DIRECT: '这个周六家里还没定好行程，我回家问问大人再告诉你',
+    PARTIAL: '谢谢你送的生日邀请卡，我今晚问好家人再回复你',
+    HOLD: '我们周末的出行需要家里大人一起决定，我现在先不答应你哦',
+  },
 };
 
 const COMPOSER_TONE_BRIDGE: Record<ComposerTone, string> = {
+  GENTLE: '，谢谢你关心我呀。',
+  ASK_BACK: '，那今天你最想玩什么好玩的事呢？',
+  FIRM: '，请尊重我的想法，不要再追问啦。',
+};
+
+const SCENARIO_TOPIC_CLOSING_STORY: Record<string, Record<ComposerTopic, string>> = {
+  scenario_curious_friend_pickup: {
+    PICKUP: '一会儿在校门口就能看到来接我的人啦！',
+    PLAY_TOPIC: '你看校门口那只橘猫在晒太阳，我们快去聊好玩的游戏吧！',
+    ADULT: '我现在要去牵妈妈和老师的手，请可靠的大人陪我一起说。',
+    PAUSE: '我现在想先停下这个话题，去旁边安静待一会儿。',
+  },
+  scenario_probing_classmate_drawing: {
+    PICKUP: '我先专心用蜡笔把我的屋檐涂好颜色啦！',
+    PLAY_TOPIC: '我的金色水彩笔可以借你画星星，我们聊画画吧！',
+    ADULT: '我现在要举手请美术老师过来帮忙提醒大家尊重隐私。',
+    PAUSE: '我要抱起画板去靠窗那张安静桌子画画啦。',
+  },
+  scenario_misunderstanding_peer_playground: {
+    PICKUP: '事实清清楚楚写在这里，不听随便乱猜！',
+    PLAY_TOPIC: '我们去比一比谁先滑到大滑梯软垫上吧！',
+    ADULT: '我要去操场边告诉值日老师，让老师帮我澄清和抱抱。',
+    PAUSE: '我不想继续聊这个了，我去那边玩跷跷板啦。',
+  },
+  scenario_bullying_crowd_corridor: {
+    PICKUP: '大声划出安全红线，不需要留下来讨好起哄的人！',
+    PLAY_TOPIC: '我现在要离开走廊，走向安心的好朋友和老师！',
+    ADULT: '我现在大步去找值日老师帮忙，绝对不忍受起哄！',
+    PAUSE: '我现在昂起头离开走廊，去图书角守护自己的心情！',
+  },
+  scenario_listening_friend_bench: {
+    PICKUP: '谢谢你愿意温柔听我说，心里暖洋洋的！',
+    PLAY_TOPIC: '我们一起用地上金黄色的梧桐叶拼一只小狐狸吧！',
+    ADULT: '如果有拿不定主意的心事，我也会去告诉信任的大人。',
+    PAUSE: '我想先靠在长椅上吹吹微风，安静歇一会儿。',
+  },
+  scenario_weekend_invite_two_homes: {
+    PICKUP: '把邀请卡放进书包外袋，问完大人周一再告诉你！',
+    PLAY_TOPIC: '祝你生日快乐！我们先一起折一颗金色幸运星吧！',
+    ADULT: '放学见到妈妈或家人我就把邀请卡给大人看，请大人帮忙定时间！',
+    PAUSE: '我们要准备排队放学啦，周一在幼儿园再一起玩哦！',
+  },
+};
+
+const SCENARIO_TOPIC_CLOSING_OWN: Record<string, Record<ComposerTopic, string>> = {
+  scenario_curious_friend_pickup: {
+    PICKUP: '一会儿在校门口就能看到来接我的家人啦！',
+    PLAY_TOPIC: '你看校门口那只橘猫在晒太阳，我们快去聊好玩的游戏吧！',
+    ADULT: '我现在要去牵老师和家人的手，请可靠的大人陪我一起说。',
+    PAUSE: '我现在想先停下这个话题，去旁边安静待一会儿。',
+  },
+  scenario_probing_classmate_drawing: {
+    PICKUP: '我先专心用蜡笔把我的屋檐涂好颜色啦！',
+    PLAY_TOPIC: '我的金色水彩笔可以借你画星星，我们聊画画吧！',
+    ADULT: '我现在要举手请美术老师过来帮忙提醒大家尊重隐私。',
+    PAUSE: '我要抱起画板去靠窗那张安静桌子画画啦。',
+  },
+  scenario_misunderstanding_peer_playground: {
+    PICKUP: '事实清清楚楚摆在这里，不听随便乱猜！',
+    PLAY_TOPIC: '我们去比一比谁先滑到大滑梯软垫上吧！',
+    ADULT: '我要去操场边告诉值日老师，让老师帮我澄清和抱抱。',
+    PAUSE: '我不想继续聊这个了，我去那边玩跷跷板啦。',
+  },
+  scenario_bullying_crowd_corridor: {
+    PICKUP: '大声划出安全红线，不需要留下来讨好起哄的人！',
+    PLAY_TOPIC: '我现在要离开走廊，走向安心的好朋友和老师！',
+    ADULT: '我现在大步去找值日老师帮忙，绝对不忍受起哄！',
+    PAUSE: '我现在昂起头离开走廊，去图书角守护自己的心情！',
+  },
+  scenario_listening_friend_bench: {
+    PICKUP: '谢谢你愿意温柔听我说，心里暖洋洋的！',
+    PLAY_TOPIC: '我们一起用地上金黄色的梧桐叶拼一只小狐狸吧！',
+    ADULT: '如果有拿不定主意的心事，我也会去告诉信任的大人。',
+    PAUSE: '我想先靠在长椅上吹吹微风，安静歇一会儿。',
+  },
+  scenario_weekend_invite_two_homes: {
+    PICKUP: '把邀请卡放进书包外袋，问完家人周一再告诉你！',
+    PLAY_TOPIC: '祝你生日快乐！我们先一起折一颗金色幸运星吧！',
+    ADULT: '放学见到接我的家人我就把邀请卡给大人看，请大人帮忙定时间！',
+    PAUSE: '我们要准备排队放学啦，周一在幼儿园再一起玩哦！',
+  },
+};
+
+const SCENARIO_PICKUP_TONE_BRIDGE: Record<ComposerTone, string> = {
   GENTLE: '，谢谢你关心我呀。',
   ASK_BACK: '，那今天是谁来接你放学、你最想先玩什么呢？',
   FIRM: '，请尊重我的想法，不要再追问啦。',
 };
 
-const COMPOSER_TOPIC_CLOSING_STORY: Record<ComposerTopic, string> = {
-  PICKUP: '一会儿在校门口就能看到来接我的人啦！',
-  PLAY_TOPIC: '你看校门口那只橘猫在晒太阳，我们快去聊好玩的游戏吧！',
-  ADULT: '我现在要去牵妈妈和老师的手，请可靠的大人陪我一起说。',
-  PAUSE: '我现在想先停下这个话题，去旁边安静待一会儿。',
-};
+export type ComposerAmountInput = ComposerAmount | 'NONE' | 'LITTLE' | 'OPEN';
+export type ComposerToneInput = ComposerTone | 'WARM' | 'CALM_FIRM';
+export type ComposerTopicInput =
+  | ComposerTopic
+  | 'WHO_PICKS_UP'
+  | 'SHIFT_TO_PLAY'
+  | 'PRIVATE_MATTER'
+  | 'PAUSE_NOW';
 
-const COMPOSER_TOPIC_CLOSING_OWN: Record<ComposerTopic, string> = {
-  PICKUP: '一会儿在校门口就能看到来接我的家人啦！',
-  PLAY_TOPIC: '你看校门口那只橘猫在晒太阳，我们快去聊好玩的游戏吧！',
-  ADULT: '我现在要去牵老师和家人的手，请可靠的大人陪我一起说。',
-  PAUSE: '我现在想先停下这个话题，去旁边安静待一会儿。',
-};
+function normalizeComposerAmount(input: ComposerAmountInput): ComposerAmount {
+  if (input === 'NONE') return 'HOLD';
+  if (input === 'LITTLE') return 'PARTIAL';
+  if (input === 'OPEN') return 'DIRECT';
+  return input;
+}
+
+function normalizeComposerTone(input: ComposerToneInput): ComposerTone {
+  if (input === 'WARM') return 'GENTLE';
+  if (input === 'CALM_FIRM') return 'FIRM';
+  return input;
+}
+
+function normalizeComposerTopic(input: ComposerTopicInput): ComposerTopic {
+  if (input === 'WHO_PICKS_UP') return 'PICKUP';
+  if (input === 'SHIFT_TO_PLAY') return 'PLAY_TOPIC';
+  if (input === 'PAUSE_NOW') return 'PAUSE';
+  if (input === 'PRIVATE_MATTER') return 'PICKUP';
+  return input;
+}
 
 /**
- * Sprint 3 A1: 合成三维表达选项
- * - “说多少 (amount)”、“语气 (tone)”、“下一步行动 (topic)”三个维度独立生效；
- * - 组合后的台词与三个维度完全一致；
- * - 找大人 (ADULT -> SEEK_ADULT_HELP)、暂停 (PAUSE -> PAUSE_CONVERSATION)、改变话题 (PLAY_TOPIC -> CHANGE_TOPIC) 真实触发对应分支，绝不静默降级为普通边界说明。
+ * Wave 27: 通用六场景三维社交表达组合器
+ * - 覆盖全部 6 个社交情境，所有允许的 (amount, tone, topic) 均路由到真实存在的场景节点，绝不静默降级；
+ * - Scenario 4 (scenario_bullying_crowd_corridor) 严守 Product ADR-003 安全红线：仅允许 STATE_BOUNDARY / PAUSE_CONVERSATION / SEEK_ADULT_HELP，禁用 DIRECT_ANSWER / ASK_PEER / 闲聊 PLAY_TOPIC；
+ * - 严格保持 STORY_CHILD 与中性 OWN_EXPRESSION 双轨文案隔离。
  */
-export function composeScenario1TurnOption(
-  amount: ComposerAmount,
-  tone: ComposerTone,
-  topic: ComposerTopic,
+export function composeScenarioTurnOption(
+  scenarioId: string,
+  amountInput: ComposerAmountInput,
+  toneInput: ComposerToneInput,
+  topicInput: ComposerTopicInput,
   roundNumber: number = 1
 ): DialogueTurnOption {
-  const storySentence = `“${COMPOSER_AMOUNT_STORY[amount]}${COMPOSER_TONE_BRIDGE[tone]}${COMPOSER_TOPIC_CLOSING_STORY[topic]}”`;
-  const ownSentence = `“${COMPOSER_AMOUNT_OWN[amount]}${COMPOSER_TONE_BRIDGE[tone]}${COMPOSER_TOPIC_CLOSING_OWN[topic]}”`;
+  const amount: ComposerAmount =
+    topicInput === 'PRIVATE_MATTER' ? 'HOLD' : normalizeComposerAmount(amountInput);
+  const tone: ComposerTone = normalizeComposerTone(toneInput);
+  const topic: ComposerTopic = normalizeComposerTopic(topicInput);
 
+  const safeScenarioId = SCENARIO_AMOUNT_STORY[scenarioId]
+    ? scenarioId
+    : 'scenario_curious_friend_pickup';
+
+  // Product ADR-003 安全保护红线：场景 4 起哄嘲笑禁止迎合回答、反问或闲聊转移
+  if (safeScenarioId === 'scenario_bullying_crowd_corridor') {
+    const safeTopic: ComposerTopic =
+      topic === 'ADULT' || topic === 'PAUSE' ? topic : 'PICKUP';
+    const safetyClosing = SCENARIO_TOPIC_CLOSING_OWN[safeScenarioId][safeTopic];
+    const safetyStory = `“${SCENARIO_AMOUNT_STORY[safeScenarioId].HOLD}。${safetyClosing}”`;
+    const safetyOwn = `“${SCENARIO_AMOUNT_OWN[safeScenarioId].HOLD}。${safetyClosing}”`;
+
+    if (safeTopic === 'ADULT') {
+      return {
+        id: `composed_${safeScenarioId}_HOLD_FIRM_ADULT_r${roundNumber}`,
+        mode: 'SEEK_ADULT_HELP',
+        childSpokenText: safetyStory,
+        childSpokenTextOwn: safetyOwn,
+        innerThoughtHint: '安全红线保护：第一时间请可靠老师与大人出面制止起哄。',
+        innerThoughtHintOwn: '安全红线保护：第一时间请可靠老师与大人出面制止起哄。',
+        nextNodeId: 'b_round3_teacher_stopped_bullying',
+      };
+    }
+
+    if (safeTopic === 'PAUSE') {
+      return {
+        id: `composed_${safeScenarioId}_HOLD_FIRM_PAUSE_r${roundNumber}`,
+        mode: 'PAUSE_CONVERSATION',
+        childSpokenText: safetyStory,
+        childSpokenTextOwn: safetyOwn,
+        innerThoughtHint: '安全红线保护：不留在起哄现场纠缠，立刻抽身去安全角落。',
+        innerThoughtHintOwn: '安全红线保护：不留在起哄现场纠缠，立刻抽身去安全角落。',
+        nextNodeId: roundNumber <= 1 ? 'b_round2_after_walk_away' : 'b_round3_safe_with_friends',
+      };
+    }
+
+    return {
+      id: `composed_${safeScenarioId}_HOLD_FIRM_BOUNDARY_r${roundNumber}`,
+      mode: 'STATE_BOUNDARY',
+      childSpokenText: safetyStory,
+      childSpokenTextOwn: safetyOwn,
+      innerThoughtHint: '安全红线保护：坚定划清界限，制止没有礼貌的嘲笑。',
+      innerThoughtHintOwn: '安全红线保护：坚定划清界限，制止没有礼貌的嘲笑。',
+      nextNodeId: roundNumber <= 1 ? 'b_round2_after_stop' : 'b_round3_safe_with_friends',
+    };
+  }
+
+  const toneBridge =
+    safeScenarioId === 'scenario_curious_friend_pickup'
+      ? SCENARIO_PICKUP_TONE_BRIDGE[tone]
+      : COMPOSER_TONE_BRIDGE[tone];
+  const storySentence = `“${SCENARIO_AMOUNT_STORY[safeScenarioId][amount]}${toneBridge}${SCENARIO_TOPIC_CLOSING_STORY[safeScenarioId][topic]}”`;
+  const ownSentence = `“${SCENARIO_AMOUNT_OWN[safeScenarioId][amount]}${toneBridge}${SCENARIO_TOPIC_CLOSING_OWN[safeScenarioId][topic]}”`;
+
+  const targetNodeByScenario: Record<
+    string,
+    {
+      adult: string;
+      pause: string;
+      topicR1: string;
+      topicR2: string;
+      askR1: string;
+      askR2: string;
+      directR1: string;
+      directR2: string;
+      partialR1: string;
+      partialR2: string;
+      boundaryR1: string;
+      boundaryR2: string;
+    }
+  > = {
+    scenario_curious_friend_pickup: {
+      adult: 'round3_adult_comfort',
+      pause: 'round3_paused_safely',
+      topicR1: 'round2_after_topic',
+      topicR2: 'round3_topic_shifted',
+      askR1: 'round2_after_ask_peer',
+      askR2: 'round3_topic_shifted',
+      directR1: 'round2_after_direct',
+      directR2: 'round3_understood_happy',
+      partialR1: 'round2_after_partial',
+      partialR2: 'round3_boundary_respected',
+      boundaryR1: 'round2_after_boundary',
+      boundaryR2: 'round3_boundary_respected',
+    },
+    scenario_probing_classmate_drawing: {
+      adult: 'p_round3_teacher_helped',
+      pause: 'p_round3_moved_away',
+      topicR1: 'p_round2_after_topic',
+      topicR2: 'p_round3_topic_resolved',
+      askR1: 'p_round2_after_ask',
+      askR2: 'p_round3_topic_resolved',
+      directR1: 'p_round2_still_probing',
+      directR2: 'p_round3_boundary_held',
+      partialR1: 'p_round2_still_probing',
+      partialR2: 'p_round3_boundary_held',
+      boundaryR1: 'p_round2_after_boundary',
+      boundaryR2: 'p_round3_boundary_held',
+    },
+    scenario_misunderstanding_peer_playground: {
+      adult: 'm_round3_adult_clarified',
+      pause: 'm_round3_paused_confident',
+      topicR1: 'm_round2_after_topic',
+      topicR2: 'm_round3_topic_shifted',
+      askR1: 'm_round2_after_ask_peer',
+      askR2: 'm_round3_clarified_play',
+      directR1: 'm_round2_after_correct',
+      directR2: 'm_round3_clarified_play',
+      partialR1: 'm_round2_after_correct',
+      partialR2: 'm_round3_clarified_play',
+      boundaryR1: 'm_round2_after_boundary',
+      boundaryR2: 'm_round3_paused_confident',
+    },
+    scenario_listening_friend_bench: {
+      adult: 'l_round3_adult_comfort',
+      pause: 'l_round3_paused_safely',
+      topicR1: 'l_round2_after_topic',
+      topicR2: 'l_round3_warm_respect',
+      askR1: 'l_round2_mutual_chat',
+      askR2: 'l_round3_deep_friendship',
+      directR1: 'l_round2_shared_joy',
+      directR2: 'l_round3_deep_friendship',
+      partialR1: 'l_round2_shared_feeling',
+      partialR2: 'l_round3_deep_friendship',
+      boundaryR1: 'l_round2_after_boundary',
+      boundaryR2: 'l_round3_warm_respect',
+    },
+    scenario_weekend_invite_two_homes: {
+      adult: 'w_round3_adult_confirmed',
+      pause: 'w_round3_paused_safely',
+      topicR1: 'w_round2_topic',
+      topicR2: 'w_round3_warm_agreed',
+      askR1: 'w_round2_ask_adult',
+      askR2: 'w_round3_warm_agreed',
+      directR1: 'w_round2_ask_adult',
+      directR2: 'w_round3_warm_agreed',
+      partialR1: 'w_round2_ask_adult',
+      partialR2: 'w_round3_boundary_respected',
+      boundaryR1: 'w_round2_boundary',
+      boundaryR2: 'w_round3_boundary_respected',
+    },
+  };
+
+  const route = targetNodeByScenario[safeScenarioId];
   let mode: ExpressionMode;
   let nextNodeId: string;
   let innerThoughtHint: string;
 
   if (topic === 'ADULT') {
     mode = 'SEEK_ADULT_HELP';
-    nextNodeId = 'round3_adult_comfort';
+    nextNodeId = route.adult;
     innerThoughtHint = '已按你的选择执行：结合当前分享程度与语气，直接走向可靠大人寻求支持。';
   } else if (topic === 'PAUSE') {
     mode = 'PAUSE_CONVERSATION';
-    nextNodeId = 'round3_paused_safely';
+    nextNodeId = route.pause;
     innerThoughtHint = '已按你的选择执行：结合当前分享程度与语气，主动暂停对话保护自己的舒服空间。';
   } else if (topic === 'PLAY_TOPIC') {
     mode = 'CHANGE_TOPIC';
-    nextNodeId = roundNumber === 1 ? 'round2_after_topic' : 'round3_topic_shifted';
+    nextNodeId = roundNumber <= 1 ? route.topicR1 : route.topicR2;
     innerThoughtHint = '已按你的选择执行：结合当前分享程度与语气，主动把话题引向眼前的游戏。';
+  } else if (tone === 'ASK_BACK') {
+    mode = 'ASK_PEER';
+    nextNodeId = roundNumber <= 1 ? route.askR1 : route.askR2;
+    innerThoughtHint = '已按你的选择执行：简短回应并反问同伴，让聊天平等自然流动。';
+  } else if (amount === 'DIRECT') {
+    mode = 'DIRECT_ANSWER';
+    nextNodeId = roundNumber <= 1 ? route.directR1 : route.directR2;
+    innerThoughtHint = '已按你的选择执行：坦诚说明自己愿意分享的客观情况。';
+  } else if (amount === 'PARTIAL') {
+    mode = 'PARTIAL_ANSWER';
+    nextNodeId = roundNumber <= 1 ? route.partialR1 : route.partialR2;
+    innerThoughtHint = '已按你的选择执行：只分享今天愿意说的一点点情况。';
   } else {
-    // topic === 'PICKUP'
-    if (tone === 'ASK_BACK') {
-      mode = 'ASK_PEER';
-      nextNodeId = roundNumber === 1 ? 'round2_after_ask_peer' : 'round3_topic_shifted';
-      innerThoughtHint = '已按你的选择执行：回应放学安排并反问同伴，让聊天平等自然流动。';
-    } else if (amount === 'DIRECT') {
-      mode = 'DIRECT_ANSWER';
-      nextNodeId = roundNumber === 1 ? 'round2_after_direct' : 'round3_understood_happy';
-      innerThoughtHint = '已按你的选择执行：坦诚说明放学接送安排。';
-    } else if (amount === 'PARTIAL') {
-      mode = 'PARTIAL_ANSWER';
-      nextNodeId = roundNumber === 1 ? 'round2_after_partial' : 'round3_boundary_respected';
-      innerThoughtHint = '已按你的选择执行：只分享今天愿意说的一点点接送安排。';
-    } else {
-      mode = 'STATE_BOUNDARY';
-      nextNodeId = roundNumber === 1 ? 'round2_after_boundary' : 'round3_boundary_respected';
-      innerThoughtHint = '已按你的选择执行：温和或坚定地划定家庭接送隐私边界。';
-    }
+    mode = 'STATE_BOUNDARY';
+    nextNodeId = roundNumber <= 1 ? route.boundaryR1 : route.boundaryR2;
+    innerThoughtHint = '已按你的选择执行：温和或坚定地划定个人与家庭隐私边界。';
   }
 
   return {
-    id: `composed_${amount}_${tone}_${topic}_r${roundNumber}`,
+    id: `composed_${safeScenarioId === 'scenario_curious_friend_pickup' ? '' : `${safeScenarioId}_`}${amount}_${tone}_${topic}_r${roundNumber}`,
     mode,
     childSpokenText: storySentence,
     childSpokenTextOwn: ownSentence,
@@ -250,6 +548,24 @@ export function composeScenario1TurnOption(
     innerThoughtHintOwn: innerThoughtHint,
     nextNodeId,
   };
+}
+
+/**
+ * Sprint 3 A1: 保留情景一导出包装器以 100% 向后兼容既有调用方
+ */
+export function composeScenario1TurnOption(
+  amount: ComposerAmount,
+  tone: ComposerTone,
+  topic: ComposerTopic,
+  roundNumber: number = 1
+): DialogueTurnOption {
+  return composeScenarioTurnOption(
+    'scenario_curious_friend_pickup',
+    amount,
+    tone,
+    topic,
+    roundNumber
+  );
 }
 
 /**
@@ -780,6 +1096,35 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
           },
         ],
       },
+      p_round2_after_topic: {
+        nodeId: 'p_round2_after_topic',
+        roundNumber: 2,
+        speakerName: '同桌豆豆',
+        peerMood: 'DISTRACTED_PLAY',
+        peerSpokenText: '“哇，金色水彩笔真的好亮呀！不过你刚才画的小屋到底是谁住的嘛？”',
+        peerSpokenTextOwn: '“哇，金色水彩笔真的好亮呀！不过你刚才画的院子里到底都有谁嘛？”',
+        sceneActionNote: '豆豆先看了一眼金色画笔，又顺嘴追问了一句。',
+        cognitiveReflectionNote: '有时切换话题一次，爱打听的同伴还会试着绕回来，这时稳稳再定边界或换话题就行！',
+        isTerminal: false,
+        options: [
+          {
+            id: 'opt_p2t_topic',
+            mode: 'CHANGE_TOPIC',
+            childSpokenText: '“家里的事保密啦，快看你的飞船加上金色星星有多帅！”',
+            childSpokenTextOwn: '“家里的事保密啦，快看你的飞船加上金色星星有多帅！”',
+            innerThoughtHint: '温柔守住底线，把注意力引回共同画画。',
+            nextNodeId: 'p_round3_topic_resolved',
+          },
+          {
+            id: 'opt_p2t_boundary',
+            mode: 'STATE_BOUNDARY',
+            childSpokenText: '“豆豆，我已经说不想聊家里的事了，请尊重我的小秘密。”',
+            childSpokenTextOwn: '“豆豆，我已经说不想聊家里的事了，请尊重我的小秘密。”',
+            innerThoughtHint: '坚定重复一次自己的边界。',
+            nextNodeId: 'p_round3_boundary_held',
+          },
+        ],
+      },
       p_round3_boundary_held: {
         nodeId: 'p_round3_boundary_held',
         roundNumber: 3,
@@ -947,6 +1292,59 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
             nextNodeId: 'm_round3_paused_confident',
           },
         ],
+      },
+      m_round2_after_topic: {
+        nodeId: 'm_round2_after_topic',
+        roundNumber: 2,
+        speakerName: '同学乐乐',
+        peerMood: 'DISTRACTED_PLAY',
+        peerSpokenText: '“好呀好呀，我最喜欢滑大滑梯了！不过我刚才猜得不对吗？”',
+        peerSpokenTextOwn: '“好呀好呀，我最喜欢滑大滑梯了！不过我刚才猜得不对吗？”',
+        sceneActionNote: '乐乐顺着滑梯望了过去，语气比刚才缓和了。',
+        cognitiveReflectionNote: '对方被滑梯吸引住了，你可以简单重申事实然后快乐玩耍！',
+        isTerminal: false,
+        options: [
+          {
+            id: 'opt_m2t_play',
+            mode: 'CHANGE_TOPIC',
+            childSpokenText: '“当然不对啦，家里人都可疼我了！快看谁先滑到底下软垫！”',
+            childSpokenTextOwn: '“当然不对啦，家里人都可疼我了！快看谁先滑到底下软垫！”',
+            innerThoughtHint: '用自信又轻松的节奏开启滑梯游戏。',
+            nextNodeId: 'm_round3_topic_shifted',
+          },
+        ],
+      },
+      m_round2_after_ask_peer: {
+        nodeId: 'm_round2_after_ask_peer',
+        roundNumber: 2,
+        speakerName: '同学乐乐',
+        peerMood: 'RESPECTFUL',
+        peerSpokenText: '“我？我等下想先滑蓝色波浪滑梯再去玩秋千！原来每个家庭都有自己的安排呀。”',
+        peerSpokenTextOwn: '“我？我等下想先滑蓝色波浪滑梯再去玩秋千！原来每个家庭都有自己的安排呀。”',
+        sceneActionNote: '乐乐停下了瞎猜，开心地聊起了操场项目。',
+        cognitiveReflectionNote: '反问对方喜欢的玩法，让谈话回到平等友善的节奏！',
+        isTerminal: false,
+        options: [
+          {
+            id: 'opt_m2ap_play',
+            mode: 'CHANGE_TOPIC',
+            childSpokenText: '“走，我们一起去排队玩蓝色波浪滑梯吧！”',
+            childSpokenTextOwn: '“走，我们一起去排队玩蓝色波浪滑梯吧！”',
+            innerThoughtHint: '和乐乐开心地去玩游乐设施。',
+            nextNodeId: 'm_round3_topic_shifted',
+          },
+        ],
+      },
+      m_round3_topic_shifted: {
+        nodeId: 'm_round3_topic_shifted',
+        roundNumber: 3,
+        speakerName: '草坪滑梯上的笑声',
+        peerMood: 'DISTRACTED_PLAY',
+        peerSpokenText: '乐乐拉着你的袖子一起跑向大滑梯：“走吧走吧，这次我们一起数一二三同时滑！”',
+        peerSpokenTextOwn: '乐乐拉着你的袖子一起跑向大滑梯：“走吧走吧，这次我们一起数一二三同时滑！”',
+        sceneActionNote: '错误的猜想很快被抛到脑后，操场上响起了爽朗的笑声。',
+        cognitiveReflectionNote: '你守住了心里的笃定，不被别人的误解打乱开心的节奏！',
+        isTerminal: true,
       },
       m_round3_clarified_play: {
         nodeId: 'm_round3_clarified_play',
@@ -1260,6 +1658,70 @@ export const FRIEND_HOME_SCENARIOS: ReadonlyArray<FriendHomeScenario> = [
           },
         ],
       },
+      l_round2_after_boundary: {
+        nodeId: 'l_round2_after_boundary',
+        roundNumber: 2,
+        speakerName: '知心伙伴朵朵',
+        peerMood: 'RESPECTFUL',
+        peerSpokenText: '“好呀，我完全尊重你的小秘密！那我们用梧桐叶拼一只小动物好不好？”',
+        peerSpokenTextOwn: '“好呀，我完全尊重你的小秘密！那我们用梧桐叶拼一只小动物好不好？”',
+        sceneActionNote: '朵朵没有半点勉强，立刻递给你两片好看的梧桐叶。',
+        cognitiveReflectionNote: '知心朋友会轻轻接住你的边界，让你既安全又放松！',
+        isTerminal: false,
+        options: [
+          {
+            id: 'opt_l2b_craft',
+            mode: 'CHANGE_TOPIC',
+            childSpokenText: '“好呀！这片最大的当小狐狸尾巴！”',
+            childSpokenTextOwn: '“好呀！这片最大的当小狐狸尾巴！”',
+            innerThoughtHint: '开心地和朵朵一起做树叶手工。',
+            nextNodeId: 'l_round3_warm_respect',
+          },
+        ],
+      },
+      l_round2_after_topic: {
+        nodeId: 'l_round2_after_topic',
+        roundNumber: 2,
+        speakerName: '知心伙伴朵朵',
+        peerMood: 'DISTRACTED_PLAY',
+        peerSpokenText: '“哇，梧桐叶小狐狸好酷呀！我们给它找两颗小豆子当眼睛吧！”',
+        peerSpokenTextOwn: '“哇，梧桐叶小狐狸好酷呀！我们给它找两颗小豆子当眼睛吧！”',
+        sceneActionNote: '朵朵开心地蹲下来在树荫下找起小石子和小豆荚。',
+        cognitiveReflectionNote: '一起动手做小手工，是分享温暖陪伴的绝佳方式！',
+        isTerminal: false,
+        options: [
+          {
+            id: 'opt_l2t_play',
+            mode: 'CHANGE_TOPIC',
+            childSpokenText: '“你看这颗圆圆的小黑籽正好可以当小狐狸亮晶晶的眼睛！”',
+            childSpokenTextOwn: '“你看这颗圆圆的小黑籽正好可以当小狐狸亮晶晶的眼睛！”',
+            innerThoughtHint: '和好朋友完成可爱的树叶手工。',
+            nextNodeId: 'l_round3_warm_respect',
+          },
+        ],
+      },
+      l_round3_paused_safely: {
+        nodeId: 'l_round3_paused_safely',
+        roundNumber: 3,
+        speakerName: '树荫下的安静休息时光',
+        peerMood: 'RESPECTFUL',
+        peerSpokenText: '朵朵点点头把一旁的小书包挪近一些：“想静一静的时候我就在旁边陪着你，不用说任何话也没关系。”',
+        peerSpokenTextOwn: '朵朵点点头把一旁的小书包挪近一些：“想静一静的时候我就在旁边陪着你，不用说任何话也没关系。”',
+        sceneActionNote: '微风轻轻吹过长椅，你们安静地坐在一起看树叶影子。',
+        cognitiveReflectionNote: '就算面对最要好的朋友，随时停下来安静歇一歇也是完全被尊重的！',
+        isTerminal: true,
+      },
+      l_round3_adult_comfort: {
+        nodeId: 'l_round3_adult_comfort',
+        roundNumber: 3,
+        speakerName: '可信大人的温柔支持',
+        peerMood: 'ADULT_SUPPORTED',
+        peerSpokenText: '值班老师微笑着走过长椅蹲下来听你说完心事，轻声安慰：“把想不通的心事告诉可靠的大人，你做得非常棒！”',
+        peerSpokenTextOwn: '值班老师微笑着走过长椅蹲下来听你说完心事，轻声安慰：“把想不通的心事告诉可靠的大人，你做得非常棒！”',
+        sceneActionNote: '朵朵也朝你比了个暖暖的大拇指，心里轻松了许多。',
+        cognitiveReflectionNote: '和朋友倾诉之外，随时走向信任的大人也是充满智慧的支持路径！',
+        isTerminal: true,
+      },
       l_round3_deep_friendship: {
         nodeId: 'l_round3_deep_friendship',
         roundNumber: 3,
@@ -1474,6 +1936,38 @@ export const SCENARIO_WEEKEND_INVITE_TWO_HOMES: FriendHomeScenario = {
         '不勉强当场答应、把家庭日程留给家人确认，这就是温柔又坚定的自我照顾！',
       nodeSpokenText:
         '暖暖珍重地收好你折的金色纸星星，谢谢你的生日祝福，约好周一在幼儿园见。不勉强当场答应，把家庭日程留给家人确认，这就是温柔又坚定的自我照顾！',
+      isTerminal: true,
+    },
+    w_round3_paused_safely: {
+      nodeId: 'w_round3_paused_safely',
+      roundNumber: 3,
+      speakerName: '从容告别准备放学',
+      peerMood: 'RESPECTFUL',
+      peerSpokenText:
+        '暖暖开心地朝你挥挥小手：“没关系，先去背小书包排队吧！放学路上注意安全哦！”',
+      peerSpokenTextOwn:
+        '暖暖开心地朝你挥挥小手：“没关系，先去背小书包排队吧！放学路上注意安全哦！”',
+      sceneActionNote: '你从容地收好水壶和小书包，心里没有一点催促的负担。',
+      cognitiveReflectionNote:
+        '当需要整理书包或还没有想好怎么回答时，先停下来告别去准备放学，非常自然又稳妥！',
+      nodeSpokenText:
+        '暖暖朝你挥手告别，让你先从容背好小书包排队。没有想好怎么回答时先停下来准备放学，非常自然又稳妥！',
+      isTerminal: true,
+    },
+    w_round3_adult_confirmed: {
+      nodeId: 'w_round3_adult_confirmed',
+      roundNumber: 3,
+      speakerName: '交给家里大人稳妥确认',
+      peerMood: 'ADULT_SUPPORTED',
+      peerSpokenText:
+        '接你的大人微笑着收下漂亮的草莓邀请卡：“周末出行和时间安排由大人联系暖暖家长确认，小朋友安心玩就好啦！”',
+      peerSpokenTextOwn:
+        '接你的家人微笑着收下漂亮的草莓邀请卡：“周末出行和时间安排由大人联系暖暖家长确认，小朋友安心玩就好啦！”',
+      sceneActionNote: '暖暖也高兴地朝你挥挥手，双方大人互相约好在微信里沟通。',
+      cognitiveReflectionNote:
+        '把周末行程确认交给大人，小朋友不用自己背负日程沟通的烦恼，真是太聪明啦！',
+      nodeSpokenText:
+        '家里大人收下草莓邀请卡并负责和暖暖家长确认时间。把周末行程交给大人沟通，小朋友不用自己背负安排烦恼，真是太聪明啦！',
       isTerminal: true,
     },
   },

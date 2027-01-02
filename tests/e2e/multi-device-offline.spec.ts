@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import fs from 'fs';
 import path from 'path';
 import { unlockParentGateIfVisible } from './helpers/parentGate';
 
@@ -211,10 +212,14 @@ test.describe('Wave 6: 真实多端设备仿真（iOS/Android/iPad）与弱网�
     await expect(page.getByText('晴雨小岛', { exact: true }).first()).toBeVisible({ timeout: 10000 });
 
     const projectName = testInfo.project.name.toLowerCase();
+    const screenshotDir = projectName.startsWith('mobile-landscape-')
+      ? 'test-results/landscape-screenshots'
+      : 'tests/screenshots';
+    fs.mkdirSync(path.resolve(screenshotDir), { recursive: true });
 
     // 截图 A: 首页儿童端小岛全景
     await page.screenshot({
-      path: path.resolve(`tests/screenshots/realdevice-${projectName}-home.png`),
+      path: path.resolve(`${screenshotDir}/realdevice-${projectName}-home.png`),
       fullPage: false,
     });
 
@@ -224,7 +229,7 @@ test.describe('Wave 6: 真实多端设备仿真（iOS/Android/iPad）与弱网�
     await expect(page.locator('[data-testid="v2-landmark-cards-grid"]')).toBeVisible();
 
     await page.screenshot({
-      path: path.resolve(`tests/screenshots/realdevice-${projectName}-cards.png`),
+      path: path.resolve(`${screenshotDir}/realdevice-${projectName}-cards.png`),
       fullPage: false,
     });
 
@@ -242,7 +247,7 @@ test.describe('Wave 6: 真实多端设备仿真（iOS/Android/iPad）与弱网�
     await expect(page.getByText(/走到身边的大人面前/).first()).toBeVisible();
 
     await page.screenshot({
-      path: path.resolve(`tests/screenshots/realdevice-${projectName}-hug.png`),
+      path: path.resolve(`${screenshotDir}/realdevice-${projectName}-hug.png`),
     });
   });
 });

@@ -1167,6 +1167,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 'cursor-pointer' : ''
                 }
               >
+                <rect x="12" y="34" width="146" height="148" fill="transparent" pointerEvents="all" />
                 <rect x="116" y="42" width="14" height="24" rx="3" fill="#B85F52" stroke="#6D342B" strokeWidth="2" />
                 <circle cx="124" cy="34" r="3" fill="#FAF7F0" opacity="0.8" />
                 <rect x="28" y="96" width="112" height="76" rx="12" fill="#F8F0DF" stroke="#C2813B" strokeWidth="3" />
@@ -1202,6 +1203,7 @@ export const TwoHomesBridgeModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   activeSliceId === 'SLICE_A_BIDIRECTIONAL_ATTACHMENT' ? 'cursor-pointer' : ''
                 }
               >
+                <rect x="522" y="34" width="146" height="148" fill="transparent" pointerEvents="all" />
                 <rect x="550" y="42" width="14" height="24" rx="3" fill="#3A6D8C" stroke="#234358" strokeWidth="2" />
                 <rect
                   x="540"

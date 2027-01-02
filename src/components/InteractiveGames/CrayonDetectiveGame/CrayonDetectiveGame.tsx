@@ -19,12 +19,11 @@ import {
   HypothesisEvaluationResult,
   DetectiveCaseCompletionReadiness,
 } from '../../../domain/personalization';
-import { ThemedDetectiveScenario, DetectiveNextActionChoice } from '../../../domain/personalization/contentThemeEngine';
-import { StructureId } from '../../../domain/transfer/types';
+import { DetectiveNextActionChoice } from '../../../domain/personalization/contentThemeEngine';
 import {
   CRAYON_DETECTIVE_CASES,
-  CrayonDetectiveCaseDefinition,
   CrayonDetectiveCaseId,
+  adaptCrayonCaseToThemedScenario,
 } from '../../../domain/games/crayonDetectiveLogic';
 import { HotspotEvidence, SortingBasketType } from '../../../domain/games/types';
 import { sounds } from '../../../utils/sound';
@@ -188,6 +187,41 @@ const ClueVisualIcon: React.FC<{
         <path d="M16 14C12 11 8 13 8 18C13 18 15 16 16 14Z" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
         <path d="M16 17C20 14 24 16 24 21C19 21 17 19 16 17Z" fill="var(--qy-moss-ink)" stroke="var(--qy-moss-ink)" strokeWidth="1.5" />
         <ellipse cx="16" cy="9" rx="3.5" ry="2.5" fill="var(--qy-ochre-border)" />
+      </svg>
+    );
+  }
+
+  // 8. 音乐铃鼓 / 彩带 / 鼓槌
+  if (icon === '🥁' || icon === '🎀' || icon === '🪵' || clueId.includes('music')) {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <circle cx="16" cy="17" r="9.5" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="1.8" />
+        <circle cx="16" cy="17" r="5" fill="var(--qy-paper-cream-0)" stroke="var(--qy-ochre-border)" strokeWidth="1.4" />
+        <circle cx="9" cy="12" r="2" fill="var(--qy-ochre-border)" />
+        <circle cx="23" cy="12" r="2" fill="var(--qy-ochre-border)" />
+        <line x1="7" y1="8" x2="25" y2="25" stroke="var(--qy-hibiscus-ink)" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  // 9. 点心果酱 / 餐布
+  if (icon === '🍓' || icon === '🧣' || clueId.includes('snack')) {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <rect x="7" y="10" width="18" height="15" rx="3.5" fill="var(--qy-hibiscus-bg)" stroke="var(--qy-hibiscus-ink)" strokeWidth="1.8" />
+        <rect x="9" y="6.5" width="14" height="4" rx="1.5" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="1.4" />
+        <circle cx="16" cy="18" r="3.5" fill="var(--qy-hibiscus-border)" />
+      </svg>
+    );
+  }
+
+  // 10. 沙池小桶 / 脚印 / 防尘布
+  if (icon === '🪣' || icon === '👣' || icon === '🏖️' || clueId.includes('sand')) {
+    return (
+      <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none">
+        <path d="M9 11H23L21 26H11L9 11Z" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M11 11C11 7.5 13.2 5.5 16 5.5C18.8 5.5 21 7.5 21 11" stroke="var(--qy-ochre-ink)" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M7 26H25" stroke="var(--qy-ochre-border)" strokeWidth="2" strokeLinecap="round" />
       </svg>
     );
   }
@@ -500,6 +534,179 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
       </svg>
     );
   }
+
+  if (scenarioId === 'case_music_tambourine_bell') {
+    const isClothOpened = revealedObjectIds.includes('hs_music_mallet_roll');
+    return (
+      <svg
+        data-testid="scene-env-music-tambourine"
+        viewBox="0 0 800 380"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect width="800" height="380" fill="var(--qy-ochre-bg)" opacity="0.32" />
+        <rect x="0" y="246" width="800" height="134" fill="var(--qy-ochre-border)" opacity="0.4" />
+        <line x1="0" y1="246" x2="800" y2="246" stroke="var(--qy-ochre-border)" strokeWidth="3.5" />
+        {/* 左侧倾斜木琴架与小铃鼓 */}
+        <g transform="translate(130, 86)">
+          <rect x="0" y="10" width="146" height="148" rx="12" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="4.5" />
+          <line x1="10" y1="84" x2="136" y2="84" stroke="var(--qy-ochre-ink)" strokeWidth="4" />
+          <circle cx="72" cy="52" r="24" fill="var(--qy-hibiscus-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="3.5" transform="rotate(-10 72 52)" />
+          <circle cx="54" cy="40" r="4" fill="var(--qy-ochre-border)" />
+          <circle cx="92" cy="44" r="4" fill="var(--qy-ochre-border)" />
+        </g>
+        {/* 乐器柜盲区 (68%, 26%) */}
+        <g transform="translate(500, 48)">
+          <rect x="0" y="0" width="96" height="114" rx="10" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="4" />
+          <line x1="48" y1="0" x2="48" y2="114" stroke="var(--qy-twilight-ink)" strokeWidth="2.5" />
+          <circle cx="42" cy="58" r="4" fill="var(--qy-ochre-ink)" />
+          <circle cx="54" cy="58" r="4" fill="var(--qy-ochre-ink)" />
+        </g>
+        {/* 地板彩带滚痕 */}
+        <path
+          d="M278 266 Q415 302 618 242"
+          stroke="var(--qy-hibiscus-border)"
+          strokeWidth="9"
+          strokeDasharray="12 7"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0.82"
+        />
+        {/* 右侧防尘琴布与可显露的圆木鼓槌 */}
+        <g transform="translate(592, 166)">
+          <rect x="26" y="42" width="54" height="10" rx="5" fill="var(--qy-ochre-ink)" />
+          <circle cx="84" cy="47" r="9" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="2" />
+          <path
+            d={
+              isClothOpened
+                ? 'M12 0 L108 0 L96 42 Q56 26 8 38 Z'
+                : 'M6 0 L114 0 L120 74 Q62 84 4 72 Z'
+            }
+            fill="var(--qy-twilight-bg)"
+            stroke="var(--qy-twilight-ink)"
+            strokeWidth="3.5"
+            opacity="0.94"
+          />
+        </g>
+      </svg>
+    );
+  }
+
+  if (scenarioId === 'case_snack_berry_jam_print') {
+    const isClothOpened = revealedObjectIds.includes('hs_snack_cloth_cap');
+    return (
+      <svg
+        data-testid="scene-env-snack-jam"
+        viewBox="0 0 800 380"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect width="800" height="380" fill="var(--qy-hibiscus-bg)" opacity="0.28" />
+        <rect x="0" y="232" width="800" height="148" fill="var(--qy-ochre-bg)" opacity="0.45" />
+        <rect x="150" y="220" width="500" height="118" rx="18" fill="var(--qy-paper-cream-0)" stroke="var(--qy-ochre-border)" strokeWidth="3.5" />
+        {/* 左侧倾斜果酱瓶 (28%, 40%) */}
+        <g transform="translate(186, 118) rotate(-10)">
+          <rect x="0" y="18" width="52" height="62" rx="12" fill="var(--qy-hibiscus-bg)" stroke="var(--qy-hibiscus-ink)" strokeWidth="3.5" />
+          <rect x="8" y="34" width="36" height="34" rx="6" fill="var(--qy-hibiscus-border)" opacity="0.85" />
+          <ellipse cx="26" cy="18" rx="18" ry="6" fill="var(--qy-paper-cream-0)" stroke="var(--qy-hibiscus-ink)" strokeWidth="3" />
+        </g>
+        {/* 束口饭盒袋 (68%, 26%) */}
+        <g transform="translate(506, 60)">
+          <rect x="8" y="22" width="68" height="66" rx="16" fill="var(--qy-moss-bg)" stroke="var(--qy-moss-ink)" strokeWidth="3.5" />
+          <path d="M22 22 L42 6 L62 22" fill="var(--qy-moss-border)" stroke="var(--qy-moss-ink)" strokeWidth="3" />
+        </g>
+        {/* 餐垫上的圆弧滚印 */}
+        <g opacity="0.82">
+          <circle cx="326" cy="272" r="10" fill="none" stroke="var(--qy-hibiscus-border)" strokeWidth="3.5" />
+          <circle cx="392" cy="280" r="10" fill="none" stroke="var(--qy-hibiscus-border)" strokeWidth="3.5" />
+          <circle cx="462" cy="274" r="10" fill="none" stroke="var(--qy-hibiscus-border)" strokeWidth="3.5" />
+          <circle cx="536" cy="256" r="10" fill="none" stroke="var(--qy-hibiscus-border)" strokeWidth="3.5" />
+        </g>
+        {/* 右侧格子餐布与沾酱瓶盖 */}
+        <g transform="translate(580, 174)">
+          <circle cx="52" cy="52" r="15" fill="var(--qy-hibiscus-border)" stroke="var(--qy-hibiscus-ink)" strokeWidth="3" />
+          <path
+            d={
+              isClothOpened
+                ? 'M18 0 L108 0 L102 34 Q62 20 14 32 Z'
+                : 'M4 0 L114 0 L118 76 Q60 86 2 76 Z'
+            }
+            fill="var(--qy-ochre-bg)"
+            stroke="var(--qy-ochre-ink)"
+            strokeWidth="3.5"
+            opacity="0.94"
+          />
+        </g>
+      </svg>
+    );
+  }
+
+  if (scenarioId === 'case_sandbox_dual_footprints') {
+    const isTarpOpened = revealedObjectIds.includes('hs_sand_tarp_mark');
+    return (
+      <svg
+        data-testid="scene-env-sandbox-dual"
+        viewBox="0 0 800 380"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect width="800" height="380" fill="var(--qy-ochre-bg)" opacity="0.34" />
+        <rect x="76" y="184" width="648" height="168" rx="22" fill="var(--qy-ochre-bg)" stroke="var(--qy-ochre-ink)" strokeWidth="5" />
+        {/* 左侧倒扣蓝沙桶 (26%, 40%) */}
+        <g transform="translate(158, 126)">
+          <path d="M12 10H68L78 66H2L12 10Z" fill="var(--qy-twilight-bg)" stroke="var(--qy-twilight-ink)" strokeWidth="3.5" />
+        </g>
+        {/* 关紧的工具木箱 (68%, 28%) */}
+        <g transform="translate(496, 66)">
+          <rect x="0" y="14" width="106" height="74" rx="10" fill="var(--qy-ochre-border)" stroke="var(--qy-ochre-ink)" strokeWidth="4" />
+          <rect x="44" y="42" width="18" height="20" rx="4" fill="var(--qy-pebble-ink)" />
+        </g>
+        {/* 双重分岔脚印 */}
+        <path
+          d="M236 236 Q330 278 402 276"
+          stroke="var(--qy-ochre-ink)"
+          strokeWidth="5"
+          strokeDasharray="9 7"
+          fill="none"
+          opacity="0.75"
+        />
+        <path
+          d="M402 276 Q518 268 614 232"
+          stroke="var(--qy-twilight-ink)"
+          strokeWidth="4.5"
+          strokeDasharray="8 6"
+          fill="none"
+          opacity="0.78"
+        />
+        <path
+          d="M402 276 Q482 216 544 156"
+          stroke="var(--qy-ochre-ink)"
+          strokeWidth="4.5"
+          strokeDasharray="8 6"
+          fill="none"
+          opacity="0.78"
+        />
+        {/* 右侧沙池防尘布与空压痕 */}
+        <g transform="translate(576, 174)">
+          <rect x="24" y="42" width="60" height="12" rx="6" fill="none" stroke="var(--qy-ochre-ink)" strokeWidth="2.5" strokeDasharray="5 4" />
+          <path
+            d={
+              isTarpOpened
+                ? 'M18 0 L108 0 L98 30 Q60 18 12 28 Z'
+                : 'M4 0 L114 0 L116 74 Q60 82 2 72 Z'
+            }
+            fill="var(--qy-twilight-bg)"
+            stroke="var(--qy-twilight-ink)"
+            strokeWidth="3.5"
+            opacity="0.93"
+          />
+        </g>
+      </svg>
+    );
+  }
   return (
     <svg
       data-testid="scene-env-drawing"
@@ -587,33 +794,6 @@ const DetectiveEnvironmentSceneSvg: React.FC<{
   );
 };
 
-function adaptCrayonCaseToThemedScenario(
-  caseDef: CrayonDetectiveCaseDefinition
-): ThemedDetectiveScenario {
-  return {
-    id: caseDef.id,
-    caseNumber: caseDef.caseNumber === 1 ? 1 : 2,
-    caseBadge: caseDef.caseBadge,
-    structureId: StructureId.FACT_VS_INFERENCE,
-    themeId: 'drawing',
-    themeTitle: '画画与生活观察',
-    sceneTitle: caseDef.sceneTitle,
-    auditStatus: 'AUDITED_FROZEN_V1',
-    auditorSignOff: 'ChildCognitiveSafetyCommittee-2026-03-A',
-    frozenVersion: '1.0.0-frozen',
-    sceneDescription: caseDef.sceneDescription,
-    spokenIntro: caseDef.spokenIntro,
-    missingItemLabel: caseDef.missingItemLabel,
-    requiredKeyClueIds: caseDef.requiredKeyClueIds,
-    hotspots: caseDef.hotspots,
-    sortingBaskets: caseDef.sortingBaskets,
-    initialHypotheses: caseDef.initialHypotheses,
-    investigationLeads: caseDef.investigationLeads,
-    resolutionSummary: caseDef.resolutionSummary,
-    nextActionChoices: caseDef.nextActionChoices,
-  };
-}
-
 export const CrayonDetectiveGame: React.FC<Props> = ({
   onExit,
   initialTheme,
@@ -648,6 +828,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     'case_green_crayon_studio'
   );
   const [isSpotlightOn, setIsSpotlightOn] = useState<boolean>(false);
+  const [detectiveLensMode, setDetectiveLensMode] = useState<'regular' | 'trace_glow'>('regular');
 
   const themeCases = getThemedScenarioCasesByInterest(activeTheme);
   const activeExtraCaseDef =
@@ -775,6 +956,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     setHypothesisEvaluation(null);
     setChosenNextActionId(null);
     setHasViewedReferenceBeforeCompletion(false);
+    setDetectiveLensMode('regular');
     setLensPos({ x: 50, y: 50 });
     setIsSynthesisOpen(false);
     setShowFullEarlyReference(false);
@@ -836,7 +1018,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
         hasViewedReferenceBeforeCompletion: readiness.hasViewedReferenceBeforeCompletion,
       });
       if (readiness.completionStatus === 'COMPLETED') {
-        app?.unlockMedal('sun-detective');
+        app?.unlockMedal?.('detective-listener');
       }
     }
 
@@ -884,6 +1066,20 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     resetCaseState(nextIntro);
   };
 
+  // Wave 27：切换常规观察镜 / 足迹微光镜
+  const handleToggleLensMode = () => {
+    const nextMode = detectiveLensMode === 'regular' ? 'trace_glow' : 'regular';
+    setDetectiveLensMode(nextMode);
+    if (nextMode === 'trace_glow') {
+      sounds.playMagnifierChime?.();
+      setFeedbackPrompt(
+        `${currentCompanion.name}：足迹微光镜开启啦！现场脚印与痕迹光环亮起来了，点一点查看吧！`
+      );
+    } else {
+      sounds.playClick();
+      setFeedbackPrompt(`${currentCompanion.name}：已切回常规观察镜，继续按你的节奏查验线索吧。`);
+    }
+  };
   // Wave 14：开启/关闭黄铜放大镜聚光灯模式
   const handleToggleSpotlight = () => {
     const nextSpotlight = !isSpotlightOn;
@@ -1413,6 +1609,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
     hasRevisedHypothesis: Boolean(revisedHypothesisId),
     hasChosenAction: Boolean(chosenNextActionId),
     isSpotlightOn,
+    detectiveLensMode,
     isCaseComplete:
       caseStatus === 'COMPLETED' ||
       caseStatus === 'COMPLETED_AFTER_REFERENCE' ||
@@ -1620,12 +1817,15 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   activeCaseIndex === 0 &&
                   !activeExtraCaseDef) ||
                 activeExtraCaseDef?.id === caseDef.id;
-              const shortCaseTitle =
-                caseDef.caseNumber === 1
-                  ? '案件一 · 蜡笔'
-                  : caseDef.caseNumber === 2
-                    ? '案件二 · 水迹'
-                    : '案件三 · 积木';
+              const shortCaseTitleMap: Record<number, string> = {
+                1: '案件一 · 蜡笔',
+                2: '案件二 · 水迹',
+                3: '案件三 · 积木',
+                4: '案件四 · 铃鼓',
+                5: '案件五 · 果酱',
+                6: '案件六 · 沙池',
+              };
+              const shortCaseTitle = shortCaseTitleMap[caseDef.caseNumber] ?? caseDef.title;
               return (
                 <button
                   key={caseDef.id}
@@ -1782,6 +1982,9 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
               const isThoughtBubble = spot.category === 'INFERENCE';
               const isUnknownSpot = spot.category === 'UNKNOWN';
               const isKeySpot = (scenario.requiredKeyClueIds ?? []).includes(spot.id);
+              const isTraceGlowSpot =
+                detectiveLensMode === 'trace_glow' &&
+                (Boolean(spot.footprintGlowHint) || spot.category === 'FACT');
               const shouldCoachPulse =
                 !reducedMotion &&
                 !isDiscovered &&
@@ -1796,6 +1999,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                   data-category={spot.category}
                   data-highlighted={isHighlighted ? 'true' : 'false'}
                   data-spotlight={isSpotlightOn ? 'true' : 'false'}
+                  data-trace-glow={isTraceGlowSpot ? 'true' : 'false'}
                   data-revealed={isRevealed ? 'true' : 'false'}
                   data-discovered={isDiscovered ? 'true' : 'false'}
                   data-no-stage-tilt="true"
@@ -1814,7 +2018,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                     top: `${spot.yPercent}%`,
                   }}
                   className={`qy-3d-standee qy-3d-clay-pill focus-visible:ring-4 absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-1 sm:px-2.5 sm:py-1.5 max-w-[132px] sm:max-w-none rounded-2xl transition-all motion-reduce:transition-none duration-300 min-w-[56px] min-h-[56px] flex flex-col items-center justify-center cursor-pointer border-b-4 ${
-                    isSpotlightOn ? 'ring-4 ring-[var(--qy-ochre-border)] shadow-lg ' : ''
+                    isSpotlightOn || isTraceGlowSpot ? 'ring-4 ring-[var(--qy-ochre-border)] shadow-lg ' : ''
                   }${shouldCoachPulse ? 'qy-3d-coach-pulse ' : ''}${
                     isDiscovered
                       ? 'bg-[var(--qy-ochre-bg)] text-[var(--qy-ochre-ink)] scale-105 shadow-md ring-4 ring-[var(--qy-ochre-border)]/90 border-2 border-[var(--qy-ochre-border)]'
@@ -1885,6 +2089,37 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           </div>
         </div>
 
+        {/* 舞台下方双档痕迹放大镜切换条（不占用舞台上方空间，保持手机首屏 y <= 360px） */}
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--qy-paper-cream-0)]/90 rounded-xl border border-[var(--qy-ochre-border)] px-2.5 py-1.5 min-w-0">
+          <button
+            type="button"
+            data-testid="detective-lens-mode-toggle"
+            data-lens-mode={detectiveLensMode}
+            aria-pressed={detectiveLensMode === 'trace_glow'}
+            onClick={handleToggleLensMode}
+            className={`qy-3d-clay-pill min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3 py-1.5 rounded-xl border-2 text-xs font-black cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              detectiveLensMode === 'trace_glow'
+                ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-xs'
+                : 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
+            }`}
+          >
+            <MagnifierLensSvg className="w-4 h-4 shrink-0" />
+            <span>{detectiveLensMode === 'trace_glow' ? '足迹微光镜' : '常规观察镜'}</span>
+          </button>
+          <span
+            data-testid="detective-lens-mode-hint"
+            className="flex-1 min-w-0 text-xs font-bold text-[var(--qy-pebble-ink)] break-words"
+          >
+            {detectiveLensMode === 'trace_glow'
+              ? activeHotspot &&
+                discoveredClueIds.includes(activeHotspot.id) &&
+                activeHotspot.footprintGlowHint
+                ? activeHotspot.footprintGlowHint
+                : '足迹微光镜已亮起：现场脚印与痕迹物体正散发暖金微光，点一点细看吧！'
+              : '常规观察镜：可随时切换到足迹微光镜高亮现场痕迹'}
+          </span>
+        </div>
+
         {/* 本地智能小伙伴步步引导条（紧随立体调查舞台下方） */}
         <AdventureSmartCoach
           gameId="detective"
@@ -1896,6 +2131,7 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
           hasRevisedHypothesis={Boolean(revisedHypothesisId)}
           hasChosenAction={Boolean(chosenNextActionId)}
           isSpotlightOn={isSpotlightOn}
+          detectiveLensMode={detectiveLensMode}
           isCaseComplete={
             caseStatus === 'COMPLETED' ||
             caseStatus === 'COMPLETED_AFTER_REFERENCE' ||
@@ -2003,6 +2239,16 @@ export const CrayonDetectiveGame: React.FC<Props> = ({
                       ? '遮挡物已经打开啦！再点一次场景里的这个位置，就能把显露出来的证据收进线索册。'
                       : activeHotspot.observationPrompt || activeHotspot.foundDescription}
                   </p>
+                  {detectiveLensMode === 'trace_glow' &&
+                  discoveredClueIds.includes(activeHotspot.id) &&
+                  activeHotspot.footprintGlowHint ? (
+                    <p
+                      data-testid="detective-footprint-glow-hint"
+                      className="text-xs font-black text-[var(--qy-ochre-ink)] bg-[var(--qy-ochre-bg)] px-2.5 py-1 rounded-lg border border-[var(--qy-ochre-border)] mt-1"
+                    >
+                      ✨ 足迹微光提示：{activeHotspot.footprintGlowHint}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <button

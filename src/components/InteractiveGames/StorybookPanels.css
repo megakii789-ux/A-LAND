@@ -472,3 +472,21 @@
     opacity: 0 !important;
   }
 }
+
+@media (max-height: 520px) {
+  .qy-atlas-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    touch-action: pan-x;
+    gap: 6px;
+  }
+  .qy-atlas-tabs > button {
+    width: auto;
+    flex: 0 0 auto;
+    min-width: 116px;
+    justify-content: center;
+  }
+}

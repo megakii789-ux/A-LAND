@@ -198,8 +198,8 @@ export const CaregiverHugInbox: React.FC<Props> = ({
   return (
     <div className="space-y-6 text-[#2A2622]">
       {/* 头部与私密自省定位说明 */}
-      <div className="bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border border-[#DFD6C5] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
+      <div className="bg-[#FFFCF7] p-5 sm:p-6 rounded-3xl border border-[#DFD6C5] shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6D342B] bg-[#F6ECE8] px-2.5 py-1 rounded-full border border-[#C98E80]">
               即时陪伴请求 · 响应与自省
@@ -216,7 +216,7 @@ export const CaregiverHugInbox: React.FC<Props> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setIsDemoMode(!isDemoMode)}
@@ -232,7 +232,7 @@ export const CaregiverHugInbox: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowConfigSettings(!showConfigSettings)}
-            className="text-xs font-bold text-[#463E35] hover:text-[#2A2622] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6F3EC] hover:bg-[#EAE3D5] border border-[#DFD6C5] transition-colors cursor-pointer shrink-0"
+            className="text-xs font-bold text-[#463E35] hover:text-[#2A2622] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6F3EC] hover:bg-[#EAE3D5] border border-[#DFD6C5] transition-colors cursor-pointer"
           >
             <Settings2 className="w-4 h-4" />
             <span>配置审查阈值 ({config.missThreshold}次 / {config.rollingWindowDays}天)</span>

@@ -195,10 +195,11 @@ test.describe('Wave 25 Adventure 3D Diorama, Smart Coach & Multi-Viewport Pixel 
     const vpDir = path.join(SHOT_ROOT, vpTag);
     fs.mkdirSync(vpDir, { recursive: true });
     const vw = testInfo.project.use.viewport?.width ?? 1440;
+    const vh = testInfo.project.use.viewport?.height ?? 900;
     const isMobile360 = testInfo.project.name === 'Mobile-360';
     const isMobileCompact = testInfo.project.name === 'Mobile-360' || testInfo.project.name === 'Mobile-390';
     const isDesktop1440 = testInfo.project.name === 'Desktop-1440';
-    const isTabletOrDesktop = vw >= 768;
+    const isTabletOrDesktop = vw >= 768 && vh > 520;
 
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];

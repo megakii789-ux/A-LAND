@@ -917,6 +917,13 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                           <circle
                             cx="50"
                             cy="56"
+                            r="18"
+                            fill="transparent"
+                            pointerEvents="all"
+                          />
+                          <circle
+                            cx="50"
+                            cy="56"
                             r="14"
                             fill={hasChest ? 'rgba(233, 164, 151, 0.55)' : 'rgba(250, 247, 240, 0.08)'}
                             stroke={hasChest ? '#B85F52' : 'rgba(184, 95, 82, 0.4)'}
@@ -939,6 +946,14 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                           }}
                           style={{ cursor: 'pointer' }}
                         >
+                          <ellipse
+                            cx="50"
+                            cy="78"
+                            rx="19"
+                            ry="17"
+                            fill="transparent"
+                            pointerEvents="all"
+                          />
                           <ellipse
                             cx="50"
                             cy="78"
@@ -965,6 +980,20 @@ export const WeatherStationModal: React.FC<Props> = ({ isOpen, onClose, onGoToCa
                           }}
                           style={{ cursor: 'pointer' }}
                         >
+                          <circle
+                            cx="18"
+                            cy="68"
+                            r="18"
+                            fill="transparent"
+                            pointerEvents="all"
+                          />
+                          <circle
+                            cx="82"
+                            cy="68"
+                            r="18"
+                            fill="transparent"
+                            pointerEvents="all"
+                          />
                           <circle
                             cx="18"
                             cy="68"

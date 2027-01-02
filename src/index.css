@@ -858,13 +858,17 @@ svg g[role="button"]:focus-visible {
 
 /* 手机横屏短高视口保护：防止装饰插画或外层 flex-col 挤压核心内容与滚动区 */
 @media (max-height: 520px) {
-  .qy-landscape-scroll-modal {
-    overflow-y: auto !important;
+  [role="dialog"].fixed,
+  .qy-book-surface.fixed {
+    padding: 0.375rem !important;
+    align-items: center !important;
   }
-  .qy-landscape-scroll-modal > .qy-modal-scroll-body {
-    overflow-y: visible !important;
-    min-height: auto !important;
-    flex: none !important;
+  .qy-landscape-scroll-modal {
+    max-height: calc(100dvh - 12px) !important;
+  }
+  .qy-landscape-scroll-modal > .shrink-0 {
+    padding-top: 0.375rem !important;
+    padding-bottom: 0.375rem !important;
   }
   [role="dialog"] [data-testid^="v2-modal-scene-stage-"],
   [role="dialog"] [data-testid^="v2-game-stage-"] {
@@ -887,11 +891,51 @@ svg g[role="button"]:focus-visible {
     display: none !important;
   }
   header[role="banner"] {
+    position: relative !important;
     padding-top: 0.25rem !important;
     padding-bottom: 0.25rem !important;
   }
+  .qy-medal-toast-wrap {
+    top: auto !important;
+    bottom: 0.5rem !important;
+    right: 0.5rem !important;
+    left: auto !important;
+    max-width: 260px !important;
+  }
+  .qy-medal-toast {
+    padding: 0.5rem 0.625rem !important;
+  }
+  .qy-medal-toast p {
+    display: none;
+  }
+  .qy-medal-toast button[type="button"]:last-child {
+    margin-top: 0.25rem !important;
+  }
+  [data-testid="island-home-root"] {
+    padding-top: 0.25rem !important;
+  }
+  .qy-landscape-home-top {
+    padding-top: 0 !important;
+  }
+  .qy-landscape-home-top > * + * {
+    margin-top: 0.375rem !important;
+  }
   [data-testid="companion-banner"] {
-    padding: 0.5rem 0.75rem !important;
+    padding: 0.375rem 0.625rem !important;
+    gap: 0.375rem !important;
+  }
+  [data-testid="companion-banner-pinyin"] {
+    display: none !important;
+  }
+  [data-testid="companion-banner-avatar-btn"] {
+    width: 3.5rem !important;
+    height: 3.5rem !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
+  }
+  [data-testid="companion-banner-avatar-btn"] > svg {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
   }
   [data-testid="companion-greeting-text"] {
     display: -webkit-box !important;
@@ -899,4 +943,38 @@ svg g[role="button"]:focus-visible {
     -webkit-box-orient: vertical !important;
     overflow: hidden !important;
   }
+  [aria-label="绿草平静角与大困难拆解常驻入口"] {
+    padding: 0.375rem 0.625rem !important;
+    gap: 0.375rem !important;
+  }
+  [aria-label="绿草平静角与大困难拆解常驻入口"] p {
+    display: none !important;
+  }
+  [data-testid="always-calm-pinyin"] {
+    display: none !important;
+  }
+  [aria-label="首屏现实求助常驻入口"] {
+    padding: 0.375rem 0.5rem !important;
+  }
+}
+
+[data-landscape-compact="true"] [data-testid="v2-map-landmarks-grid"] {
+  position: relative !important;
+  inset: auto !important;
+  display: grid !important;
+  pointer-events: auto !important;
+}
+[data-landscape-compact="true"] [data-testid^="v2-map-landmark-item-"] {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  max-width: none !important;
+  border-radius: 1rem !important;
+}
+[data-landscape-compact="true"] [data-testid="v2-map-clue-bar"] {
+  position: relative !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: auto !important;
 }

@@ -20,6 +20,8 @@ export const BLOCK_PIECE_PALETTE: ReadonlyArray<BlockPieceMeta> = [
   { kind: 'WINDOW_BLOCK', label: '小窗木块', shortDesc: '透光亮堂堂' },
   { kind: 'ROOF_TRIANGLE', label: '三角屋顶', shortDesc: '遮风又挡雨' },
   { kind: 'FLAG_TOP', label: '星星小旗', shortDesc: '摆在最顶上' },
+  { kind: 'CHIMNEY_WARM', label: '暖光烟囱', shortDesc: '冒着暖暖轻烟' },
+  { kind: 'EAVE_BEAM', label: '屋檐挑梁', shortDesc: '稳稳挑出屋檐' },
 ];
 
 export const BLOCK_BUILDER_BLUEPRINTS: ReadonlyArray<BlockBuilderBlueprint> = [
@@ -76,6 +78,63 @@ export const BLOCK_BUILDER_BLUEPRINTS: ReadonlyArray<BlockBuilderBlueprint> = [
       '花桥亭有大拱门、斜屋顶和小花窗，记住要垫稳下面一层再放上面，照着左边的样子试试看！',
     completionSpoken:
       '两扇对称的小拱门真好看！你既记住了先垫稳底座，又学会了左右对称！',
+  },
+  {
+    id: 'block_chimney_cottage',
+    title: '暖烟囱松果屋',
+    subtitle: '把暖光烟囱和小窗对称放上去，再点亮小灯火试试看',
+    rows: 4,
+    cols: 4,
+    leftTemplate: [
+      { row: 3, col: 0, kind: 'SQUARE_BASE' },
+      { row: 3, col: 1, kind: 'ARCH_DOOR' },
+      { row: 2, col: 0, kind: 'CHIMNEY_WARM' },
+      { row: 2, col: 1, kind: 'WINDOW_BLOCK' },
+      { row: 1, col: 1, kind: 'ROOF_TRIANGLE' },
+    ],
+    spokenIntro:
+      '冬天里暖暖的松果屋少不了暖光烟囱和透亮小窗！先摆稳底下实木方砖，再把小烟囱和屋顶对称拼起来吧！',
+    completionSpoken:
+      '哇！两只对称的暖光烟囱冒着温柔的热气，松果小屋变得好暖和！',
+  },
+  {
+    id: 'block_starlight_observatory',
+    title: '星光对称观星台',
+    subtitle: '先用屋檐挑梁撑住高处小窗，再插上顶上的星星小旗',
+    rows: 4,
+    cols: 4,
+    leftTemplate: [
+      { row: 3, col: 0, kind: 'SQUARE_BASE' },
+      { row: 3, col: 1, kind: 'SQUARE_BASE' },
+      { row: 2, col: 0, kind: 'WINDOW_BLOCK' },
+      { row: 2, col: 1, kind: 'EAVE_BEAM' },
+      { row: 1, col: 1, kind: 'WINDOW_BLOCK' },
+      { row: 0, col: 1, kind: 'FLAG_TOP' },
+    ],
+    spokenIntro:
+      '高高的星光观星台需要屋檐挑梁托住二楼小窗哦！从最底排方砖开始一层层叠上去，照着左边镜子搭起来吧！',
+    completionSpoken:
+      '太稳当啦！屋檐挑梁托住了两层亮晶晶的小窗，在观星台上看星星最清楚啰！',
+  },
+  {
+    id: 'block_lantern_pavilion',
+    title: '暖灯双檐花亭',
+    subtitle: '用大拱门、屋檐挑梁和暖光烟囱搭一座双檐花亭',
+    rows: 4,
+    cols: 4,
+    leftTemplate: [
+      { row: 3, col: 0, kind: 'SQUARE_BASE' },
+      { row: 3, col: 1, kind: 'ARCH_DOOR' },
+      { row: 2, col: 0, kind: 'EAVE_BEAM' },
+      { row: 2, col: 1, kind: 'WINDOW_BLOCK' },
+      { row: 1, col: 0, kind: 'CHIMNEY_WARM' },
+      { row: 1, col: 1, kind: 'ROOF_TRIANGLE' },
+      { row: 0, col: 1, kind: 'FLAG_TOP' },
+    ],
+    spokenIntro:
+      '最后是一座漂亮的暖灯双檐花亭！每一层都有不一样的木块，记住先垫好下层再摆上层，搭完还可以点亮小窗灯火哦！',
+    completionSpoken:
+      '好漂亮的暖灯双檐花亭！你已经是个懂得上下支撑又会左右对称的小建筑师啦！',
   },
 ];
 

@@ -240,12 +240,15 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
     expect(redlineScene.testId('story-redline-shield-active-note')).toBeDefined();
   });
 
-  it('D1. 四大互动绘本游戏关卡扩充契约与向后兼容守恒（蜡笔3案 / 问家6幕 / 小船3关 / 迁移4幕）', () => {
+  it('D1. 四大互动绘本游戏关卡扩充契约与向后兼容守恒（蜡笔6案 / 问家6幕 / 小船6关 / 迁移6幕）', () => {
     expect(CRAYON_DETECTIVE_HOTSPOTS).toHaveLength(5);
     expect(CRAYON_DETECTIVE_CASES.map((c) => c.id)).toEqual([
       'case_green_crayon_studio',
       'case_watering_can_trail',
       'case_block_tower_breeze',
+      'case_music_tambourine_bell',
+      'case_snack_berry_jam_print',
+      'case_sandbox_dual_footprints',
     ]);
 
     expect(FRIEND_HOME_SCENARIOS).toHaveLength(5);
@@ -255,10 +258,13 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
     ).toBe(true);
 
     expect(TOY_BOAT_TASKS).toHaveLength(2);
-    expect(ALL_TOY_BOAT_TASKS).toHaveLength(3);
+    expect(ALL_TOY_BOAT_TASKS).toHaveLength(6);
     expect(ALL_TOY_BOAT_TASKS.some((t) => t.id === 'task_rain_canal_sluice_coop')).toBe(true);
+    expect(ALL_TOY_BOAT_TASKS.some((t) => t.id === 'task_waterwheel_mill_coop')).toBe(true);
+    expect(ALL_TOY_BOAT_TASKS.some((t) => t.id === 'task_rainbow_ferry_order')).toBe(true);
+    expect(ALL_TOY_BOAT_TASKS.some((t) => t.id === 'task_twilight_lighthouse_escort')).toBe(true);
 
-    expect(TRANSFER_SCENARIOS).toHaveLength(4);
+    expect(TRANSFER_SCENARIOS).toHaveLength(6);
     const tornPage = TRANSFER_SCENARIOS.find((s) => s.id === 'transfer_library_torn_page');
     expect(tornPage).toBeDefined();
     expect(tornPage?.castPortraitSrc).toBe('/visual-v2/storybook-v4/cast/rongrong_hedgehog.webp');
@@ -1418,7 +1424,7 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
       expect(digests.size, `${entry.lineId} must have 4 distinct neural voice MP3s`).toBe(4);
     }
 
-    // 穷举全 11 份侦探定义（含 Case 1 双定义镜像，对应正好 10 个独立侦探案 × 32 子集 = 320 独立证据态 + 32 镜像 = 352 态）：
+    // 穷举全 14 份侦探定义（含 Case 1 双定义镜像，对应正好 13 个独立侦探案 × 32 子集 = 416 独立证据态 + 32 镜像 = 448 态）：
     // 1) 所有 nextActionChoices requiredClueIds 严格等于该案全部 FACT ID 集合，且 5 项 unverified* 字段全量非空
     // 2) 按 relation / findingState 校验未证实/未知态 0“无辜”，绝不反向否定已查证据或泄露未查遮挡物
     // 3) 全量可达台词 + 5 条 earlyMsg + 归类反馈均 100% 命中四伙伴预烘焙 MP3
@@ -1452,7 +1458,7 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
           spokenIntro: c.spokenIntro,
           missingItemLabel: c.missingItemLabel,
           requiredKeyClueIds: c.requiredKeyClueIds,
-          isInconclusiveCase: false,
+          isInconclusiveCase: Boolean(c.isInconclusiveCase),
           hotspots: c.hotspots,
           sortingBaskets: c.sortingBaskets,
           initialHypotheses: c.initialHypotheses,
@@ -1464,7 +1470,7 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
       ...Object.values(THEMED_SCENARIO_CASES).flat(),
     ];
 
-    expect(typedScenarios).toHaveLength(11);
+    expect(typedScenarios).toHaveLength(14);
     const uniqueLogicalCaseIds = new Set(
       typedScenarios.map((sc) =>
         sc.id === 'scenario_detective_drawing_v1' ? 'case_green_crayon_studio' : sc.id
@@ -1474,6 +1480,9 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
       [
         'case_block_tower_breeze',
         'case_green_crayon_studio',
+        'case_music_tambourine_bell',
+        'case_sandbox_dual_footprints',
+        'case_snack_berry_jam_print',
         'case_watering_can_trail',
         'scenario_detective_drawing_v2',
         'scenario_detective_nature_v1',
@@ -1484,7 +1493,7 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
         'scenario_detective_sports_v2',
       ].sort()
     );
-    expect(uniqueLogicalCaseIds.size).toBe(10);
+    expect(uniqueLogicalCaseIds.size).toBe(13);
 
     // 验证 Case 1 双定义镜像（case_green_crayon_studio 与 scenario_detective_drawing_v1）全 FACT 与行动 req 严格一致
     const classicCase1 = typedScenarios.find((s) => s.id === 'case_green_crayon_studio')!;
@@ -1665,7 +1674,7 @@ describe('Wave 14 Embodied Playability, Storybook-v4 Art, 4-Companion Voice & Pe
     expect(evaluatedSubsetStates).toBe(
       typedScenarios.reduce((sum, s) => sum + (1 << s.hotspots.length), 0)
     );
-    expect(evaluatedSubsetStates).toBe(352);
+    expect(evaluatedSubsetStates).toBe(448);
 
     for (const line of reachableFixedUtterances) {
       for (const pid of profiles) {

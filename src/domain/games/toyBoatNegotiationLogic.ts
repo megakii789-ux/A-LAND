@@ -125,9 +125,64 @@ export const WAVE14_EXTRA_TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinitio
   TASK_RAIN_CANAL_SLUICE_COOP,
 ];
 
+export const TASK_WATERWHEEL_MILL_COOP: NegotiationTaskDefinition = {
+  id: 'task_waterwheel_mill_coop',
+  badge: '任务四 · 水车磨坊配合',
+  title: '溪畔水车磨坊',
+  conflictFocus: '侧重水车水流助力配合与共同装运松果',
+  sceneSummary:
+    '溪畔木水车停在浅滩入口，水车转起来才能把小木船顺水推进磨坊渡口！提莫兔和小熊波波既要轮流或分工掌舵，还要一起照看水车木拨轮。',
+  rabbitNeedLabel: '小兔提莫的愿望：想摇动水车木拨轮扬起清澈水花，再掌舵靠岸',
+  bearNeedLabel: '小熊波波的愿望：想把松果小筐运进磨坊，也想亲自拨一次水车木轮',
+  resourceConstraintNote:
+    '冲突条件：水车木拨轮在岸边、小木船在溪心，只有合作开启水车拨轮并配合掌舵，船才能平稳滑进磨坊港湾。',
+  recommendedStrategies: ['COOPERATE_ROLES', 'EXCHANGE_ALT'],
+  openingSpokenText:
+    '溪畔水车磨坊。木水车停下来啦，试试一起拨动水车木拨轮，再商量谁掌舵、谁装松果吧！',
+};
+
+export const TASK_RAINBOW_FERRY_ORDER: NegotiationTaskDefinition = {
+  id: 'task_rainbow_ferry_order',
+  badge: '任务五 · 彩虹渡船排班',
+  title: '双岛彩虹渡船',
+  conflictFocus: '侧重渡船往返班次约定与等待期小游戏',
+  sceneSummary:
+    '花瓣岛和橡果岛之间开通了彩虹小渡船，可是船票铃一次只够载一位小船长！大家怎样排好第 1 班和第 2 班的顺序，让等船的朋友也不无聊？',
+  rabbitNeedLabel: '小兔提莫的愿望：想坐第一班渡船去花瓣岛采蒲公英，不想空手傻等',
+  bearNeedLabel: '小熊波波的愿望：想开一班渡船去橡果岛，还想和朋友数着秒表准时交接',
+  resourceConstraintNote:
+    '冲突条件：彩虹渡船单程只有 1 个驾驶位，需要商量公平班次和等船时的岸边活动。',
+  recommendedStrategies: ['TURN_WAIT', 'EXCHANGE_ALT'],
+  openingSpokenText:
+    '双岛彩虹渡船。渡船每次只能载一位小船长，快商量谁开第一班、等船的伙伴在岸边做什么吧！',
+};
+
+export const TASK_TWILIGHT_LIGHTHOUSE_ESCORT: NegotiationTaskDefinition = {
+  id: 'task_twilight_lighthouse_escort',
+  badge: '任务六 · 暮色灯塔护航',
+  title: '暮色小灯塔护航',
+  conflictFocus: '侧重傍晚点亮灯塔护航与双人协同靠港',
+  sceneSummary:
+    '傍晚的溪湾起了一层柔和薄雾，小木船要带着星星灯笼回港啦！一个人既要看灯塔又要划桨太手忙脚乱，怎么分工护航最安心？',
+  rabbitNeedLabel: '小兔提莫的愿望：想看清岸边灯塔的暖黄光束，稳稳把小船开回码头',
+  bearNeedLabel: '小熊波波的愿望：想点亮岸边小灯塔为大家引路，也想坐上回港的小木船',
+  resourceConstraintNote:
+    '冲突条件：傍晚雾气里需要岸边点亮小灯塔光束并配合水上划桨，单干容易迷失靠港方向。',
+  recommendedStrategies: ['COOPERATE_ROLES', 'EXCHANGE_ALT'],
+  openingSpokenText:
+    '暮色小灯塔护航。傍晚薄雾飘来啦，快点亮岸边小灯塔并商量好怎么分工护航，让小木船安心靠岸吧！',
+};
+
+export const WAVE27_EXTRA_TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinition> = [
+  TASK_WATERWHEEL_MILL_COOP,
+  TASK_RAINBOW_FERRY_ORDER,
+  TASK_TWILIGHT_LIGHTHOUSE_ESCORT,
+];
+
 export const ALL_TOY_BOAT_TASKS: ReadonlyArray<NegotiationTaskDefinition> = [
   ...TOY_BOAT_TASKS,
   ...WAVE14_EXTRA_TOY_BOAT_TASKS,
+  ...WAVE27_EXTRA_TOY_BOAT_TASKS,
 ];
 
 export function getToyBoatTaskById(taskId: string): NegotiationTaskDefinition {
@@ -141,6 +196,8 @@ export interface NegotiationPlanConfig {
   readonly turnDurationSeconds: 3 | 5;
   readonly planStrategy: PlanStrategyType;
   readonly waitingActivityId: WaitingActivityId;
+  readonly waterwheelOpen?: boolean;
+  readonly lighthouseLit?: boolean;
 }
 
 export type NeedSatisfactionLevel = 'HIGH_SATISFIED' | 'MODERATE_WAITING' | 'LOW_FRUSTRATED';
@@ -175,10 +232,16 @@ export function evaluateNegotiationPlan(
     turnDurationSeconds,
     planStrategy,
     waitingActivityId,
+    waterwheelOpen,
+    lighthouseLit,
   } = config;
 
   const isTask2 = taskId === 'task_limited_resource_coop';
   const isSluiceTask = taskId === 'task_rain_canal_sluice_coop';
+  const isWaterwheelTask = taskId === 'task_waterwheel_mill_coop';
+  const isLighthouseTask = taskId === 'task_twilight_lighthouse_escort';
+  const isWaterwheelReady = Boolean(waterwheelOpen);
+  const isLighthouseReady = Boolean(lighthouseLit);
 
   // 情况 A：分工合作策略 (COOPERATE_ROLES) 或选择“两人一起配合 (both)”
   if (planStrategy === 'COOPERATE_ROLES' || firstTurnActor === 'both') {
@@ -189,35 +252,84 @@ export function evaluateNegotiationPlan(
       whoWaitsLabel: '无需空等（两人各有专属角色）',
       requiresCooperationLabel: isSluiceTask
         ? '需要上下游紧密配合：提莫兔拉起上游木闸放行溪水，波波熊守在下游水湾稳稳接船'
-        : '需要紧密配合：一人掌舵划船，一人负责装卸松果或疏通航道',
-      overallSatisfactionSummary: hasCoopProp || isSluiceTask
-        ? '双方需求都得到满足：既摸到了机关玩具，又合力完成了护航目标！'
-        : '双方都在船边参与，不过需要商量好口令才不会把小船晃歪哦。',
+        : isWaterwheelTask
+          ? isWaterwheelReady
+            ? '水车木拨轮已经转起来啦：一人摇动水车送水波，一人掌舵送松果进磨坊！'
+            : '水车木拨轮还没拨开：试试拨动岸边水车木拨轮，让水花推着小船稳稳前进！'
+          : isLighthouseTask
+            ? isLighthouseReady
+              ? '岸边小灯塔亮起暖黄光束啦：一人看灯塔引路，一人稳稳把小船开进码头！'
+              : '傍晚薄雾有点厚：试试点亮岸边小灯塔光束开关，帮小船认清靠岸方向！'
+            : '需要紧密配合：一人掌舵划船，一人负责装卸松果或疏通航道',
+      overallSatisfactionSummary:
+        hasCoopProp || isSluiceTask || (isWaterwheelTask && isWaterwheelReady) || (isLighthouseTask && isLighthouseReady)
+          ? '双方需求都得到满足：既摸到了机关玩具，又合力完成了护航目标！'
+          : isWaterwheelTask
+            ? '双方都配合得不错！再拨动岸边水车木拨轮，水波推着小船会走得更轻松哦。'
+            : isLighthouseTask
+              ? '双方都配合得不错！再点亮岸边小灯塔光束，暮色里靠港会更安心哦。'
+              : '双方都在船边参与，不过需要商量好口令才不会把小船晃歪哦。',
       rabbitSatisfaction: 'HIGH_SATISFIED',
       rabbitStatusLabel: isSluiceTask
         ? '需求满足：守住上游木闸放行平缓溪流'
-        : '需求满足：当上领航船长握桨控向',
+        : isWaterwheelTask
+          ? isWaterwheelReady
+            ? '需求满足：水车转起清澈水花，顺利领航'
+            : '需求满足：正准备配合水车开启磨坊航程'
+          : isLighthouseTask
+            ? isLighthouseReady
+              ? '需求满足：顺着灯塔暖黄光束稳稳靠港'
+              : '需求满足：正在雾色里握桨准备靠港'
+            : '需求满足：当上领航船长握桨控向',
       rabbitSpokenReaction: isSluiceTask
         ? '小兔提莫握紧上游木拨杆：“太棒啦！我先把上游木闸缓缓抬起，让溪水稳稳送小船过去！”'
-        : '小兔提莫开心地握住船桨：“太好啦！我负责在前面看水路划桨，波波你来装松果！”',
+        : isWaterwheelTask
+          ? isWaterwheelReady
+            ? '小兔提莫高兴地看着转起来的水车：“水车木轮哗啦啦转起来啦，小船顺着水波稳稳开进磨坊啰！”'
+            : '小兔提莫稳稳握住船桨：“我们再一起拨开岸边水车木拨轮，水花就能推着小船走啦！”'
+          : isLighthouseTask
+            ? isLighthouseReady
+              ? '小兔提莫顺着灯塔暖光看过去：“小灯塔亮起来啦！我顺着灯光把小木船安全开回码头！”'
+              : '小兔提莫朝岸边招手：“等会儿把小灯塔光束点亮，傍晚靠岸就更清楚啦！”'
+            : '小兔提莫开心地握住船桨：“太好啦！我负责在前面看水路划桨，波波你来装松果！”',
       bearSatisfaction: 'HIGH_SATISFIED',
       bearStatusLabel: isSluiceTask
         ? '需求满足：看护下游水湾迎接小船进港'
-        : '需求满足：负责装卸松果与护航',
+        : isWaterwheelTask
+          ? '需求满足：照看水车磨坊并装卸松果'
+          : isLighthouseTask
+            ? '需求满足：点亮灯塔光束迎接小船归港'
+            : '需求满足：负责装卸松果与护航',
       bearSpokenReaction: isSluiceTask
         ? '小熊波波拉开下游水湾木闸：“放心交给我！下游水湾已经打开，小木船顺着水波稳稳进港啦！”'
-        : '小熊波波拍拍胸脯：“没问题！我把松果稳稳装上船，靠岸时我来拉缆绳！”',
+        : isWaterwheelTask
+          ? '小熊波波抱好松果筐：“磨坊渡口接好啦！水车和装卸台配合得真默契！”'
+          : isLighthouseTask
+            ? '小熊波波守在岸边灯塔旁：“暖黄灯塔光束为你亮着呢，小木船稳稳进港啦！”'
+            : '小熊波波拍拍胸脯：“没问题！我把松果稳稳装上船，靠岸时我来拉缆绳！”',
       executionOutcomeNarrative: isSluiceTask
         ? SLUICE_COOP_SUCCESS_SPOKEN
-        : isTask2
-          ? '执行结果：第 1 轮小熊在码头装好松果，小兔稳稳划桨避开浅滩；第 2 轮小船顺利抵达水渠港，两人击掌欢呼！'
-          : '执行结果：小兔掌舵、小熊当副船长放小黄鸭，小船在池塘中央平稳航行，谁也没有被冷落！',
+        : isWaterwheelTask
+          ? '执行结果：小熊照看溪畔水车磨坊，小兔稳稳掌舵借着水波推进，松果顺利运进磨坊渡口！'
+          : isLighthouseTask
+            ? '执行结果：岸边暮色小灯塔发出暖黄光束，两位好朋友一领航一引路，小木船安安全全靠岸啦！'
+            : isTask2
+              ? '执行结果：第 1 轮小熊在码头装好松果，小兔稳稳划桨避开浅滩；第 2 轮小船顺利抵达水渠港，两人击掌欢呼！'
+              : '执行结果：小兔掌舵、小熊当副船长放小黄鸭，小船在池塘中央平稳航行，谁也没有被冷落！',
       round1ActionText: isSluiceTask
         ? '第 1 阶段：小兔提莫拨开上游木闸，清澈溪水载着小木船滑进闸室'
-        : '第 1 阶段：小兔握桨掌舵，小熊在岸边把货物稳稳放上船甲板',
+        : isWaterwheelTask
+          ? '第 1 阶段：水车木拨轮轻轻转动，小兔掌舵借着水流把船推向磨坊'
+          : isLighthouseTask
+            ? '第 1 阶段：岸边小灯塔亮起暖黄光束，为雾中的小木船照亮航道'
+            : '第 1 阶段：小兔握桨掌舵，小熊在岸边把货物稳稳放上船甲板',
       round2ActionText: isSluiceTask
         ? '第 2 阶段：小熊波波打开下游水湾，两人合力迎接小木船平稳通航'
-        : '第 2 阶段：小船顺着水流驶向对岸码头，两人一起迎接小船靠岸',
+        : isWaterwheelTask
+          ? '第 2 阶段：小船顺着水车水波靠稳磨坊渡口，两人一起开心卸下松果'
+          : isLighthouseTask
+            ? '第 2 阶段：两人迎着灯塔暖光在码头拉好缆绳，小木船平稳进港'
+            : '第 2 阶段：小船顺着水流驶向对岸码头，两人一起迎接小船靠岸',
     };
   }
 
@@ -261,8 +373,8 @@ export function evaluateNegotiationPlan(
   const isEmptyHandWait = waitingActivityId === 'wait_empty_hands';
   const isLongerWait = turnDurationSeconds === 5;
 
-  // 在任务二（浅水溪湾）或任务三（双闸护航）中，如果只让一个人单干且空手干等，会遇到现实限制
-  if ((isTask2 || isSluiceTask) && isEmptyHandWait) {
+  // 在任务二、任务三或水车/灯塔配合任务中，如果只让一个人单干且空手干等，会遇到现实限制
+  if ((isTask2 || isSluiceTask || isWaterwheelTask || isLighthouseTask) && isEmptyHandWait) {
     return {
       whoPlaysFirstLabel: firstIsRabbit
         ? `小兔提莫独自先忙 ${turnDurationSeconds} 秒`

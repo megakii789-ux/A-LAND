@@ -17,6 +17,7 @@ import {
   ComposerTone,
   ComposerTopic,
   composeScenario1TurnOption,
+  composeScenarioTurnOption,
   resolveScenarioContextSummary,
   resolveNodeFramedContent,
   resolveOptionFramedText,
@@ -209,6 +210,8 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
   const [comfortShieldFocus, setComfortShieldFocus] = useState<
     'AT_EASE' | 'GUARD_BOUNDARY' | 'FIND_ADULT' | null
   >(null);
+  // Wave 27：舞台侧「安心边界小盾牌」实体道具状态
+  const [friendShieldRaised, setFriendShieldRaised] = useState<boolean>(false);
 
   const reducedMotion = useReducedMotionFlag();
   const livingRoomStageRef = useRef<HTMLDivElement | null>(null);
@@ -474,6 +477,14 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     setChosenExpressionModes(restoredModes);
     setChosenChoiceLabels(restoredLabels);
     setEndedEarlyVoluntarily(restoredEndedEarly);
+    setFriendShieldRaised(false);
+    if (nextScenario.id === 'scenario_bullying_crowd_corridor') {
+      setComposerAmount('HOLD');
+      setComposerTone('FIRM');
+      if (composerTopic === 'PLAY_TOPIC') {
+        setComposerTopic('ADULT');
+      }
+    }
 
     syncSessionToStorage(
       nextScenario.id,
@@ -542,15 +553,41 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     );
   };
 
-  // Sprint 3 A1: 场景一三维独立生效表达组合器（说多少 × 语气 × 下一步行动）
+  // Wave 27：通用六场景三维独立生效表达组合器（说多少 × 语气 × 下一步行动）
   const getComposedOptionForCurrentRound = (): DialogueTurnOption | null => {
     if (currentNode.isTerminal) return null;
-    return composeScenario1TurnOption(
+    if (scenario.id === 'scenario_curious_friend_pickup') {
+      return composeScenario1TurnOption(
+        composerAmount,
+        composerTone,
+        composerTopic,
+        currentNode.roundNumber
+      );
+    }
+    return composeScenarioTurnOption(
+      scenario.id,
       composerAmount,
       composerTone,
       composerTopic,
       currentNode.roundNumber
     );
+  };
+
+  const handleToggleBoundaryShieldProp = () => {
+    const nextRaised = !friendShieldRaised;
+    sounds.playWoodLatch?.();
+    setFriendShieldRaised(nextRaised);
+    if (nextRaised) {
+      setComfortShieldFocus(currentNode.isSafetyProtectionActive ? 'FIND_ADULT' : 'GUARD_BOUNDARY');
+      speechNarrator.speak(
+        '安心边界小盾牌举起来啦！不想说的话随时可以不回答、换话题或找大人帮忙。',
+        undefined,
+        undefined,
+        { speakerId, sceneId: 'friend_asks_home' }
+      );
+    } else {
+      setComfortShieldFocus(null);
+    }
   };
 
   // 返回上一轮对话重新尝试
@@ -594,6 +631,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     setChosenExpressionModes([]);
     setChosenChoiceLabels([]);
     setEndedEarlyVoluntarily(false);
+    setFriendShieldRaised(false);
 
     syncSessionToStorage(
       scenario.id,
@@ -686,6 +724,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
     friendIsTerminal: Boolean(currentNode.isTerminal),
     friendPausedVoluntarily: endedEarlyVoluntarily,
     friendIsSafetyActive: Boolean(currentNode.isSafetyProtectionActive),
+    friendShieldRaised,
   });
 
   return (
@@ -793,8 +832,8 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
       )}
 
       <div className="p-2 sm:p-3.5 space-y-2.5 sm:space-y-3 min-w-0">
-        {/* 六类同伴互动场景单排横滑条（移动端单行横滑，大屏 6 列，切换自动保留各场景进度） */}
-        <div className="flex flex-nowrap overflow-x-auto no-scrollbar lg:grid lg:grid-cols-6 gap-1.5 sm:gap-2 pb-0.5">
+        {/* 六类同伴互动场景单排横滑条（全视口单行横滑，切换自动保留各场景进度） */}
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5">
           {ALL_FRIEND_HOME_SCENARIOS.map((sc) => {
             const isSelected = sc.id === scenario.id;
             const isDone = completedScenarioIds.includes(sc.id);
@@ -822,14 +861,14 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                         : 'NOT_STARTED'
                 }
                 onClick={() => handleSelectScenario(sc.id)}
-                className={`qy-paper-card qy-3d-clay-pill min-w-[56px] shrink-0 lg:shrink focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[56px] px-2.5 py-1.5 rounded-xl border-2 text-left cursor-pointer flex flex-col justify-center ${
+                className={`qy-paper-card qy-3d-clay-pill min-w-[56px] shrink-0 focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[56px] px-2.5 py-1.5 rounded-xl border-2 text-left cursor-pointer flex flex-col justify-center ${
                   isSelected
                     ? 'bg-[var(--qy-hibiscus-bg)] hover:bg-[#ECDAD3] border-[var(--qy-hibiscus-border)] text-[var(--qy-hibiscus-ink)] shadow-xs ring-2 ring-[var(--qy-hibiscus-border)]'
                     : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-hibiscus-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-black leading-tight whitespace-nowrap lg:truncate">{sc.categoryBadge}</span>
+                  <span className="text-xs font-black leading-tight whitespace-nowrap">{sc.categoryBadge}</span>
                   {isDone ? (
                     <span className="text-xs bg-[var(--qy-moss-bg)] text-[var(--qy-moss-ink)] px-1.5 py-0.5 rounded-full font-black shrink-0">
                       ✓
@@ -844,7 +883,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                     </span>
                   ) : null}
                 </div>
-                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold whitespace-nowrap lg:truncate mt-0.5">
+                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold whitespace-nowrap mt-0.5">
                   {sc.peerName}
                 </span>
               </button>
@@ -951,17 +990,36 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-center">
+                  <div className="flex flex-col items-center gap-1.5">
                     <PrivacyBoundaryBubble
                       activeMode={lastChosenMode}
-                      isSafetyAlert={Boolean(currentNode.isSafetyProtectionActive)}
-                      className="w-15 h-15 sm:w-18 sm:h-18 drop-shadow-md"
+                      isSafetyAlert={Boolean(currentNode.isSafetyProtectionActive || friendShieldRaised)}
+                      className={`w-15 h-15 sm:w-18 sm:h-18 drop-shadow-md ${
+                        friendShieldRaised ? 'ring-4 ring-[var(--qy-moss-border)] rounded-full' : ''
+                      }`}
                     />
-                    <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] mt-1 bg-[var(--qy-paper-cream-0)]/85 px-2 py-0.5 rounded-full">
-                      {lastChosenMode
-                        ? EXPRESSION_MODE_META[lastChosenMode].label
-                        : '我的边界花园'}
+                    <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] bg-[var(--qy-paper-cream-0)]/85 px-2 py-0.5 rounded-full">
+                      {friendShieldRaised
+                        ? '安心盾牌已举起'
+                        : lastChosenMode
+                          ? EXPRESSION_MODE_META[lastChosenMode].label
+                          : '我的边界花园'}
                     </span>
+                    <button
+                      type="button"
+                      data-testid="friend-boundary-shield-prop"
+                      data-shield-raised={friendShieldRaised ? 'true' : 'false'}
+                      aria-pressed={friendShieldRaised}
+                      onClick={handleToggleBoundaryShieldProp}
+                      className={`qy-3d-clay-pill min-w-[56px] min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] px-3 py-1.5 rounded-xl border-2 text-xs font-black cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                        friendShieldRaised
+                          ? 'bg-[var(--qy-moss-ink)] hover:bg-[#1C3A28] text-[var(--qy-paper-cream-0)] border-[var(--qy-moss-border)] shadow-sm'
+                          : 'bg-[var(--qy-moss-bg)] hover:bg-[#DBE8DA] text-[var(--qy-moss-ink)] border-[var(--qy-moss-border)]'
+                      }`}
+                    >
+                      <StorybookSymbol kind="shield" className="w-4 h-4 shrink-0" />
+                      <span>{friendShieldRaised ? '🛡️ 已举起安心盾牌' : '🛡️ 举起安心边界小盾牌'}</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1028,6 +1086,7 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             friendIsTerminal={Boolean(currentNode.isTerminal)}
             friendPausedVoluntarily={endedEarlyVoluntarily}
             friendIsSafetyActive={Boolean(currentNode.isSafetyProtectionActive)}
+            friendShieldRaised={friendShieldRaised}
           />
 
           {/* 情境简介与回退/重玩操作栏 */}
@@ -1179,163 +1238,198 @@ export const FriendAsksHomeGame: React.FC<Props> = ({
             );
           })()}
 
-          {/* Sprint 3 A1：场景一（朋友好奇询问）专属「三维独立生效表达组合台」 */}
-          {scenario.id === 'scenario_curious_friend_pickup' &&
-            !currentNode.isTerminal &&
-            !endedEarlyVoluntarily && (
-              <div
-                data-testid="scenario1-expression-composer"
-                className="qy-oak-desk bg-[var(--qy-hibiscus-bg)]/80 border-2 border-[var(--qy-hibiscus-border)] rounded-2xl p-3 space-y-2.5"
-              >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm font-black text-[var(--qy-hibiscus-ink)]">
-                    🎛️ 动手拼一拼你的回答：说多少、怎么说、接下来做什么
-                  </span>
-                  <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] bg-[var(--qy-paper-cream-0)] px-2 py-0.5 rounded-full border border-[var(--qy-hibiscus-border)]">
-                    选好三张小卡，再试试你的回答
-                  </span>
-                </div>
+          {/* Wave 27 & Sprint 3 A1：全 6 情境通用「三维独立生效表达组合台」（Scenario 4 严守安全红线屏蔽闲聊与迎合） */}
+          {!currentNode.isTerminal &&
+            !endedEarlyVoluntarily && (() => {
+              const isBullyingSafetyScenario =
+                scenario.id === 'scenario_bullying_crowd_corridor';
+              const amountChoices: ReadonlyArray<{ id: ComposerAmount; label: string }> =
+                isBullyingSafetyScenario
+                  ? [{ id: 'HOLD', label: '🛡️ 坚定划出安全红线' }]
+                  : [
+                      { id: 'DIRECT', label: '💬 坦诚多说点' },
+                      { id: 'PARTIAL', label: '🌱 只说一点点' },
+                      { id: 'HOLD', label: '🛡️ 保密不聊' },
+                    ];
+              const toneChoices: ReadonlyArray<{ id: ComposerTone; label: string }> =
+                isBullyingSafetyScenario
+                  ? [{ id: 'FIRM', label: '🌿 坚决不退让' }]
+                  : [
+                      { id: 'GENTLE', label: '😊 轻松平静' },
+                      { id: 'ASK_BACK', label: '🤔 反问对方' },
+                      { id: 'FIRM', label: '🌿 温和坚定' },
+                    ];
+              const topicChoices: ReadonlyArray<{ id: ComposerTopic; label: string }> =
+                isBullyingSafetyScenario
+                  ? [
+                      { id: 'PICKUP', label: '🛑 制止起哄划红线' },
+                      { id: 'ADULT', label: '🤱 立刻找值日老师' },
+                      { id: 'PAUSE', label: '✋ 昂头离开去安全区' },
+                    ]
+                  : [
+                      {
+                        id: 'PICKUP',
+                        label:
+                          scenario.id === 'scenario_curious_friend_pickup'
+                            ? '🎒 回应接送'
+                            : '💬 回应这个话题',
+                      },
+                      { id: 'PLAY_TOPIC', label: '🐱 换聊好玩游戏' },
+                      { id: 'ADULT', label: '🤱 找大人帮忙' },
+                      { id: 'PAUSE', label: '✋ 随时停下' },
+                    ];
 
-                <div className="qy-expression-tray grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
-                  {/* 维度 1：我想说多少 */}
-                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
-                    <div className="text-xs font-black text-[var(--qy-pebble-ink)]">① 我想说多少：</div>
-                    <div className="flex flex-wrap md:flex-col gap-1.5">
-                      {[
-                        { id: 'DIRECT' as const, label: '💬 坦诚多说点' },
-                        { id: 'PARTIAL' as const, label: '🌱 只说一点点' },
-                        { id: 'HOLD' as const, label: '🛡️ 保密不聊' },
-                      ].map((item) => {
-                        const isChosen = composerAmount === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            data-testid={`composer-amount-${item.id}`}
-                            aria-pressed={isChosen}
-                            onClick={() => {
-                              sounds.playWoodLatch?.();
-                              setComposerAmount(item.id);
-                            }}
-                            className={`qy-3d-clay-pill flex-1 min-w-[120px] md:w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer text-center md:text-left ${
-                              isChosen
-                                ? 'bg-[var(--qy-hibiscus-ink)] hover:bg-[#55261F] text-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)] shadow-2xs'
-                                : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        );
-                      })}
+              return (
+                <div
+                  data-testid="scenario1-expression-composer"
+                  data-safety-gated={isBullyingSafetyScenario ? 'true' : 'false'}
+                  className="qy-oak-desk bg-[var(--qy-hibiscus-bg)]/80 border-2 border-[var(--qy-hibiscus-border)] rounded-2xl p-3 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs sm:text-sm font-black text-[var(--qy-hibiscus-ink)]">
+                      {isBullyingSafetyScenario
+                        ? '🛡️ 安全保护话语拼盘（拒绝起哄，只选安全保护路线）：'
+                        : '🎛️ 动手拼一拼你的回答：说多少、怎么说、接下来做什么'}
+                    </span>
+                    <span className="text-xs font-bold text-[var(--qy-hibiscus-ink)] bg-[var(--qy-paper-cream-0)] px-2 py-0.5 rounded-full border border-[var(--qy-hibiscus-border)]">
+                      选好三张小卡，再试试你的回答
+                    </span>
+                  </div>
+
+                  <div className="qy-expression-tray grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+                    {/* 维度 1：我想说多少 */}
+                    <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
+                      <div className="text-xs font-black text-[var(--qy-pebble-ink)]">① 我想说多少：</div>
+                      <div className="flex flex-wrap md:flex-col gap-1.5">
+                        {amountChoices.map((item) => {
+                          const isChosen =
+                            (isBullyingSafetyScenario ? 'HOLD' : composerAmount) === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              data-testid={`composer-amount-${item.id}`}
+                              aria-pressed={isChosen}
+                              onClick={() => {
+                                sounds.playWoodLatch?.();
+                                setComposerAmount(item.id);
+                              }}
+                              className={`qy-3d-clay-pill flex-1 min-w-[120px] md:w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer text-center md:text-left ${
+                                isChosen
+                                  ? 'bg-[var(--qy-hibiscus-ink)] hover:bg-[#55261F] text-[var(--qy-paper-cream-0)] border-[var(--qy-hibiscus-border)] shadow-2xs'
+                                  : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 维度 2：我想用什么语气 */}
+                    <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
+                      <div className="text-xs font-black text-[var(--qy-pebble-ink)]">② 我想用什么语气：</div>
+                      <div className="flex flex-wrap md:flex-col gap-1.5">
+                        {toneChoices.map((item) => {
+                          const isChosen =
+                            (isBullyingSafetyScenario ? 'FIRM' : composerTone) === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              data-testid={`composer-tone-${item.id}`}
+                              aria-pressed={isChosen}
+                              onClick={() => {
+                                sounds.playWoodLatch?.();
+                                setComposerTone(item.id);
+                              }}
+                              className={`qy-3d-clay-pill flex-1 min-w-[120px] md:w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer text-center md:text-left ${
+                                isChosen
+                                  ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
+                                  : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 维度 3：下一步行动 / 聊什么 */}
+                    <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
+                      <div className="text-xs font-black text-[var(--qy-pebble-ink)]">③ 下一步行动：</div>
+                      <div className="grid grid-cols-2 md:grid-cols-1 gap-1.5">
+                        {topicChoices.map((item) => {
+                          const effectiveTopic =
+                            isBullyingSafetyScenario && composerTopic === 'PLAY_TOPIC'
+                              ? 'PICKUP'
+                              : composerTopic;
+                          const isChosen = effectiveTopic === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              data-testid={`composer-topic-${item.id}`}
+                              aria-pressed={isChosen}
+                              onClick={() => {
+                                sounds.playWoodLatch?.();
+                                setComposerTopic(item.id);
+                              }}
+                              className={`qy-3d-clay-pill min-w-[56px] w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer text-center md:text-left break-words ${
+                                isChosen
+                                  ? 'bg-[var(--qy-twilight-ink)] hover:bg-[#193242] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-2xs'
+                                  : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
-                  {/* 维度 2：我想用什么语气 */}
-                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
-                    <div className="text-xs font-black text-[var(--qy-pebble-ink)]">② 我想用什么语气：</div>
-                    <div className="flex flex-wrap md:flex-col gap-1.5">
-                      {[
-                        { id: 'GENTLE' as const, label: '😊 轻松平静' },
-                        { id: 'ASK_BACK' as const, label: '🤔 反问对方' },
-                        { id: 'FIRM' as const, label: '🌿 温和坚定' },
-                      ].map((item) => {
-                        const isChosen = composerTone === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            data-testid={`composer-tone-${item.id}`}
-                            aria-pressed={isChosen}
-                            onClick={() => {
-                              sounds.playWoodLatch?.();
-                              setComposerTone(item.id);
-                            }}
-                            className={`qy-3d-clay-pill flex-1 min-w-[120px] md:w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer text-center md:text-left ${
-                              isChosen
-                                ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-2xs'
-                                : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
+                  {composedOption && composedFramed && (
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[var(--qy-paper-cream-0)] p-3 rounded-xl border border-[var(--qy-hibiscus-border)]">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs text-[var(--qy-hibiscus-ink)] font-black">
+                            拼出的回应：
+                          </span>
+                          <span
+                            data-testid="composed-expression-mode-badge"
+                            data-composed-mode={composedOption.mode}
+                            className={`text-xs font-black px-2 py-0.5 rounded-full border ${
+                              EXPRESSION_MODE_META[composedOption.mode].badgeColor
                             }`}
                           >
-                            {item.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 维度 3：下一步行动 / 聊什么 */}
-                  <div className="bg-[var(--qy-paper-cream-0)] rounded-xl p-2.5 border border-[var(--qy-hibiscus-border)] space-y-2 min-w-0">
-                    <div className="text-xs font-black text-[var(--qy-pebble-ink)]">③ 下一步行动：</div>
-                    <div className="grid grid-cols-2 md:grid-cols-1 gap-1.5">
-                      {[
-                        { id: 'PICKUP' as const, label: '🎒 回应接送' },
-                        { id: 'PLAY_TOPIC' as const, label: '🐱 换聊橘猫/积木' },
-                        { id: 'ADULT' as const, label: '🤱 找大人帮忙' },
-                        { id: 'PAUSE' as const, label: '✋ 随时停下' },
-                      ].map((item) => {
-                        const isChosen = composerTopic === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            data-testid={`composer-topic-${item.id}`}
-                            aria-pressed={isChosen}
-                            onClick={() => {
-                              sounds.playWoodLatch?.();
-                              setComposerTopic(item.id);
-                            }}
-                            className={`qy-3d-clay-pill min-w-[56px] w-full min-h-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] px-2.5 py-1.5 rounded-lg text-xs font-black border cursor-pointer text-center md:text-left break-words ${
-                              isChosen
-                                ? 'bg-[var(--qy-twilight-ink)] hover:bg-[#193242] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-2xs'
-                                : 'bg-[var(--qy-pebble-bg)] hover:bg-[var(--qy-paper-cream-2)] text-[var(--qy-pebble-ink)] border-[var(--qy-pebble-border)]'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {composedOption && composedFramed && (
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[var(--qy-paper-cream-0)] p-3 rounded-xl border border-[var(--qy-hibiscus-border)]">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs text-[var(--qy-hibiscus-ink)] font-black">
-                          拼出的回应：
-                        </span>
-                        <span
-                          data-testid="composed-expression-mode-badge"
-                          data-composed-mode={composedOption.mode}
-                          className={`text-xs font-black px-2 py-0.5 rounded-full border ${
-                            EXPRESSION_MODE_META[composedOption.mode].badgeColor
-                          }`}
+                            执行行动：{EXPRESSION_MODE_META[composedOption.mode].label}
+                          </span>
+                        </div>
+                        <div
+                          data-testid="composed-expression-preview-text"
+                          className="text-xs sm:text-sm font-bold text-[var(--qy-pebble-ink)] break-words leading-relaxed"
                         >
-                          执行行动：{EXPRESSION_MODE_META[composedOption.mode].label}
-                        </span>
+                          {composedFramed.childSpokenText}
+                        </div>
                       </div>
-                      <div
-                        data-testid="composed-expression-preview-text"
-                        className="text-xs sm:text-sm font-bold text-[var(--qy-pebble-ink)] break-words leading-relaxed"
+                      <button
+                        type="button"
+                        data-testid="apply-composed-expression-btn"
+                        data-composed-mode={composedOption.mode}
+                        data-composed-next-node={composedOption.nextNodeId}
+                        onClick={() => handleSelectTurnOption(composedOption)}
+                        className="qy-3d-wood-tile min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[56px] px-4 py-2 rounded-xl bg-[var(--qy-hibiscus-ink)] hover:bg-[#55261F] hover:shadow-md text-[var(--qy-paper-cream-0)] text-xs font-black shrink-0 cursor-pointer shadow-2xs"
                       >
-                        {composedFramed.childSpokenText}
-                      </div>
+                        ✨ 用这句回应{framedNode.speakerName}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      data-testid="apply-composed-expression-btn"
-                      data-composed-mode={composedOption.mode}
-                      data-composed-next-node={composedOption.nextNodeId}
-                      onClick={() => handleSelectTurnOption(composedOption)}
-                      className="qy-3d-wood-tile min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-hibiscus-border)] min-h-[56px] px-4 py-2 rounded-xl bg-[var(--qy-hibiscus-ink)] hover:bg-[#55261F] hover:shadow-md text-[var(--qy-paper-cream-0)] text-xs font-black shrink-0 cursor-pointer shadow-2xs"
-                    >
-                      ✨ 用这句回应小明
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              );
+            })()}
 
           {/* P1-D 互动强化二：场景二（同学反复追问隐私）专属「表达边界 → 观察同伴反应 → 决定是否继续」三步台 */}
           {scenario.id === 'scenario_probing_classmate_drawing' &&

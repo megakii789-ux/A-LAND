@@ -28,6 +28,7 @@ export interface HotspotEvidence {
   readonly interactionVerb?: string; // 场景内物象操作动词（如：掀开窗帘、拨开红枫叶堆、顺着脚印看）
   readonly requiresObjectReveal?: boolean; // 是否需要在场景中先执行翻开/拨开等动作才能显露隐藏物证
   readonly unrevealedPrompt?: string; // 尚未翻开遮挡物时的环境微提示
+  readonly footprintGlowHint?: string; // 足迹微光镜模式下呈现的现场痕迹微提示
 }
 
 export interface ClueCardItem {
@@ -54,7 +55,10 @@ export interface SortingBasket {
 export type CrayonDetectiveCaseId =
   | 'case_green_crayon_studio'
   | 'case_watering_can_trail'
-  | 'case_block_tower_breeze';
+  | 'case_block_tower_breeze'
+  | 'case_music_tambourine_bell'
+  | 'case_snack_berry_jam_print'
+  | 'case_sandbox_dual_footprints';
 
 export interface CrayonDetectiveHypothesis {
   readonly id: string;
@@ -104,13 +108,14 @@ export interface CrayonDetectiveActionChoice {
 
 export interface CrayonDetectiveCaseDefinition {
   readonly id: CrayonDetectiveCaseId;
-  readonly caseNumber: 1 | 2 | 3;
+  readonly caseNumber: 1 | 2 | 3 | 4 | 5 | 6;
   readonly caseBadge: string;
   readonly title: string;
   readonly sceneTitle: string;
   readonly sceneDescription: string;
   readonly spokenIntro: string;
   readonly missingItemLabel: string;
+  readonly isInconclusiveCase?: boolean;
   readonly requiredKeyClueIds: ReadonlyArray<string>;
   readonly hotspots: ReadonlyArray<HotspotEvidence>;
   readonly sortingBaskets: ReadonlyArray<SortingBasket>;
@@ -166,7 +171,7 @@ export interface TransferScenarioDefinition {
   readonly id: string;
   readonly title: string;
   readonly surfaceSituation: string;
-  readonly underlyingStructure: 'FACT_VS_INFERENCE' | 'CHOICE_TRADEOFF';
+  readonly underlyingStructure: 'FACT_VS_INFERENCE' | 'CHOICE_TRADEOFF' | 'PRIVACY_BOUNDARY_CHOICE';
   readonly promptSpokenText: string;
   readonly castPortraitSrc?: string;
   readonly castPortraitAlt?: string;
@@ -192,7 +197,10 @@ export interface TransferSessionAuditLog {
 export type ForestBridgeLevelId =
   | 'bridge_shallow_stream'
   | 'bridge_frog_detour'
-  | 'bridge_acorn_fork';
+  | 'bridge_acorn_fork'
+  | 'bridge_lilypad_switch'
+  | 'bridge_bell_island'
+  | 'bridge_twin_creek';
 
 export type ForestBridgeCellKind =
   | 'START_DOCK'
@@ -200,7 +208,10 @@ export type ForestBridgeCellKind =
   | 'WATER'
   | 'ROCK'
   | 'LILYPAD_FROG'
-  | 'ACORN_STOP';
+  | 'ACORN_STOP'
+  | 'LILYPAD_SWITCH'
+  | 'REED_GATE'
+  | 'BELL_POST';
 
 export interface ForestBridgeCoord {
   readonly r: number;
@@ -225,14 +236,19 @@ export interface ForestBridgeLevel {
 export type BlockBuilderBlueprintId =
   | 'block_acorn_hut'
   | 'block_river_tower'
-  | 'block_twin_arch';
+  | 'block_twin_arch'
+  | 'block_chimney_cottage'
+  | 'block_starlight_observatory'
+  | 'block_lantern_pavilion';
 
 export type BlockBuilderPieceKind =
   | 'SQUARE_BASE'
   | 'WINDOW_BLOCK'
   | 'ARCH_DOOR'
   | 'ROOF_TRIANGLE'
-  | 'FLAG_TOP';
+  | 'FLAG_TOP'
+  | 'CHIMNEY_WARM'
+  | 'EAVE_BEAM';
 
 export interface BlockBuilderSlot {
   readonly row: number;
@@ -256,13 +272,18 @@ export interface BlockBuilderBlueprint {
 export type ShapeMosaicPuzzleId =
   | 'mosaic_sailboat'
   | 'mosaic_butterfly'
-  | 'mosaic_cottage';
+  | 'mosaic_cottage'
+  | 'mosaic_forest_fox'
+  | 'mosaic_harbor_lighthouse'
+  | 'mosaic_starlight_rocket';
 
 export type ShapeMosaicKind =
   | 'TRIANGLE_BIG'
   | 'TRIANGLE_SMALL'
   | 'SQUARE'
-  | 'PARALLELOGRAM';
+  | 'PARALLELOGRAM'
+  | 'DIAMOND_STAR'
+  | 'HALF_MOON_ARCH';
 
 export type ShapeMosaicRotation = 0 | 90 | 180 | 270;
 

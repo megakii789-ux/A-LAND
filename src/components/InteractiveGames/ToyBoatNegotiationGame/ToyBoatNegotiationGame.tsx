@@ -56,6 +56,18 @@ const BOAT_TASK_CHILD_COPY: Record<string, { shortHint: string; sceneCue: string
     shortHint: '上下游双木闸 · 一起放水通航',
     sceneCue: '🌊 雨后水渠两道木闸，小兔小熊一起拨才通航',
   },
+  task_waterwheel_mill_coop: {
+    shortHint: '拨动水车轮 · 送松果进磨坊',
+    sceneCue: '🎡 拨动岸边水车木拨轮，水波推着小船去磨坊',
+  },
+  task_rainbow_ferry_order: {
+    shortHint: '排好两班船 · 等船有事做',
+    sceneCue: '🌈 彩虹渡船一次一位船长，约好班次一起开心',
+  },
+  task_twilight_lighthouse_escort: {
+    shortHint: '点亮小灯塔 · 暮色稳稳靠岸',
+    sceneCue: '🏮 点亮岸边小灯塔光束，陪小船穿过薄雾回港',
+  },
 };
 
 /** Watercolor portraits retain every negotiation-state cue. */
@@ -120,7 +132,10 @@ const BOAT_ZONE_META: ReadonlyArray<{
 
 function createDefaultTaskProgress(taskId: string): ToyBoatTaskProgressSnapshot {
   const isCoopTask =
-    taskId === 'task_limited_resource_coop' || taskId === 'task_rain_canal_sluice_coop';
+    taskId === 'task_limited_resource_coop' ||
+    taskId === 'task_rain_canal_sluice_coop' ||
+    taskId === 'task_waterwheel_mill_coop' ||
+    taskId === 'task_twilight_lighthouse_escort';
   return {
     taskId,
     firstTurnActor: isCoopTask ? 'both' : 'rabbit',
@@ -131,6 +146,8 @@ function createDefaultTaskProgress(taskId: string): ToyBoatTaskProgressSnapshot 
     executionPhase: 'PLANNING',
     completedRoundCount: 0,
     completionMode: null,
+    waterwheelOpen: false,
+    lighthouseLit: false,
   };
 }
 
@@ -171,6 +188,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           savedSnapshot.completionMode ||
           initialMetrics.toyBoatTaskCompletionModes?.[t.id] ||
           null,
+        waterwheelOpen: Boolean(savedSnapshot.waterwheelOpen),
+        lighthouseLit: Boolean(savedSnapshot.lighthouseLit),
       };
     } else {
       initialTaskMap[t.id] = createDefaultTaskProgress(t.id);
@@ -220,6 +239,13 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
   // Wave 14：双木闸上下游协同拨杆机关状态
   const [upstreamSluiceOpen, setUpstreamSluiceOpen] = useState<boolean>(false);
   const [downstreamSluiceOpen, setDownstreamSluiceOpen] = useState<boolean>(false);
+  // Wave 27：岸边水车木拨轮与小灯塔光束开关（独立按任务保存）
+  const [waterwheelOpen, setWaterwheelOpen] = useState<boolean>(
+    Boolean(initialActiveState.waterwheelOpen)
+  );
+  const [lighthouseLit, setLighthouseLit] = useState<boolean>(
+    Boolean(initialActiveState.lighthouseLit)
+  );
 
   // P0-A: 单次执行幂等锁与提前交接标记，防止倒计时与手动按钮并发重复触发完成记录
   const executionRunCompletedRef = useRef<boolean>(
@@ -292,6 +318,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     turnDurationSeconds,
     planStrategy,
     waitingActivityId,
+    waterwheelOpen,
+    lighthouseLit,
   });
 
   useEffect(() => {
@@ -321,6 +349,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completedRoundCount: number;
       completionMode: ToyBoatCompletionMode | null;
       completedForTaskId: string | null;
+      waterwheelOpen: boolean;
+      lighthouseLit: boolean;
       taskStatesOverride: Record<string, ToyBoatTaskProgressSnapshot>;
     }>,
     memoryEventStage?: 'ARRANGED_OR_STARTED' | 'COMPLETED_OBSERVED'
@@ -336,6 +366,10 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     const nextRounds = nextOverrides.completedRoundCount ?? completedRoundCount;
     const nextCompMode =
       nextOverrides.completionMode !== undefined ? nextOverrides.completionMode : completionMode;
+    const nextWaterwheelOpen =
+      nextOverrides.waterwheelOpen !== undefined ? nextOverrides.waterwheelOpen : waterwheelOpen;
+    const nextLighthouseLit =
+      nextOverrides.lighthouseLit !== undefined ? nextOverrides.lighthouseLit : lighthouseLit;
     const nextCompletedForTaskId =
       nextOverrides.completedForTaskId !== undefined
         ? nextOverrides.completedForTaskId
@@ -353,6 +387,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       executionPhase: nextPhase,
       completedRoundCount: nextRounds,
       completionMode: nextCompMode,
+      waterwheelOpen: nextWaterwheelOpen,
+      lighthouseLit: nextLighthouseLit,
     };
 
     const nextTaskMap: Record<string, ToyBoatTaskProgressSnapshot> = {
@@ -409,6 +445,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         completedRoundCount: nextRounds,
         completionMode: nextCompMode,
         completedForTaskId: nextCompletedForTaskId,
+        waterwheelOpen: nextWaterwheelOpen,
+        lighthouseLit: nextLighthouseLit,
         taskStatesById: nextTaskMap,
       },
       companionMemory
@@ -510,6 +548,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
         : 'PLANNING';
     const restoredRounds = restoredPhase === 'OBSERVED_RESULT' ? savedTargetState.completedRoundCount : 0;
     const restoredMode = restoredPhase === 'OBSERVED_RESULT' ? savedTargetState.completionMode ?? null : null;
+    const restoredWaterwheel = Boolean(savedTargetState.waterwheelOpen);
+    const restoredLighthouse = Boolean(savedTargetState.lighthouseLit);
 
     executionRunCompletedRef.current = restoredPhase === 'OBSERVED_RESULT';
     hadManualEarlyHandoffRef.current = false;
@@ -517,6 +557,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     setActiveTaskId(targetTask.id);
     setUpstreamSluiceOpen(false);
     setDownstreamSluiceOpen(false);
+    setWaterwheelOpen(restoredWaterwheel);
+    setLighthouseLit(restoredLighthouse);
     setBoatPositionZone(savedTargetState.boatPositionZone);
     setFirstTurnActor(savedTargetState.firstTurnActor);
     setTurnDurationSeconds(restoredDuration);
@@ -539,6 +581,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completedRoundCount: restoredRounds,
       completionMode: restoredMode,
       completedForTaskId: restoredPhase === 'OBSERVED_RESULT' ? targetTask.id : null,
+      waterwheelOpen: restoredWaterwheel,
+      lighthouseLit: restoredLighthouse,
     });
   };
 
@@ -720,6 +764,22 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     }
   };
 
+  // Wave 27：拨动岸边水车木拨轮
+  const handleToggleWaterwheel = () => {
+    const nextOpen = !waterwheelOpen;
+    sounds.playWaterSplash?.();
+    setWaterwheelOpen(nextOpen);
+    persistSnapshot({ waterwheelOpen: nextOpen });
+  };
+
+  // Wave 27：开关岸边小灯塔光束
+  const handleToggleLighthouse = () => {
+    const nextLit = !lighthouseLit;
+    sounds.playLanternGlow?.();
+    setLighthouseLit(nextLit);
+    persistSnapshot({ lighthouseLit: nextLit });
+  };
+
   // 手动提前摇铃交接（P0-A：明确标记为 MANUAL_EARLY_HANDOFF 主动提前交接，不得冒充完整等待）
   const handleAdvanceRoundOrComplete = () => {
     if (executionPhase !== 'RUNNING' || executionRunCompletedRef.current) return;
@@ -766,6 +826,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     setExecutionPhase('PLANNING');
     setUpstreamSluiceOpen(false);
     setDownstreamSluiceOpen(false);
+    setWaterwheelOpen(false);
+    setLighthouseLit(false);
     setActiveExecutionRound(1);
     setSecondsLeftInRound(turnDurationSeconds);
     setCompletedRoundCount(0);
@@ -775,6 +837,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       completedRoundCount: 0,
       completionMode: null,
       completedForTaskId: null,
+      waterwheelOpen: false,
+      lighthouseLit: false,
     });
     speechNarrator.speak('我们停下来重新商量！你可以调整谁先玩、每轮几秒或者换成合作方案。', undefined, undefined, { speakerId, sceneId: 'toy_boat_negotiation' });
   };
@@ -857,6 +921,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     WAITING_ACTIVITY_OPTIONS.find((w) => w.id === waitingActivityId) || WAITING_ACTIVITY_OPTIONS[0];
 
   const isSluiceTask = task.id === 'task_rain_canal_sluice_coop';
+  const isWaterwheelTask = task.id === 'task_waterwheel_mill_coop';
+  const isLighthouseTask = task.id === 'task_twilight_lighthouse_escort';
   const coachAdvice = deriveAdventureSmartCoachAdvice({
     gameId: 'toy_boat',
     companionId: personalization.companionId,
@@ -864,6 +930,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
     hasPredictedOutcome: Boolean(predictedOutcome),
     upstreamSluiceOpen: isSluiceTask ? upstreamSluiceOpen : undefined,
     downstreamSluiceOpen: isSluiceTask ? downstreamSluiceOpen : undefined,
+    waterwheelOpen: isWaterwheelTask ? waterwheelOpen : undefined,
+    lighthouseLit: isLighthouseTask ? lighthouseLit : undefined,
   });
 
   const activeTaskChildCopy = BOAT_TASK_CHILD_COPY[task.id] ?? {
@@ -978,8 +1046,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
       )}
 
       <div className="p-2 sm:p-3.5 space-y-2.5 sm:space-y-3 min-w-0">
-        {/* 三个任务单排卡片条（移动端单行横滑，桌面三列；使用童趣大白话描述） */}
-        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 gap-1.5 sm:gap-2 pb-0.5">
+        {/* 六个任务单排横滑卡片条（全视口单行紧凑横滑不折行，确保手机端舞台顶边 y <= 360px） */}
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5">
           {ALL_TOY_BOAT_TASKS.map((t) => {
             const isSelected = t.id === task.id;
             const isDone = completedTaskIds.includes(t.id);
@@ -990,14 +1058,14 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 type="button"
                 data-testid={`boat-task-tab-${t.id}`}
                 onClick={() => handleSelectTask(t.id)}
-                className={`qy-paper-card qy-3d-wood-tile focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] min-w-[56px] shrink-0 sm:shrink px-2.5 py-1.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
+                className={`qy-paper-card qy-3d-wood-tile focus-visible:ring-4 focus-visible:ring-[var(--qy-moss-border)] min-h-[56px] min-w-[56px] shrink-0 px-2.5 py-1.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
                   isSelected
                     ? 'bg-[var(--qy-moss-bg)] hover:bg-[#DBE8DA] border-[var(--qy-moss-border)] text-[var(--qy-moss-ink)] shadow-xs ring-2 ring-[var(--qy-moss-border)]'
                     : 'bg-[var(--qy-paper-cream-0)] hover:bg-[var(--qy-paper-cream-2)] border-[var(--qy-pebble-border)] hover:border-[var(--qy-moss-border)] text-[var(--qy-pebble-ink)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 min-w-0">
-                  <span className="text-xs font-black whitespace-nowrap sm:truncate">{t.badge}：{t.title}</span>
+                  <span className="text-xs font-black whitespace-nowrap">{t.badge}：{t.title}</span>
                   {isDone && (
                     <span
                       data-testid={`boat-task-done-badge-${t.id}`}
@@ -1007,7 +1075,7 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold whitespace-nowrap sm:truncate mt-0.5">
+                <span className="text-xs text-[var(--qy-pebble-ink)] font-bold whitespace-nowrap mt-0.5">
                   {childHint}
                 </span>
               </button>
@@ -1258,6 +1326,45 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
                 </span>
               </button>
             </div>
+
+            {/* Wave 27：水车木拨轮与岸边小灯塔光束开关 */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-[var(--qy-pebble-border)]">
+              <button
+                type="button"
+                data-testid="boat-waterwheel-toggle"
+                data-waterwheel-open={waterwheelOpen ? 'true' : 'false'}
+                aria-pressed={waterwheelOpen}
+                onClick={handleToggleWaterwheel}
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-twilight-border)] px-3.5 py-2.5 rounded-xl border-2 border-b-4 text-left cursor-pointer flex items-center justify-between gap-2 ${
+                  waterwheelOpen
+                    ? 'bg-[var(--qy-twilight-ink)] hover:bg-[#193242] text-[var(--qy-paper-cream-0)] border-[var(--qy-twilight-border)] shadow-xs'
+                    : 'bg-[var(--qy-twilight-bg)] hover:bg-[#DCE7EE] text-[var(--qy-twilight-ink)] border-[var(--qy-twilight-border)]'
+                } ${!reducedMotion && coachAdvice.pulseTarget === 'boat-waterwheel' ? 'qy-3d-coach-pulse' : ''}`}
+              >
+                <span className="text-xs font-black">🎡 岸边水车木拨轮</span>
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-twilight-ink)] shrink-0">
+                  {waterwheelOpen ? '水车转动中 ✓' : '拨动水车'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="boat-lighthouse-toggle"
+                data-lighthouse-lit={lighthouseLit ? 'true' : 'false'}
+                aria-pressed={lighthouseLit}
+                onClick={handleToggleLighthouse}
+                className={`qy-3d-wood-tile min-h-[56px] min-w-[56px] focus-visible:ring-4 focus-visible:ring-[var(--qy-ochre-border)] px-3.5 py-2.5 rounded-xl border-2 border-b-4 text-left cursor-pointer flex items-center justify-between gap-2 ${
+                  lighthouseLit
+                    ? 'bg-[var(--qy-ochre-ink)] hover:bg-[#463013] text-[var(--qy-paper-cream-0)] border-[var(--qy-ochre-border)] shadow-xs'
+                    : 'bg-[var(--qy-ochre-bg)] hover:bg-[#EFE0C3] text-[var(--qy-ochre-ink)] border-[var(--qy-ochre-border)]'
+                } ${!reducedMotion && coachAdvice.pulseTarget === 'boat-lighthouse' ? 'qy-3d-coach-pulse' : ''}`}
+              >
+                <span className="text-xs font-black">🏮 岸边小灯塔光束开关</span>
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[var(--qy-paper-cream-0)]/90 text-[var(--qy-ochre-ink)] shrink-0">
+                  {lighthouseLit ? '暖光亮起 ✓' : '点亮灯塔'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* 执行阶段实时动态实验画面条（P1-A：执行阶段重点展示谁在玩、谁在等、时间流逝） */}
@@ -1415,6 +1522,8 @@ export const ToyBoatNegotiationGame: React.FC<Props> = ({
           hasPredictedOutcome={Boolean(predictedOutcome)}
           upstreamSluiceOpen={isSluiceTask ? upstreamSluiceOpen : undefined}
           downstreamSluiceOpen={isSluiceTask ? downstreamSluiceOpen : undefined}
+          waterwheelOpen={isWaterwheelTask ? waterwheelOpen : undefined}
+          lighthouseLit={isLighthouseTask ? lighthouseLit : undefined}
         />
 
         {/* 2. 紧凑协商操作台：核心 3 步 + 等待道具 + 先做预测 + 主执行按钮 */}

@@ -707,7 +707,7 @@ export const HugSupportEntry: React.FC<HugSupportEntryProps> = ({ onOpenCalmCorn
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="qy-3d-clay-pill w-full min-h-[56px] min-w-[56px] py-3 text-[#6C6359] hover:text-[#2A2622] text-sm font-bold cursor-pointer text-center flex items-center justify-center rounded-2xl bg-[#FAF7F0]/80 hover:bg-[#EFECE5] border border-[#CBBBA0]/60 focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
+                className="qy-3d-clay-pill w-full min-h-[56px] min-w-[56px] px-3 py-2.5 leading-snug whitespace-normal break-words text-center text-[#6C6359] hover:text-[#2A2622] text-sm font-bold cursor-pointer flex items-center justify-center rounded-2xl bg-[#FAF7F0]/80 hover:bg-[#EFECE5] border border-[#CBBBA0]/60 focus-visible:ring-4 focus-visible:ring-[#CFA66B] focus-visible:outline-none"
                 aria-label="退出求助窗口，回小岛自由玩"
               >
                 退出求助窗口，回小岛自由玩（随时可重新打开）

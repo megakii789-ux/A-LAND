@@ -644,8 +644,8 @@ describe('Wave 26 Anti-Drift, Scroll-Lock, Anchored Expansion & 3 Spatial Games'
   });
 
   describe('3. Pure Domain Unit Tests for 3 New Spatial Games', () => {
-    it('forestBridgeLogic: 3 levels, obstacle blocking, plank toggle/undo, orthogonal BFS & acorn collection', () => {
-      expect(FOREST_BRIDGE_LEVELS).toHaveLength(3);
+    it('forestBridgeLogic: 6 levels, obstacle blocking, plank toggle/undo, orthogonal BFS & acorn collection', () => {
+      expect(FOREST_BRIDGE_LEVELS).toHaveLength(6);
       const lvl1 = getForestBridgeLevel('bridge_shallow_stream');
 
       // Blocked on ROCK & START_DOCK
@@ -693,8 +693,8 @@ describe('Wave 26 Anti-Drift, Scroll-Lock, Anchored Expansion & 3 Spatial Games'
       expect(togglePlankAt(lvl2, [], [], 1, 2).action).toBe('BLOCKED');
     });
 
-    it('blockBuilderLogic: 3 blueprints, support-order enforcement, mirror symmetry & top-down removal guard', () => {
-      expect(BLOCK_BUILDER_BLUEPRINTS).toHaveLength(3);
+    it('blockBuilderLogic: 6 blueprints, support-order enforcement, mirror symmetry & top-down removal guard', () => {
+      expect(BLOCK_BUILDER_BLUEPRINTS).toHaveLength(6);
       const bp = getBlockBuilderBlueprint('block_acorn_hut');
       let grid = createInitialBlockGrid(bp);
       let history: ReturnType<typeof placeBlockInGrid>['history'] = [];
@@ -731,8 +731,8 @@ describe('Wave 26 Anti-Drift, Scroll-Lock, Anchored Expansion & 3 Spatial Games'
       expect(isBlueprintComplete(bp, undone.grid)).toBe(false);
     });
 
-    it('shapeMosaicLogic: 3 puzzles, 90deg rotation, shape & rotation matching, rotationInvariant square & undo', () => {
-      expect(SHAPE_MOSAIC_PUZZLES).toHaveLength(3);
+    it('shapeMosaicLogic: 6 puzzles, 90deg rotation, shape & rotation matching, rotationInvariant square & undo', () => {
+      expect(SHAPE_MOSAIC_PUZZLES).toHaveLength(6);
       expect(rotatePiece(0)).toBe(90);
       expect(rotatePiece(90)).toBe(180);
       expect(rotatePiece(180)).toBe(270);

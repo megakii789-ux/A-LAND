@@ -112,7 +112,9 @@ test.describe('Parent Coach Responsive & Viewport Verification (Stage 1 Gate)', 
     await unlockParentMode(page);
 
     const viewportName = testInfo.project.name.toLowerCase();
-    const screenshotDir = 'tests/screenshots';
+    const screenshotDir = viewportName.startsWith('mobile-landscape-')
+      ? 'test-results/landscape-screenshots'
+      : 'tests/screenshots';
     if (!fs.existsSync(screenshotDir)) {
       fs.mkdirSync(screenshotDir, { recursive: true });
     }
